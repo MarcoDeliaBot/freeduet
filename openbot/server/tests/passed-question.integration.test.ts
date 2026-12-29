@@ -89,6 +89,7 @@ import { createLocalThreadStore } from "../src/freeduet/threads/store";
 import { createActivityStore } from "../src/activity/activity";
 import { createWorkQueue } from "../src/work/queue";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
+import { hopRuleGateway, NO_ROUTINE_SHELL } from "./support/hop-rules";
 
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 /** A second server: its own connections. */
@@ -1289,6 +1290,34 @@ describe("a routine's rules hold in the turn an answer resumes (D35)", () => {
       id: kai,
       origin: trigger,
     });
+  });
+
+  test("D460: a computer rule about the root refuses the command of both answer turns", async () => {
+    for (const root of [
+      routine,
+      { kind: "responsibility", id: "g1" },
+      { kind: "remote" },
+    ] as const) {
+      const { runs } = hopRuleGateway(() => ({
+        ...NO_ROUTINE_SHELL,
+        deny: [`initiator.kind == "${root.kind}" && intent == "run_command"`],
+      }));
+      await clean();
+      delivered = [];
+      await passedQuestion("Which month?", {
+        initiator: root,
+        request: undefined,
+      });
+      expect(await runs((await answer("June")).initiator)).toBe(false);
+      await clean();
+      await askPerson(await hopOf(root));
+      expect(await runs((await answer("June")).initiator)).toBe(false);
+    }
+    const { runs } = hopRuleGateway(() => NO_ROUTINE_SHELL);
+    await clean();
+    delivered = [];
+    await passedQuestion("Which month?");
+    expect(await runs((await answer("June")).initiator)).toBe(true);
   });
 
   test("a person's hop and a routine's own question are stored as before", async () => {

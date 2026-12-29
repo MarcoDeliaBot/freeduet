@@ -73,6 +73,7 @@ import {
   type PolicyContext,
   type PolicyDecision,
   policyInitiator,
+  policyInitiatorRoot,
 } from "./policy";
 import {
   type ComputerProvider,
@@ -700,6 +701,7 @@ export function createComputerGateway(
         : { path: "", name: "", extension: "" },
       command: subject.command ?? "",
       initiator: policyInitiator(actor.initiator),
+      initiatorRoot: policyInitiatorRoot(actor.initiator),
       // Neutral, like the fields above: this is not an MCP call, but a `deny: mcp.effect == "write"`
       // names `mcp`, and cel-js throws on an unbound identifier — which fails closed and would refuse
       // every browser action the moment an operator wrote a rule about their tools. Empty server and
@@ -1961,6 +1963,10 @@ function auditRow(entry: ActionRow): AuditEventInput {
        */
       ...(entry.command ? { command: entry.command } : {}),
       ...(entry.view ? { view: entry.view } : {}),
+      // D460: a hand-off's root has no column of its own, and the dry run needs it to judge as the gate did.
+      ...(entry.actor.initiator?.kind === "handoff"
+        ? { initiator: entry.actor.initiator }
+        : {}),
       /*
        * The element, where the action named one.
        *
