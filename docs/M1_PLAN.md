@@ -7834,6 +7834,22 @@ say so.
 
 **Proposed, not built.** Writing a link's target from the HTML after its words, for example `Read the guide <https://…>`, only for `http` and `https`, cut to a set length, and never for a hidden link. It would give a member the address without the plain part; it needs its own review, since the words and the target of a link can disagree.
 
+## 397. A secret after any terminal control sequence is masked; a test's server gets a port of its own (D466)
+
+**Built and tested, not run live.**
+
+**Problem, masking.** D464 looks for a secret right after a colour code, which ends in `m`. A terminal writes other control sequences too: coloured `grep` output writes `ESC[K` (clear the rest of the line) after each colour, so a highlighted match stands right after a `K`, and a key with a known prefix, a `Bearer` token, a card number or a password label there was not found.
+
+**D466.** The same second look now follows every CSI sequence (`ESC [`, parameters, intermediates, one final character), with `ESC` raw or written out as D464 reads it. A backslash is not taken for the final character, so a written code right after a raw one is still read. It only adds to what is masked. The ends that a terminal link (OSC 8) uses, BEL and `ESC \`, hid nothing, raw or in JSON; tests now hold that.
+
+**Checked.** Against the masker before this change, on 2,200,000 random strings built with such sequences: nothing that was masked is shown, and every text is put back byte for byte. On the repository's own text files, as they are and as JSON strings (8,070 texts), both mask the same number of values. 400,000 hostile characters take under the 3 s bound of the tests.
+
+**Tests' ports.** The tests of `openbot/agent-computer` that start the computer took a free port, closed it and then listened on it. The number came from the range the kernel also gives to every other `listen(0)` and outgoing connection, so another process could take it in between (`EADDRINUSE` in the job `computer (real browser)`). One helper, `openbot/agent-computer/tests/free-port.ts`, now picks a port below that range, read from `/proc/sys/net/ipv4/ip_local_port_range` (Linux's default elsewhere), and checks that nothing listens there. The product is unchanged.
+
+**Limits.** A process that asks for that very number by name can still take it; two test processes would have to draw the same one of about 12,000 at the same moment. The `freePort` copies in the tests of the server and the supervisor, and in `openbot/tests`, are unchanged.
+
+**Built so far.** The above.
+
 ## 399. A member gets where a mail's links go, and three follow-ups of the reader (D468)
 
 **The address.** When a mail's HTML is what is read, the address of each link a person sees follows its words: `Read the guide <https://…>`. Only `http`, `https` and `mailto` (its address alone, without the query) are written; every other scheme, a relative address and a hidden link are left out. The address is the one a browser would open (WHATWG URL): credentials removed, spaces, control characters, angle brackets, quotes and everything outside ASCII encoded, a host that is not ASCII in punycode, and past 200 characters it is cut with `…`, never inside the host (a very long host keeps its end). When the words are the address itself it is not written twice. When the words name another site or mail address than the one the link opens, a sentence says so: `(this link goes to X, not to Y)`. A linked picture with no words gives its `alt` and the address, or the address alone; a picture of one pixel gives nothing.

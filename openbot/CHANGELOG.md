@@ -13,6 +13,11 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 addresses, so no filter needs changing. When the mail reader is busy, every email trigger now asks for the mail
 again instead of starting without its text.
 
+**Keys and card numbers right after any terminal control sequence are now masked (D466).** D464 read only
+colour codes. Terminal output has other sequences too, such as the "clear line" that coloured `grep` writes
+after each colour, and a key, a `Bearer` token, a card number or a password label right after one was sent as
+it was. Nothing that was masked before is shown now.
+
 **Keys and card numbers right after an escape or a colour code are now masked (D464, fix).** In a tool result a
 new line is written as a backslash and a letter, and a terminal colour code ends in a letter. That letter hid the
 start of the next word from masking: a key, a `Bearer` token, a card number or a password label there was sent

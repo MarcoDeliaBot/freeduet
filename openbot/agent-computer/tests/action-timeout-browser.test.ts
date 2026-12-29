@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
+import { freePort } from "./free-port";
 
 /**
  * D427. A click, a type, a select or a key that reaches the page and then runs out of time says its
@@ -64,21 +64,6 @@ let base = "";
 let root = "";
 let origin = "";
 let site: ReturnType<typeof Bun.serve> | undefined;
-
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.on("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      if (!address || typeof address === "string") {
-        reject(new Error("The port probe did not return a TCP address."));
-        return;
-      }
-      probe.close(() => resolve(address.port));
-    });
-  });
-}
 
 async function api(path: string, body?: unknown) {
   const response = await fetch(`${base}${path}`, {
