@@ -85,6 +85,7 @@ Installed from npm and used as they are, not copied into this repository. Both w
 |---|---|---|---|
 | [parse5](https://github.com/inikulin/parse5) | 8.1.1 | MIT, © 2013-2019 Ivan Nikulin | Parses a mail's HTML as a browser would |
 | [entities](https://github.com/fb55/entities) | 9.0.0 | BSD-2-Clause, © Felix Böhm | Pulled in by parse5: character references |
+| [tldts](https://github.com/remusao/tldts) and tldts-core | 7.4.11 | MIT, © 2017 Thomas Parisot, 2018 Rémi Berson | The public list of names under which others register, to compare a link's words with its address |
 
 ## Python libraries in the member's computer image, for office files (D58)
 

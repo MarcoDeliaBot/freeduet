@@ -35,6 +35,18 @@ test("so does a reply of the packaged chat", () => {
   expect(view.container.textContent).not.toContain("<");
 });
 
+test("the packaged chat's reasoning is drawn inside the same boundary", () => {
+  const Reasoning = SAFE_MESSAGE_VIEW.reasoningMessage;
+  const view = render(
+    <Reasoning
+      message={{ id: "r", role: "reasoning", content: "thinking" }}
+      messages={[]}
+      isRunning={false}
+    />,
+  );
+  expect(view.container.textContent).toContain("Thought");
+});
+
 test("a message that cannot be drawn is shown as its text, and the next one is tried", () => {
   const quiet = spyOn(console, "error").mockImplementation(() => {});
   function Draw({ fails }: { fails: boolean }) {

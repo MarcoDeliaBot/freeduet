@@ -161,6 +161,8 @@ const PROPERTIES = new Set([
   "max-height",
   "width",
   "max-width",
+  "min-height",
+  "min-width",
   "overflow-x",
   "overflow-y",
   "position",
@@ -1229,6 +1231,9 @@ export function readHtml(
     if (here.off || here.invisible) return false;
     const style = styleOf(element, sheet, budget, clipped);
     return !["width", "height"].some((side) => {
+      // A least size holds over the others, as in `width:0;min-width:100%`.
+      const least = style.get(`min-${side}`)?.value;
+      if ((pixels(least, here.size) ?? 0) > 1) return false;
       // A style wins over the attribute of the same name.
       const sized = style.get(side)?.value ?? attributeOf(element, side);
       return [sized, style.get(`max-${side}`)?.value].some((written) =>

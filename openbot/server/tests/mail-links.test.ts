@@ -110,6 +110,18 @@ describe("the address of a shown link", () => {
     ["asp.net", "https://dotnet.microsoft.com/", "asp.net"],
     ["Learn ASP.NET", "https://microsoft.com.evil.test/", "ASP.NET"],
     ["Contact bank.example", "mailto:help@evil.test", "bank.example"],
+    ["paypal.com", "https://paypal.com.ru/login", "paypal.com"],
+    ["bank.com", "https://bank.com.co/", "bank.com"],
+    ["apple.com", "https://apple.com.tk/", "apple.com"],
+    ["bank.or.jp", "https://evil.or.jp/", "bank.or.jp"],
+    ["acme.github.io", "https://evil.github.io/", "acme.github.io"],
+    ["github.io", "https://evil.github.io/", "github.io"],
+    ["sharepoint.com", "https://evil.sharepoint.com/", "sharepoint.com"],
+    ["pages.dev", "https://evil.pages.dev/", "pages.dev"],
+    ["web.app", "https://evil.web.app/", "web.app"],
+    ["https://github.io", "https://evil.github.io/", "https://github.io"],
+    ["Example.com", "https://www.example.com.au/", "Example.com"],
+    ["bank.co", "https://bank.co.de.evil.test/", "bank.co"],
   ])("says so for a name in %s that leads elsewhere", (words, href, named) => {
     const body = read(`<p>${link(href, words)}</p>`).body;
     expect(body).toContain("(this link goes to ");
@@ -120,7 +132,10 @@ describe("the address of a shown link", () => {
     ["Learn ASP.NET", "https://dotnet.microsoft.com/"],
     ["ADO.NET and VB.NET", "https://learn.microsoft.com/x"],
     ["Read the Example.co terms", "https://example.co.uk/terms"],
-    ["Example.com", "https://www.example.com.au/"],
+    ["news.example.com", "https://example.com/a"],
+    ["example.com", "https://news.example.com/a"],
+    ["www.example.com", "https://example.com/a"],
+    ["example.com", "https://www.example.com/a"],
     ["Go to login.bank.example now", "https://bank.example/a"],
     ["Contact bank.example", "mailto:help@bank.example"],
   ])("takes the name in %s to stand for the site", (words, href) => {
@@ -163,6 +178,18 @@ describe("the address of a shown link", () => {
     );
     expect(got.body).not.toContain("unseen words");
     expect(got.body).not.toContain("no.example");
+  });
+
+  test.each([
+    'style="width:0;min-width:100%"',
+    'style="max-height:0;min-height:40px"',
+    'width="1" style="min-width:600px"',
+    'class="grow"',
+  ])("of a picture with a least size is written: %s", (size) => {
+    const got = read(
+      `<style>.grow{width:0;min-width:100%}</style><p>Hi</p>${link("https://a.example/", `<img ${size} alt="Banner">`)}`,
+    );
+    expect(got.body).toContain("[picture: Banner]");
   });
 
   test("a picture with a size is still written", () => {

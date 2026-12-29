@@ -12,7 +12,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Fixed
 
-- **A busy mail reader no longer starts an email routine without the mail's text (D468).** The mail is asked for again. The library that reads a mail's HTML is updated for a published flaw (GHSA-wp8c-jm64-5g84), and the app is protected from it too: no message can take the page down with it.
+- **A busy mail reader no longer starts an email routine without the mail's text (D468).** The mail is asked for again. The library that reads a mail's HTML is updated for a published flaw (GHSA-wp8c-jm64-5g84), and the app now shows such text instead of failing on it.
 - **Half an emoji no longer loses what it is in (D468).** A cut or broken character from outside could stop a routine's event, or a chat turn, from being stored. It is now replaced.
 - **Keys, passwords and card numbers are now masked when terminal colour codes stand inside them (D467).** A search that colours its match writes codes around part of a value or of its label, and such a value was not recognised. Where a terminal's colours cut a value, a tool now receives it without them. What was masked before stays masked. Built and tested, not run live.
 - **Keys and card numbers right after any terminal control sequence are now masked (D466).** Only colour codes were read before, so a match highlighted by coloured `grep` output could be sent as it was. Built and tested, not run live.

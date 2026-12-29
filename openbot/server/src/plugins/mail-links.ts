@@ -5,6 +5,7 @@
  * name or password in it and nothing that could pass for a line or a mark of the reader's, so that it
  * stays data: nothing here opens it.
  */
+import { getPublicSuffix } from "tldts";
 import { cutAt } from "../well-formed";
 import { plainAddress } from "./mail-address";
 
@@ -84,7 +85,7 @@ export function sameForm(address: string): string | null {
 
 /* What ends a name of a site often enough that words ending in it are read as one. */
 const ENDINGS = new Set(
-  "com net org it de fr es uk eu io co ai app info biz gov edu example test ch at nl be pt pl us ru cn in br jp au ca se no dk ie me tv shop online site xyz top bank pay".split(
+  "com net org it de fr es uk eu io co ai app info biz gov edu example test ch at nl be pt pl us ru cn in br jp au ca se no dk ie me tv shop online site xyz top bank pay dev".split(
     " ",
   ),
 );
@@ -100,40 +101,39 @@ const hostOf = (name: string): string | null => {
   }
 };
 
-/* Under a second level such as these, in a country's two letters, the name is one label further left. */
-const SECOND_LEVELS = new Set("co com org net gov ac edu".split(" "));
 /* Product names written like hosts, on the pages of the one who makes them. */
 const PRODUCTS = new Set(["ASP.NET", "ADO.NET", "VB.NET"]);
+/* Names under which others get names of their own, that the public list does not have. */
+const ALSO_SHARED = new Set(
+  "sharepoint.com onmicrosoft.com wordpress.com".split(" "),
+);
 
-/** The part of a host that is registered, roughly: `example.co.uk` in `www.example.co.uk`. */
-function registered(host: string): string {
-  const labels = host.split(".");
-  const country =
-    labels.length > 2 &&
-    (labels.at(-1) as string).length === 2 &&
-    SECOND_LEVELS.has(labels.at(-2) as string);
-  return labels.slice(country ? -3 : -2).join(".");
-}
+/** Whether the names under this one belong to whoever takes them, as under `co.uk` or `github.io`. */
+const shared = (host: string) =>
+  ALSO_SHARED.has(host) ||
+  getPublicSuffix(host, { allowPrivateDomains: true }) === host;
+
+const under = (host: string, parent: string) =>
+  host.endsWith(`.${parent}`) && !shared(parent);
 
 /**
- * Whether a name with neither a scheme nor `www` can stand for the site a link opens: the same
- * registered name, `example.co` for `example.co.uk`, or a product's name on its maker's pages.
+ * Whether what the words name stands for the host a link opens: that host, or one under it. A name
+ * with neither a scheme nor `www` is often only a name, so it may also be a part of the named one,
+ * `example.co` may be `example.co.uk`, and a product may be on its maker's pages.
  */
-function standsFor(claim: Claim, target: Target): boolean {
-  const host = target.mail
-    ? target.site.slice(target.site.lastIndexOf("@") + 1)
-    : target.site;
-  const opened = registered(host);
-  const named = registered(claim.site);
-  if (opened === named) return true;
-  const country = opened.slice(named.length);
-  if (
-    opened.startsWith(named) &&
-    /^\.[a-z]{2}$/.test(country) &&
-    SECOND_LEVELS.has(named.slice(named.lastIndexOf(".") + 1))
-  )
-    return true;
-  return PRODUCTS.has(claim.shown) && opened === "microsoft.com";
+function standsFor(claim: Claim, host: string): boolean {
+  if (claim.site === host || under(host, claim.site)) return true;
+  if (!claim.bare) return false;
+  if (under(claim.site, host)) return true;
+  const country = /\.[a-z]{2}$/.exec(host)?.[0];
+  if (country && claim.site.endsWith(".co") && shared(`co${country}`)) {
+    const before = host.slice(0, -country.length);
+    if (before === claim.site || under(before, claim.site)) return true;
+  }
+  return (
+    PRODUCTS.has(claim.shown) &&
+    (host === "microsoft.com" || under(host, "microsoft.com"))
+  );
 }
 
 type Claim = {
@@ -184,14 +184,12 @@ export function afterLink(text: string, target: Target): string {
   if (bare && twice) return "";
   const site = target.site.replace(/^www\./, "");
   for (const claim of claims(words)) {
-    // A mail address is compared whole, further down.
-    if (claim.bare && !claim.site.includes("@") && standsFor(claim, target))
-      continue;
-    // A part of the site the words name is that site.
-    const same = target.mail
+    // A mail address is compared whole; a site's name, with the host that is opened.
+    const same = claim.site.includes("@")
       ? claim.site === site
-      : claim.site !== "" &&
-        (site === claim.site || site.endsWith(`.${claim.site}`));
+      : target.mail
+        ? claim.bare && standsFor(claim, site.slice(site.lastIndexOf("@") + 1))
+        : standsFor(claim, site);
     if (!same)
       return `${written} (this link goes to ${site.slice(-HOST_CHARS)}, not to ${cutAt(claim.shown, HOST_CHARS)})`;
   }
