@@ -342,26 +342,16 @@ export function walkShownPage({
       if (!path || path === "none") return false;
       if (/^(circle|ellipse)\(\s*0(px|%)?[\s)]/.test(path)) return true;
       const box = boxOf(element);
-      const shape = /^(inset|xywh|rect)\(([^)]*)\)/.exec(path);
-      if (shape) {
-        const values = (shape[2]?.split(" round ")[0] ?? "")
+      // `xywh()` and `rect()` are computed to `inset()`.
+      const inset = /^inset\(([^)]*)\)/.exec(path)?.[1];
+      if (inset !== undefined) {
+        const [t, r = t, b = t, l = r] = (inset.split(" round ")[0] ?? "")
           .trim()
           .split(/\s+/);
-        if (shape[1] === "xywh")
-          return (
-            size(values[2], box.width) <= 0 || size(values[3], box.height) <= 0
-          );
-        const [t, r = t, b = t, l = r] = values;
-        if (shape[1] === "rect")
-          return (
-            size(r, box.width) - size(l, box.width) <= 0 ||
-            size(b, box.height) - size(t, box.height) <= 0
-          );
         return (
           (box.height > 0 &&
             size(t, box.height) + size(b, box.height) >= box.height) ||
-          (box.width > 0 &&
-            size(l, box.width) + size(r, box.width) >= box.width)
+          (box.width > 0 && size(l, box.width) + size(r, box.width) >= box.width)
         );
       }
       const polygon = /^polygon\((?:(?:nonzero|evenodd),)?(.*)\)/.exec(
@@ -767,7 +757,7 @@ export function walkShownPage({
 
     const page: Frame = { cut: false, region: null, fixed: false };
     visit(body, {
-      off: rootStyle.display === "none",
+      off: false,
       gone: false,
       opacity: Number.parseFloat(rootStyle.opacity),
       flow: page,
