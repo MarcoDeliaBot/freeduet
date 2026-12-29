@@ -187,7 +187,16 @@ export function walkShownPage({
   };
   const documentValue = <T>(key: string) =>
     getter<T>(protoWith(document, key), key)(document);
-  const root = documentValue<Element>("documentElement");
+  const root = documentValue<Element | null>("documentElement");
+  // A page can take its whole tree away: there is then nothing to read.
+  if (!root)
+    return {
+      shown: "",
+      notShown: "",
+      base: documentValue<string>("URL"),
+      links: [],
+      notShownLinks: [],
+    };
   const nodeProto = protoWith(root, "firstChild") as Node;
   const elementProto = protoWith(root, "getAttribute") as Element;
   const attribute = (node: Element, name: string) =>
@@ -382,11 +391,18 @@ export function walkShownPage({
 
     const clear = (colour: string) =>
       colour === "transparent" || /(rgba\([^)]*,|\/)\s*0\)$/.test(colour);
+    const colours = /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)/g;
+    /** Whether a shadow or a background image has some colour. What names none, as a picture, has. */
+    const painted = (value: string) =>
+      value !== "none" &&
+      (value.includes("url(") ||
+        !(value.match(colours) ?? []).length ||
+        (value.match(colours) ?? []).some((colour) => !clear(colour)));
     /** Letters in a transparent colour that nothing else paints. */
     const noInk = (element: Element, style: CSSStyleDeclaration): boolean => {
       const fill =
         style.getPropertyValue("-webkit-text-fill-color") || style.color;
-      if (!clear(fill) || style.textShadow !== "none") return false;
+      if (!clear(fill) || painted(style.textShadow)) return false;
       const stroke = style.getPropertyValue("-webkit-text-stroke-width");
       if (
         Number.parseFloat(stroke) > 0 &&
@@ -399,7 +415,7 @@ export function walkShownPage({
         const clipped = `${around.backgroundClip} ${around.getPropertyValue("-webkit-background-clip")}`;
         if (
           clipped.includes("text") &&
-          (around.backgroundImage !== "none" || !clear(around.backgroundColor))
+          (painted(around.backgroundImage) || !clear(around.backgroundColor))
         )
           return false;
       }

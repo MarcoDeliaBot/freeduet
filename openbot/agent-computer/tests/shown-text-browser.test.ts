@@ -108,6 +108,10 @@ Object.assign(HIDDEN, {
     '<div style="height:50px;overflow:auto"><div style="height:200px"></div><div style="text-indent:-9999px">{}</div></div>',
   "transparent colour": '<div style="color:transparent">{}</div>',
   "transparent colour by alpha": '<div style="color:rgba(0,0,0,0)">{}</div>',
+  "transparent colour under a transparent shadow":
+    '<div style="color:transparent;text-shadow:0 0 0 transparent">{}</div>',
+  "transparent gradient cut to the letters":
+    '<div style="background:linear-gradient(transparent,rgba(0,0,0,0));-webkit-background-clip:text;background-clip:text;color:transparent">{}</div>',
   "transparent fill":
     '<div style="-webkit-text-fill-color:transparent">{}</div>',
   "no size with paint containment":
@@ -523,6 +527,32 @@ for (const engine of engines) {
         }
       },
     );
+
+    test("a page with its whole tree taken away reads as empty", async () => {
+      await open("<p>gone</p>");
+      await tab.evaluate(() => document.documentElement.remove());
+      expect(await readablePageText(tab, LIMIT)).toEqual({
+        text: "",
+        truncated: false,
+      });
+    });
+
+    test("very long runs of one character are read in good time", async () => {
+      for (const unit of [" ", "\n", "\t", "[{\u27e6", "\"'"]) {
+        await open(
+          `<pre style="display:none"></pre><pre id="v"></pre><p>end</p>`,
+        );
+        await tab.evaluate((unit) => {
+          const run = `a${unit.repeat(Math.ceil(400_000 / unit.length))}b`;
+          for (const pre of document.querySelectorAll("pre"))
+            pre.textContent = run;
+        }, unit);
+        const started = performance.now();
+        const { text } = await readablePageText(tab, LIMIT);
+        expect(performance.now() - started).toBeLessThan(5_000);
+        expect(text.length).toBeLessThanOrEqual(LIMIT);
+      }
+    }, 60_000);
 
     test("the live page is left as it was", async () => {
       await open(

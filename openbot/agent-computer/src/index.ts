@@ -39,7 +39,7 @@ import {
   navigateWebPage,
   type PagePurpose,
 } from "./navigation";
-import { pageBaseUrl, readablePageText, unmarked } from "./page-links";
+import { pageBaseUrl, pageTitle, readablePageText } from "./page-links";
 import { closeProcessToChildren } from "./process-hardening";
 import { createProfiles, numberFromEnv, VIEWPORT } from "./profiles";
 import { challengeNotice, parseReadPageLimit } from "./read-page";
@@ -501,7 +501,7 @@ async function snapshotPage(
     mode: "ai",
     timeout: SETTLE_BUDGET_MS,
   });
-  const title = unmarked(await target.title());
+  const title = await pageTitle(target);
   if (
     session.snapshotId === snapshotId &&
     before.holder === "bot" &&
@@ -1403,7 +1403,7 @@ serve<StreamData>({
               );
               return {
                 url: target.url(),
-                title: unmarked(await target.title()),
+                title: await pageTitle(target),
                 extract,
                 signal: await readChallengeSignal(target, { cfMitigated }),
               };
@@ -1561,7 +1561,7 @@ serve<StreamData>({
                 assertPageAccess(RUNTIME.backend, target.url());
                 return {
                   url: target.url(),
-                  title: unmarked(await target.title()),
+                  title: await pageTitle(target),
                   extract: await readablePageText(target, asked.limit),
                   signal: await readChallengeSignal(target, { cfMitigated }),
                 };
@@ -1878,7 +1878,7 @@ serve<StreamData>({
             target,
             async () => ({
               url: target.url(),
-              title: unmarked(await target.title()),
+              title: await pageTitle(target),
               extract: await readablePageText(target, TEXT_EXTRACT_LIMIT),
               signal: await readChallengeSignal(target),
             }),

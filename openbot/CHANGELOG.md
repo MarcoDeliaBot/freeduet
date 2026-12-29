@@ -8,9 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
-**Masking no longer eats the line after a password label (D464).** In a tool result a new line is written with a
-backslash, and the password pattern took it, and what followed, for the password. It now stops there. A password
-that holds a backslash is masked whole, as before.
+**Keys and card numbers right after an escaped line break are now masked (D464, fix).** In a tool result a new
+line is written as a backslash and a letter, and that letter hid the start of the next word from masking: a key,
+a `Bearer` token, a card number or a password label there was sent as it was. Nothing that was masked before is
+shown now. The mark for hidden page text also stays whole after a password label.
 
 **A member reads what a page shows; hidden text is set apart (D464).** Before, the text handed to a member
 included what the page did not show: closed menus and `details`, `display:none`, off-screen text. Someone

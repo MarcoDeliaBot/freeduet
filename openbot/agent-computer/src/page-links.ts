@@ -280,6 +280,26 @@ function composeShown(
   };
 }
 
+/**
+ * Without the spaces and new lines at either end, and with no more than one empty line together.
+ * Tabs stay: they are the empty first or last cell of a table. The ends are found by a loop: the
+ * pattern for them takes time that grows with the square of a run of spaces inside the text, and a
+ * page chooses that run.
+ */
+function tidy(text: string): string {
+  const blank = (at: number) => text[at] === " " || text[at] === "\n";
+  let start = 0;
+  let end = text.length;
+  while (start < end && blank(start)) start += 1;
+  while (end > start && blank(end - 1)) end -= 1;
+  return text.slice(start, end).replace(/\n{3,}/g, "\n\n");
+}
+
+/** The page's title, which cannot write the marker's line either. */
+export async function pageTitle(target: Page): Promise<string> {
+  return unmarked(await target.title());
+}
+
 /** The page's shown and not shown text, and its links (shown-text.ts). */
 export async function readShownPage(target: Page): Promise<ShownPage> {
   await waitUntilDrawn(target);
@@ -323,9 +343,6 @@ export async function readablePageText(
   limit: number,
 ): Promise<{ text: string; truncated: boolean }> {
   const page = await readShownPage(target);
-  // Tabs stay at both ends: they are the empty first or last cell of a table.
-  const tidy = (text: string) =>
-    text.replace(/\n{3,}/g, "\n\n").replace(/^[ \n]+|[ \n]+$/g, "");
   return composePageText(
     tidy(page.shown),
     page.links,

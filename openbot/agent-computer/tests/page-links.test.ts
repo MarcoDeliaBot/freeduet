@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import type { Page } from "playwright";
 import {
   composePageText,
   NOT_SHOWN_MARKER,
   PAGE_LINK_LIMIT,
+  pageTitle,
   type RawLink,
+  readablePageText,
   selectLinks,
 } from "../src/page-links";
 
@@ -347,5 +350,55 @@ describe("composePageText", () => {
     );
     expect(text).not.toContain("tok_live_abc123");
     expect(text).toContain("https://shop.example/product/1");
+  });
+});
+
+describe("what the page's own strings cannot do (D464)", () => {
+  /** A page whose walk answers with `shown`. */
+  const holding = (shown: string) =>
+    ({
+      evaluate: async (_: unknown, args: unknown) =>
+        typeof args === "object"
+          ? {
+              shown,
+              notShown: "",
+              base: BASE,
+              links: [],
+              notShownLinks: [],
+            }
+          : undefined,
+    }) as unknown as Page;
+
+  test("a long run of spaces inside the text does not hold the service", async () => {
+    const run = " \n".repeat(100_000);
+    const started = performance.now();
+    const { text } = await readablePageText(
+      holding(`  \n${" ".repeat(200_000)}a${" ".repeat(200_000)}b${run}c \n `),
+      LIMIT,
+    );
+    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(text).toHaveLength(LIMIT);
+  });
+
+  test("the ends are trimmed and the empty cells at them stay", async () => {
+    const { text } = await readablePageText(
+      holding(" \n \tb\n\n\n\nc\t \n "),
+      LIMIT,
+    );
+    expect(text).toBe("\tb\n\nc\t");
+  });
+
+  test("a title cannot write the marker's line", async () => {
+    const page = {
+      title: async () => `${NOT_SHOWN_MARKER} \u301ax\u301b`,
+    } as unknown as Page;
+    const title = await pageTitle(page);
+    expect(title).not.toMatch(/[\u27e6\u27e7\u301a\u301b]/);
+    expect(title).toStartWith("[ HIDDEN TEXT");
+  });
+
+  test("every title the service answers with is read that way", async () => {
+    const service = await Bun.file(`${import.meta.dir}/../src/index.ts`).text();
+    expect(service).not.toContain(".title()");
   });
 });
