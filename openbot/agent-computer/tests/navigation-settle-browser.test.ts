@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
+import { freePort } from "./free-port";
 
 /**
  * Pages that move while they are read, and calls that overlap, against the real process and a real
@@ -42,21 +42,6 @@ const before: Partial<Record<(typeof SET)[number], string | undefined>> = {};
 const LOAD_TIMEOUT_MS = 3_000;
 /** A call that cannot get its turn gives up after this long. */
 const TURN_WAIT_MS = 1_500;
-
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.on("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      if (!address || typeof address === "string") {
-        reject(new Error("The port probe did not return a TCP address."));
-        return;
-      }
-      probe.close(() => resolve(address.port));
-    });
-  });
-}
 
 const html = (body: string, head = "") =>
   new Response(

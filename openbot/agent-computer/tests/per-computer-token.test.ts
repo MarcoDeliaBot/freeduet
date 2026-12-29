@@ -39,6 +39,8 @@ import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { freePort } from "./free-port";
+
 const root = join(import.meta.dir, "..");
 const installed = (() => {
   try {
@@ -76,17 +78,6 @@ type Computer = {
   directory: string;
   child: ReturnType<typeof Bun.spawn>;
 };
-
-async function freePort(): Promise<number> {
-  const probe = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    fetch: () => new Response(),
-  });
-  const port = probe.port as number;
-  await probe.stop(true);
-  return port;
-}
 
 /**
  * One real computer. A port another process took between the probe and the bind makes it exit at

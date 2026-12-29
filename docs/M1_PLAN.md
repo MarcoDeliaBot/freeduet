@@ -7795,3 +7795,19 @@ say so.
 - A page with no root or no body is answered with a line that says nothing could be read.
 - Elements nested more than 800 deep are marked without being judged, and so is a whole page the walk cannot get through.
 - Iframes and shadow roots are not read, as before.
+
+## 397. A secret after any terminal control sequence is masked; a test's server gets a port of its own (D466)
+
+**Built and tested, not run live.**
+
+**Problem, masking.** D464 looks for a secret right after a colour code, which ends in `m`. A terminal writes other control sequences too: coloured `grep` output writes `ESC[K` (clear the rest of the line) after each colour, so a highlighted match stands right after a `K`, and a key with a known prefix, a `Bearer` token, a card number or a password label there was not found.
+
+**D466.** The same second look now follows every CSI sequence (`ESC [`, parameters, intermediates, one final character), with `ESC` raw or written out as D464 reads it. A backslash is not taken for the final character, so a written code right after a raw one is still read. It only adds to what is masked. The ends that a terminal link (OSC 8) uses, BEL and `ESC \`, hid nothing, raw or in JSON; tests now hold that.
+
+**Checked.** Against the masker before this change, on 2,200,000 random strings built with such sequences: nothing that was masked is shown, and every text is put back byte for byte. On the repository's own text files, as they are and as JSON strings (8,070 texts), both mask the same number of values. 400,000 hostile characters take under the 3 s bound of the tests.
+
+**Tests' ports.** The tests of `openbot/agent-computer` that start the computer took a free port, closed it and then listened on it. The number came from the range the kernel also gives to every other `listen(0)` and outgoing connection, so another process could take it in between (`EADDRINUSE` in the job `computer (real browser)`). One helper, `openbot/agent-computer/tests/free-port.ts`, now picks a port below that range, read from `/proc/sys/net/ipv4/ip_local_port_range` (Linux's default elsewhere), and checks that nothing listens there. The product is unchanged.
+
+**Limits.** A process that asks for that very number by name can still take it; two test processes would have to draw the same one of about 12,000 at the same moment. The `freePort` copies in the tests of the server and the supervisor, and in `openbot/tests`, are unchanged.
+
+**Built so far.** The above.

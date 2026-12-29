@@ -147,14 +147,16 @@ _LABEL = r"(?:password|passwd|pwd|passphrase)[\"']?[ \t]*[:=]"
 #: is looked at once.
 _ESCAPED_LABEL = re.compile(rf"(?i)(?<!\\)(\\+)(?:[nrtbf]|u[0-9a-f]{{4}}){_LABEL}")
 _LABEL_HERE = re.compile(rf"(?i){_LABEL}")
-#: A terminal colour code, raw or written out. Its last letter sits before the next word as an escape's does, and it has no fixed
-#: length, so what follows it is matched where it ends.
+#: A terminal control sequence (CSI: a colour code, or one that clears a line or moves the cursor), raw or written out. Its last
+#: character sits before the next word as an escape's letter does, and it has no fixed length, so what follows it is matched where
+#: it ends (D464, D466). After ``ESC [`` come parameters (``0`` to ``?``), intermediates (space to ``/``) and one final character
+#: (``@`` to ``~``). A backslash is not taken for the final one: it may start the next written code.
 _WRITTEN_ESC = r"(?:u001[bB]|x1[bB]|033|e)"
-_COLOUR = re.compile(rf"(?:\x1b|(?<!\\)(\\+){_WRITTEN_ESC})\[[0-9;:]*m")
+_CSI = re.compile(rf"(?:\x1b|(?<!\\)(\\+){_WRITTEN_ESC})\[[0-?]*[ -/]*[@-\[\]-~]")
 _BARE_KEY_PATTERNS = tuple(re.compile(pattern.pattern.replace(_EDGE, "", 1), pattern.flags) for pattern in _KEY_PATTERNS)
 _BARE_BEARER = re.compile(_BEARER.pattern.replace(r"\b", "", 1))
 _BARE_CARD = re.compile(_CARD.pattern.replace(r"(?<![\w.-])", "", 1))
-#: Where a password found after an escape or a colour code may end. An escape before the next label always ends it, so that each
+#: Where a password found after an escape or a control sequence may end. An escape before the next label always ends it, so that each
 #: stretch of text is read for one label only.
 _VALUE_END = re.compile(
     rf"[\s\"',;<>\x1b]|(?<!\\)(\\+)(?:((?:[nrtbf]|u[0-9a-fA-F]{{4}})(?=(?i:{_LABEL})))|([nrt])|(?={_WRITTEN_ESC}\[))"
@@ -222,8 +224,8 @@ def _level(backslashes: str) -> int:
 
 
 def _escaped_password(text: str, start: int, level: int) -> tuple[int, int] | None:
-    """Where the password of a label that ends at ``start`` stands, when the label follows an escape or a colour code (D464).
-    It ends with its line: before the next escaped line break or tab, colour code or quote."""
+    """Where the password of a label that ends at ``start`` stands, when the label follows an escape or a control sequence (D464).
+    It ends with its line: before the next escaped line break or tab, control sequence or quote."""
     tab = "\\" * level + "t"
     while text.startswith((" ", "\t", tab), start):
         start += len(tab) if text.startswith(tab, start) else 1
@@ -235,7 +237,7 @@ def _escaped_password(text: str, start: int, level: int) -> tuple[int, int] | No
         run = stop.group(1)
         if run is None:
             end = stop.start()
-        elif stop.group(3) is None:  # before a label, or a written colour code
+        elif stop.group(3) is None:  # before a label, or a written control sequence
             end = max(stop.start(), stop.end(1) - level) if stop.group(2) else stop.start()
         elif len(run) < level:
             end = stop.start()
@@ -253,14 +255,14 @@ def _escaped_password(text: str, start: int, level: int) -> tuple[int, int] | No
 
 
 def _found_after_escapes(text: str) -> list[tuple[int, int, str]]:
-    """``(start, end, kind)`` of what stands right after an escape or a terminal colour code in ``text`` (D464)."""
+    """``(start, end, kind)`` of what stands right after an escape or a terminal control sequence in ``text`` (D464, D466)."""
     if "\\" not in text and "\x1b" not in text:
         return []
     found = [(*match.span(), "KEY") for pattern in _ESCAPED_KEY_PATTERNS for match in pattern.finditer(text)]
     found += [(*match.span(2), "KEY") for match in _ESCAPED_BEARER.finditer(text)]
     found += [(*match.span(), "CARD") for match in _ESCAPED_CARD.finditer(text) if _is_card(match.group(0))]
     labels = [(match.end(), _level(match.group(1))) for match in _ESCAPED_LABEL.finditer(text)]
-    for code in _COLOUR.finditer(text):
+    for code in _CSI.finditer(text):
         at = code.end()
         found += [(*match.span(), "KEY") for pattern in _BARE_KEY_PATTERNS if (match := pattern.match(text, at))]
         if match := _BARE_BEARER.match(text, at):
