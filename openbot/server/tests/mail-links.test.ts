@@ -102,11 +102,28 @@ describe("the address of a shown link", () => {
   );
 
   test.each([
+    ["Go to bank.example now", "https://evil.test/a", "bank.example"],
+    ["Visit bank.example", "https://evil.test/a", "bank.example"],
+    ["bank.example", "https://bank.test/", "bank.example"],
+    ["bank.com", "https://bank.net/", "bank.com"],
+    ["example.co", "https://example.co.evil.test/", "example.co"],
+    ["asp.net", "https://dotnet.microsoft.com/", "asp.net"],
+    ["Learn ASP.NET", "https://microsoft.com.evil.test/", "ASP.NET"],
+    ["Contact bank.example", "mailto:help@evil.test", "bank.example"],
+  ])("says so for a name in %s that leads elsewhere", (words, href, named) => {
+    const body = read(`<p>${link(href, words)}</p>`).body;
+    expect(body).toContain("(this link goes to ");
+    expect(body).toContain(`, not to ${named})`);
+  });
+
+  test.each([
     ["Learn ASP.NET", "https://dotnet.microsoft.com/"],
+    ["ADO.NET and VB.NET", "https://learn.microsoft.com/x"],
     ["Read the Example.co terms", "https://example.co.uk/terms"],
-    ["Example.co", "https://www.example.co.uk/"],
-    ["Go to bank.example now", "https://evil.test/a"],
-  ])("takes %s for a name, not for an address", (words, href) => {
+    ["Example.com", "https://www.example.com.au/"],
+    ["Go to login.bank.example now", "https://bank.example/a"],
+    ["Contact bank.example", "mailto:help@bank.example"],
+  ])("takes the name in %s to stand for the site", (words, href) => {
     expect(read(`<p>${link(href, words)}</p>`).body).not.toContain("goes to");
   });
 

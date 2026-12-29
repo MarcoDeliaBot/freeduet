@@ -102,16 +102,38 @@ const hostOf = (name: string): string | null => {
 
 /* Under a second level such as these, in a country's two letters, the name is one label further left. */
 const SECOND_LEVELS = new Set("co com org net gov ac edu".split(" "));
+/* Product names written like hosts, on the pages of the one who makes them. */
+const PRODUCTS = new Set(["ASP.NET", "ADO.NET", "VB.NET"]);
 
-/** The name a site is registered under, roughly: `example` in `www.example.co.uk`. */
-function nameOf(host: string): string {
+/** The part of a host that is registered, roughly: `example.co.uk` in `www.example.co.uk`. */
+function registered(host: string): string {
   const labels = host.split(".");
-  const second = labels.at(-2) ?? "";
-  const deeper =
+  const country =
     labels.length > 2 &&
     (labels.at(-1) as string).length === 2 &&
-    SECOND_LEVELS.has(second);
-  return (deeper ? labels.at(-3) : second) || host;
+    SECOND_LEVELS.has(labels.at(-2) as string);
+  return labels.slice(country ? -3 : -2).join(".");
+}
+
+/**
+ * Whether a name with neither a scheme nor `www` can stand for the site a link opens: the same
+ * registered name, `example.co` for `example.co.uk`, or a product's name on its maker's pages.
+ */
+function standsFor(claim: Claim, target: Target): boolean {
+  const host = target.mail
+    ? target.site.slice(target.site.lastIndexOf("@") + 1)
+    : target.site;
+  const opened = registered(host);
+  const named = registered(claim.site);
+  if (opened === named) return true;
+  const country = opened.slice(named.length);
+  if (
+    opened.startsWith(named) &&
+    /^\.[a-z]{2}$/.test(country) &&
+    SECOND_LEVELS.has(named.slice(named.lastIndexOf(".") + 1))
+  )
+    return true;
+  return PRODUCTS.has(claim.shown) && opened === "microsoft.com";
 }
 
 type Claim = {
@@ -162,12 +184,8 @@ export function afterLink(text: string, target: Target): string {
   if (bare && twice) return "";
   const site = target.site.replace(/^www\./, "");
   for (const claim of claims(words)) {
-    // A bare name counts only when it is all the words say, and the link is not the same name's.
-    if (
-      claim.bare &&
-      (claim.shown !== bare ||
-        (!target.mail && nameOf(site) === nameOf(claim.site)))
-    )
+    // A mail address is compared whole, further down.
+    if (claim.bare && !claim.site.includes("@") && standsFor(claim, target))
       continue;
     // A part of the site the words name is that site.
     const same = target.mail
