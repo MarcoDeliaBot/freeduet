@@ -2,6 +2,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { REMOTE_INITIATOR } from "../audit";
 import type { Database } from "../db/client";
+import { channelMemberships } from "../db/schema";
 import { workItems } from "../db/schema/work";
 import { ApprovalNotFoundError, ApprovalRefusedError } from "./types";
 
@@ -36,7 +37,28 @@ const questionSchema = z.object({
       z.object({ kind: z.literal("routine"), id: z.string().min(1) }),
       z.object({ kind: z.literal("responsibility"), id: z.string().min(1) }),
       z.object({ kind: z.literal("memory"), id: z.string().min(1) }),
-      z.object({ kind: z.literal("handoff"), id: z.string().min(1) }),
+      /*
+       * D458: a hop's root is kept when it restricts (a routine, a trigger, a remote session), so D35 and the
+       * rest still hold in the turn the answer resumes. A person root is dropped: nothing here may make a
+       * resumed hop read as the person's own request. A row with no root, or an unreadable one, reads as before.
+       */
+      z.object({
+        kind: z.literal("handoff"),
+        id: z.string().min(1),
+        origin: z
+          .discriminatedUnion("kind", [
+            z.object({ kind: z.literal("remote") }),
+            z.object({ kind: z.literal("deployment") }),
+            z.object({ kind: z.literal("routine"), id: z.string().min(1) }),
+            z.object({
+              kind: z.literal("responsibility"),
+              id: z.string().min(1),
+            }),
+            z.object({ kind: z.literal("memory"), id: z.string().min(1) }),
+          ])
+          .optional()
+          .catch(undefined),
+      }),
     ])
     .optional(),
 });
@@ -65,6 +87,9 @@ export const PASSED_QUESTION_KEY_PREFIX = "iris-question:";
  * so no reader of "what the person asked" may count it (`approvals/policy.ts`, `requestOf`).
  */
 export const PASSED_ANSWER_ID_PREFIX = `person-response:${PASSED_QUESTION_KEY_PREFIX}`;
+/** D458: whether a message is such an answer. Every reader of the person's latest request leaves it out. */
+export const isPassedAnswer = (id: unknown): boolean =>
+  typeof id === "string" && id.startsWith(PASSED_ANSWER_ID_PREFIX);
 
 /** D458: the answer goes back through Iris, with the colleague's question quoted on one line and the server's words. */
 function passedOnContent(question: PersonQuestion, response: string) {
@@ -185,6 +210,17 @@ export function createApprovalQuestions(
           "This question has no completed conversation to continue.",
         );
       await authorise(parsed.data);
+      // D458: asked while the conversation was the person's alone; answered only while it still is.
+      if (parsed.data.passedOn && parsed.data.channelId) {
+        const members = await database
+          .select({ userId: channelMemberships.userId })
+          .from(channelMemberships)
+          .where(eq(channelMemberships.channelId, parsed.data.channelId));
+        if (members.some((member) => member.userId !== owner))
+          throw new ApprovalRefusedError(
+            "This conversation is now shared with other people, so a colleague's question cannot be answered here.",
+          );
+      }
       return database.transaction(async (tx) => {
         const [row] = await tx
           .select()

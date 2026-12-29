@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isVoiceMessageId } from "@openbot/shared/voice-message";
 import type { ApprovalContinuation } from "@openbot/toolkit/continuation";
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { isPassedAnswer } from "../approvals/questions";
 import type { Database } from "../db/client";
 import { workItems } from "../db/schema";
 import {
@@ -116,6 +117,8 @@ export function handedRequestOf(
       return null;
     if (id.startsWith(HANDOFF_MESSAGE_ID_PREFIX)) return null;
     if (isVoiceMessageId(id)) return null;
+    // D458: the answer to a colleague's question is not a request to hand on as the person's own.
+    if (isPassedAnswer(id)) return null;
     return {
       by: from.actorId,
       threadId: from.threadId,

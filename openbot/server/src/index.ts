@@ -2852,7 +2852,15 @@ const passedQuestions = createPassedQuestions({
       (!profile.ownerUserId || profile.ownerUserId === actorId)
     );
   },
-  announce: async ({ actorId, channelId, agentId, threadId, key, text }) => {
+  announce: async ({
+    actorId,
+    channelId,
+    agentId,
+    threadId,
+    key,
+    text,
+    answerInApp,
+  }) => {
     await channelStore.recordActivity(
       await actorFor(actorId),
       channelId,
@@ -2861,7 +2869,12 @@ const passedQuestions = createPassedQuestions({
     );
     await deliveryNotifications(
       { ownerUserId: actorId, channelId, agentId, threadId },
-      { id: key, text, kind: "question", requestId: key },
+      {
+        id: key,
+        text: `${text}\n${answerInApp}`,
+        kind: "question",
+        requestId: key,
+      },
     );
   },
   announceLine: {

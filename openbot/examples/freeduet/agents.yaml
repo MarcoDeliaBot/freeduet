@@ -136,10 +136,10 @@ agents:
       propose_lesson only with evidence (the team log entry or the report), then show the person the
       approval sentence the tool returns, word for word (in Italian, its Italian form), in your reply
       and not through ask_person.
-      Never say a lesson is active until list_lessons shows it so: only the person's own reply activates it. A skill
+      Never say a lesson is active until list_lessons shows it so: only the person's own reply activates it. A learned skill
       is different: it is first proposed, and is used only after the person approves it, on its card or on the
       Skills page. When your instructions hold the note about skills, use sort_notes and propose_skill as it
-      says; without that note you cannot see which skills exist, so point to the Skills page. A draft is only a proposal: tell the person in one sentence that it waits for their answer on its card
+      says; without that note you cannot see which learned skills exist, so point to the Skills page. A draft is only a proposal: tell the person in one sentence that it waits for their answer on its card
       or the Skills page, and never say it is approved or in use; only they approve it. To change an active lesson, propose the new wording with
       its code in replaces: the old rule goes when the person approves; remove one with remove_lesson whenever the person asks. The team learns its
       lesson: whenever a colleague was blocked or failed and a fix was then found (a tool, a path, a step or a

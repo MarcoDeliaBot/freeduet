@@ -29,6 +29,7 @@ import {
 } from "../src/agents/handoff-delivery";
 import {
   createHandedRequestLoader,
+  handedRequestOf,
   hashText,
 } from "../src/agents/handoff-request";
 import {
@@ -57,9 +58,17 @@ import {
   channelMemberships,
   channels,
   intelligenceChannelMappings,
+  openduetTasks,
   users,
   workItems,
 } from "../src/db/schema";
+import { answerOpenQuestion } from "../src/delivery/opentag-agent";
+import { ownTurn } from "../src/freeduet/learned-skills/day";
+import { createTaskStore } from "../src/openduet/task-store";
+import {
+  latestTypedText,
+  recipientsTypedByPerson,
+} from "../src/plugins/typed-recipients";
 import { markFreeDuetPackage } from "../src/freeduet/coordination";
 import { createFullAccess } from "../src/freeduet/full-access";
 import {
@@ -102,7 +111,7 @@ const silent = { insert: async () => {} };
 let messages: { id: string; role: string; content: string }[] = [];
 const history = async () => messages;
 let foreignBots: string[] = [];
-let announced: { key: string; text: string }[] = [];
+let announced: { key: string; text: string; answerInApp: string }[] = [];
 let lineSaid: string[] = [];
 
 const passedFor = (db = database) =>
@@ -112,7 +121,7 @@ const passedFor = (db = database) =>
     source: async (run) => ({ channelId: CHANNEL, botId: run.botId }),
     ownsBot: async (_actor, botId) => !foreignBots.includes(botId),
     announce: async (input) => {
-      announced.push({ key: input.key, text: input.text });
+      announced.push(input);
     },
     announceLine: {
       announce: async (input) => {
@@ -522,6 +531,24 @@ describe("one question, cleaned", () => {
       text: WITHHELD_TEXT,
       withheld: true,
     });
+    const dotted = card.replaceAll(" ", ".");
+    const code = ["482", "913"].join("");
+    for (const [question, hidden] of [
+      [`Pay with ${dotted}?`, "1111.1111"],
+      [`Log in with ana@example.com / ${password}?`, password],
+      [`Il codice di verifica è ${code}, lo uso?`, code],
+      [`The verification code is ${code}. Use it?`, code],
+    ] as const)
+      expect(redactQuestion(question).text).not.toContain(hidden);
+    // And what only looks a little like them stays.
+    for (const plain of [
+      "Is the server 192.168.100.200 the right one?",
+      "Write to ana@example.com / bob@example.com?",
+      "Is ana@example.com / Marketing the right team?",
+      "Version 2026.1228.1045.33 or the next?",
+      "Is order 483920 the right one?",
+    ])
+      expect(redactQuestion(plain).text).toBe(plain);
     await askThenRelay(`Is ${key} the right one, or ${"f0".repeat(20)}?`);
     await runner().sweep();
     const stored = JSON.stringify([...(await hopRows()), ...(await asked())]);
@@ -576,7 +603,7 @@ describe("Iris answers, or the person is asked", () => {
       passedOn: true,
       initiator: { kind: "handoff", id: kai },
     });
-    expect(announced).toEqual([
+    expect(announced.map(({ key, text }) => ({ key, text }))).toEqual([
       { key: `iris-question:${key}`, text: "Kai asks: Which month?" },
     ]);
     await relayTurn();
@@ -787,22 +814,26 @@ describe("the answer goes back through Iris", () => {
       request: undefined,
     });
     expect((await answer("June")).initiator).toEqual({
-      kind: "routine",
-      id: "r1",
+      kind: "handoff",
+      id: kai,
+      origin: { kind: "routine", id: "r1" },
     });
     await clean();
     delivered = [];
     await passedQuestion("Which month?");
     expect((await answer("June", true)).initiator).toEqual({ kind: "remote" });
-    expect(answerInitiator({ kind: "remote" }, kai)).toEqual({
-      kind: "remote",
-    });
+    const fromRemote = {
+      kind: "handoff",
+      id: kai,
+      origin: { kind: "remote" },
+    } as const;
+    expect(answerInitiator({ kind: "remote" }, kai)).toEqual(fromRemote);
     expect(
       answerInitiator(
         { kind: "handoff", id: iris, origin: { kind: "remote" } },
         kai,
       ),
-    ).toEqual({ kind: "remote" });
+    ).toEqual(fromRemote);
   });
 });
 
@@ -1107,5 +1138,449 @@ describe("D459: a relay whose process died on its last attempt", () => {
     await clean();
     await relayRow({ attempts: 5, lease: "expired" });
     expect(await activity.relayThreads(person)).toEqual([]);
+  });
+});
+
+/** Added after the independent review of the pull request (D458). */
+const withLoose = <T>(value: unknown) => value as T;
+
+/** A send in a resumed turn, on a gate where "Act without asking" and a lenient reviewer would let it through. */
+async function resumedSendAsks(initiator: AuditInitiator) {
+  let granted = 0;
+  const service = createApprovalService(
+    createApprovalStore(database),
+    undefined,
+    undefined,
+    {
+      review: async () =>
+        JSON.stringify({
+          verdict: "proceed",
+          preApproved: true,
+          reason: "test",
+          safety: "none",
+        }),
+      routineAutonomy: withLoose({
+        grant: async () => {
+          granted += 1;
+          return { limit: 9, used: 1, release: () => {} };
+        },
+      }),
+    },
+  );
+  await service.setPreferences(person, { enabled: true, autoReview: true });
+  const toolCallId = `send-${randomUUID()}`;
+  const args = { to: EVE, subject: `Report ${toolCallId}` };
+  const asked = await service
+    .gate(
+      withLoose<ApprovalCandidate>({
+        actorId: person,
+        botId: iris,
+        toolRef: "mcp/gmail/send_email",
+        effect: "write",
+        scope: "gmail",
+        args,
+        continuation: {
+          runId: randomUUID(),
+          threadId: THREAD,
+          toolCallId,
+          toolName: "mcp/gmail/send_email",
+          args,
+          messages: [{ id: "q", role: "user", content: "June" }],
+          state: {},
+          context: [],
+          initiator,
+          forwardedProps: {},
+        },
+      }),
+    )
+    .then(
+      () => false,
+      (error: unknown) => error instanceof HeadlessToolSuspension,
+    );
+  return { asked, granted };
+}
+
+const routine = { kind: "routine", id: "r1" } as const;
+const fromRoutine = {
+  initiator: { kind: "handoff", id: iris, origin: routine } as AuditInitiator,
+  request: undefined,
+};
+
+describe("a routine's rules hold in the turn an answer resumes (D35)", () => {
+  test("a passed-on question: a write asks, with Act without asking on", async () => {
+    await passedQuestion("Which month?", fromRoutine);
+    const turn = await answer("June");
+    expect(await resumedSendAsks(turn.initiator)).toEqual({
+      asked: true,
+      granted: 0,
+    });
+    // Control: the routine's own run is the one the switch lifts.
+    expect(await resumedSendAsks(routine)).toEqual({
+      asked: false,
+      granted: 1,
+    });
+  });
+
+  test("an ask_person question of a colleague keeps the routine as its root", async () => {
+    await offerHop(fromRoutine);
+    const [claimed] = await queue.claim({
+      kind: HANDOFF_KIND,
+      owner: `replica-${suite}`,
+      leaseMs: 60_000,
+      limit: 1,
+    });
+    const hop = mintRunAssertion(
+      handoffDeliveryRunAssertion(
+        claimed?.payload as unknown as HandoffWork,
+        "hop-run",
+        { key: claimed?.key ?? "", owner: `replica-${suite}` },
+      ),
+      KEY,
+    );
+    const run = readRunAssertion(hop, KEY);
+    if (!run) throw new Error("unsigned");
+    const saved = await coordination.call({
+      name: "ask_person",
+      args: { question: "Which month?" },
+      run,
+    });
+    expect(saved?.text).toContain("saved awaiting their reply");
+    const turn = await answer("June");
+    expect(turn.initiator).toEqual({
+      kind: "handoff",
+      id: iris,
+      origin: routine,
+    });
+    expect((await resumedSendAsks(turn.initiator)).asked).toBe(true);
+  });
+
+  test("a stored row with no root, a person root or an unreadable one reads safely", () => {
+    const read = (origin?: unknown) =>
+      personQuestionSchema.parse({
+        actorId: person,
+        botId: kai,
+        threadId: THREAD,
+        runId: "r",
+        question: "Which?",
+        mode: "completed_question",
+        initiator: {
+          kind: "handoff",
+          id: kai,
+          ...(origin ? { origin } : {}),
+        },
+      }).initiator;
+    const bare = { kind: "handoff", id: kai } as const;
+    for (const origin of [undefined, { kind: "person" }, { kind: "nobody" }])
+      expect(read(origin)).toEqual(bare);
+  });
+});
+
+describe("an answer goes to the run that asked", () => {
+  const resume = async (
+    extra: Record<string, unknown>,
+    waitingRun: string | undefined,
+  ) => {
+    const done: string[] = [];
+    await resumePersonQuestion({
+      ownerUserId: person,
+      question: personQuestionSchema.parse({
+        actorId: person,
+        botId: iris,
+        threadId: THREAD,
+        runId: "run-asked",
+        question: "Which?",
+        mode: "completed_question",
+        initiator: { kind: "responsibility", id: "g1" },
+        ...extra,
+      }),
+      response: "Yes, June",
+      messageId: "m",
+      runTurn: async () => ({ replyText: "" }),
+      responsibilities: withLoose({
+        get: async () => ({ id: "g1", threadId: THREAD, agentId: iris }),
+        listRuns: async () => [
+          {
+            id: "latest",
+            status: "waiting",
+            waiting: {
+              kind: "person_question",
+              ...(waitingRun ? { continuation: { runId: waitingRun } } : {}),
+            },
+          },
+        ],
+        resumeWaiting: async () => {
+          done.push("resumed the waiting run");
+          return true;
+        },
+      }),
+      responsibilityTurn: () => async () => {
+        done.push("a turn of its own");
+        return { replyText: "" };
+      },
+    });
+    return done;
+  };
+
+  test("never a passed-on question into a waiting run", async () => {
+    expect(await resume({ passedOn: true }, "run-asked")).toEqual([
+      "a turn of its own",
+    ]);
+  });
+
+  test("an older question does not answer what the run waits on now", async () => {
+    expect(await resume({}, "run-later")).toEqual(["a turn of its own"]);
+    expect(await resume({}, "run-asked")).toEqual(["resumed the waiting run"]);
+  });
+});
+
+describe("nobody reads the answer's message as the person's request", () => {
+  test("an address only the colleague's question held is not typed", async () => {
+    await passedQuestion(`Shall I send it to ${EVE}?`);
+    const turn = await answer("Yes");
+    expect(turn.userMessage.content).toContain(EVE);
+    expect(latestTypedText([turn.userMessage])).toBeNull();
+    // As a live run of the app would hold it, with no initiator: still not typed, and not handed on.
+    const live = {
+      to: [EVE],
+      runInitiator: undefined,
+      callInitiator: undefined,
+    };
+    expect(
+      recipientsTypedByPerson({ ...live, messages: [turn.userMessage] }),
+    ).toBe(false);
+    expect(
+      recipientsTypedByPerson({
+        ...live,
+        messages: [{ id: "m", role: "user", content: `send it to ${EVE}` }],
+      }),
+    ).toBe(true);
+    const from = {
+      botId: iris,
+      actorId: person,
+      threadId: THREAD,
+      runId: "run-9",
+      depth: 0,
+    };
+    const made = (message: unknown) =>
+      handedRequestOf(
+        from,
+        withLoose({
+          threadId: THREAD,
+          runId: "run-9",
+          messages: [message],
+        }),
+      );
+    expect(made(turn.userMessage)).toBeNull();
+    expect(made({ id: "m", role: "user", content: "hello" })).not.toBeNull();
+    const own = (id: string) =>
+      ownTurn(
+        withLoose({
+          runId: "run-9",
+          messages: [{ id, role: "user", content: "x" }],
+        }),
+        withLoose({ ...from, watched: true }),
+        iris,
+        person,
+      );
+    expect(own(turn.userMessage.id)).toBe(false);
+    expect(own("typed")).toBe(true);
+  });
+});
+
+describe("answering is for the person alone, and here", () => {
+  test("a conversation shared since the question was passed on refuses the answer", async () => {
+    await passedQuestion("Which month?");
+    await database
+      .insert(channelMemberships)
+      .values({ channelId: CHANNEL, userId: other } as never);
+    await expect(answer("June")).rejects.toThrow("shared with other people");
+    expect(await open()).toHaveLength(1);
+  });
+
+  test("a linked messaging app does not take the next message as the answer", async () => {
+    await passedQuestion("Which month?");
+    const questions = createApprovalQuestions(database, async () => {});
+    const took: string[] = [];
+    const deps = withLoose<Parameters<typeof answerOpenQuestion>[0]>({
+      approvals: {
+        inbox: async () => ({ questions: await questions.list(person) }),
+        answerQuestion: async (_owner: string, id: string) => {
+          took.push(id);
+        },
+      },
+    });
+    const binding = withLoose<Parameters<typeof answerOpenQuestion>[1]>({
+      ownerUserId: person,
+      threadId: THREAD,
+    });
+    expect(
+      await answerOpenQuestion(deps, binding, "Now send the invoice"),
+    ).toBeNull();
+    expect(took).toEqual([]);
+    // What the linked app is told says so.
+    expect(announced[0]?.answerInApp).toContain("Answer it in FreeDuet");
+  });
+});
+
+describe("what the review found unguarded", () => {
+  test("a second question of a hop tried again is refused, not said to be saved", async () => {
+    const { key, work } = await askThenRelay("Which month?");
+    await runner().sweep();
+    await database
+      .delete(workItems)
+      .where(
+        and(eq(workItems.kind, HOP_QUESTION_KIND), eq(workItems.key, key)),
+      );
+    expect(
+      await ask({ work, key, message: "", assertion: "" }, "Which year?"),
+    ).toContain("already asked your one question");
+  });
+
+  test("questions waiting behind an open one do not hide another conversation's", async () => {
+    await passedQuestion("Which month?");
+    const row = (key: string, threadId: string, age: number) => ({
+      kind: HOP_QUESTION_KIND,
+      key,
+      payload: {
+        actorId: person,
+        askerId: iris,
+        colleagueId: kai,
+        colleagueName: "Kai",
+        threadId,
+        runId: "r",
+        question: "Which?",
+      },
+      createdAt: sql`now() - make_interval(mins => ${age})`,
+    });
+    await database
+      .insert(workItems)
+      .values(
+        Array.from({ length: 21 }, (_, n) =>
+          withLoose<never>(row(`behind:${suite}:${n}`, THREAD, 60)),
+        ),
+      );
+    await database
+      .insert(workItems)
+      .values(withLoose<never>(row(`else:${suite}`, `${THREAD}-else`, 5)));
+    await passed.tick();
+    expect((await open()).map((found) => found.key)).toContain(
+      `iris-question:else:${suite}`,
+    );
+  });
+
+  test("only the relay of that hop's question answers it", async () => {
+    onDeliver = async (entry) => {
+      if (entry.work.answerIn) {
+        if (entry.message.includes("About the first?"))
+          await handOn(entry, kai, "May.");
+        return "noted";
+      }
+      await ask(
+        entry,
+        entry.work.task === "First" ? "About the first?" : "About the second?",
+      );
+      return "part";
+    };
+    await offerHop({ task: "First" });
+    await offerHop({ task: "Second" });
+    await runner().sweep();
+    await runner().sweep();
+    expect(
+      (await open()).map(
+        (row) => withLoose<{ question: string }>(row.payload).question,
+      ),
+    ).toEqual(["About the second?"]);
+  });
+
+  test("a message_bot that was refused is no answer", async () => {
+    await askThenRelay("Which month?", async (entry) => {
+      for (const task of ["One", "Two", "Three"])
+        await handOn(entry, vera, task);
+      await handOn(entry, kai, "May.").catch(() => {});
+    });
+    await runner().sweep();
+    expect(await open()).toHaveLength(1);
+  });
+
+  test("a hop still running its last attempt is waited for", async () => {
+    const { key, work } = await offerHop();
+    await ask({ work, key, message: "", assertion: "" }, "Which month?");
+    const hop = (lease: unknown) =>
+      database.execute(sql`
+        update work_items set attempts = 5, lease_until = ${lease}
+        where kind = ${HANDOFF_KIND} and key = ${key}`);
+    await hop(sql`now() + interval '1 minute'`);
+    await passed.tick();
+    expect(await asked()).toEqual([]);
+    await hop(sql`now() - interval '1 minute'`);
+    await passed.tick();
+    expect(await asked()).toHaveLength(1);
+  });
+
+  test("an asker that is not the person's to use gets no tool", async () => {
+    foreignBots = [iris];
+    const { key, work } = await offerHop();
+    expect(await passed.toolFor(work, key)).toBeNull();
+  });
+
+  test("a reply on the task page does not answer a passed-on question", async () => {
+    await passedQuestion("Which month?");
+    const id = `task-${suite}`;
+    await database.insert(openduetTasks).values({
+      id,
+      ownerUserId: person,
+      botId: iris,
+      channelId: CHANNEL,
+      title: "t",
+      origin: "asked",
+    });
+    try {
+      const tasks = createTaskStore(database);
+      expect(await tasks.pendingQuestions(person, id)).toEqual([]);
+    } finally {
+      await database.delete(openduetTasks).where(eq(openduetTasks.id, id));
+    }
+  });
+
+  test("a question answered while old ones are being closed is left alone", async () => {
+    await passedQuestion("Which month?");
+    await database.execute(sql`
+      update work_items set created_at = now() - interval '8 days'
+      where kind = 'person.question' and payload->>'actorId' = ${person}`);
+    const answered = Object.create(database) as typeof database;
+    answered.transaction = (async (run: never) => {
+      await database.execute(sql`
+        update work_items set finished_at = now()
+        where kind = 'person.question' and payload->>'actorId' = ${person}`);
+      return database.transaction(run);
+    }) as typeof database.transaction;
+    expect(await passedFor(answered).expire()).toBe(0);
+    expect(lineSaid).toEqual([]);
+  });
+
+  test("one old question that cannot be closed does not stop the others", async () => {
+    await passedQuestion("Which month?");
+    await database.insert(workItems).values({
+      kind: "person.question",
+      key: `iris-question:${suite}:second`,
+      payload: {
+        actorId: person,
+        botId: kai,
+        sourceBotId: iris,
+        threadId: `${THREAD}-else`,
+        passedOn: true,
+      },
+    });
+    await database.execute(sql`
+      update work_items set created_at = now() - interval '8 days'
+      where kind = 'person.question' and payload->>'actorId' = ${person}`);
+    let calls = 0;
+    const failing = Object.create(database) as typeof database;
+    failing.transaction = (async (run: never) => {
+      calls += 1;
+      if (calls === 1) throw new Error("the database blinked");
+      return database.transaction(run);
+    }) as typeof database.transaction;
+    expect(await passedFor(failing).expire()).toBe(1);
   });
 });

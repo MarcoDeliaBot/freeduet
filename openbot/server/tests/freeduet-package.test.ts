@@ -4027,10 +4027,10 @@ describe("Iris can speak of skills on any turn", () => {
       rows.find((row) => row.id === "freeduet")?.system_prompt,
     ).replace(/\s+/g, " ");
     expect(prompt).toContain(
-      "A skill is different: it is first proposed, and is used only after the person approves it, on its card or on the Skills page.",
+      "A learned skill is different: it is first proposed, and is used only after the person approves it, on its card or on the Skills page.",
     );
     expect(prompt).toContain(
-      "without that note you cannot see which skills exist, so point to the Skills page.",
+      "without that note you cannot see which learned skills exist, so point to the Skills page.",
     );
   });
 });

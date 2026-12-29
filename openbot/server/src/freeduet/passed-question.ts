@@ -14,8 +14,10 @@
  * WHOSE. Only the owner of the request is asked, only about their own or a deployment Bot, and only in a
  * conversation nobody else is in. Asked when the tool is offered and again before the question is passed on.
  *
- * NO APPROVAL. The answer resumes Iris as a turn that came from a hand-off (a routine stays the routine, a
- * remote session stays remote), never as the person's own turn: no D27, no Full access, no lesson approval.
+ * NO APPROVAL. The answer resumes Iris as a turn that came from a hand-off, with the root kept when it is not the
+ * person (a routine, a trigger, a remote session), so that root's rules hold (D35). The turn the answer starts is
+ * not the person's own: no D27, no Full access, no lesson approval, and no reader of the person's request counts
+ * its message (`isPassedAnswer`). A later message the person types is their own turn as usual.
  */
 import type { HeadlessTool } from "@openbot/toolkit/headless-tools";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -59,13 +61,35 @@ const CLOSED_PREFIX = "question-closed:";
 export const WITHHELD_TEXT =
   "(The question is not shown: it looked like it held a password, a key or a card number.)";
 
+/** A card number written in groups joined by dots. */
+const DOTTED_CARD =
+  /(?<![\d.])(?:\d{4}(?:\.\d{4}){2}\.\d{1,7}|\d{4}\.\d{6}\.\d{4,5})(?![\d.])/g;
+/** "address / password": the second half is hidden when it mixes letters with digits or signs. */
+const PAIR =
+  /([\w.+-]+@[\w-]+(?:\.[\w-]+)+[ \t]*\/[ \t]*)(?=\S*\p{L})(?=\S*[\d!#$%^&*?=+])(?![\w.+-]+@)(\S{6,})/gu;
+/** A one-time code named in English or Italian. */
+const ONE_TIME_CODE =
+  /(\b(?:(?:verification|one[- ]time|security|login|2fa)[ -]code|otp|codice[ -](?:otp|(?:di[ -])?(?:verifica|sicurezza|accesso|conferma)))\b[^\d\n]{0,20}?)(\d{3}[ -]\d{3}|\d{5,8})(?!\d)/gi;
+
+function hideMoreShapes(text: string): string {
+  return text
+    .replace(DOTTED_CARD, (run) => {
+      const spaced = run.replaceAll(".", " ");
+      return hideCardNumbers(spaced) === spaced ? run : "[hidden]";
+    })
+    .replace(PAIR, "$1[hidden]")
+    .replace(ONE_TIME_CODE, "$1[hidden]");
+}
+
 /** The question as it may be kept and shown, or withheld when it still looks like a secret. */
 export function redactQuestion(text: string): {
   text: string;
   withheld: boolean;
 } {
   const seen = visibleText(text.normalize("NFKC"), () => false);
-  const clean = hideCardNumbers(scrubSecretShapes(hideSecrets(seen))).trim();
+  const clean = hideCardNumbers(
+    scrubSecretShapes(hideMoreShapes(hideSecrets(seen))),
+  ).trim();
   // The placeholders are not values: without this a hidden password would read as one.
   const left = clean.replace(/\[(?:hidden|REDACTED)\]/g, "");
   return secretKind(left) === null
@@ -88,18 +112,18 @@ type HopQuestion = {
 };
 
 /**
- * What the answer's turn runs as. A routine, the deployment and the other unattended kinds stay themselves, so
- * their rules and cards hold; a remote session stays remote. The person's own turn, and a hop, become a
- * hand-off from the colleague with no origin, which every approval reads as not the person's.
+ * What the answer's turn runs as: always a hand-off from the colleague. A root that is not the person (a routine,
+ * a trigger, a remote session, the other unattended kinds) is kept as its origin, so its rules hold and nothing
+ * made for that run's own writes (D408) applies. The person's own turn leaves no origin, which every approval
+ * reads as not the person's.
  */
 export function answerInitiator(
   initiator: AuditInitiator | undefined,
   colleagueId: string,
 ): AuditInitiator {
-  const root =
-    initiator?.kind === "handoff" ? initiator.origin : (initiator ?? undefined);
+  const root = initiator?.kind === "handoff" ? initiator.origin : initiator;
   return root && root.kind !== "person" && root.kind !== "handoff"
-    ? root
+    ? { kind: "handoff", id: colleagueId, origin: root }
     : { kind: "handoff", id: colleagueId };
 }
 
@@ -147,6 +171,8 @@ export function createPassedQuestions(deps: {
     threadId: string;
     key: string;
     text: string;
+    /** For a linked app or a phone, where a reply is not taken as the answer. */
+    answerInApp: string;
   }) => Promise<void>;
   /** The roster, told of the server's "closed" line. */
   announceLine?: Parameters<typeof createConversationLines>[1];
@@ -255,6 +281,19 @@ export function createPassedQuestions(deps: {
         const redacted = redactQuestion(asked);
         if (!redacted.text)
           return `${REFUSAL_MARKER} Nothing was saved: say what you need to know.`;
+        // A hop tried again after its question was passed on: the person already has it.
+        const [passedBefore] = await database
+          .select({ key: workItems.key })
+          .from(workItems)
+          .where(
+            and(
+              eq(workItems.kind, "person.question"),
+              eq(workItems.key, `${PASSED_QUESTION_KEY_PREFIX}${hopKey}`),
+            ),
+          )
+          .limit(1);
+        if (passedBefore)
+          return `${REFUSAL_MARKER} Nothing was saved: you already asked your one question for this job. Finish with what you have.`;
         const saved = await queue.offer({
           kind: HOP_QUESTION_KIND,
           key: hopKey,
@@ -412,6 +451,11 @@ export function createPassedQuestions(deps: {
           threadId: asked.threadId,
           key,
           text: `${asked.colleagueName} asks: ${asked.question}`,
+          answerInApp: personText(
+            "question.answerInApp",
+            await lines.languageOf(asked.actorId),
+            {},
+          ),
         })
         .catch((error) =>
           console.warn("Could not announce a passed-on question.", error),
@@ -427,6 +471,15 @@ export function createPassedQuestions(deps: {
         on relay.kind = ${HANDOFF_KIND} and relay.key = q.payload->>'relayKey'
       left join work_items hop on hop.kind = ${HANDOFF_KIND} and hop.key = q.key
       where q.kind = ${HOP_QUESTION_KIND} and q.finished_at is null
+        -- One that only waits behind an open question in its conversation is not due: counted here, twenty of
+        -- them would hide every other conversation's, other people's included, until that question closes.
+        and not exists (
+          select 1 from work_items held
+          where held.kind = 'person.question' and held.finished_at is null
+            and held.payload->>'passedOn' = 'true'
+            and held.payload->>'actorId' = q.payload->>'actorId'
+            and held.payload->>'threadId' = q.payload->>'threadId'
+        )
         and case
           when q.payload->>'relayKey' is not null then
             coalesce(relay.lease_until <= now(), true) and (
@@ -470,51 +523,59 @@ export function createPassedQuestions(deps: {
         sourceBotId: string;
         threadId: string;
       };
-      await database.transaction(async (tx) => {
-        // Held while the line is written, so an answer given now waits and then finds the question closed.
-        const [open] = await tx
-          .select({ key: workItems.key })
-          .from(workItems)
-          .where(
-            and(
-              pendingPersonQuestion(question.actorId),
-              eq(workItems.key, row.key),
-            ),
-          )
-          .for("update", { skipLocked: true })
-          .limit(1);
-        if (!open) return;
-        await lines.write({
-          prefix: CLOSED_PREFIX,
-          key: row.key,
-          actorId: question.actorId,
-          threadId: question.threadId,
-          agentId: question.sourceBotId,
-          text: async () =>
-            personText(
-              "question.closed",
-              await lines.languageOf(question.actorId),
-              {
-                colleague: await lines.nameOf(question.botId),
-                asker: await lines.nameOf(question.sourceBotId),
-              },
-            ),
+      // One row that fails must not keep the others, or the purge after them, from running.
+      const done = await database
+        .transaction(async (tx) => {
+          // Held while the line is written, so an answer given now waits and then finds the question closed.
+          const [open] = await tx
+            .select({ key: workItems.key })
+            .from(workItems)
+            .where(
+              and(
+                pendingPersonQuestion(question.actorId),
+                eq(workItems.key, row.key),
+              ),
+            )
+            .for("update", { skipLocked: true })
+            .limit(1);
+          if (!open) return false;
+          await lines.write({
+            prefix: CLOSED_PREFIX,
+            key: row.key,
+            actorId: question.actorId,
+            threadId: question.threadId,
+            agentId: question.sourceBotId,
+            text: async () =>
+              personText(
+                "question.closed",
+                await lines.languageOf(question.actorId),
+                {
+                  colleague: await lines.nameOf(question.botId),
+                  asker: await lines.nameOf(question.sourceBotId),
+                },
+              ),
+          });
+          await tx
+            .update(workItems)
+            .set({
+              finishedAt: sql`now()`,
+              updatedAt: sql`now()`,
+              payload: sql`${workItems.payload} || '{"expired": true}'::jsonb`,
+            })
+            .where(
+              and(
+                eq(workItems.kind, "person.question"),
+                inArray(workItems.key, [row.key]),
+              ),
+            );
+          return true;
+        })
+        .catch((error) => {
+          console.warn("Could not close an old question.", error);
+          return false;
         });
-        await tx
-          .update(workItems)
-          .set({
-            finishedAt: sql`now()`,
-            updatedAt: sql`now()`,
-            payload: sql`${workItems.payload} || '{"expired": true}'::jsonb`,
-          })
-          .where(
-            and(
-              eq(workItems.kind, "person.question"),
-              inArray(workItems.key, [row.key]),
-            ),
-          );
-        closed += 1;
-      });
+      if (!done) continue;
+      closed += 1;
       await recordAuditEvent(auditStore, {
         eventType: "agent.question_closed",
         targetType: "agent",
