@@ -919,7 +919,7 @@ describe("numbers and quotations", () => {
         '<div class="gmail_quote"><div>On Monday, Sam wrote:</div><blockquote class="gmail_quote">old</blockquote></div><div class="gmail_quote">forwarded</div>',
       ),
     ).toBe("On Monday, Sam wrote:\n> old\n> forwarded");
-    expect(shown("<blockquote>".repeat(40) + "x")).toBe("> > > > > x");
+    expect(shown(`${"<blockquote>".repeat(40)}x`)).toBe("> > > > > x");
   });
 
   test("a > the sender typed is not the mark of a quotation", () => {
