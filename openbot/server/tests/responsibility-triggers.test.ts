@@ -631,7 +631,7 @@ describe("inbound email via SES -> SNS", () => {
     "--b1",
     "Content-Type: text/html",
     "",
-    "<p>The <b>disk</b> on db-1 is at 99%.</p><p>html</p>",
+    "<p>The <b>disk</b> on db-1 is at 99%.</p>",
     "--b1--",
   ].join("\r\n");
   function notification(
@@ -700,7 +700,7 @@ describe("inbound email via SES -> SNS", () => {
     Timestamp: "2026-09-29T00:00:00.000Z",
   };
 
-  test("MIME text extraction prefers text/plain and decodes quoted-printable", () => {
+  test("MIME text extraction reads an alternative mail and decodes quoted-printable", () => {
     expect(extractEmailText(mime)).toBe("The disk on db-1 is at 99%.");
   });
   test("MIME text extraction decodes character references in an HTML-only part", () => {
