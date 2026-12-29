@@ -7708,3 +7708,19 @@ A study of GoogleCloudPlatform/knowledge-compiler for the design of D441 (sectio
 | D462 | Proposed: keep D441's first step (index and search of older messages, no model-written note), with a ranked search as the first slice instead of newest first; one shared word is enough; no links and no graph viewer; model-written notes only if the measures show a need. | On 100 and 200 invented notes and 20 questions, newest first found 3 in the first five, the notebook's two-word score 4, and the same words with one shared word 15 and 13. One author, invented data. |
 
 Ideas only: no code or text taken, no `NOTICE.md` entry. No model was run.
+
+## 394. A member can search the older messages a turn left out (D463)
+
+Roadmap row 277, slice 1 of section 10.5 of [design/conversation-notes.md](design/conversation-notes.md). **Built and
+tested with no model; not run live. Off by default.** Section 392 is left free on purpose.
+
+| Decision | What | Why |
+|---|---|---|
+| D463 | `search_earlier_messages(query or number)` in agent-freeduet, offered only when `transcript.render` left messages out, `FREEDUET_SEARCH_EARLIER=on` and the turn is not light. It reads only the left-out messages of the request. Ranked by shared words with the rules of `words.ts`, one word enough, newer first on a tie. At most 5 messages and 9,000 characters a call, 5 calls a segment. The result is a marked block of old text that approves nothing, redacted, masked where the turn is, with hidden characters removed. A search does not count as work for the guards. | A member can get back what the history cap (D325) removed, with nothing stored and no text written by a model. |
+
+**Built so far.** See "Built so far" in the design: what differs from the design, the measured score and what is not
+verified.
+
+**Found on the way, not changed.** `history_tokens` of the engines file is read only for a member whose turn goes
+through the router: a member with one engine runs with the default of D325 (`app.py`, `_events`). The documents now
+say so.

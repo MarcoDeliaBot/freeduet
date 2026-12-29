@@ -1,6 +1,6 @@
 # Notes for the older part of a long conversation (D441)
 
-Design only. Nothing in this document is built. It is for `docs/ROADMAP.md` row 277, the step after the
+Design. The first slice of section 10.5 is built ("Built so far"); the rest is not. It is for `docs/ROADMAP.md` row 277, the step after the
 history cap of D325 (row 276). The maintainer decides before any code.
 
 ## 1. The problem
@@ -358,6 +358,39 @@ and if the live cases fail for that reason, that is evidence for option C, not f
 
 ## Built so far
 
-Nothing is built. Checked for D462: the figures of 10.1 that say "we ran", and the table of 10.3. Read in code
-and not run: everything else in 10.1. Not run: any model, the graph viewer, the studied project's hooks and
-installer.
+**Slice 1 of 10.5 (D463): the ranked search, no index block.** In agent-freeduet: `earlier_messages.py`, `words.py`,
+a few lines in `segment.py` and `transcript.py`. Off unless `FREEDUET_SEARCH_EARLIER=on`. Offered when `render`
+left messages out and the turn is not the light turn of a local model. Nothing stored, no model call for notes, no
+server route. When it is offered, the note that earlier messages were left out names the tool; otherwise the prompt
+is the one of before.
+
+Where the code differs from sections 4 and 5, or says more:
+
+- Ranked, not newest first (10.5). One shared word is enough; equal scores go to the newer message.
+- The words and weights are those of `words.ts`, ported to `words.py`; one fixture and a comparison of the word
+  lists keep them equal. The search also counts numbers of three digits or more, and pairs of Korean syllables
+  (`words.ts` takes words of three characters or more, and many Korean words have two).
+- The setting is an environment value, not a file in the data folder (section 8, decision 3).
+- `render` drops whole messages, never a part of one, so each message is either in the prompt or searched. A result
+  shows a part of a long message, and says so. By number it shows the start: the rest of a message longer than
+  about 8,000 characters is read only where a query points into it.
+- "5 calls in a turn" is 5 in a segment, one run of the engine: a run that resumes after a card, or goes on with
+  another engine, counts again.
+- A search does not count as work for the report guard and the other guards.
+- Cc and Cf characters are removed from the result, the joiners of Persian and of some emoji among them.
+- Engines: claude-code and `anthropic-compatible` entries run a member's turn, both through the MCP bridge, and both
+  are tested with the fake CLI. A light turn has no tool. An engine whose context cannot take the longer note goes
+  on without it. A model that does not call tools well does not search.
+
+**Measured with no model** (`tests/fixtures/earlier-messages.json`, 222 invented messages, 20 questions): the right
+message in the first five for 18 of 20 (Italian 9 of 9, English 9 of 11), first for 15; newest first with the same
+words finds 3. The later messages were added so that topics come back, after a first set of 122 where newest first
+found 19. One author wrote the set and the code, so this is not the second, independent set that 10.5 asks for before
+the feature is switched on.
+
+**Not verified.** No model, no live stack, no real engine. Whether local tools work with each gateway's real model.
+Whether a browser turn always carries the whole conversation (section 4). The Windows line that passes the setting
+was not run. Eval cases `iris-70` to `iris-72` are written, not run.
+
+Checked for D462: the figures of 10.1 that say "we ran", and the table of 10.3. Read in code and not run: everything
+else in 10.1. Not run: any model, the graph viewer, the studied project's hooks and installer.

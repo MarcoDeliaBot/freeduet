@@ -1,424 +1,285 @@
 [
- {
-  "text": "Please send the invoice for Northwind before Friday, the person asks for it.",
-  "words": [
-   "please",
-   "send",
-   "the",
-   "invoice",
-   "for",
-   "northwind",
-   "before",
-   "friday",
-   "person",
-   "asks"
-  ],
-  "meaningful": [
-   "send",
-   "invoice",
-   "northwind",
-   "before",
-   "friday"
-  ]
- },
- {
-  "text": "Quando scade la fattura dell'idraulico? Perché è già passata la città di Forlì.",
-  "words": [
-   "quando",
-   "scade",
-   "fattura",
-   "dell",
-   "idraulico",
-   "perche",
-   "gia",
-   "passata",
-   "citta",
-   "forli"
-  ],
-  "meaningful": [
-   "scade",
-   "fattura",
-   "dell",
-   "idraulico",
-   "perche",
-   "gia",
-   "passata",
-   "citta",
-   "forli"
-  ]
- },
- {
-  "text": "Die Rechnung für den Umzug war über 300 Euro und kam über die Firma.",
-  "words": [
-   "die",
-   "rechnung",
-   "fur",
-   "den",
-   "umzug",
-   "war",
-   "uber",
-   "300",
-   "euro",
-   "und",
-   "kam",
-   "firma"
-  ],
-  "meaningful": [
-   "rechnung",
-   "umzug",
-   "euro",
-   "kam",
-   "firma"
-  ]
- },
- {
-  "text": "War report: the war ended.",
-  "words": [
-   "war",
-   "report",
-   "the",
-   "ended"
-  ],
-  "meaningful": [
-   "war",
-   "report",
-   "ended"
-  ]
- },
- {
-  "text": "¿Cuándo pagamos la reserva del hotel en Málaga este mes?",
-  "words": [
-   "cuando",
-   "pagamos",
-   "reserva",
-   "del",
-   "hotel",
-   "malaga",
-   "este",
-   "mes"
-  ],
-  "meaningful": [
-   "pagamos",
-   "reserva",
-   "hotel",
-   "malaga",
-   "mes"
-  ]
- },
- {
-  "text": "Le rendez-vous chez le dentiste est à côté de la gare.",
-  "words": [
-   "rendez",
-   "vous",
-   "chez",
-   "dentiste",
-   "est",
-   "cote",
-   "gare"
-  ],
-  "meaningful": [
-   "rendez",
-   "vous",
-   "chez",
-   "dentiste",
-   "est",
-   "cote",
-   "gare"
-  ]
- },
- {
-  "text": "A reunião com o contabilista ficou para quinta-feira à tarde.",
-  "words": [
-   "reuniao",
-   "com",
-   "contabilista",
-   "ficou",
-   "para",
-   "quinta",
-   "feira",
-   "tarde"
-  ],
-  "meaningful": [
-   "reuniao",
-   "contabilista",
-   "ficou",
-   "quinta",
-   "feira",
-   "tarde"
-  ]
- },
- {
-  "text": "Żółta łódź stoi w Łodzi, proszę o rachunek za naprawę.",
-  "words": [
-   "zołta",
-   "łodz",
-   "stoi",
-   "łodzi",
-   "prosze",
-   "rachunek",
-   "naprawe"
-  ],
-  "meaningful": [
-   "zołta",
-   "łodz",
-   "stoi",
-   "łodzi",
-   "rachunek",
-   "naprawe"
-  ]
- },
- {
-  "text": "Toplantı yarın öğleden sonra İstanbul ofisinde yapılacak.",
-  "words": [
-   "toplantı",
-   "yarın",
-   "ogleden",
-   "sonra",
-   "istanbul",
-   "ofisinde",
-   "yapılacak"
-  ],
-  "meaningful": [
-   "toplantı",
-   "yarın",
-   "ogleden",
-   "istanbul",
-   "ofisinde",
-   "yapılacak"
-  ]
- },
- {
-  "text": "Напомните, когда нужно оплатить счёт за электричество и всё остальное.",
-  "words": [
-   "напомните",
-   "когда",
-   "нужно",
-   "оплатить",
-   "счет",
-   "электричество",
-   "все",
-   "остальное"
-  ],
-  "meaningful": [
-   "напомните",
-   "оплатить",
-   "счет",
-   "электричество",
-   "остальное"
-  ]
- },
- {
-  "text": "내일 오후에 치과 예약이 있어요. 회의를 옮겨 주세요.",
-  "words": [
-   "오후에",
-   "예약이",
-   "있어요",
-   "회의를",
-   "주세요"
-  ],
-  "meaningful": [
-   "오후에",
-   "예약이",
-   "있어요",
-   "회의를"
-  ]
- },
- {
-  "text": "来週の会議の資料をユーザーに送ってください。パスワードは別です。",
-  "words": [
-   "来週",
-   "週の",
-   "の会",
-   "会議",
-   "議の",
-   "の資",
-   "資料",
-   "料を",
-   "をユ",
-   "ユー",
-   "ーザ",
-   "ザー",
-   "ーに",
-   "に送",
-   "送っ",
-   "って",
-   "てく",
-   "くだ",
-   "ださ",
-   "さい",
-   "パス",
-   "スワ",
-   "ワー",
-   "ード",
-   "ドは",
-   "は別",
-   "別で",
-   "です"
-  ],
-  "meaningful": [
-   "来週",
-   "会議",
-   "資料",
-   "パス",
-   "スワ",
-   "ワー",
-   "ード"
-  ]
- },
- {
-  "text": "请把上周的发票发给会计，用户要求明天之前完成。",
-  "words": [
-   "请把",
-   "把上",
-   "上周",
-   "周的",
-   "的发",
-   "发票",
-   "票发",
-   "发给",
-   "给会",
-   "会计",
-   "用户",
-   "户要",
-   "要求",
-   "求明",
-   "明天",
-   "天之",
-   "之前",
-   "前完",
-   "完成"
-  ],
-  "meaningful": [
-   "上周",
-   "发票",
-   "票发",
-   "发给",
-   "给会",
-   "会计",
-   "明天",
-   "前完",
-   "完成"
-  ]
- },
- {
-  "text": "พรุ่งนี้มีประชุม ตอนบ่าย",
-  "words": [
-   "พรุ่งนี้มีประชุม",
-   "ตอนบ่าย"
-  ],
-  "meaningful": [
-   "พรุ่งนี้มีประชุม",
-   "ตอนบ่าย"
-  ]
- },
- {
-  "text": "हिन्दी में बैठक कल होगी",
-  "words": [
-   "हिन्दी",
-   "में",
-   "बैठक",
-   "होगी"
-  ],
-  "meaningful": [
-   "हिन्दी",
-   "में",
-   "बैठक",
-   "होगी"
-  ]
- },
- {
-  "text": "الاجتماع غدا في المكتب",
-  "words": [
-   "الاجتماع",
-   "غدا",
-   "المكتب"
-  ],
-  "meaningful": [
-   "الاجتماع",
-   "غدا",
-   "المكتب"
-  ]
- },
- {
-  "text": "[number] euros, [link] and [address] stay out; order 48213 and 7 and 2026.",
-  "words": [
-   "euros",
-   "and",
-   "stay",
-   "out",
-   "order",
-   "48213",
-   "2026"
-  ],
-  "meaningful": [
-   "euros",
-   "stay",
-   "order"
-  ]
- },
- {
-  "text": "Ｆｕｌｌｗｉｄｔｈ ＡＢＣ１２３ ﬁle café CAFÉ Ünïcode",
-  "words": [
-   "fullwidth",
-   "abc123",
-   "file",
-   "cafe",
-   "unicode"
-  ],
-  "meaningful": [
-   "fullwidth",
-   "abc123",
-   "file",
-   "cafe",
-   "unicode"
-  ]
- },
- {
-  "text": "〇一二三々〆ー｡ﾊﾟﾋﾟ",
-  "words": [
-   "一二",
-   "二三",
-   "三々",
-   "々〆",
-   "〆ー",
-   "パピ"
-  ],
-  "meaningful": [
-   "一二",
-   "二三",
-   "三々",
-   "々〆",
-   "〆ー",
-   "パピ"
-  ]
- },
- {
-  "text": "abc中文def カタカナEnglishひらがな",
-  "words": [
-   "abc",
-   "中文",
-   "def",
-   "カタ",
-   "タカ",
-   "カナ",
-   "english",
-   "ひら",
-   "らが",
-   "がな"
-  ],
-  "meaningful": [
-   "abc",
-   "中文",
-   "def",
-   "カタ",
-   "タカ",
-   "カナ",
-   "english"
-  ]
- },
- {
-  "text": "",
-  "words": [],
-  "meaningful": []
- }
+  {
+    "text": "Please send the invoice for Northwind before Friday, the person asks for it.",
+    "words": [
+      "please",
+      "send",
+      "the",
+      "invoice",
+      "for",
+      "northwind",
+      "before",
+      "friday",
+      "person",
+      "asks"
+    ],
+    "meaningful": ["send", "invoice", "northwind", "before", "friday"]
+  },
+  {
+    "text": "Quando scade la fattura dell'idraulico? Perché è già passata la città di Forlì.",
+    "words": [
+      "quando",
+      "scade",
+      "fattura",
+      "dell",
+      "idraulico",
+      "perche",
+      "gia",
+      "passata",
+      "citta",
+      "forli"
+    ],
+    "meaningful": [
+      "scade",
+      "fattura",
+      "dell",
+      "idraulico",
+      "perche",
+      "gia",
+      "passata",
+      "citta",
+      "forli"
+    ]
+  },
+  {
+    "text": "Die Rechnung für den Umzug war über 300 Euro und kam über die Firma.",
+    "words": [
+      "die",
+      "rechnung",
+      "fur",
+      "den",
+      "umzug",
+      "war",
+      "uber",
+      "300",
+      "euro",
+      "und",
+      "kam",
+      "firma"
+    ],
+    "meaningful": ["rechnung", "umzug", "euro", "kam", "firma"]
+  },
+  {
+    "text": "War report: the war ended.",
+    "words": ["war", "report", "the", "ended"],
+    "meaningful": ["war", "report", "ended"]
+  },
+  {
+    "text": "¿Cuándo pagamos la reserva del hotel en Málaga este mes?",
+    "words": [
+      "cuando",
+      "pagamos",
+      "reserva",
+      "del",
+      "hotel",
+      "malaga",
+      "este",
+      "mes"
+    ],
+    "meaningful": ["pagamos", "reserva", "hotel", "malaga", "mes"]
+  },
+  {
+    "text": "Le rendez-vous chez le dentiste est à côté de la gare.",
+    "words": ["rendez", "vous", "chez", "dentiste", "est", "cote", "gare"],
+    "meaningful": ["rendez", "vous", "chez", "dentiste", "est", "cote", "gare"]
+  },
+  {
+    "text": "A reunião com o contabilista ficou para quinta-feira à tarde.",
+    "words": [
+      "reuniao",
+      "com",
+      "contabilista",
+      "ficou",
+      "para",
+      "quinta",
+      "feira",
+      "tarde"
+    ],
+    "meaningful": [
+      "reuniao",
+      "contabilista",
+      "ficou",
+      "quinta",
+      "feira",
+      "tarde"
+    ]
+  },
+  {
+    "text": "Żółta łódź stoi w Łodzi, proszę o rachunek za naprawę.",
+    "words": [
+      "zołta",
+      "łodz",
+      "stoi",
+      "łodzi",
+      "prosze",
+      "rachunek",
+      "naprawe"
+    ],
+    "meaningful": ["zołta", "łodz", "stoi", "łodzi", "rachunek", "naprawe"]
+  },
+  {
+    "text": "Toplantı yarın öğleden sonra İstanbul ofisinde yapılacak.",
+    "words": [
+      "toplantı",
+      "yarın",
+      "ogleden",
+      "sonra",
+      "istanbul",
+      "ofisinde",
+      "yapılacak"
+    ],
+    "meaningful": [
+      "toplantı",
+      "yarın",
+      "ogleden",
+      "istanbul",
+      "ofisinde",
+      "yapılacak"
+    ]
+  },
+  {
+    "text": "Напомните, когда нужно оплатить счёт за электричество и всё остальное.",
+    "words": [
+      "напомните",
+      "когда",
+      "нужно",
+      "оплатить",
+      "счет",
+      "электричество",
+      "все",
+      "остальное"
+    ],
+    "meaningful": [
+      "напомните",
+      "оплатить",
+      "счет",
+      "электричество",
+      "остальное"
+    ]
+  },
+  {
+    "text": "내일 오후에 치과 예약이 있어요. 회의를 옮겨 주세요.",
+    "words": ["오후에", "예약이", "있어요", "회의를", "주세요"],
+    "meaningful": ["오후에", "예약이", "있어요", "회의를"]
+  },
+  {
+    "text": "来週の会議の資料をユーザーに送ってください。パスワードは別です。",
+    "words": [
+      "来週",
+      "週の",
+      "の会",
+      "会議",
+      "議の",
+      "の資",
+      "資料",
+      "料を",
+      "をユ",
+      "ユー",
+      "ーザ",
+      "ザー",
+      "ーに",
+      "に送",
+      "送っ",
+      "って",
+      "てく",
+      "くだ",
+      "ださ",
+      "さい",
+      "パス",
+      "スワ",
+      "ワー",
+      "ード",
+      "ドは",
+      "は別",
+      "別で",
+      "です"
+    ],
+    "meaningful": ["来週", "会議", "資料", "パス", "スワ", "ワー", "ード"]
+  },
+  {
+    "text": "请把上周的发票发给会计，用户要求明天之前完成。",
+    "words": [
+      "请把",
+      "把上",
+      "上周",
+      "周的",
+      "的发",
+      "发票",
+      "票发",
+      "发给",
+      "给会",
+      "会计",
+      "用户",
+      "户要",
+      "要求",
+      "求明",
+      "明天",
+      "天之",
+      "之前",
+      "前完",
+      "完成"
+    ],
+    "meaningful": [
+      "上周",
+      "发票",
+      "票发",
+      "发给",
+      "给会",
+      "会计",
+      "明天",
+      "前完",
+      "完成"
+    ]
+  },
+  {
+    "text": "พรุ่งนี้มีประชุม ตอนบ่าย",
+    "words": ["พรุ่งนี้มีประชุม", "ตอนบ่าย"],
+    "meaningful": ["พรุ่งนี้มีประชุม", "ตอนบ่าย"]
+  },
+  {
+    "text": "हिन्दी में बैठक कल होगी",
+    "words": ["हिन्दी", "में", "बैठक", "होगी"],
+    "meaningful": ["हिन्दी", "में", "बैठक", "होगी"]
+  },
+  {
+    "text": "الاجتماع غدا في المكتب",
+    "words": ["الاجتماع", "غدا", "المكتب"],
+    "meaningful": ["الاجتماع", "غدا", "المكتب"]
+  },
+  {
+    "text": "[number] euros, [link] and [address] stay out; order 48213 and 7 and 2026.",
+    "words": ["euros", "and", "stay", "out", "order", "48213", "2026"],
+    "meaningful": ["euros", "stay", "order"]
+  },
+  {
+    "text": "Ｆｕｌｌｗｉｄｔｈ ＡＢＣ１２３ ﬁle café CAFÉ Ünïcode",
+    "words": ["fullwidth", "abc123", "file", "cafe", "unicode"],
+    "meaningful": ["fullwidth", "abc123", "file", "cafe", "unicode"]
+  },
+  {
+    "text": "〇一二三々〆ー｡ﾊﾟﾋﾟ",
+    "words": ["一二", "二三", "三々", "々〆", "〆ー", "パピ"],
+    "meaningful": ["一二", "二三", "三々", "々〆", "〆ー", "パピ"]
+  },
+  {
+    "text": "abc中文def カタカナEnglishひらがな",
+    "words": [
+      "abc",
+      "中文",
+      "def",
+      "カタ",
+      "タカ",
+      "カナ",
+      "english",
+      "ひら",
+      "らが",
+      "がな"
+    ],
+    "meaningful": ["abc", "中文", "def", "カタ", "タカ", "カナ", "english"]
+  },
+  {
+    "text": "",
+    "words": [],
+    "meaningful": []
+  }
 ]

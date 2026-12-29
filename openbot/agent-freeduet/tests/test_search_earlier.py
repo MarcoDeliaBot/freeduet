@@ -336,6 +336,12 @@ def test_at_most_five_calls(client, fake_cli, on):
     assert "Castelli" not in run["results"][-1]["text"]
 
 
+def test_a_query_is_cut_before_it_is_read():
+    messages = [said("user", "walrus")]
+    query = "filler " * (earlier_messages.QUERY_CHARS_MAX // 7 + 1) + "walrus"
+    assert "No left-out message" in ask(messages, query=query).text
+
+
 def test_a_long_run_of_marks_does_not_stall_it():
     reply = ask([said("user", "walrus " + "\u0301\u0316" * 100_000)], query="walrus")
     assert numbers(reply.text) == [1]

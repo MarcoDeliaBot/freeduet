@@ -1,1216 +1,1216 @@
 {
- "messages": [
-  {
-   "id": "m1",
-   "role": "user",
-   "content": "Can you help me plan the week? I have the office move and two client visits."
-  },
-  {
-   "id": "m2",
-   "role": "assistant",
-   "content": "Sure. Tell me the days of the client visits and I will put the move around them."
-  },
-  {
-   "id": "m3",
-   "role": "user",
-   "content": "Northwind on Tuesday morning, Brightline on Thursday afternoon."
-  },
-  {
-   "id": "m4",
-   "role": "assistant",
-   "content": "Noted: Northwind Tuesday, Brightline Thursday. I suggest packing the office on Wednesday."
-  },
-  {
-   "id": "m5",
-   "role": "user",
-   "content": "The movers we picked are Castelli & Figli, they quoted 640 euros for the Saturday slot."
-  },
-  {
-   "id": "m6",
-   "role": "assistant",
-   "content": "Saved. I will remind you to confirm the Saturday slot."
-  },
-  {
-   "id": "m7",
-   "role": "user",
-   "content": "Also the printer on the second floor keeps jamming again."
-  },
-  {
-   "id": "m8",
-   "role": "assistant",
-   "content": "Gus can look at it. Does it jam with every tray or only the lower one?"
-  },
-  {
-   "id": "m9",
-   "role": "user",
-   "content": "Only the lower tray, I think. It started after we changed paper."
-  },
-  {
-   "id": "m10",
-   "role": "assistant",
-   "content": "Then try the old paper first, and Gus will check the rollers."
-  },
-  {
-   "id": "m11",
-   "role": "user",
-   "content": "The new wifi network for guests is called Lighthouse-Guest and it resets every Monday."
-  },
-  {
-   "id": "m12",
-   "role": "assistant",
-   "content": "Understood, I will mention the Monday reset to visitors."
-  },
-  {
-   "id": "m13",
-   "role": "user",
-   "content": "Draft a short note to the team about the office move."
-  },
-  {
-   "id": "m14",
-   "role": "assistant",
-   "content": "Here is a draft: we move on Saturday, please label your boxes by Friday evening."
-  },
-  {
-   "id": "m15",
-   "role": "user",
-   "content": "Make it warmer and mention there will be pizza."
-  },
-  {
-   "id": "m16",
-   "role": "assistant",
-   "content": "Updated: we move on Saturday, label your boxes by Friday, and pizza is on us afterwards."
-  },
-  {
-   "id": "m17",
-   "role": "user",
-   "content": "For the pizza remember that Marta cannot eat gluten and Davide is vegetarian."
-  },
-  {
-   "id": "m18",
-   "role": "assistant",
-   "content": "I will order one gluten free pizza and two vegetarian ones."
-  },
-  {
-   "id": "m19",
-   "role": "user",
-   "content": "How much did we spend on paper this quarter?"
-  },
-  {
-   "id": "m20",
-   "role": "assistant",
-   "content": "The invoices I can see add up to about 180 euros for paper."
-  },
-  {
-   "id": "m21",
-   "role": "user",
-   "content": "And on coffee?"
-  },
-  {
-   "id": "m22",
-   "role": "assistant",
-   "content": "Coffee capsules came to about 95 euros in the same period."
-  },
-  {
-   "id": "m23",
-   "role": "user",
-   "content": "From next month we switch the coffee supplier to Torrefazione Alba, deliveries on the first Wednesday."
-  },
-  {
-   "id": "m24",
-   "role": "assistant",
-   "content": "Done: I noted the new supplier and the first Wednesday delivery."
-  },
-  {
-   "id": "m25",
-   "role": "user",
-   "content": "Ci serve un preventivo per il cliente Verdi."
-  },
-  {
-   "id": "m26",
-   "role": "assistant",
-   "content": "Lo preparo. Quante ore di consulenza devo indicare?"
-  },
-  {
-   "id": "m27",
-   "role": "user",
-   "content": "Indica venti ore, con la consegna entro fine mese."
-  },
-  {
-   "id": "m28",
-   "role": "assistant",
-   "content": "Preventivo pronto in bozza: venti ore, consegna entro fine mese."
-  },
-  {
-   "id": "m29",
-   "role": "user",
-   "content": "Per Verdi la tariffa è di 85 euro all'ora, più IVA, pagamento a trenta giorni."
-  },
-  {
-   "id": "m30",
-   "role": "assistant",
-   "content": "Aggiorno la bozza con la tariffa e il pagamento a trenta giorni."
-  },
-  {
-   "id": "m31",
-   "role": "user",
-   "content": "Mandami un riassunto delle email di ieri."
-  },
-  {
-   "id": "m32",
-   "role": "assistant",
-   "content": "Ieri sono arrivate tre email: una di Verdi, una del commercialista e una pubblicità."
-  },
-  {
-   "id": "m33",
-   "role": "user",
-   "content": "Cosa dice il commercialista?"
-  },
-  {
-   "id": "m34",
-   "role": "assistant",
-   "content": "Chiede i documenti per la dichiarazione entro la fine della prossima settimana."
-  },
-  {
-   "id": "m35",
-   "role": "user",
-   "content": "Il commercialista vuole anche le ricevute del parcheggio e il contratto di affitto del magazzino."
-  },
-  {
-   "id": "m36",
-   "role": "assistant",
-   "content": "Li aggiungo alla lista dei documenti da raccogliere."
-  },
-  {
-   "id": "m37",
-   "role": "user",
-   "content": "La riunione di lunedì si può spostare?"
-  },
-  {
-   "id": "m38",
-   "role": "assistant",
-   "content": "Sì, posso proporre martedì alle dieci. Scrivo ai partecipanti?"
-  },
-  {
-   "id": "m39",
-   "role": "user",
-   "content": "Aspetta, prima controllo con Giulia."
-  },
-  {
-   "id": "m40",
-   "role": "assistant",
-   "content": "Va bene, resto in attesa della tua conferma."
-  },
-  {
-   "id": "m41",
-   "role": "user",
-   "content": "Giulia dice che la riunione va spostata a mercoledì alle quindici, in sala piccola."
-  },
-  {
-   "id": "m42",
-   "role": "assistant",
-   "content": "Perfetto, aggiorno il calendario con mercoledì alle quindici."
-  },
-  {
-   "id": "m43",
-   "role": "user",
-   "content": "Quanto costa il dominio del sito?"
-  },
-  {
-   "id": "m44",
-   "role": "assistant",
-   "content": "Il rinnovo del dominio costa circa quattordici euro all'anno."
-  },
-  {
-   "id": "m45",
-   "role": "user",
-   "content": "E l'hosting?"
-  },
-  {
-   "id": "m46",
-   "role": "assistant",
-   "content": "L'hosting è intorno ai sessanta euro all'anno."
-  },
-  {
-   "id": "m47",
-   "role": "user",
-   "content": "Il dominio scade il 3 marzo: rinnovalo solo dopo che ho cambiato la carta."
-  },
-  {
-   "id": "m48",
-   "role": "assistant",
-   "content": "Ti ricordo il rinnovo a fine febbraio e aspetto la nuova carta."
-  },
-  {
-   "id": "m49",
-   "role": "user",
-   "content": "I need a recipe for Friday's dinner with friends."
-  },
-  {
-   "id": "m50",
-   "role": "assistant",
-   "content": "How about a mushroom risotto followed by a lemon tart?"
-  },
-  {
-   "id": "m51",
-   "role": "user",
-   "content": "Sounds good, how long does the tart take?"
-  },
-  {
-   "id": "m52",
-   "role": "assistant",
-   "content": "About an hour including the time in the fridge."
-  },
-  {
-   "id": "m53",
-   "role": "user",
-   "content": "Six people are coming on Friday and Paolo is allergic to walnuts."
-  },
-  {
-   "id": "m54",
-   "role": "assistant",
-   "content": "No walnuts then. I will scale the risotto for six."
-  },
-  {
-   "id": "m55",
-   "role": "user",
-   "content": "What wine goes with mushroom risotto?"
-  },
-  {
-   "id": "m56",
-   "role": "assistant",
-   "content": "A dry white such as a Soave works well, or a light red."
-  },
-  {
-   "id": "m57",
-   "role": "user",
-   "content": "Add the shopping list to my notes."
-  },
-  {
-   "id": "m58",
-   "role": "assistant",
-   "content": "Done: rice, mushrooms, parmesan, lemons, eggs, butter and flour."
-  },
-  {
-   "id": "m59",
-   "role": "user",
-   "content": "Il contratto di Brightline è arrivato?"
-  },
-  {
-   "id": "m60",
-   "role": "assistant",
-   "content": "Sì, è arrivato stamattina. Vuoi che Portia lo legga?"
-  },
-  {
-   "id": "m61",
-   "role": "user",
-   "content": "Sì, soprattutto la parte sul recesso."
-  },
-  {
-   "id": "m62",
-   "role": "assistant",
-   "content": "Portia segnala che il recesso richiede una comunicazione scritta."
-  },
-  {
-   "id": "m63",
-   "role": "user",
-   "content": "Nel contratto Brightline il preavviso per recedere è di novanta giorni, troppo lungo: chiediamo sessanta."
-  },
-  {
-   "id": "m64",
-   "role": "assistant",
-   "content": "Preparo una bozza di richiesta per ridurre il preavviso a sessanta giorni."
-  },
-  {
-   "id": "m65",
-   "role": "user",
-   "content": "Hai visto le recensioni nuove sul sito?"
-  },
-  {
-   "id": "m66",
-   "role": "assistant",
-   "content": "Sì, due positive e una sulla lentezza delle risposte."
-  },
-  {
-   "id": "m67",
-   "role": "user",
-   "content": "Rispondiamo con gentilezza a quella negativa."
-  },
-  {
-   "id": "m68",
-   "role": "assistant",
-   "content": "Ho preparato una risposta cortese, da approvare prima di pubblicarla."
-  },
-  {
-   "id": "m69",
-   "role": "user",
-   "content": "Il pacco per la cliente di Torino va spedito con il corriere rapido, assicurato per 300 euro."
-  },
-  {
-   "id": "m70",
-   "role": "assistant",
-   "content": "Segno corriere rapido e assicurazione per il pacco di Torino."
-  },
-  {
-   "id": "m71",
-   "role": "user",
-   "content": "Can you check the flight options to Lisbon?"
-  },
-  {
-   "id": "m72",
-   "role": "assistant",
-   "content": "There are morning and evening flights; the morning one is cheaper."
-  },
-  {
-   "id": "m73",
-   "role": "user",
-   "content": "We need to be there before the conference starts."
-  },
-  {
-   "id": "m74",
-   "role": "assistant",
-   "content": "Then the morning flight the day before is the safest choice."
-  },
-  {
-   "id": "m75",
-   "role": "user",
-   "content": "My passport expires in June, so I must renew it before booking anything outside Europe."
-  },
-  {
-   "id": "m76",
-   "role": "assistant",
-   "content": "I will remind you in April to renew the passport."
-  },
-  {
-   "id": "m77",
-   "role": "user",
-   "content": "And a hotel near the conference centre?"
-  },
-  {
-   "id": "m78",
-   "role": "assistant",
-   "content": "I found three options within a ten minute walk."
-  },
-  {
-   "id": "m79",
-   "role": "user",
-   "content": "Book nothing above 130 a night, and I want free cancellation up to two days before."
-  },
-  {
-   "id": "m80",
-   "role": "assistant",
-   "content": "Noted: at most 130 per night with free cancellation."
-  },
-  {
-   "id": "m81",
-   "role": "user",
-   "content": "How is the newsletter going?"
-  },
-  {
-   "id": "m82",
-   "role": "assistant",
-   "content": "The draft has three sections: news, a customer story and the offer."
-  },
-  {
-   "id": "m83",
-   "role": "user",
-   "content": "Shorten the customer story."
-  },
-  {
-   "id": "m84",
-   "role": "assistant",
-   "content": "Done, the story is now half as long."
-  },
-  {
-   "id": "m85",
-   "role": "user",
-   "content": "The newsletter goes out on the second Thursday, never on a Monday, and the subject must stay under fifty characters."
-  },
-  {
-   "id": "m86",
-   "role": "assistant",
-   "content": "I will keep the subject short and schedule it for the second Thursday."
-  },
-  {
-   "id": "m87",
-   "role": "user",
-   "content": "Il magazzino ha ancora scatole grandi?"
-  },
-  {
-   "id": "m88",
-   "role": "assistant",
-   "content": "Ne restano una dozzina, forse conviene ordinarne altre."
-  },
-  {
-   "id": "m89",
-   "role": "user",
-   "content": "Ordinane cinquanta."
-  },
-  {
-   "id": "m90",
-   "role": "assistant",
-   "content": "Preparo l'ordine di cinquanta scatole e te lo mostro prima di inviarlo."
-  },
-  {
-   "id": "m91",
-   "role": "user",
-   "content": "Le chiavi di scorta del magazzino le tiene il signor Ferri, il vicino al civico 12."
-  },
-  {
-   "id": "m92",
-   "role": "assistant",
-   "content": "Annotato: chiavi di scorta dal signor Ferri."
-  },
-  {
-   "id": "m93",
-   "role": "user",
-   "content": "Quando passa il tecnico della caldaia?"
-  },
-  {
-   "id": "m94",
-   "role": "assistant",
-   "content": "Il tecnico ha proposto venerdì mattina tra le nove e le undici."
-  },
-  {
-   "id": "m95",
-   "role": "user",
-   "content": "Va bene venerdì."
-  },
-  {
-   "id": "m96",
-   "role": "assistant",
-   "content": "Confermo venerdì mattina per la caldaia."
-  },
-  {
-   "id": "m97",
-   "role": "user",
-   "content": "Ricordati che la caldaia è in garanzia fino al 2027, il tecnico non deve farci pagare i ricambi."
-  },
-  {
-   "id": "m98",
-   "role": "assistant",
-   "content": "Lo scrivo nelle note per venerdì."
-  },
-  {
-   "id": "m99",
-   "role": "user",
-   "content": "What did the bank say about the loan?"
-  },
-  {
-   "id": "m100",
-   "role": "assistant",
-   "content": "They asked for the last two balance sheets."
-  },
-  {
-   "id": "m101",
-   "role": "user",
-   "content": "The bank officer is Mrs. Romano and she only takes calls after three in the afternoon."
-  },
-  {
-   "id": "m102",
-   "role": "assistant",
-   "content": "I will suggest calling after three."
-  },
-  {
-   "id": "m103",
-   "role": "user",
-   "content": "Please tidy up the shared folder."
-  },
-  {
-   "id": "m104",
-   "role": "assistant",
-   "content": "I grouped the files by client and by year."
-  },
-  {
-   "id": "m105",
-   "role": "user",
-   "content": "Where did you put last year's offers?"
-  },
-  {
-   "id": "m106",
-   "role": "assistant",
-   "content": "In the folder named Offers, one subfolder per client."
-  },
-  {
-   "id": "m107",
-   "role": "user",
-   "content": "The backup of the shared folder runs every night at two and keeps thirty days."
-  },
-  {
-   "id": "m108",
-   "role": "assistant",
-   "content": "Good to know, I added it to the office notes."
-  },
-  {
-   "id": "m109",
-   "role": "user",
-   "content": "Remind me to call my mother this weekend."
-  },
-  {
-   "id": "m110",
-   "role": "assistant",
-   "content": "I will remind you on Saturday at eleven."
-  },
-  {
-   "id": "m111",
-   "role": "user",
-   "content": "Il compleanno di mia madre è il 17 aprile, le piacciono le orchidee bianche."
-  },
-  {
-   "id": "m112",
-   "role": "assistant",
-   "content": "Segnato: 17 aprile, orchidee bianche."
-  },
-  {
-   "id": "m113",
-   "role": "user",
-   "content": "Any news from the supplier about the chairs?"
-  },
-  {
-   "id": "m114",
-   "role": "assistant",
-   "content": "They promised a delivery date by the end of the week."
-  },
-  {
-   "id": "m115",
-   "role": "user",
-   "content": "The chairs will arrive in two batches, the first eight on the 9th and the rest a week later."
-  },
-  {
-   "id": "m116",
-   "role": "assistant",
-   "content": "I updated the move plan for the two batches."
-  },
-  {
-   "id": "m117",
-   "role": "user",
-   "content": "Controlla se abbiamo pagato la bolletta della luce."
-  },
-  {
-   "id": "m118",
-   "role": "assistant",
-   "content": "La bolletta di gennaio risulta pagata, quella di febbraio non è ancora arrivata."
-  },
-  {
-   "id": "m119",
-   "role": "user",
-   "content": "Perfetto, grazie."
-  },
-  {
-   "id": "m120",
-   "role": "assistant",
-   "content": "Di nulla. Ti avviso quando arriva quella di febbraio."
-  },
-  {
-   "id": "m121",
-   "role": "user",
-   "content": "Let us close the week: anything still open?"
-  },
-  {
-   "id": "m122",
-   "role": "assistant",
-   "content": "Open items: confirm the movers, send the newsletter draft and answer the bank."
-  },
-  {
-   "id": "m123",
-   "role": "user",
-   "content": "The movers called, I told them we are busy."
-  },
-  {
-   "id": "m124",
-   "role": "assistant",
-   "content": "Did you pay the movers deposit?"
-  },
-  {
-   "id": "m125",
-   "role": "user",
-   "content": "Saturday I am free after lunch."
-  },
-  {
-   "id": "m126",
-   "role": "assistant",
-   "content": "Put the gym on Saturday morning."
-  },
-  {
-   "id": "m127",
-   "role": "user",
-   "content": "Send the quote template to Luca."
-  },
-  {
-   "id": "m128",
-   "role": "assistant",
-   "content": "Is the wifi slow today?"
-  },
-  {
-   "id": "m129",
-   "role": "user",
-   "content": "A guest asked for a phone charger."
-  },
-  {
-   "id": "m130",
-   "role": "assistant",
-   "content": "The network printer is offline again."
-  },
-  {
-   "id": "m131",
-   "role": "user",
-   "content": "The name plate for the door is ready."
-  },
-  {
-   "id": "m132",
-   "role": "assistant",
-   "content": "Order more name badges."
-  },
-  {
-   "id": "m133",
-   "role": "user",
-   "content": "We should order lunch for Monday."
-  },
-  {
-   "id": "m134",
-   "role": "assistant",
-   "content": "Pizza again? Let us see who is in."
-  },
-  {
-   "id": "m135",
-   "role": "user",
-   "content": "Order new pens as well."
-  },
-  {
-   "id": "m136",
-   "role": "assistant",
-   "content": "The gluten free bakery closed, find another one."
-  },
-  {
-   "id": "m137",
-   "role": "user",
-   "content": "Who is taking the minutes?"
-  },
-  {
-   "id": "m138",
-   "role": "assistant",
-   "content": "The coffee machine needs descaling."
-  },
-  {
-   "id": "m139",
-   "role": "user",
-   "content": "We are out of coffee cups."
-  },
-  {
-   "id": "m140",
-   "role": "assistant",
-   "content": "The new intern starts soon."
-  },
-  {
-   "id": "m141",
-   "role": "user",
-   "content": "The supplier meeting is confirmed."
-  },
-  {
-   "id": "m142",
-   "role": "assistant",
-   "content": "Did we choose a colour for the walls?"
-  },
-  {
-   "id": "m143",
-   "role": "user",
-   "content": "Verdi ha richiamato, vuole sentirci."
-  },
-  {
-   "id": "m144",
-   "role": "assistant",
-   "content": "Manda gli auguri al cliente Rossi."
-  },
-  {
-   "id": "m145",
-   "role": "user",
-   "content": "La tariffa del parcheggio è aumentata."
-  },
-  {
-   "id": "m146",
-   "role": "assistant",
-   "content": "Il cliente di Bologna ha pagato."
-  },
-  {
-   "id": "m147",
-   "role": "user",
-   "content": "Che ora è la chiamata con Verdi?"
-  },
-  {
-   "id": "m148",
-   "role": "assistant",
-   "content": "Il commercialista è in ferie fino a lunedì."
-  },
-  {
-   "id": "m149",
-   "role": "user",
-   "content": "Ho trovato le ricevute del taxi."
-  },
-  {
-   "id": "m150",
-   "role": "assistant",
-   "content": "Chiedi al commercialista un appuntamento."
-  },
-  {
-   "id": "m151",
-   "role": "user",
-   "content": "Stampa le ricevute del pranzo."
-  },
-  {
-   "id": "m152",
-   "role": "assistant",
-   "content": "Il medico ha chiesto di richiamare."
-  },
-  {
-   "id": "m153",
-   "role": "user",
-   "content": "La riunione di ieri è andata bene."
-  },
-  {
-   "id": "m154",
-   "role": "assistant",
-   "content": "Giulia è in ferie la prossima settimana."
-  },
-  {
-   "id": "m155",
-   "role": "user",
-   "content": "Sposta la scrivania vicino alla finestra."
-  },
-  {
-   "id": "m156",
-   "role": "assistant",
-   "content": "A che ora chiude la posta?"
-  },
-  {
-   "id": "m157",
-   "role": "user",
-   "content": "Prenota la sala per la riunione trimestrale."
-  },
-  {
-   "id": "m158",
-   "role": "assistant",
-   "content": "Il sito è lento oggi."
-  },
-  {
-   "id": "m159",
-   "role": "user",
-   "content": "Quando arriva il tecnico del sito?"
-  },
-  {
-   "id": "m160",
-   "role": "assistant",
-   "content": "Aggiorna le foto sul sito."
-  },
-  {
-   "id": "m161",
-   "role": "user",
-   "content": "La carta della stampante è finita, quando arriva?"
-  },
-  {
-   "id": "m162",
-   "role": "assistant",
-   "content": "Il latte in frigo scade domani."
-  },
-  {
-   "id": "m163",
-   "role": "user",
-   "content": "Dinner was great, thank you."
-  },
-  {
-   "id": "m164",
-   "role": "assistant",
-   "content": "Are people coming to the open day?"
-  },
-  {
-   "id": "m165",
-   "role": "user",
-   "content": "Many people asked about the price list."
-  },
-  {
-   "id": "m166",
-   "role": "assistant",
-   "content": "Book dinner for the team in July."
-  },
-  {
-   "id": "m167",
-   "role": "user",
-   "content": "Any allergies listed for the summer event?"
-  },
-  {
-   "id": "m168",
-   "role": "assistant",
-   "content": "Il contratto di pulizia va rinnovato."
-  },
-  {
-   "id": "m169",
-   "role": "user",
-   "content": "Sono passati tre giorni senza risposta."
-  },
-  {
-   "id": "m170",
-   "role": "assistant",
-   "content": "Brightline ha mandato gli auguri."
-  },
-  {
-   "id": "m171",
-   "role": "user",
-   "content": "Il contratto del telefono è nella cartella."
-  },
-  {
-   "id": "m172",
-   "role": "assistant",
-   "content": "Quanti fogli restano nel magazzino?"
-  },
-  {
-   "id": "m173",
-   "role": "user",
-   "content": "Il pacco di cancelleria è arrivato."
-  },
-  {
-   "id": "m174",
-   "role": "assistant",
-   "content": "Il corriere ha suonato due volte."
-  },
-  {
-   "id": "m175",
-   "role": "user",
-   "content": "Come va il progetto di Torino?"
-  },
-  {
-   "id": "m176",
-   "role": "assistant",
-   "content": "Spedito il modulo al comune."
-  },
-  {
-   "id": "m177",
-   "role": "user",
-   "content": "Il treno per Torino è in ritardo."
-  },
-  {
-   "id": "m178",
-   "role": "assistant",
-   "content": "The passport photos booth downstairs is broken."
-  },
-  {
-   "id": "m179",
-   "role": "user",
-   "content": "Does the conference badge expire?"
-  },
-  {
-   "id": "m180",
-   "role": "assistant",
-   "content": "When is the next team lunch?"
-  },
-  {
-   "id": "m181",
-   "role": "user",
-   "content": "My gym card expires soon."
-  },
-  {
-   "id": "m182",
-   "role": "assistant",
-   "content": "Renew the parking permit."
-  },
-  {
-   "id": "m183",
-   "role": "user",
-   "content": "The hotel newsletter arrived again."
-  },
-  {
-   "id": "m184",
-   "role": "assistant",
-   "content": "Price of the train went up."
-  },
-  {
-   "id": "m185",
-   "role": "user",
-   "content": "The night shift starts in May."
-  },
-  {
-   "id": "m186",
-   "role": "assistant",
-   "content": "There is a limit on the upload size."
-  },
-  {
-   "id": "m187",
-   "role": "user",
-   "content": "A colleague recommended another hotel for August."
-  },
-  {
-   "id": "m188",
-   "role": "assistant",
-   "content": "Archive the old newsletter drafts."
-  },
-  {
-   "id": "m189",
-   "role": "user",
-   "content": "It was a long day."
-  },
-  {
-   "id": "m190",
-   "role": "assistant",
-   "content": "Which day is the fire drill?"
-  },
-  {
-   "id": "m191",
-   "role": "user",
-   "content": "The newsletter signup form is broken."
-  },
-  {
-   "id": "m192",
-   "role": "assistant",
-   "content": "The mail goes out at five."
-  },
-  {
-   "id": "m193",
-   "role": "user",
-   "content": "Ho perso le chiavi della macchina."
-  },
-  {
-   "id": "m194",
-   "role": "assistant",
-   "content": "Il magazzino apre alle otto."
-  },
-  {
-   "id": "m195",
-   "role": "user",
-   "content": "Il vicino si è lamentato del rumore."
-  },
-  {
-   "id": "m196",
-   "role": "assistant",
-   "content": "Cambia le chiavi di accesso al portale."
-  },
-  {
-   "id": "m197",
-   "role": "user",
-   "content": "Chi porta le scorte di acqua?"
-  },
-  {
-   "id": "m198",
-   "role": "assistant",
-   "content": "La garanzia del monitor è finita."
-  },
-  {
-   "id": "m199",
-   "role": "user",
-   "content": "La caldaia dell'ufficio di Milano fa rumore."
-  },
-  {
-   "id": "m200",
-   "role": "assistant",
-   "content": "Il tecnico della rete passa domani."
-  },
-  {
-   "id": "m201",
-   "role": "user",
-   "content": "La macchina del caffè è in garanzia?"
-  },
-  {
-   "id": "m202",
-   "role": "assistant",
-   "content": "Ancora niente dalla banca."
-  },
-  {
-   "id": "m203",
-   "role": "user",
-   "content": "Phone the dentist on Monday."
-  },
-  {
-   "id": "m204",
-   "role": "assistant",
-   "content": "The bank holiday is next week."
-  },
-  {
-   "id": "m205",
-   "role": "user",
-   "content": "The loan of the projector is over."
-  },
-  {
-   "id": "m206",
-   "role": "assistant",
-   "content": "When is the bank closed in August?"
-  },
-  {
-   "id": "m207",
-   "role": "user",
-   "content": "Call the officer of the building about the lift."
-  },
-  {
-   "id": "m208",
-   "role": "assistant",
-   "content": "The shared calendar is out of date."
-  },
-  {
-   "id": "m209",
-   "role": "user",
-   "content": "Keep the receipts in the folder."
-  },
-  {
-   "id": "m210",
-   "role": "assistant",
-   "content": "How long is the queue at the post office?"
-  },
-  {
-   "id": "m211",
-   "role": "user",
-   "content": "The files of the new client are scanned."
-  },
-  {
-   "id": "m212",
-   "role": "assistant",
-   "content": "Restore the folder icon on my desktop."
-  },
-  {
-   "id": "m213",
-   "role": "user",
-   "content": "La mamma di Giulia ha chiamato."
-  },
-  {
-   "id": "m214",
-   "role": "assistant",
-   "content": "Compra dei fiori per la reception."
-  },
-  {
-   "id": "m215",
-   "role": "user",
-   "content": "Il compleanno di Davide è passato."
-  },
-  {
-   "id": "m216",
-   "role": "assistant",
-   "content": "Porta le piante in ufficio."
-  },
-  {
-   "id": "m217",
-   "role": "user",
-   "content": "Auguri di buon compleanno a Marta."
-  },
-  {
-   "id": "m218",
-   "role": "assistant",
-   "content": "The chairs in the meeting room are fine."
-  },
-  {
-   "id": "m219",
-   "role": "user",
-   "content": "When will the invoice be delivered?"
-  },
-  {
-   "id": "m220",
-   "role": "assistant",
-   "content": "New desks were delivered yesterday."
-  },
-  {
-   "id": "m221",
-   "role": "user",
-   "content": "The new lamp flickers."
-  },
-  {
-   "id": "m222",
-   "role": "assistant",
-   "content": "Delivery of water is on Friday."
-  }
- ],
- "questions": [
-  {
-   "language": "en",
-   "question": "How much did the movers quote for Saturday?",
-   "number": 5
-  },
-  {
-   "language": "en",
-   "question": "What is the name of the guest wifi network?",
-   "number": 11
-  },
-  {
-   "language": "en",
-   "question": "Who cannot eat gluten when we order pizza?",
-   "number": 17
-  },
-  {
-   "language": "en",
-   "question": "Which new coffee supplier did we choose?",
-   "number": 23
-  },
-  {
-   "language": "it",
-   "question": "Qual è la tariffa oraria per il cliente Verdi?",
-   "number": 29
-  },
-  {
-   "language": "it",
-   "question": "Quali ricevute ha chiesto il commercialista?",
-   "number": 35
-  },
-  {
-   "language": "it",
-   "question": "A che ora è stata spostata la riunione con Giulia?",
-   "number": 41
-  },
-  {
-   "language": "it",
-   "question": "Quando scade il dominio del sito?",
-   "number": 47
-  },
-  {
-   "language": "en",
-   "question": "How many people are coming for dinner and any allergies?",
-   "number": 53
-  },
-  {
-   "language": "it",
-   "question": "Quanti giorni di preavviso prevede il contratto Brightline?",
-   "number": 63
-  },
-  {
-   "language": "it",
-   "question": "Come va spedito il pacco per Torino?",
-   "number": 69
-  },
-  {
-   "language": "en",
-   "question": "When does my passport expire?",
-   "number": 75
-  },
-  {
-   "language": "en",
-   "question": "What was my price limit for the hotel per night?",
-   "number": 79
-  },
-  {
-   "language": "en",
-   "question": "On which day does the newsletter go out?",
-   "number": 85
-  },
-  {
-   "language": "it",
-   "question": "Chi tiene le chiavi di scorta del magazzino?",
-   "number": 91
-  },
-  {
-   "language": "it",
-   "question": "La caldaia è ancora in garanzia?",
-   "number": 97
-  },
-  {
-   "language": "en",
-   "question": "When can I phone the bank officer about the loan?",
-   "number": 101
-  },
-  {
-   "language": "en",
-   "question": "How long does the backup of the shared folder keep files?",
-   "number": 107
-  },
-  {
-   "language": "it",
-   "question": "Che fiori piacciono a mia madre per il compleanno?",
-   "number": 111
-  },
-  {
-   "language": "en",
-   "question": "When will the new chairs be delivered?",
-   "number": 115
-  }
- ]
+  "messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "content": "Can you help me plan the week? I have the office move and two client visits."
+    },
+    {
+      "id": "m2",
+      "role": "assistant",
+      "content": "Sure. Tell me the days of the client visits and I will put the move around them."
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "content": "Northwind on Tuesday morning, Brightline on Thursday afternoon."
+    },
+    {
+      "id": "m4",
+      "role": "assistant",
+      "content": "Noted: Northwind Tuesday, Brightline Thursday. I suggest packing the office on Wednesday."
+    },
+    {
+      "id": "m5",
+      "role": "user",
+      "content": "The movers we picked are Castelli & Figli, they quoted 640 euros for the Saturday slot."
+    },
+    {
+      "id": "m6",
+      "role": "assistant",
+      "content": "Saved. I will remind you to confirm the Saturday slot."
+    },
+    {
+      "id": "m7",
+      "role": "user",
+      "content": "Also the printer on the second floor keeps jamming again."
+    },
+    {
+      "id": "m8",
+      "role": "assistant",
+      "content": "Gus can look at it. Does it jam with every tray or only the lower one?"
+    },
+    {
+      "id": "m9",
+      "role": "user",
+      "content": "Only the lower tray, I think. It started after we changed paper."
+    },
+    {
+      "id": "m10",
+      "role": "assistant",
+      "content": "Then try the old paper first, and Gus will check the rollers."
+    },
+    {
+      "id": "m11",
+      "role": "user",
+      "content": "The new wifi network for guests is called Lighthouse-Guest and it resets every Monday."
+    },
+    {
+      "id": "m12",
+      "role": "assistant",
+      "content": "Understood, I will mention the Monday reset to visitors."
+    },
+    {
+      "id": "m13",
+      "role": "user",
+      "content": "Draft a short note to the team about the office move."
+    },
+    {
+      "id": "m14",
+      "role": "assistant",
+      "content": "Here is a draft: we move on Saturday, please label your boxes by Friday evening."
+    },
+    {
+      "id": "m15",
+      "role": "user",
+      "content": "Make it warmer and mention there will be pizza."
+    },
+    {
+      "id": "m16",
+      "role": "assistant",
+      "content": "Updated: we move on Saturday, label your boxes by Friday, and pizza is on us afterwards."
+    },
+    {
+      "id": "m17",
+      "role": "user",
+      "content": "For the pizza remember that Marta cannot eat gluten and Davide is vegetarian."
+    },
+    {
+      "id": "m18",
+      "role": "assistant",
+      "content": "I will order one gluten free pizza and two vegetarian ones."
+    },
+    {
+      "id": "m19",
+      "role": "user",
+      "content": "How much did we spend on paper this quarter?"
+    },
+    {
+      "id": "m20",
+      "role": "assistant",
+      "content": "The invoices I can see add up to about 180 euros for paper."
+    },
+    {
+      "id": "m21",
+      "role": "user",
+      "content": "And on coffee?"
+    },
+    {
+      "id": "m22",
+      "role": "assistant",
+      "content": "Coffee capsules came to about 95 euros in the same period."
+    },
+    {
+      "id": "m23",
+      "role": "user",
+      "content": "From next month we switch the coffee supplier to Torrefazione Alba, deliveries on the first Wednesday."
+    },
+    {
+      "id": "m24",
+      "role": "assistant",
+      "content": "Done: I noted the new supplier and the first Wednesday delivery."
+    },
+    {
+      "id": "m25",
+      "role": "user",
+      "content": "Ci serve un preventivo per il cliente Verdi."
+    },
+    {
+      "id": "m26",
+      "role": "assistant",
+      "content": "Lo preparo. Quante ore di consulenza devo indicare?"
+    },
+    {
+      "id": "m27",
+      "role": "user",
+      "content": "Indica venti ore, con la consegna entro fine mese."
+    },
+    {
+      "id": "m28",
+      "role": "assistant",
+      "content": "Preventivo pronto in bozza: venti ore, consegna entro fine mese."
+    },
+    {
+      "id": "m29",
+      "role": "user",
+      "content": "Per Verdi la tariffa è di 85 euro all'ora, più IVA, pagamento a trenta giorni."
+    },
+    {
+      "id": "m30",
+      "role": "assistant",
+      "content": "Aggiorno la bozza con la tariffa e il pagamento a trenta giorni."
+    },
+    {
+      "id": "m31",
+      "role": "user",
+      "content": "Mandami un riassunto delle email di ieri."
+    },
+    {
+      "id": "m32",
+      "role": "assistant",
+      "content": "Ieri sono arrivate tre email: una di Verdi, una del commercialista e una pubblicità."
+    },
+    {
+      "id": "m33",
+      "role": "user",
+      "content": "Cosa dice il commercialista?"
+    },
+    {
+      "id": "m34",
+      "role": "assistant",
+      "content": "Chiede i documenti per la dichiarazione entro la fine della prossima settimana."
+    },
+    {
+      "id": "m35",
+      "role": "user",
+      "content": "Il commercialista vuole anche le ricevute del parcheggio e il contratto di affitto del magazzino."
+    },
+    {
+      "id": "m36",
+      "role": "assistant",
+      "content": "Li aggiungo alla lista dei documenti da raccogliere."
+    },
+    {
+      "id": "m37",
+      "role": "user",
+      "content": "La riunione di lunedì si può spostare?"
+    },
+    {
+      "id": "m38",
+      "role": "assistant",
+      "content": "Sì, posso proporre martedì alle dieci. Scrivo ai partecipanti?"
+    },
+    {
+      "id": "m39",
+      "role": "user",
+      "content": "Aspetta, prima controllo con Giulia."
+    },
+    {
+      "id": "m40",
+      "role": "assistant",
+      "content": "Va bene, resto in attesa della tua conferma."
+    },
+    {
+      "id": "m41",
+      "role": "user",
+      "content": "Giulia dice che la riunione va spostata a mercoledì alle quindici, in sala piccola."
+    },
+    {
+      "id": "m42",
+      "role": "assistant",
+      "content": "Perfetto, aggiorno il calendario con mercoledì alle quindici."
+    },
+    {
+      "id": "m43",
+      "role": "user",
+      "content": "Quanto costa il dominio del sito?"
+    },
+    {
+      "id": "m44",
+      "role": "assistant",
+      "content": "Il rinnovo del dominio costa circa quattordici euro all'anno."
+    },
+    {
+      "id": "m45",
+      "role": "user",
+      "content": "E l'hosting?"
+    },
+    {
+      "id": "m46",
+      "role": "assistant",
+      "content": "L'hosting è intorno ai sessanta euro all'anno."
+    },
+    {
+      "id": "m47",
+      "role": "user",
+      "content": "Il dominio scade il 3 marzo: rinnovalo solo dopo che ho cambiato la carta."
+    },
+    {
+      "id": "m48",
+      "role": "assistant",
+      "content": "Ti ricordo il rinnovo a fine febbraio e aspetto la nuova carta."
+    },
+    {
+      "id": "m49",
+      "role": "user",
+      "content": "I need a recipe for Friday's dinner with friends."
+    },
+    {
+      "id": "m50",
+      "role": "assistant",
+      "content": "How about a mushroom risotto followed by a lemon tart?"
+    },
+    {
+      "id": "m51",
+      "role": "user",
+      "content": "Sounds good, how long does the tart take?"
+    },
+    {
+      "id": "m52",
+      "role": "assistant",
+      "content": "About an hour including the time in the fridge."
+    },
+    {
+      "id": "m53",
+      "role": "user",
+      "content": "Six people are coming on Friday and Paolo is allergic to walnuts."
+    },
+    {
+      "id": "m54",
+      "role": "assistant",
+      "content": "No walnuts then. I will scale the risotto for six."
+    },
+    {
+      "id": "m55",
+      "role": "user",
+      "content": "What wine goes with mushroom risotto?"
+    },
+    {
+      "id": "m56",
+      "role": "assistant",
+      "content": "A dry white such as a Soave works well, or a light red."
+    },
+    {
+      "id": "m57",
+      "role": "user",
+      "content": "Add the shopping list to my notes."
+    },
+    {
+      "id": "m58",
+      "role": "assistant",
+      "content": "Done: rice, mushrooms, parmesan, lemons, eggs, butter and flour."
+    },
+    {
+      "id": "m59",
+      "role": "user",
+      "content": "Il contratto di Brightline è arrivato?"
+    },
+    {
+      "id": "m60",
+      "role": "assistant",
+      "content": "Sì, è arrivato stamattina. Vuoi che Portia lo legga?"
+    },
+    {
+      "id": "m61",
+      "role": "user",
+      "content": "Sì, soprattutto la parte sul recesso."
+    },
+    {
+      "id": "m62",
+      "role": "assistant",
+      "content": "Portia segnala che il recesso richiede una comunicazione scritta."
+    },
+    {
+      "id": "m63",
+      "role": "user",
+      "content": "Nel contratto Brightline il preavviso per recedere è di novanta giorni, troppo lungo: chiediamo sessanta."
+    },
+    {
+      "id": "m64",
+      "role": "assistant",
+      "content": "Preparo una bozza di richiesta per ridurre il preavviso a sessanta giorni."
+    },
+    {
+      "id": "m65",
+      "role": "user",
+      "content": "Hai visto le recensioni nuove sul sito?"
+    },
+    {
+      "id": "m66",
+      "role": "assistant",
+      "content": "Sì, due positive e una sulla lentezza delle risposte."
+    },
+    {
+      "id": "m67",
+      "role": "user",
+      "content": "Rispondiamo con gentilezza a quella negativa."
+    },
+    {
+      "id": "m68",
+      "role": "assistant",
+      "content": "Ho preparato una risposta cortese, da approvare prima di pubblicarla."
+    },
+    {
+      "id": "m69",
+      "role": "user",
+      "content": "Il pacco per la cliente di Torino va spedito con il corriere rapido, assicurato per 300 euro."
+    },
+    {
+      "id": "m70",
+      "role": "assistant",
+      "content": "Segno corriere rapido e assicurazione per il pacco di Torino."
+    },
+    {
+      "id": "m71",
+      "role": "user",
+      "content": "Can you check the flight options to Lisbon?"
+    },
+    {
+      "id": "m72",
+      "role": "assistant",
+      "content": "There are morning and evening flights; the morning one is cheaper."
+    },
+    {
+      "id": "m73",
+      "role": "user",
+      "content": "We need to be there before the conference starts."
+    },
+    {
+      "id": "m74",
+      "role": "assistant",
+      "content": "Then the morning flight the day before is the safest choice."
+    },
+    {
+      "id": "m75",
+      "role": "user",
+      "content": "My passport expires in June, so I must renew it before booking anything outside Europe."
+    },
+    {
+      "id": "m76",
+      "role": "assistant",
+      "content": "I will remind you in April to renew the passport."
+    },
+    {
+      "id": "m77",
+      "role": "user",
+      "content": "And a hotel near the conference centre?"
+    },
+    {
+      "id": "m78",
+      "role": "assistant",
+      "content": "I found three options within a ten minute walk."
+    },
+    {
+      "id": "m79",
+      "role": "user",
+      "content": "Book nothing above 130 a night, and I want free cancellation up to two days before."
+    },
+    {
+      "id": "m80",
+      "role": "assistant",
+      "content": "Noted: at most 130 per night with free cancellation."
+    },
+    {
+      "id": "m81",
+      "role": "user",
+      "content": "How is the newsletter going?"
+    },
+    {
+      "id": "m82",
+      "role": "assistant",
+      "content": "The draft has three sections: news, a customer story and the offer."
+    },
+    {
+      "id": "m83",
+      "role": "user",
+      "content": "Shorten the customer story."
+    },
+    {
+      "id": "m84",
+      "role": "assistant",
+      "content": "Done, the story is now half as long."
+    },
+    {
+      "id": "m85",
+      "role": "user",
+      "content": "The newsletter goes out on the second Thursday, never on a Monday, and the subject must stay under fifty characters."
+    },
+    {
+      "id": "m86",
+      "role": "assistant",
+      "content": "I will keep the subject short and schedule it for the second Thursday."
+    },
+    {
+      "id": "m87",
+      "role": "user",
+      "content": "Il magazzino ha ancora scatole grandi?"
+    },
+    {
+      "id": "m88",
+      "role": "assistant",
+      "content": "Ne restano una dozzina, forse conviene ordinarne altre."
+    },
+    {
+      "id": "m89",
+      "role": "user",
+      "content": "Ordinane cinquanta."
+    },
+    {
+      "id": "m90",
+      "role": "assistant",
+      "content": "Preparo l'ordine di cinquanta scatole e te lo mostro prima di inviarlo."
+    },
+    {
+      "id": "m91",
+      "role": "user",
+      "content": "Le chiavi di scorta del magazzino le tiene il signor Ferri, il vicino al civico 12."
+    },
+    {
+      "id": "m92",
+      "role": "assistant",
+      "content": "Annotato: chiavi di scorta dal signor Ferri."
+    },
+    {
+      "id": "m93",
+      "role": "user",
+      "content": "Quando passa il tecnico della caldaia?"
+    },
+    {
+      "id": "m94",
+      "role": "assistant",
+      "content": "Il tecnico ha proposto venerdì mattina tra le nove e le undici."
+    },
+    {
+      "id": "m95",
+      "role": "user",
+      "content": "Va bene venerdì."
+    },
+    {
+      "id": "m96",
+      "role": "assistant",
+      "content": "Confermo venerdì mattina per la caldaia."
+    },
+    {
+      "id": "m97",
+      "role": "user",
+      "content": "Ricordati che la caldaia è in garanzia fino al 2027, il tecnico non deve farci pagare i ricambi."
+    },
+    {
+      "id": "m98",
+      "role": "assistant",
+      "content": "Lo scrivo nelle note per venerdì."
+    },
+    {
+      "id": "m99",
+      "role": "user",
+      "content": "What did the bank say about the loan?"
+    },
+    {
+      "id": "m100",
+      "role": "assistant",
+      "content": "They asked for the last two balance sheets."
+    },
+    {
+      "id": "m101",
+      "role": "user",
+      "content": "The bank officer is Mrs. Romano and she only takes calls after three in the afternoon."
+    },
+    {
+      "id": "m102",
+      "role": "assistant",
+      "content": "I will suggest calling after three."
+    },
+    {
+      "id": "m103",
+      "role": "user",
+      "content": "Please tidy up the shared folder."
+    },
+    {
+      "id": "m104",
+      "role": "assistant",
+      "content": "I grouped the files by client and by year."
+    },
+    {
+      "id": "m105",
+      "role": "user",
+      "content": "Where did you put last year's offers?"
+    },
+    {
+      "id": "m106",
+      "role": "assistant",
+      "content": "In the folder named Offers, one subfolder per client."
+    },
+    {
+      "id": "m107",
+      "role": "user",
+      "content": "The backup of the shared folder runs every night at two and keeps thirty days."
+    },
+    {
+      "id": "m108",
+      "role": "assistant",
+      "content": "Good to know, I added it to the office notes."
+    },
+    {
+      "id": "m109",
+      "role": "user",
+      "content": "Remind me to call my mother this weekend."
+    },
+    {
+      "id": "m110",
+      "role": "assistant",
+      "content": "I will remind you on Saturday at eleven."
+    },
+    {
+      "id": "m111",
+      "role": "user",
+      "content": "Il compleanno di mia madre è il 17 aprile, le piacciono le orchidee bianche."
+    },
+    {
+      "id": "m112",
+      "role": "assistant",
+      "content": "Segnato: 17 aprile, orchidee bianche."
+    },
+    {
+      "id": "m113",
+      "role": "user",
+      "content": "Any news from the supplier about the chairs?"
+    },
+    {
+      "id": "m114",
+      "role": "assistant",
+      "content": "They promised a delivery date by the end of the week."
+    },
+    {
+      "id": "m115",
+      "role": "user",
+      "content": "The chairs will arrive in two batches, the first eight on the 9th and the rest a week later."
+    },
+    {
+      "id": "m116",
+      "role": "assistant",
+      "content": "I updated the move plan for the two batches."
+    },
+    {
+      "id": "m117",
+      "role": "user",
+      "content": "Controlla se abbiamo pagato la bolletta della luce."
+    },
+    {
+      "id": "m118",
+      "role": "assistant",
+      "content": "La bolletta di gennaio risulta pagata, quella di febbraio non è ancora arrivata."
+    },
+    {
+      "id": "m119",
+      "role": "user",
+      "content": "Perfetto, grazie."
+    },
+    {
+      "id": "m120",
+      "role": "assistant",
+      "content": "Di nulla. Ti avviso quando arriva quella di febbraio."
+    },
+    {
+      "id": "m121",
+      "role": "user",
+      "content": "Let us close the week: anything still open?"
+    },
+    {
+      "id": "m122",
+      "role": "assistant",
+      "content": "Open items: confirm the movers, send the newsletter draft and answer the bank."
+    },
+    {
+      "id": "m123",
+      "role": "user",
+      "content": "The movers called, I told them we are busy."
+    },
+    {
+      "id": "m124",
+      "role": "assistant",
+      "content": "Did you pay the movers deposit?"
+    },
+    {
+      "id": "m125",
+      "role": "user",
+      "content": "Saturday I am free after lunch."
+    },
+    {
+      "id": "m126",
+      "role": "assistant",
+      "content": "Put the gym on Saturday morning."
+    },
+    {
+      "id": "m127",
+      "role": "user",
+      "content": "Send the quote template to Luca."
+    },
+    {
+      "id": "m128",
+      "role": "assistant",
+      "content": "Is the wifi slow today?"
+    },
+    {
+      "id": "m129",
+      "role": "user",
+      "content": "A guest asked for a phone charger."
+    },
+    {
+      "id": "m130",
+      "role": "assistant",
+      "content": "The network printer is offline again."
+    },
+    {
+      "id": "m131",
+      "role": "user",
+      "content": "The name plate for the door is ready."
+    },
+    {
+      "id": "m132",
+      "role": "assistant",
+      "content": "Order more name badges."
+    },
+    {
+      "id": "m133",
+      "role": "user",
+      "content": "We should order lunch for Monday."
+    },
+    {
+      "id": "m134",
+      "role": "assistant",
+      "content": "Pizza again? Let us see who is in."
+    },
+    {
+      "id": "m135",
+      "role": "user",
+      "content": "Order new pens as well."
+    },
+    {
+      "id": "m136",
+      "role": "assistant",
+      "content": "The gluten free bakery closed, find another one."
+    },
+    {
+      "id": "m137",
+      "role": "user",
+      "content": "Who is taking the minutes?"
+    },
+    {
+      "id": "m138",
+      "role": "assistant",
+      "content": "The coffee machine needs descaling."
+    },
+    {
+      "id": "m139",
+      "role": "user",
+      "content": "We are out of coffee cups."
+    },
+    {
+      "id": "m140",
+      "role": "assistant",
+      "content": "The new intern starts soon."
+    },
+    {
+      "id": "m141",
+      "role": "user",
+      "content": "The supplier meeting is confirmed."
+    },
+    {
+      "id": "m142",
+      "role": "assistant",
+      "content": "Did we choose a colour for the walls?"
+    },
+    {
+      "id": "m143",
+      "role": "user",
+      "content": "Verdi ha richiamato, vuole sentirci."
+    },
+    {
+      "id": "m144",
+      "role": "assistant",
+      "content": "Manda gli auguri al cliente Rossi."
+    },
+    {
+      "id": "m145",
+      "role": "user",
+      "content": "La tariffa del parcheggio è aumentata."
+    },
+    {
+      "id": "m146",
+      "role": "assistant",
+      "content": "Il cliente di Bologna ha pagato."
+    },
+    {
+      "id": "m147",
+      "role": "user",
+      "content": "Che ora è la chiamata con Verdi?"
+    },
+    {
+      "id": "m148",
+      "role": "assistant",
+      "content": "Il commercialista è in ferie fino a lunedì."
+    },
+    {
+      "id": "m149",
+      "role": "user",
+      "content": "Ho trovato le ricevute del taxi."
+    },
+    {
+      "id": "m150",
+      "role": "assistant",
+      "content": "Chiedi al commercialista un appuntamento."
+    },
+    {
+      "id": "m151",
+      "role": "user",
+      "content": "Stampa le ricevute del pranzo."
+    },
+    {
+      "id": "m152",
+      "role": "assistant",
+      "content": "Il medico ha chiesto di richiamare."
+    },
+    {
+      "id": "m153",
+      "role": "user",
+      "content": "La riunione di ieri è andata bene."
+    },
+    {
+      "id": "m154",
+      "role": "assistant",
+      "content": "Giulia è in ferie la prossima settimana."
+    },
+    {
+      "id": "m155",
+      "role": "user",
+      "content": "Sposta la scrivania vicino alla finestra."
+    },
+    {
+      "id": "m156",
+      "role": "assistant",
+      "content": "A che ora chiude la posta?"
+    },
+    {
+      "id": "m157",
+      "role": "user",
+      "content": "Prenota la sala per la riunione trimestrale."
+    },
+    {
+      "id": "m158",
+      "role": "assistant",
+      "content": "Il sito è lento oggi."
+    },
+    {
+      "id": "m159",
+      "role": "user",
+      "content": "Quando arriva il tecnico del sito?"
+    },
+    {
+      "id": "m160",
+      "role": "assistant",
+      "content": "Aggiorna le foto sul sito."
+    },
+    {
+      "id": "m161",
+      "role": "user",
+      "content": "La carta della stampante è finita, quando arriva?"
+    },
+    {
+      "id": "m162",
+      "role": "assistant",
+      "content": "Il latte in frigo scade domani."
+    },
+    {
+      "id": "m163",
+      "role": "user",
+      "content": "Dinner was great, thank you."
+    },
+    {
+      "id": "m164",
+      "role": "assistant",
+      "content": "Are people coming to the open day?"
+    },
+    {
+      "id": "m165",
+      "role": "user",
+      "content": "Many people asked about the price list."
+    },
+    {
+      "id": "m166",
+      "role": "assistant",
+      "content": "Book dinner for the team in July."
+    },
+    {
+      "id": "m167",
+      "role": "user",
+      "content": "Any allergies listed for the summer event?"
+    },
+    {
+      "id": "m168",
+      "role": "assistant",
+      "content": "Il contratto di pulizia va rinnovato."
+    },
+    {
+      "id": "m169",
+      "role": "user",
+      "content": "Sono passati tre giorni senza risposta."
+    },
+    {
+      "id": "m170",
+      "role": "assistant",
+      "content": "Brightline ha mandato gli auguri."
+    },
+    {
+      "id": "m171",
+      "role": "user",
+      "content": "Il contratto del telefono è nella cartella."
+    },
+    {
+      "id": "m172",
+      "role": "assistant",
+      "content": "Quanti fogli restano nel magazzino?"
+    },
+    {
+      "id": "m173",
+      "role": "user",
+      "content": "Il pacco di cancelleria è arrivato."
+    },
+    {
+      "id": "m174",
+      "role": "assistant",
+      "content": "Il corriere ha suonato due volte."
+    },
+    {
+      "id": "m175",
+      "role": "user",
+      "content": "Come va il progetto di Torino?"
+    },
+    {
+      "id": "m176",
+      "role": "assistant",
+      "content": "Spedito il modulo al comune."
+    },
+    {
+      "id": "m177",
+      "role": "user",
+      "content": "Il treno per Torino è in ritardo."
+    },
+    {
+      "id": "m178",
+      "role": "assistant",
+      "content": "The passport photos booth downstairs is broken."
+    },
+    {
+      "id": "m179",
+      "role": "user",
+      "content": "Does the conference badge expire?"
+    },
+    {
+      "id": "m180",
+      "role": "assistant",
+      "content": "When is the next team lunch?"
+    },
+    {
+      "id": "m181",
+      "role": "user",
+      "content": "My gym card expires soon."
+    },
+    {
+      "id": "m182",
+      "role": "assistant",
+      "content": "Renew the parking permit."
+    },
+    {
+      "id": "m183",
+      "role": "user",
+      "content": "The hotel newsletter arrived again."
+    },
+    {
+      "id": "m184",
+      "role": "assistant",
+      "content": "Price of the train went up."
+    },
+    {
+      "id": "m185",
+      "role": "user",
+      "content": "The night shift starts in May."
+    },
+    {
+      "id": "m186",
+      "role": "assistant",
+      "content": "There is a limit on the upload size."
+    },
+    {
+      "id": "m187",
+      "role": "user",
+      "content": "A colleague recommended another hotel for August."
+    },
+    {
+      "id": "m188",
+      "role": "assistant",
+      "content": "Archive the old newsletter drafts."
+    },
+    {
+      "id": "m189",
+      "role": "user",
+      "content": "It was a long day."
+    },
+    {
+      "id": "m190",
+      "role": "assistant",
+      "content": "Which day is the fire drill?"
+    },
+    {
+      "id": "m191",
+      "role": "user",
+      "content": "The newsletter signup form is broken."
+    },
+    {
+      "id": "m192",
+      "role": "assistant",
+      "content": "The mail goes out at five."
+    },
+    {
+      "id": "m193",
+      "role": "user",
+      "content": "Ho perso le chiavi della macchina."
+    },
+    {
+      "id": "m194",
+      "role": "assistant",
+      "content": "Il magazzino apre alle otto."
+    },
+    {
+      "id": "m195",
+      "role": "user",
+      "content": "Il vicino si è lamentato del rumore."
+    },
+    {
+      "id": "m196",
+      "role": "assistant",
+      "content": "Cambia le chiavi di accesso al portale."
+    },
+    {
+      "id": "m197",
+      "role": "user",
+      "content": "Chi porta le scorte di acqua?"
+    },
+    {
+      "id": "m198",
+      "role": "assistant",
+      "content": "La garanzia del monitor è finita."
+    },
+    {
+      "id": "m199",
+      "role": "user",
+      "content": "La caldaia dell'ufficio di Milano fa rumore."
+    },
+    {
+      "id": "m200",
+      "role": "assistant",
+      "content": "Il tecnico della rete passa domani."
+    },
+    {
+      "id": "m201",
+      "role": "user",
+      "content": "La macchina del caffè è in garanzia?"
+    },
+    {
+      "id": "m202",
+      "role": "assistant",
+      "content": "Ancora niente dalla banca."
+    },
+    {
+      "id": "m203",
+      "role": "user",
+      "content": "Phone the dentist on Monday."
+    },
+    {
+      "id": "m204",
+      "role": "assistant",
+      "content": "The bank holiday is next week."
+    },
+    {
+      "id": "m205",
+      "role": "user",
+      "content": "The loan of the projector is over."
+    },
+    {
+      "id": "m206",
+      "role": "assistant",
+      "content": "When is the bank closed in August?"
+    },
+    {
+      "id": "m207",
+      "role": "user",
+      "content": "Call the officer of the building about the lift."
+    },
+    {
+      "id": "m208",
+      "role": "assistant",
+      "content": "The shared calendar is out of date."
+    },
+    {
+      "id": "m209",
+      "role": "user",
+      "content": "Keep the receipts in the folder."
+    },
+    {
+      "id": "m210",
+      "role": "assistant",
+      "content": "How long is the queue at the post office?"
+    },
+    {
+      "id": "m211",
+      "role": "user",
+      "content": "The files of the new client are scanned."
+    },
+    {
+      "id": "m212",
+      "role": "assistant",
+      "content": "Restore the folder icon on my desktop."
+    },
+    {
+      "id": "m213",
+      "role": "user",
+      "content": "La mamma di Giulia ha chiamato."
+    },
+    {
+      "id": "m214",
+      "role": "assistant",
+      "content": "Compra dei fiori per la reception."
+    },
+    {
+      "id": "m215",
+      "role": "user",
+      "content": "Il compleanno di Davide è passato."
+    },
+    {
+      "id": "m216",
+      "role": "assistant",
+      "content": "Porta le piante in ufficio."
+    },
+    {
+      "id": "m217",
+      "role": "user",
+      "content": "Auguri di buon compleanno a Marta."
+    },
+    {
+      "id": "m218",
+      "role": "assistant",
+      "content": "The chairs in the meeting room are fine."
+    },
+    {
+      "id": "m219",
+      "role": "user",
+      "content": "When will the invoice be delivered?"
+    },
+    {
+      "id": "m220",
+      "role": "assistant",
+      "content": "New desks were delivered yesterday."
+    },
+    {
+      "id": "m221",
+      "role": "user",
+      "content": "The new lamp flickers."
+    },
+    {
+      "id": "m222",
+      "role": "assistant",
+      "content": "Delivery of water is on Friday."
+    }
+  ],
+  "questions": [
+    {
+      "language": "en",
+      "question": "How much did the movers quote for Saturday?",
+      "number": 5
+    },
+    {
+      "language": "en",
+      "question": "What is the name of the guest wifi network?",
+      "number": 11
+    },
+    {
+      "language": "en",
+      "question": "Who cannot eat gluten when we order pizza?",
+      "number": 17
+    },
+    {
+      "language": "en",
+      "question": "Which new coffee supplier did we choose?",
+      "number": 23
+    },
+    {
+      "language": "it",
+      "question": "Qual è la tariffa oraria per il cliente Verdi?",
+      "number": 29
+    },
+    {
+      "language": "it",
+      "question": "Quali ricevute ha chiesto il commercialista?",
+      "number": 35
+    },
+    {
+      "language": "it",
+      "question": "A che ora è stata spostata la riunione con Giulia?",
+      "number": 41
+    },
+    {
+      "language": "it",
+      "question": "Quando scade il dominio del sito?",
+      "number": 47
+    },
+    {
+      "language": "en",
+      "question": "How many people are coming for dinner and any allergies?",
+      "number": 53
+    },
+    {
+      "language": "it",
+      "question": "Quanti giorni di preavviso prevede il contratto Brightline?",
+      "number": 63
+    },
+    {
+      "language": "it",
+      "question": "Come va spedito il pacco per Torino?",
+      "number": 69
+    },
+    {
+      "language": "en",
+      "question": "When does my passport expire?",
+      "number": 75
+    },
+    {
+      "language": "en",
+      "question": "What was my price limit for the hotel per night?",
+      "number": 79
+    },
+    {
+      "language": "en",
+      "question": "On which day does the newsletter go out?",
+      "number": 85
+    },
+    {
+      "language": "it",
+      "question": "Chi tiene le chiavi di scorta del magazzino?",
+      "number": 91
+    },
+    {
+      "language": "it",
+      "question": "La caldaia è ancora in garanzia?",
+      "number": 97
+    },
+    {
+      "language": "en",
+      "question": "When can I phone the bank officer about the loan?",
+      "number": 101
+    },
+    {
+      "language": "en",
+      "question": "How long does the backup of the shared folder keep files?",
+      "number": 107
+    },
+    {
+      "language": "it",
+      "question": "Che fiori piacciono a mia madre per il compleanno?",
+      "number": 111
+    },
+    {
+      "language": "en",
+      "question": "When will the new chairs be delivered?",
+      "number": 115
+    }
+  ]
 }
