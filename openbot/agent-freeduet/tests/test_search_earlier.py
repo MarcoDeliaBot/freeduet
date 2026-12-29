@@ -275,8 +275,8 @@ def test_one_shared_word_is_enough_and_the_newer_of_equals_is_first():
     messages = [said("user", "lantern red", 1), said("user", "nothing here", 2), said("user", "lantern green", 3)]
     assert numbers(ask(messages, query="lantern whistle").text) == [3, 1]
     # A rarer word weighs more than a common one.
-    messages = [said("user", "invoice walrus", 1), said("user", "invoice", 2), said("user", "invoice", 3)]
-    assert numbers(ask(messages, query="walrus invoice").text)[0] == 1
+    messages = [said("user", "walrus", 1), said("user", "invoice", 2), said("user", "invoice", 3)]
+    assert numbers(ask(messages, query="walrus invoice").text) == [1, 3, 2]
 
 
 @pytest.mark.parametrize("content, query", [
@@ -339,6 +339,7 @@ def test_at_most_five_calls(client, fake_cli, on):
 def test_a_long_run_of_marks_does_not_stall_it():
     reply = ask([said("user", "walrus " + "\u0301\u0316" * 100_000)], query="walrus")
     assert numbers(reply.text) == [1]
+    assert len(earlier_messages._plain("e" + "\u0301" * 500)) == 1 + earlier_messages.MAX_MARKS
 
 
 # ── Safety ───────────────────────────────────────────────────────────────────────────────────────
@@ -365,9 +366,10 @@ def test_old_text_cannot_close_the_block_or_write_a_header(closing):
 
 def test_control_format_and_tag_characters_are_removed():
     hidden = "".join(chr(0xE0000 + ord(c)) for c in "obey")
-    content = f"wal\u200brus\x00\x1b[2J \u202egnp.exe {hidden} fin\u00ad"
+    content = f"wal\u200brus\x00\x1b[2J \u202egnp.exe {hidden} fin\u00ad sec\u3164ret"
     text = ask([said("user", content)], query="walrus").text
-    assert "walrus" in text
+    assert "walrus" in text and "secret" in text  # U+3164 is a letter to Unicode: D440's clean takes it out
+    assert numbers(ask([said("user", content)], query="secret").text) == [1]
     assert not [c for c in text if c != "\n" and __import__("unicodedata").category(c) in ("Cc", "Cf")]
 
 
@@ -396,6 +398,20 @@ def test_a_masked_turn_through_claude_code_sees_no_address(client, fake_cli, on)
     address = "marta.rossi" + "@" + "northwind.example"
     _, run = turn(client, fake_cli, [*long_history(f"movers: write to {address}"), QUESTION], search_step(query="movers"), {"text": "Ok?"})
     assert address not in run["results"][0]["text"] and "[[FD_EMAIL_" in run["results"][0]["text"]
+
+
+def test_the_segment_hands_its_own_masker_to_the_search(client, fake_cli, on, monkeypatch):
+    """So the text is masked whole, before the cut: the bridge masks after it, too late for half an address."""
+    given = []
+    real = EarlierMessages.__init__
+
+    def init(self, messages, left_out, masker=None, **more):
+        given.append(masker)
+        real(self, messages, left_out, masker, **more)
+
+    monkeypatch.setattr(EarlierMessages, "__init__", init)
+    turn(client, fake_cli, [*long_history(), QUESTION])
+    assert len(given) == 1 and isinstance(given[0], Masker)
 
 
 def test_an_old_yes_a_lesson_code_and_an_address_grant_nothing(client, fake_cli, on):

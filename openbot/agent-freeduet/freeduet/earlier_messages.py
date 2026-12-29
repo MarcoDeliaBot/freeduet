@@ -196,7 +196,7 @@ def _block(entry: dict, text: str, room: int, weights: dict[str, float]) -> str:
         lines = transcript._escape(_part(text, size, weights)).split("\n")
         block = "\n".join([header, *(f"> {line}" for line in lines)])
         if len(block) <= room or size == 0:
-            return block[:room]
+            return block
         size = max(size - (len(block) - room), 0)
 
 
