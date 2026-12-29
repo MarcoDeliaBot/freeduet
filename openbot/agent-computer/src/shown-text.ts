@@ -34,6 +34,8 @@ export type ShownPage = {
   base: string;
   /** The links that are shown, in the order of the page. */
   links: RawLink[];
+  /** The links that are not shown, in the order of the page. */
+  notShownLinks: RawLink[];
 };
 
 export type ShownPageArgs = {
@@ -177,8 +179,9 @@ export function walkShownPage({
   const root = get<Element>(Document.prototype, document, "documentElement");
   const body = get<HTMLElement | null>(Document.prototype, document, "body");
   const links: RawLink[] = [];
+  const notShownLinks: RawLink[] = [];
   const base = get<string>(Node.prototype, document, "baseURI");
-  if (!body) return { shown: "", notShown: "", base, links };
+  if (!body) return { shown: "", notShown: "", base, links, notShownLinks };
 
   const rootStyle = getComputedStyle(root);
   const bodyStyle = getComputedStyle(body);
@@ -296,8 +299,13 @@ export function walkShownPage({
     const href = attribute(anchor, "href") ?? "";
     return href && href.length <= hrefLimit ? href : undefined;
   };
-  const addLink = (anchor: Element, href: string, label: string) => {
-    links.push({
+  const addLink = (
+    list: RawLink[],
+    anchor: Element,
+    href: string,
+    label: string,
+  ) => {
+    list.push({
       href,
       label: label.slice(0, 400),
       chrome: closest(anchor, chrome) !== null,
@@ -320,8 +328,9 @@ export function walkShownPage({
       // Its text is not read; its links are still the page's links.
       for (const anchor of all(element, "a[href]")) {
         const href = anchorWanted(anchor);
-        if (href && !parent.off && rectsOf(anchor).length > 0)
-          addLink(anchor, href, named(anchor));
+        if (!href) continue;
+        const drawnLink = !parent.off && rectsOf(anchor).length > 0;
+        addLink(drawnLink ? links : notShownLinks, anchor, href, named(anchor));
       }
       return;
     }
@@ -476,17 +485,19 @@ export function walkShownPage({
         above.opacity >= 0.05 &&
         !unseen &&
         rectsOf(element).some((rect) => !unreachable(rect, above));
-      // A link that is not on the screen is not listed: nobody looking at the page could use it.
-      if (words || drawnBox) {
-        const unseenWords = notShown.parts.slice(notShownFrom).join("").trim();
+      const unseenWords = notShown.parts.slice(notShownFrom).join("").trim();
+      // A link that is not on the screen is kept apart, like the text around it.
+      if (words || drawnBox)
         addLink(
+          links,
           element,
           wanted,
           words ||
             named(element) ||
             (unseenWords ? `(not shown) ${unseenWords}` : ""),
         );
-      }
+      else
+        addLink(notShownLinks, element, wanted, unseenWords || named(element));
     }
     if (lines) {
       above.off = elementOff;
@@ -514,11 +525,13 @@ export function walkShownPage({
       notShown: [...shown.parts, ...notShown.parts].join(""),
       base,
       links: [],
+      notShownLinks: [...links, ...notShownLinks],
     };
   return {
     shown: shown.parts.join(""),
     notShown: notShown.parts.join(""),
     base,
     links,
+    notShownLinks,
   };
 }

@@ -11,7 +11,8 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 **A member reads what a page shows; hidden text is set apart (D464).** Before, the text handed to a member
 included what the page did not show: closed menus and `details`, `display:none`, off-screen text. Someone
 could write instructions there that the person looking at the page never sees. That text now comes last,
-under a line that says a person does not see it, within a fifth of the page's limit. It can still be read,
+under a line that says a person does not see it, with its links. It takes the room the shown text leaves
+free, and at least a fifth of the limit when there is hidden text. It can still be read,
 and it is still outside content. Text in the background's colour or under another element is not detected.
 Needs the computer image rebuilt. Not run live; Firefox and WebKit are tested in CI only.
 

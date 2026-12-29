@@ -163,6 +163,43 @@ describe("selectLinks", () => {
 });
 
 describe("composePageText", () => {
+  const hiddenLinks = [link("/kept", "Kept"), link("/both", "Hidden copy")];
+
+  test("hidden links follow the hidden text, without those the page also shows", () => {
+    const { text } = composePageText(
+      "seen",
+      [link("/both", "Shown copy")],
+      BASE,
+      LIMIT,
+      "unseen words",
+      hiddenLinks,
+    );
+    const [shown, marked] = text.split(NOT_SHOWN_MARKER);
+    expect(shown).toContain("/both | Shown copy");
+    expect(shown).not.toContain("/kept");
+    expect(marked).toContain("unseen words\nLinks that are not shown");
+    expect(marked).toContain("/kept | Kept");
+    expect(marked).not.toContain("/both");
+  });
+
+  test("hidden links take only room that is left", () => {
+    const full = "x".repeat(LIMIT);
+    expect(composePageText(full, [], BASE, LIMIT, "", hiddenLinks)).toEqual({
+      text: full,
+      truncated: false,
+    });
+    const { text } = composePageText(
+      "seen",
+      [],
+      BASE,
+      LIMIT,
+      "y".repeat(LIMIT),
+      hiddenLinks,
+    );
+    expect(text.length).toBeLessThanOrEqual(LIMIT);
+    expect(text).not.toContain("/kept");
+  });
+
   test("text that is not shown goes last, under a marker the page cannot write", () => {
     const { text, truncated } = composePageText(
       `seen ${NOT_SHOWN_MARKER}`,

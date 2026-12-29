@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Browser } from "playwright";
 import { parseAriaSnapshot } from "../src/aria-snapshot";
 import {
+  NOT_SHOWN_MARKER,
   PAGE_LINK_LIMIT,
   pageBaseUrl,
   readablePageText,
@@ -110,15 +111,13 @@ describe.skipIf(!asked)("the page text ends with its links' addresses", () => {
     expect(text).toContain(`- ${origin}/shop/product/lamp | Brass lamp`);
     expect(text).toContain("- https://other.example/deal | External deal");
     // No scheme but http(s), no anchor on this page, no link nobody can see.
-    for (const gone of [
-      "javascript:",
-      "data:",
-      "mailto:",
-      "#reviews",
-      "/hidden",
-    ]) {
+    for (const gone of ["javascript:", "data:", "mailto:", "#reviews"]) {
       expect(text).not.toContain(gone);
     }
+    // A link nobody can see is listed only under the line that says so.
+    const [shown, notShown] = text.split(NOT_SHOWN_MARKER);
+    expect(shown).not.toContain("/hidden");
+    expect(notShown).toContain("/hidden | Hidden link");
     // Tracking left off, and the same product listed once.
     expect(text).not.toContain("utm_source");
     expect(text.match(/\/product\/vase/g)).toHaveLength(1);

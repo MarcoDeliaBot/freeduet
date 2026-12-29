@@ -37,26 +37,66 @@ const LINKS_SHARE = 0.4;
 export const NOT_SHOWN_MARKER =
   "\u27e6Not shown on the page: a person does not see the text below\u27e7";
 
-/** How much of the text limit that part may take, its marker included. */
+/**
+ * The share of the text limit that part is sure of when the page hides text, its marker included.
+ * It also takes whatever room the shown text and its links leave free.
+ */
 export const NOT_SHOWN_SHARE = 0.2;
 
 const NOT_SHOWN_CUT = "\n(more text that is not shown was left out)";
+
+const NOT_SHOWN_LINKS_HEADING =
+  "Links that are not shown on the page (address | link text):";
 
 /** Page text with the marker's brackets, and the look-alike pair, written as plain brackets. */
 function unmarked(text: string): string {
   return text.replace(/[\u27e6\u301a]/g, "[").replace(/[\u27e7\u301b]/g, "]");
 }
 
-/** The marked part, or nothing when the page hides no text or the limit leaves no room for any. */
-function notShownBlock(notShown: string, limit: number): string {
+/** The marker and the hidden text, no longer than `room`, or nothing when there is none or no room. */
+function notShownText(notShown: string, room: number): string {
   if (!notShown) return "";
   const head = `${NOT_SHOWN_MARKER}\n`;
-  const room = Math.floor(limit * NOT_SHOWN_SHARE) - head.length;
   const text = unmarked(notShown);
-  if (text.length <= room) return `${head}${text}`;
-  const kept = room - NOT_SHOWN_CUT.length;
+  if (head.length + text.length <= room) return `${head}${text}`;
+  const kept = room - head.length - NOT_SHOWN_CUT.length;
   if (kept <= 0) return "";
   return `${head}${cutAtCodeUnits(text, kept)}${NOT_SHOWN_CUT}`;
+}
+
+/**
+ * The whole marked part, no longer than `room`: the hidden text, then, in what is left of the room,
+ * the links that are not shown and whose address the page does not also show.
+ */
+function notShownPart(
+  notShown: string,
+  notShownLinks: readonly RawLink[],
+  shownLinks: readonly RawLink[],
+  base: string | undefined,
+  room: number,
+): string {
+  const text = notShownText(notShown, room);
+  // With hidden text and no room for any of it, its links do not go in its place.
+  if (notShown && !text) return "";
+  const listed = new Set(
+    selectLinks(shownLinks, base, Number.POSITIVE_INFINITY).links.map(
+      (link) => link.address,
+    ),
+  );
+  const all = selectLinks(notShownLinks, base, Number.POSITIVE_INFINITY).links;
+  const links = all.filter((link) => !listed.has(link.address));
+  const head = text || NOT_SHOWN_MARKER;
+  const left = room - head.length - 1;
+  const { block } = listBlock(
+    links.slice(0, PAGE_LINK_LIMIT),
+    Math.max(links.length - PAGE_LINK_LIMIT, 0),
+    left,
+    NOT_SHOWN_LINKS_HEADING,
+  );
+  // A heading with no link under it says nothing.
+  if (block.includes("\n- ") && block.length <= left)
+    return `${head}\n${block}`;
+  return text;
 }
 
 /** What a link says, cut. It is there to tell links apart, not to repeat the page. */
@@ -144,9 +184,10 @@ function listBlock(
   links: readonly PageLink[],
   omittedBefore: number,
   budget: number,
+  heading: string = LIST_HEADING,
 ): { block: string; omitted: number } {
   if (links.length === 0) return { block: "", omitted: omittedBefore };
-  let block = LIST_HEADING;
+  let block = heading;
   let listed = 0;
   for (const link of links) {
     const line = `\n- ${link.address} | ${link.label}`;
@@ -168,8 +209,9 @@ function listBlock(
  * takes what it needs up to `LINKS_SHARE` of the limit and the text is cut to the rest. `truncated`
  * is true when either was cut: a Bot told the page is complete does not look for what is missing.
  *
- * `notShown` goes last, under its marker, within `NOT_SHOWN_SHARE` of the same limit. Cutting it does
- * not set `truncated`: it says so itself.
+ * `notShown` and its links go last, under their marker. The shown part gives up at most
+ * `NOT_SHOWN_SHARE` of the limit to the hidden text and nothing to hidden links; the marked part then
+ * takes all the room left. Cutting it does not set `truncated`: it says so itself.
  */
 export function composePageText(
   pageText: string,
@@ -177,17 +219,25 @@ export function composePageText(
   base: string | undefined,
   limit: number,
   notShown = "",
+  notShownLinks: readonly RawLink[] = [],
 ): { text: string; truncated: boolean } {
-  const block = notShownBlock(notShown, limit);
-  if (!block) return composeShown(unmarked(pageText), raw, base, limit);
+  const sure = notShownText(notShown, Math.floor(limit * NOT_SHOWN_SHARE));
   const shown = composeShown(
     unmarked(pageText),
     raw,
     base,
-    limit - block.length - 2,
+    sure ? limit - sure.length - 2 : limit,
+  );
+  const separator = shown.text ? "\n\n" : "";
+  const block = notShownPart(
+    notShown,
+    notShownLinks,
+    raw,
+    base,
+    limit - shown.text.length - separator.length,
   );
   return {
-    text: shown.text ? `${shown.text}\n\n${block}` : block,
+    text: block ? `${shown.text}${separator}${block}` : shown.text,
     truncated: shown.truncated,
   };
 }
@@ -278,6 +328,7 @@ export async function readablePageText(
     page.base,
     limit,
     tidy(page.notShown),
+    page.notShownLinks,
   );
 }
 
