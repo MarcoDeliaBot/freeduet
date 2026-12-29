@@ -8,10 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
-**Keys and card numbers right after an escaped line break are now masked (D464, fix).** In a tool result a new
-line is written as a backslash and a letter, and that letter hid the start of the next word from masking: a key,
-a `Bearer` token, a card number or a password label there was sent as it was. Nothing that was masked before is
-shown now. The mark for hidden page text also stays whole after a password label.
+**Keys and card numbers right after an escape or a colour code are now masked (D464, fix).** In a tool result a
+new line is written as a backslash and a letter, and a terminal colour code ends in a letter. That letter hid the
+start of the next word from masking: a key, a `Bearer` token, a card number or a password label there was sent
+as it was. Nothing that was masked before is shown now. The mark for hidden page text also stays whole after a password label.
 
 **A member reads what a page shows; hidden text is set apart (D464).** Before, the text handed to a member
 included what the page did not show: closed menus and `details`, `display:none`, off-screen text. Someone

@@ -528,14 +528,25 @@ for (const engine of engines) {
       },
     );
 
-    test("a page with its whole tree taken away reads as empty", async () => {
-      await open("<p>gone</p>");
-      await tab.evaluate(() => document.documentElement.remove());
-      expect(await readablePageText(tab, LIMIT)).toEqual({
-        text: "",
-        truncated: false,
-      });
+    test("a page with no root or no body says that nothing was read", async () => {
+      for (const part of ["documentElement", "body"] as const) {
+        await open("<p>gone</p>");
+        await tab.evaluate((part) => document[part].remove(), part);
+        const { text } = await readablePageText(tab, LIMIT);
+        expect(text).toStartWith("(Nothing on this page could be read");
+      }
     });
+
+    test("a long shadow list inherited by many elements is read once", async () => {
+      await open(`<div id="d" style="color:transparent">${"<p>x</p>".repeat(3_000)}</div>`);
+      await tab.evaluate(() => {
+        const list = Array(3_000).fill("0 0 0 transparent").join(",");
+        (document.getElementById("d") as HTMLElement).style.textShadow = list;
+      });
+      const started = performance.now();
+      await readablePageText(tab, LIMIT);
+      expect(performance.now() - started).toBeLessThan(2_000);
+    }, 60_000);
 
     test("very long runs of one character are read in good time", async () => {
       for (const unit of [" ", "\n", "\t", "[{\u27e6", "\"'"]) {
