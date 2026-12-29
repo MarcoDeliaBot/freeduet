@@ -1,13 +1,16 @@
-"""The masker and the browser's marker for text that is not shown (D464).
+"""The masker, the browser's marker for text that is not shown, and secrets right after an escape (D464).
 
 A member reads a page as a JSON tool result, where a new line is the two characters backslash and "n". The password pattern read
-those as part of the value and took the start of the marker with it, so the words that say the text is hidden were lost. The real
-page is masked in ``agent-computer/tests/shown-text-browser.test.ts``; here are the rules themselves.
+those as part of the value and took the start of the marker with it. And the letter of an escape sits right before the next word,
+so a key, a Bearer token or a card number there was not seen. The real page is masked in
+``agent-computer/tests/shown-text-browser.test.ts``; here are the rules themselves. A secret in these tests is built as it runs.
 """
 
 from __future__ import annotations
 
 import json
+import random
+import time
 from pathlib import Path
 
 import pytest
@@ -54,48 +57,104 @@ def test_the_marker_survives_whatever_stands_before_it(before, gap, indent):
 
 
 @pytest.mark.parametrize(
-    "password",
+    "text",
     [
-        "hunter2",
-        r"C:\new\temp",  # a backslash in a password, before the very letters JSON escapes use
-        r"ab\ncd",
-        r"ends\\",
-        "p\u00e0ssw\u00f2rd",
+        'cfg = {"a": 1}; s = "password=ab\\tZq9Xk7Vw"',
+        'd = {"k": "v", "dsn": "password=C:\\temp\\Zq9Xk7Vw"}',
+        'line = "password=Sup3r\\nZq9Xk7Vw"',
+        '{"text": "password: ab\\nZq9Xk7Vw"}',
     ],
 )
-def test_a_password_is_masked_whole_in_json_and_in_plain_text(password):
-    for text in (f"password: {password}", tool_result(f"Password: {password}\nNext line"), f'{{"password": {json.dumps(password, ensure_ascii=False)}}}'):
-        masker = Masker()
-        masked = masker.mask_text(text)
-        assert password not in masked and json.dumps(password, ensure_ascii=False)[1:-1] not in masked, text
-        assert masker.count() == 1
-        assert masker.restore_text(masked) == text
+def test_a_password_with_a_backslash_is_masked_whole_whatever_it_looks_like(text):
+    masker = Masker()
+    masked = masker.mask_text(text)
+    assert "Zq9Xk7Vw" not in masked
+    assert masker.restore_text(masked) == text
 
 
 @pytest.mark.parametrize("gap", ["\n", "\t", "\n\n"])
-def test_a_password_on_the_next_line_of_a_tool_result_is_still_masked(gap):
-    masker = Masker()
-    masked = masker.mask_text(tool_result(f"Password:{gap}hunter2{gap}Sign in"))
+def test_a_password_on_the_next_line_of_a_tool_result_is_masked(gap):
+    masked = Masker().mask_text(tool_result(f"Password:{gap}hunter2{gap}Sign in"))
     assert "hunter2" not in masked
-    assert json.loads(masked)["text"].endswith(f"{gap}Sign in")
 
 
 def test_two_passwords_on_two_lines_are_both_masked():
-    masker = Masker()
-    masked = masker.mask_text(tool_result("password: first-one\npassword: second-one"))
+    masked = Masker().mask_text(tool_result("password: first-one\npassword: second-one"))
     assert "first-one" not in masked and "second-one" not in masked
 
 
-def test_an_address_after_an_escaped_new_line_leaves_the_escape_whole():
+def test_a_password_before_the_marker_is_masked_and_the_marker_is_not():
+    text = tool_result(f"password: hunter2\n\n{MARKER}")
     masker = Masker()
-    masked = masker.mask_text(tool_result("Write to\nsomeone@mail.example"))
-    assert json.loads(masked)["text"].startswith("Write to\n[[FD_EMAIL_1_")
-    assert read_back(masker, masked) == "Write to\nsomeone@mail.example"
+    masked = masker.mask_text(text)
+    assert "hunter2" not in masked and MARKER in masked
+    assert masker.restore_text(masked) == text
+
+
+FILL = "a1b2c3d4" * 6
+SECRETS = {
+    "anthropic": "sk-" + "ant-" + FILL,
+    "openai": "sk-" + FILL,
+    "github": "ghp" + "_" + FILL,
+    "github-fine": "github" + "_pat_" + FILL,
+    "slack": "xox" + "b-" + FILL,
+    "google": "AI" + "za" + FILL[:35],
+    "aws": "AK" + "IA" + "A1B2C3D4" * 2,
+    "jwt": ".".join(["ey" + "J" + FILL[:12], FILL[:12], FILL[:12]]),
+    "bearer": FILL,
+    "card": "4111 1111" + " 1111 1111",
+    "password": "Zq9Xk7Vw",
+}
+LEAD = {"bearer": "Bearer ", "password": "password: "}
+ESCAPED = ["\\n", "\\t", "\\r", "\\b", "\\f", "\\u00e9", "\\\\n", "\\\\t"]
+
+
+@pytest.mark.parametrize("escape", ESCAPED)
+@pytest.mark.parametrize("name", SECRETS)
+def test_a_secret_right_after_an_escape_is_masked_and_put_back_exactly(name, escape):
+    text = f'{{"text": "one{escape}{LEAD.get(name, "")}{SECRETS[name]}{escape}two"}}'
+    masker = Masker()
+    masked = masker.mask_text(text)
+    assert SECRETS[name] not in masked, masked
+    assert f"one{escape}" in masked
+    assert masker.restore_text(masked).encode() == text.encode()
+
+
+def test_ordinary_words_after_a_backslash_are_left_alone():
+    text = r"C:\new\task-list-for-the-second-quarter-2026 C:\temp\risk-register \n4 111 \nbearer of news"
+    assert Masker().mask_text(text) == text
+
+
+def covered(masker: Masker, text: str, masked: str) -> set[int]:
+    return {index for start, end, _ in masker._spans_of(text, masked) for index in range(start, end)}
+
+
+def test_looking_after_escapes_never_shows_what_the_usual_way_hides():
+    atoms = ["password", "Password:", "=", ":", " ", "\\n", "\\t", "\n", '"', ".", "-", "@", "n", "abc", "example.com", "a@b.io",
+             "4111 1111 1111 1111", "1", " ", "Bearer ", SECRETS["anthropic"], SECRETS["jwt"], SECRETS["aws"], "Zq9Xk7Vw"]
+    random.seed(464)
+    for _ in range(4000):
+        text = "".join(random.choice(atoms) for _ in range(random.randint(1, 12)))
+        usual, both = Masker(), Masker()
+        before = covered(usual, text, usual._mask_words(text))
+        masked = both.mask_text(text)
+        assert before <= covered(both, text, masked), text
+        assert both.restore_text(masked) == text
+
+
+@pytest.mark.parametrize(
+    "unit",
+    ['{"a":"password: x\\n","b":1} ', "password: x ", "\\npassword=", "\\npassword: x ", "\\nsk-", "\\n4 ", "n@a.bc ", " ", "\\"],
+)
+def test_the_time_grows_with_the_text_and_no_faster(unit):
+    text = (unit * (400_000 // len(unit) + 1))[:400_000]
+    started = time.perf_counter()
+    Masker().mask_text(text)
+    assert time.perf_counter() - started < 3
 
 
 def test_plain_text_is_read_as_before():
-    """Outside JSON a backslash is only itself: the whole run is the password, as it was."""
+    """A backslash is part of a password: the whole run is the value."""
     masker = Masker()
-    assert masker.mask_text(r'He typed "password: a\nb"') .count("[[FD_PASSWORD") == 1
-    assert masker.restore_text(masker.mask_text(r"pwd=x\nyz")) == r"pwd=x\nyz"
+    assert masker.mask_text(r'He typed "password: a\nb"').count("[[FD_PASSWORD") == 1
     assert r"x\nyz" not in masker.mask_text(r"pwd=x\nyz")
