@@ -7698,3 +7698,13 @@ Follow-up to D453 and D457. **Built and tested, not run live.**
 - A call a hop makes through the callback door is judged by the initiator of its signed run, which for a hop can be the root itself, as before: there deny and allow rules for the root both apply, and a rule on `handoff` does not.
 - A computer row of a hand-off written before this change has no root, so the dry run reads it as a bare hand-off. The dry run replays computer actions only.
 - A hand-off with no recorded root is judged as a hand-off only.
+
+## 393. Notes for long conversations: what a study of a note compiler changes (D462, proposal)
+
+A study of GoogleCloudPlatform/knowledge-compiler for the design of D441 (section 372), asked for before that design is approved. **A proposal: nothing is built.** It is in [design/conversation-notes.md](design/conversation-notes.md), section 10, and waits for the maintainer's yes.
+
+| Decision | What | Why |
+|---|---|---|
+| D462 | Proposed: keep D441's first step (index and search of older messages, no model-written note), with a ranked search as the first slice instead of newest first; one shared word is enough; no links and no graph viewer; model-written notes only if the measures show a need. | On 100 and 200 invented notes and 20 questions, newest first found 3 in the first five, the notebook's two-word score 4, and the same words with one shared word 15 and 13. One author, invented data. |
+
+Ideas only: no code or text taken, no `NOTICE.md` entry. No model was run.

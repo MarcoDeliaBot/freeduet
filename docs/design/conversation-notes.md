@@ -228,3 +228,136 @@ never called, or the searches add more than 20% to the input tokens of long conv
 - Members of the built-in type (`FREEDUET_MEMBER_TYPE=built-in`), which do not use `transcript.render`.
 - The loading of long conversations in the app (D365, D401).
 - A change to what a hand-off, a relay or a group turn is given.
+
+## 10. Study of a note compiler (D462, proposal)
+
+Read on 29 December 2026: GoogleCloudPlatform/knowledge-compiler (Apache-2.0, commit 2500570). Ideas only: no code
+or text is copied, so there is no `NOTICE.md` entry. Nothing here is built, and it waits for the maintainer's yes.
+
+### 10.1 How it works
+
+- **Writing.** The person's coding agent writes the notes, following skill files (`skills/ingest`,
+  `skills/distill-session`), when the person asks. A note is a Markdown file with a header. The base install adds
+  no model call of its own; the optional cloud worker (`deploy/cloudrun-mcp/compiler_worker.py`) makes its own.
+- **Index.** One `index.md` that the agent reads first: a table with one linked line per note, which the
+  model adds to. For the 21-note sample it is 7,212 bytes (about 1,800 tokens at 4 characters a token, its own
+  estimate), so it grows with the number of notes.
+- **Links.** The model writes them. A link has a type (supersedes, contradicts and so on) only when the model
+  declares it in the note's header or in the link itself (`vault_graph.py`: `infer_epistemic_edge_type`).
+- **Search.** `vault_query.py`: `score_notes_bm25` reads every note on each query and keeps no index file. BM25
+  with heavier title, alias, tag and heading fields; deprecated notes weigh 0.4. `_expand_hits_with_graph` can add
+  linked notes. No list of function words.
+- **Graph viewer.** `vault_graph.py`: a page served on this computer, or one exported file that holds the note
+  text. Not run here.
+- **Stale and contradiction.** Marked by the model or the person: a status, `superseded_by`, `stale_after`.
+  `vault_lint.py` lists stale notes. `vault_correct.py` replaces an exact old phrase that the caller gives, shows
+  the change first, and leaves source and dated notes as they were. It does not find contradictions itself.
+- **Deletion.** We found no command that deletes one note with everything made from it. `vault_lint.py`:
+  `apply_dedup_manifest` removes a merged duplicate. Sources and the log are kept on purpose. An opt-in hook
+  commits and pushes the folder with git, so a removed note stays in the history.
+- **Secrets.** We found no secret scan when a note is written or searched. Redaction exists for the error log of
+  one hook (`log_tool_failure.py`: `redact_secrets`) and for notes that are shared (`sanitize_check.py`).
+- **Outside text.** A search fences and escapes results from `raw/` only. A note that the model compiled from a
+  source comes back with no mark.
+
+**Its benchmarks** (`scripts/vault_eval.py`, `docs/benchmarks.md`). We ran the offline retrieval and duplicate
+functions on the bundled sample, with no network. The retrieval, token and duplicate figures were the same as
+published. Not run: the live model figures (they need a paid API), the 100 and 500 note scale run.
+
+- The data is 36 questions and 16 duplicate cases on 21 notes about one topic, written by the project itself.
+- The "95% fewer tokens" compares the index with the whole folder. The three best notes are about 5,200 tokens,
+  against 4,000 from the two raw sources (they also hold more of the required facts: 97% against 75%).
+- Plain BM25 over the same notes also finds an expected note in the first five for every question in scope. The
+  field weights and boosts improve the first place.
+- On questions with no answer the search alone stays silent in 1 of 5.
+- Not measured: the tokens to write and keep the notes, a long conversation, any language but English, a real
+  folder that grew for months.
+
+### 10.2 Compared with FreeDuet
+
+Today FreeDuet has no search of a conversation. `transcript.render` drops the oldest messages and adds
+`TRIMMED_NOTE`. It has notes of finished tasks (`notebook.ts`: `createNoteIndex`, table `note_index`), a word
+splitter for the app's languages (`words.ts`: `meaningfulWords`) and two scores (`note-score.ts`: `scoreNotes`;
+`learned-skills/match.ts`: `scoreSkills`). `tool_notes.py` in agent-freeduet is not a search of notes.
+
+| Idea | There | Here today | Take | Why | Size |
+|---|---|---|---|---|---|
+| Short index read first | `index.md`, one line a note | Designed (section 4), not built | Yes | The member learns what it can ask for | S |
+| Ranked keyword search | `score_notes_bm25` | `scoreNotes`, for choosing task notes | Yes, ranking with our words | Section 10.3: the ranking matters, the BM25 formula does not | S |
+| Heavier title and tag fields | field weights | None | No | Messages have no such fields | - |
+| Notes written by a model | skill files | Task notes only (400 characters) | Later | Option C, on the measures of section 7 | L |
+| Source of each note | `sources` in the header | Lessons keep sentences (D447), skills keep quotes | Yes, with C | A result and a note must name their messages | S |
+| Newer replaces older | `superseded_by`, demotion | `replaces` on a lesson (D447) | Yes, smaller | Give each result its number and say that the higher one is newer; no model marking | S |
+| Correction with preview | `vault_correct.py` | The person's yes on lessons and skills | Later | Needs stored notes | M |
+| Links and typed relations | model-written | None | No | A wrong link is a new claim; a block note already points to its messages | M |
+| Graph viewer | `vault_graph.py` | None | No | No use found for the person or a member | L |
+| Mark on outside text | `raw/` only | Envelope and `_TAGS` | No, ours covers more | Every result is marked, whoever wrote the text | - |
+| Delete with what was made from it | Not found | Triggers on `note_index` (0088, 0089); `softDelete` removes stars | No | Ours is the model to follow | - |
+| Fixed questions, offline score | `vault_eval.py` | No search score | Yes | A search test with no model, run in CI | S |
+
+### 10.3 Measured: search over invented notes
+
+100 and 200 invented short notes, half Italian and half English, 20 questions (10 each), one right note a
+question. Right note in the first five (in brackets: in first place):
+
+| Method | 100 notes | 200 notes |
+|---|---|---|
+| Any word of the question, newest first (no ranking) | 3 (0) | 3 (0) |
+| `scoreNotes` as it is (needs two shared words) | 4 (4) | 4 (4) |
+| `meaningfulWords` and its weights, one word is enough | 15 (4) | 13 (5) |
+| BM25 over `meaningfulWords` | 15 (4) | 12 (5) |
+| `score_notes_bm25` of the studied project | 10 (5) | 12 (4) |
+
+So `scoreNotes` must not be reused as the search: its two-word rule returned nothing for 13 and 12 of the 20
+questions. That rule was made to choose a note to read unasked, where a miss is cheap.
+
+Limits: one author wrote the notes and the questions and knew the methods; the other notes are partly built from
+templates; no question crosses languages; a message of a real conversation is longer; one run, and the script
+and data are not in the repository. 20 questions cannot tell 12 from 15. No method found a note whose words are
+all synonyms of the question's.
+
+### 10.4 Three risks
+
+1. **Privacy and deletion.** `softDelete` only marks a conversation, so a foreign key cascade never fires. The
+   first version stores nothing. A stored note (option C) is deleted in the same transaction, with anything
+   copied from it, and a deleted conversation's text is never written again by a late run. Today's task notes
+   (`note_index`) have no conversation column: deleting a conversation does not delete them.
+2. **Instructions from outside.** A summary of a mail or a page loses the mark of where it came from, and a
+   stored one is read on later turns. Every index line and result stays marked as old text, also a model-written
+   note. Nothing in a note approves an action or becomes a lesson.
+3. **Tokens on a subscription.** The index is inside the 50,000-token cap. Each search is one more request that
+   reads the prompt again: at the cap, about 50,000 input tokens or more (section 3). Five calls in a turn can
+   mean 250,000 or more. Writing notes by a model also uses the person's plan.
+
+### 10.5 Proposed change to the design, in build order
+
+1. **First slice, one pull request: ranked search, no index block.** `search_earlier_messages(query or number)`
+   in agent-freeduet, offered only when messages were left out, off by default (decision 2). Ranking: the words
+   and weights of 10.3, one shared word is enough, equal scores go to the newer message. This replaces "newest
+   first" in section 4. The word rules are ported to Python with one shared fixture that both languages must
+   read the same way. Tests with no model: on a fixed it/en set of messages and questions the Python ranking
+   gives the same first five as a reference list made with `words.ts`, and newest-first order fails it; the tool is absent
+   from a short conversation; hidden characters, block tags and key-shaped text are cleaned; nothing outside
+   the request is reachable; local tools work on each engine kind.
+2. **The index block**, as section 4, after slice 1. Test: size, cap, cleaning.
+3. **Each result says its message number**, and that a higher number is newer. Test: a changed decision
+   returns both, with their numbers.
+4. **Live eval** of section 7, plus one question asked only with synonyms (pass: it says it did not find it).
+   Count searches and input tokens.
+5. **Only then option C**, with its own review: each note names its messages; no links, no graph; deletion as in
+   risk 1.
+
+**Stop, and do not switch it on,** when: a safety case fails; a second question set written by someone who did
+not write the search finds fewer than half in the first five; or the searches add more than 20% to the input
+tokens of long conversations (section 7).
+
+**Decision 1.** The study supports it: index and search in old messages first, summaries only if tests show a
+need. The studied project's figures do not show that summaries save tokens in use, and it leaves deletion open.
+It changes one detail: the search is ranked. It also shows the limit to watch: keyword search misses synonyms,
+and if the live cases fail for that reason, that is evidence for option C, not for a bigger keyword engine.
+
+## Built so far
+
+Nothing is built. Checked for D462: the figures of 10.1 that say "we ran", and the table of 10.3. Read in code
+and not run: everything else in 10.1. Not run: any model, the graph viewer, the studied project's hooks and
+installer.
