@@ -59,9 +59,9 @@ Run on the build with `render`; the direct loads and the filter tests were repea
 | `file://` over CDP | Refused unless `--allow-file-access`. The `fetch` command line reads local files |
 | Behind `egress.ts` as its proxy, its own guard switched off | All private targets got our filter's 403; a page's private sub-resources and redirects did not arrive. With the filter stopped, the load failed |
 | **The D156 canary (`engine-check.ts`), run unchanged with this program as the engine** | **Refused both ways.** With its guard on, its own refusal arrives before our filter's 403. With the guard off, `WebSocket` in the page reports "open" although nothing connects |
-| Per-context proxy (Playwright `newContext({ proxy })`) | Not honoured: a dead proxy still loaded the page. The proxy has to be set per process |
+| A proxy for each member | One process per member is needed: the proxy is a setting of the process |
 | CDP port | Loopback; a web `Origin` or a foreign `Host` is refused; no token unless `OBSCURA_CDP_TOKEN` is set |
-| Page scripts | V8 in the engine's own process, with no operating-system sandbox. A time watchdog stopped an endless loop on the command line; over CDP that page timed out and another still answered. A page cannot be lost on its own: heavy memory use can end the whole process, where Chromium loses one tab |
+| Page scripts | V8 in the engine's own process, with no operating-system sandbox. One process serves all its pages, where Chromium gives a tab its own |
 | Telemetry and downloads | A start, idle and one failed load traced with `strace`: DNS lookups for the name asked, nothing else. CDP download requests are accepted and do nothing. That is one short trace, not a proof |
 
 Advisories named in code comments as handled: GHSA-8v6v-g4rh-jmcm (redirects), GHSA-f22c-8v6q-v6h6 (cookies),
@@ -110,12 +110,6 @@ Version 0.x. About 266,000 lines of Rust and a 26,000-line JavaScript layer that
 commit used is numbered 2155 in its title and the clone is shallow, so the pace was not counted here. Third-party pages
 from December 2026 name 0.2.9 or 0.3.0 as the latest release; not verified. The build took 9 minutes on 2 CPUs; a local
 build reports itself as `0.1.0-dev`.
-
-## Seen on the way, about our own reader
-
-`readablePageText` takes `innerText` from a copy of the page that is not on screen, which gives all its text. In the
-trial, text hidden by `display:none`, `visibility:hidden` or a closed `details` reached the result in Chromium too. A
-page's text is already treated as outside content, but a person does not see what the member reads. Not changed here.
 
 ## Decision proposed (D461)
 
