@@ -24,7 +24,7 @@
  * This is a reading of the mail's own markup, not a rendering of it: it does not find every way a mail
  * can keep text from a person's eyes.
  */
-import { type DefaultTreeAdapterMap, defaultTreeAdapter, Parser } from "parse5";
+import { defaultTreeAdapter, Parser, type DefaultTreeAdapterMap } from "parse5";
 import { afterLink, LINKS_CHARS, sameForm, targetOf } from "./mail-links";
 
 type Node = DefaultTreeAdapterMap["node"];

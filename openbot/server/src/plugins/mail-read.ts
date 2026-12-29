@@ -15,8 +15,8 @@ import {
   HTML_MAX_CHARS,
   type MailParts,
   type MailText,
-  type MessageParts,
   mailText,
+  type MessageParts,
   NOT_SHOWN_MAX,
   unreadMail,
 } from "./mail-text";
@@ -24,9 +24,9 @@ import {
 /** The longest one reading may run before its process is killed. */
 export const READ_LIMIT_MS = 3_000;
 /** The longest a mail waits for its turn. */
+const WAIT_LIMIT_MS = 6_000;
 /** How many mails that ended a process from outside are remembered. */
 const MAX_ENDED = 200;
-const WAIT_LIMIT_MS = 6_000;
 /** The longest a new process may take to say it is ready. */
 const START_LIMIT_MS = 10_000;
 /* A small mail takes about a millisecond, so a burst is held by its size more than by its count. */

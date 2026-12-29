@@ -5,19 +5,19 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createGoogleImapTransport } from "../src/plugins/google-imap";
 import {
-  DEFAULT_QUERY,
   callTool as restCallTool,
+  DEFAULT_QUERY,
 } from "../src/plugins/google-workspace-rest";
 import {
   ATTACHED_HEADING,
   comparePlain,
   mailText,
-  NOT_SHOWN_MARKER,
-  NOT_SHOWN_MAX,
   PARTLY_READ,
   PLAIN_KEPT,
-  readHtml,
   UNREAD,
+  NOT_SHOWN_MARKER,
+  NOT_SHOWN_MAX,
+  readHtml,
 } from "../src/plugins/mail-text";
 import { extractEmailText, readEmailText } from "../src/responsibilities/email";
 import { FakeGmail, hexOf, textMail, tokenFor } from "./support/fake-imap";
