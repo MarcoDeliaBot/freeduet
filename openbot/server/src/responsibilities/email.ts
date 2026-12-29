@@ -20,6 +20,8 @@
 import { createVerify, X509Certificate } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { type MailReader, readMail, triggerReader } from "../plugins/mail-read";
+import { unmarked, unreadMail } from "../plugins/mail-text";
 import { deliverToTrigger, type TriggerIngressDeps } from "./trigger-routes";
 import { matchesFilter } from "./triggers";
 
@@ -199,79 +201,88 @@ function decodeBody(
     );
   return body;
 }
+type Sources = { plain?: string; html?: string };
+
 /**
- * An HTML-only mail writes `AT&amp;T` and `we&#8217;re`, and the Bot should read what the sender
- * wrote. Numeric references, the five XML names and `&nbsp;` are decoded in one pass after the tags
- * are stripped, so `&amp;lt;` reads as `&lt;` rather than as a tag, and any other name is left as
- * written.
+ * Minimal MIME walk: the first text/plain part and the first text/html part, looking inside the
+ * multipart parts.
  */
-const CHARACTER_REFERENCE =
-  /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));/gi;
-const NAMED_CHARACTERS: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-};
-function decodeCharacterReference(
-  reference: string,
-  decimal: string | undefined,
-  hex: string | undefined,
-  name: string | undefined,
-) {
-  if (name) return NAMED_CHARACTERS[name.toLowerCase()] ?? reference;
-  const code = decimal
-    ? Number.parseInt(decimal, 10)
-    : Number.parseInt(hex ?? "", 16);
-  return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
-    ? String.fromCodePoint(code)
-    : reference;
-}
-/** Minimal MIME walk: the first text/plain part, else text/html with tags stripped. */
-export function extractEmailText(raw: string, depth = 0): string {
+function sourcesOf(raw: string, depth: number): Sources {
   const split = /\r?\n\r?\n/.exec(raw);
   const headers = unfoldHeaders(split ? raw.slice(0, split.index) : raw);
   const body = split ? raw.slice(split.index + split[0].length) : "";
   const type = headers.get("content-type") ?? "text/plain";
   const boundary = /boundary="?([^";]+)"?/i.exec(type)?.[1];
-  if (/^multipart\//i.test(type) && boundary && depth < 5) {
+  if (/^multipart\//i.test(type) && boundary) {
+    // Deeper than any real mail: its raw bytes would be read as text, hidden parts and all.
+    if (depth >= 5) return {};
     const parts = body
       .split(`--${boundary}`)
       .slice(1)
       .filter((part) => !part.startsWith("--"));
-    const texts = parts.map((part) => ({
-      type:
-        unfoldHeaders(
-          part.replace(/^\r?\n/, "").split(/\r?\n\r?\n/)[0] ?? "",
-        ).get("content-type") ?? "text/plain",
-      part: part.replace(/^\r?\n/, ""),
-    }));
-    const plain = texts.find(
-      (part) =>
-        /^text\/plain/i.test(part.type) || /^multipart\//i.test(part.type),
-    );
-    const chosen =
-      plain ?? texts.find((part) => /^text\/html/i.test(part.type));
-    return chosen ? extractEmailText(chosen.part, depth + 1) : "";
+    const out: Sources = {};
+    const attached: string[] = [];
+    const take = (part: string) => {
+      const found = sourcesOf(part, depth + 1);
+      out.plain ??= found.plain;
+      out.html ??= found.html;
+    };
+    for (const part of parts.map((one) => one.replace(/^\r?\n/, ""))) {
+      if (out.plain !== undefined && out.html !== undefined) break;
+      const own = unfoldHeaders(part.split(/\r?\n\r?\n/)[0] ?? "");
+      const kind = own.get("content-type") ?? "text/plain";
+      if (!/^(text\/(plain|html)|multipart\/)/i.test(kind)) continue;
+      // An attached file is not the other copy of the mail's text.
+      if (/^attachment/i.test(own.get("content-disposition") ?? ""))
+        attached.push(part);
+      else take(part);
+    }
+    // With no text of its own, the mail is read from what is attached, as before.
+    if (out.plain === undefined && out.html === undefined)
+      for (const part of attached) take(part);
+    return out;
   }
   const decoded = decodeBody(
     body,
     headers.get("content-transfer-encoding"),
     /charset="?([^";\s]+)"?/i.exec(type)?.[1],
   );
-  return /^text\/html/i.test(type)
-    ? decoded
-        .replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, "")
-        .replace(/<[^>]+>/g, " ")
-        .replace(CHARACTER_REFERENCE, decodeCharacterReference)
-        .replace(/\s+/g, " ")
-        .trim()
-    : decoded.trim();
+  return /^text\/html/i.test(type) ? { html: decoded } : { plain: decoded };
+}
+
+/** The most text a trigger is handed. */
+const EMAIL_TEXT_LIMIT = 16_000;
+const EMAIL_CUT_MARKER = "\n[truncated]";
+
+/** A raw mail's text for the Bot, and the shown part of it alone for the trigger's filter (D465). */
+export async function readEmailText(
+  raw: string,
+  reader: MailReader = triggerReader,
+) {
+  // The sender shapes the MIME tree; reading it must not fail the delivery.
+  try {
+    const { plain, html } = sourcesOf(raw, 0);
+    return await readMail(
+      { plain, html, layout: "spaces" },
+      EMAIL_TEXT_LIMIT,
+      EMAIL_CUT_MARKER,
+      reader,
+    );
+  } catch {
+    return {
+      ...unreadMail(null, EMAIL_TEXT_LIMIT, EMAIL_CUT_MARKER, true),
+      notRead: "unreadable" as const,
+    };
+  }
+}
+
+export async function extractEmailText(raw: string): Promise<string> {
+  return (await readEmailText(raw)).body;
 }
 
 function addressOf(value: string | undefined) {
+  // The pattern takes time by the square of the length. A longer From names no allowed sender.
+  if ((value?.length ?? 0) > 1_000) return "";
   const match = /<([^>]+)>/.exec(value ?? "");
   return (match?.[1] ?? value ?? "").trim().toLowerCase();
 }
@@ -314,6 +325,7 @@ export function createEmailTriggerRoutes(
     config: InboundEmailConfig;
     verify: (message: SnsMessage) => Promise<boolean>;
     confirmSubscription: (url: string) => Promise<unknown>;
+    reader?: MailReader;
   },
 ) {
   const routes = new Hono();
@@ -407,18 +419,19 @@ export function createEmailTriggerRoutes(
     const authenticated =
       receipt?.dmarcVerdict?.status === "PASS" ||
       receipt?.dkimVerdict?.status === "PASS";
+    // Read only for a mail that may start something: nobody else's is worth the work.
+    let read: Awaited<ReturnType<typeof readEmailText>> | undefined;
     const payload = {
-      from,
-      to: mail.commonHeaders?.to ?? mail.destination ?? [],
-      subject: mail.commonHeaders?.subject ?? "",
-      date: mail.commonHeaders?.date ?? mail.timestamp ?? "",
+      from: unmarked(from),
+      to: (mail.commonHeaders?.to ?? mail.destination ?? []).map(unmarked),
+      subject: unmarked(mail.commonHeaders?.subject ?? ""),
+      date: unmarked(mail.commonHeaders?.date ?? mail.timestamp ?? ""),
       messageId: mail.messageId,
       senderAuthenticated: authenticated,
-      text: Array.from(extractEmailText(notification.content ?? ""))
-        .slice(0, 16_000)
-        .join(""),
+      text: "",
     };
     const results = [];
+    let again = false;
     for (const id of triggerIds) {
       const trigger = await deps.directory.resolve(id);
       if (trigger?.config.kind !== "email") continue;
@@ -428,16 +441,63 @@ export function createEmailTriggerRoutes(
         config.allowedSenders.length > 0 &&
         authenticated &&
         senderAllowed(from, config.allowedSenders);
+      const live =
+        allowed && trigger.enabled && trigger.responsibilityStatus === "active";
+      if (live) {
+        read ??= await readEmailText(notification.content ?? "", deps.reader);
+        payload.text = read.body;
+      }
+      // A filter on the text cannot be asked of a mail that was not read.
+      const unread =
+        live &&
+        config.filter.field?.path === "text" &&
+        matchesFilter(
+          { eventTypes: config.filter.eventTypes },
+          "received",
+          payload,
+        )
+          ? read?.notRead
+          : undefined;
+      if (unread) {
+        console.warn(
+          JSON.stringify({
+            type: "email-trigger-not-read",
+            triggerId: trigger.id,
+            messageId: mail.messageId.slice(0, 256),
+            reason: unread,
+            outcome:
+              unread === "unavailable" ? "asked to send again" : "not started",
+          }),
+        );
+        // No reader was free: the sender's service repeats the delivery. A mail that is itself
+        // unreadable is not asked for again, or it would hold the reader up each time.
+        if (unread === "unavailable") {
+          again = true;
+          continue;
+        }
+      }
       results.push(
         await deliverToTrigger(
           deps,
           trigger,
           { deliveryId: mail.messageId, type: "received", payload },
-          allowed && matchesFilter(config.filter, "received", payload),
+          // A filter decides on what the mail shows, never on the marked part.
+          allowed &&
+            !unread &&
+            matchesFilter(config.filter, "received", {
+              ...payload,
+              text: read?.shown,
+            }),
         ),
       );
     }
-    // SNS retries anything but 2xx, so an unrouted or filtered mail is still acknowledged.
+    // What was already queued is recognised by the message id when the mail comes again.
+    if (again)
+      return context.json(
+        { error: "The email could not be accepted. Try again." },
+        503,
+      );
+    // SNS retries a 5xx, so an unrouted or filtered mail is still acknowledged.
     return context.json({ accepted: true, deliveries: results.length });
   });
   return routes;
