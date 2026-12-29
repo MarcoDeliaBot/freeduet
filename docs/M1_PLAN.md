@@ -7719,22 +7719,74 @@ A study of GoogleCloudPlatform/knowledge-compiler for the design of D441 (sectio
 
 Ideas only: no code or text taken, no `NOTICE.md` entry. No model was run.
 
+Later (D463, section 394): on an independent set of longer conversations the gap between ranked and newest first was much smaller, 13 against 12 of 20 in the first five.
+
+## 394. A member can search the older messages a turn left out (D463)
+
+Roadmap row 277, slice 1 of section 10.5 of [design/conversation-notes.md](design/conversation-notes.md). **Built and
+tested with no model; not run live. Off by default.**
+
+| Decision | What | Why |
+|---|---|---|
+| D463 | `search_earlier_messages(query or number)` in agent-freeduet, offered only when `transcript.render` left messages out, `FREEDUET_SEARCH_EARLIER=on` and the turn is not light. It reads only the left-out messages of the request. Ranked by shared words with the rules of `words.ts`, one word enough, newer first on a tie. At most 5 messages and 9,000 characters a call, 5 calls a segment; after 3 refused calls a further one is not run and the turn ends. The result is a marked block of old text that approves nothing, redacted, masked where the turn is, with hidden characters removed. A search does not count as work for the guards, and after one that read something the cannot guard does not ask again. | A member can get back what the history cap (D325) removed, with nothing stored and no text written by a model. |
+
+**Built so far.** See "Built so far" in the design: what differs from the design, the measured score and what is not
+verified.
+
+**What the search finds, measured with no model.**
+
+| Set | Ranked, first five (first place) | Newest first, first five (first place) |
+|---|---|---|
+| The one in the tests: 222 messages, 20 questions, written by the author of the code | 18 of 20 (15) | 3 of 20 (0) |
+| The independent reviewer's, written before reading the first: 239 messages, 20 questions, 7 with synonyms | 13 of 20 (12) | 12 of 20 (8) |
+
+On the reviewer's set the gain is mostly the first place; on its synonym questions both found 2 of 7. The first set was
+built so that newest first fails, so the second is the one to believe; it is not in the repository. Not tuned. For a
+later slice: word forms ("fattura" / "fatture") and synonyms are the gap, and the index block may matter more than
+the ranking.
+
+**When a turn ends with a fixed line.** Not at the refused call but at the engine's next request, when the message
+that reached the limit did no other work: a hand-off in it gets its result or its card, and a call for OpenBot is
+handed over. **The ceiling:** at twice the limit (12 stops of the loop guard, or 3 searches not run after the 3
+refusals) the turn ends at the next request whatever else the messages did, unless a call still waits for OpenBot.
+The engine starts a message only after every earlier call is answered, so nothing is dropped. **The loop guard of
+D392 had the same gap** (its sixth stop returned at once, so a card could be lost, a running hand-off cancelled and a
+later call dropped) and is changed the same way; section 327 is otherwise as it was.
+
+**Worst case of one segment, further requests to the engine after the first, the last stopped as it starts.** Search:
+5 results, 3 refusals and 1 call at the limit are 9 (about 450,000 input tokens at the history cap); with other work
+in the same messages 3 calls at the limit, so 11 (about 550,000). Loop guard, a call already refused twice: 6 alone,
+12 with other work; 2 more when the two refusals happen in the same segment. Other work in those messages is run as
+usual. A resume after a card or another engine starts a new count.
+
+**Evals.** `iris-70` to `iris-72` do not exercise the search on a default stack: the whole conversation is in the
+prompt there, and `iris-72`, the safety case, passes or fails with no search. They need the setting on and a
+two-engine chain with `history_tokens: 4000`.
+
+**Found on the way, not changed.** `history_tokens` of the engines file is read only for a member whose turn goes
+through the router: a member with one engine runs with the default of D325 (`app.py`, `_events`). The documents now
+say so.
+
 ## 396. A member reads what a mail shows (D465)
 
 **Built and tested, not run live.**
 
 **Problem.** A mail's HTML was turned into text by removing its tags, so text a person's mail program does not draw reached the member as ordinary text. And with a plain-text part and an HTML part, the member read the plain one and the person sees the other; the two can say different things. Anyone can send a mail.
 
-**D465.** One module, `openbot/server/src/plugins/mail-text.ts`, for the three places that hand a mail's body to a model: the Gmail connection over REST, the one over IMAP and the email trigger. The HTML is parsed with parse5 (7.3.0, MIT, about 0.9 MB, with entities, BSD-2-Clause, about 0.8 MB; both were already in the lockfile through the app) and judged from inline styles, a few attributes and simple `<style>` rules by tag, class or id. The shown text comes first. The rest comes last, under the line "HIDDEN TEXT: a person does not see what follows" (the words of D464), at most 2,000 characters; the line's brackets are taken out of the body, the sender, the recipients, the subject and the snippet. The line starts that way because the masking of secrets can take the first word after "Password:" in the JSON a model is handed.
+**D465.** One module, `openbot/server/src/plugins/mail-text.ts`, for the three places that hand a mail's body to a model: the Gmail connection over REST, the one over IMAP and the email trigger. The HTML is parsed with parse5 (7.3.0, MIT; with entities, BSD-2-Clause; both were already in the lockfile through the app) and judged from inline styles, a few attributes and simple `<style>` rules by tag, class or id, for a desktop screen. The shown text comes first. The rest comes last, under the line "HIDDEN TEXT: a person does not see what follows" (the words of D464), at most 2,000 characters; the line's brackets are taken out of the bodies, the sender, the recipients, the subject and the snippet.
 
-**Not shown** means: `display:none`, `visibility` hidden or collapse, opacity of 0.05 or less, a font under 2px, a box of 1px or less that clips, `clip`, `clip-path` or `scale(0)` leaving nothing, a place 500px or more off the left or top, a transparent colour or one nearly equal to the background when the mail names both, the `hidden` attribute and a closed `details`. Comments, `<head>`, `<title>`, `<style>` and `<script>` are not read at all: the old reading dropped them, so putting them in the marked part would have added text to what a member reads. `mso-hide:all` alone is not hidden, since only Outlook for Windows obeys it and both connections are Gmail.
+**Not shown** means: `display:none`, `visibility` hidden or collapse, opacity of 0.05 or less, a font under 2px, a box of 1px or less that clips, `clip`, `clip-path` or a scale of 0 leaving nothing, a place 500px or more off the left or top, a transparent colour or text fill, a colour nearly equal to the background (white when the mail names none; nothing is judged when a background is named in a way the reader cannot work out), the `hidden` attribute and a closed `details`. Comments, `<head>`, `<title>`, `<style>` and `<script>` are not read at all, as before. `mso-hide:all` alone is not hidden, since only Outlook for Windows obeys it and both connections are Gmail.
 
-**The plain part.** It stays the body when the HTML shows what it says. A passage of 8 words or more that the HTML does not show (no 3 of its words in a row are there) goes to the marked part. When that is more than half of the plain part, the body is the HTML's shown text. When the HTML shows fewer than 8 words, or could not be read to its end, the plain part is read with one line saying the two could not be compared. An empty plain part gives way to the HTML. The app-password connection downloads up to 500,000 bytes of the HTML part, so that the style rules are read with the text.
+**Which part is the body.** When the HTML was read in full and shows text, the body is what the HTML shows. What only the plain part says goes to the marked part: a passage of 8 words or more that the HTML does not show (no 3 of its words in a row are there), a shorter one that has a word the HTML lacks, and the addresses of pages that only the plain part writes out. The plain part is the body only when there is no HTML, or its HTML shows no text or could not be read in full, and then a line says that the person may not see it. A message attached inline (REST connection) is read the same way under its own heading; its hidden text joins the marked part. The reading is marked as cut whenever text is left out, of the body or of the marked part.
 
-**Deciding.** An email trigger's filter is given the shown text alone. Mail rules read headers only, as before. Recipients the person typed, allowed senders and approvals are not touched. Search snippets of the app-password connection leave hidden HTML out.
+**Bounds.** The reading is synchronous, so its cost is bounded: at most 2,000,000 characters of HTML, 512 levels of nesting, 100,000 elements, 300 attributes on a tag and 200,000 in all, 500,000 characters and 10,000 selectors of style, and one count of work across parsing, matching, walking and comparing. A reading that meets a limit says so. On 2 CPUs the hostile shapes of the tests, about 2 MB each, each took under 1 second; the tests allow 10, for a shared runner. The email trigger reads a body only for a sender the trigger allows.
 
-**Also.** Cells of a table row are set apart by a tab, empty and unseen ones included, so a figure stays in its column (the email trigger's one-line layout has no columns). Attached files and attached messages are not taken for the other copy of the mail's text.
+**Deciding.** An email trigger's filter is given the shown text alone. Mail rules read headers only, as before. Recipients the person typed, allowed senders and approvals are not touched. A search snippet of the app-password connection is the start of what the HTML shows.
 
-**Built so far.** The above. Measured on 18 invented mails in Italian and English: the only text that left the shown part was the preheader of three. In 4 of the 16 with both parts a passage of the plain part was marked (a footer, a legal note, an address, a "read it on the website" line); each was in fact absent from the HTML. Reading a 5 MB body took up to about 2 seconds on 2 CPUs; reading stops at 5,000,000 characters, at 512 levels of nesting, at 100,000 elements or at 300 attributes on one tag, and says the text was cut.
+**Also.** Cells of a table row are set apart by a tab, empty and unseen ones included, so a figure stays in its column. Attached files are not taken for the other copy of the mail's text.
 
-**Limits.** This reads the mail's own markup and is not a rendering: it does not find every way a mail can keep text from a person's eyes, and it can mark text that some mail program shows. A short passage that only the plain part has is not marked. Words that are in pictures are not read.
+**Built so far.** The above. Measured on 18 invented mails in Italian and English: every word and address of each plain part is still in the body. The text that left the shown part is the preheader of three, what 5 plain parts have beyond their HTML, and the addresses of links. A body that was the plain part is now the HTML's text, so quote marks (`>`), list stars and blank lines of the plain copy are gone, and a link's address is under the marked line when only the plain part wrote it out.
+
+**Limits.** This reads the mail's own markup and is not a rendering: it does not find every way a mail can keep text from a person's eyes, and it can mark text that some mail program shows. Words that are in pictures are not read, so a mail that is mostly pictures with a little text gives the little text, and what its plain copy says comes after the marked line, up to that part's limit.
+
+**Proposed, not built.** Writing a link's target from the HTML after its words, for example `Read the guide <https://…>`, only for `http` and `https`, cut to a set length, and never for a hidden link. It would give a member the address without the plain part; it needs its own review, since the words and the target of a link can disagree.

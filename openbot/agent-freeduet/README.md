@@ -45,6 +45,7 @@ and [docs/ARCHITECTURE.md §3](../../docs/ARCHITECTURE.md).
 | `freeduet/tool_notes.py` | The exact reason `message_bot` was not offered on a run (a hand-off at OpenBot's depth limit, or none given), in the member's system text |
 | `freeduet/person_language.py` | `forwardedProps.openbotPersonLanguage` (from `FREEDUET_PERSON_LANGUAGE`, D26) read as a code and a name, and the one run note that tells the member which language the person reads in a turn nobody wrote |
 | `freeduet/team_log.py`, `lessons.py`, `iris_tools.py`, `origin.py`, `locking.py` | The team log, lessons and Iris's tools; who handed a run over; file locks |
+| `freeduet/earlier_messages.py`, `words.py` | `search_earlier_messages` (D463, off by default: `FREEDUET_SEARCH_EARLIER=on`): the ranked, read-only search of the messages a long conversation left out of the turn; the word rules of the server's `words.ts` |
 | `freeduet/engines.py`, `server_calls.py`, `assistants.py` | `engines.yaml`, `/v1/messages` and the free OpenAI-compatible engine |
 | `freeduet/compatible_engine.py` | The `anthropic-compatible` engine, off by default: the same locked-down CLI on an Anthropic-compatible address and the person's own key at it (see "A gateway or a local router" below) |
 | `freeduet/ledger.py` | The spend ledger: what an engine that costs money has cost, kept in `engine-ledger.json`, and the verdict on the person's limits. Built and closed: no paid gateway runs in this release (see "The spend ledger and the limits" below) |
