@@ -8,6 +8,19 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**Keys and card numbers right after an escape or a colour code are now masked (D464, fix).** In a tool result a
+new line is written as a backslash and a letter, and a terminal colour code ends in a letter. That letter hid the
+start of the next word from masking: a key, a `Bearer` token, a card number or a password label there was sent
+as it was. Nothing that was masked before is shown now. The mark for hidden page text also stays whole after a password label.
+
+**A member reads what a page shows; hidden text is set apart (D464).** Before, the text handed to a member
+included what the page did not show: closed menus and `details`, `display:none`, off-screen text. Someone
+could write instructions there that the person looking at the page never sees. That text now comes last,
+under a line that says a person does not see it, with its links. It takes the room the shown text leaves
+free, and at least a fifth of the limit when there is hidden text. It can still be read,
+and it is still outside content. Text in the background's colour or under another element is not detected.
+Needs the computer image rebuilt. Not run live; Firefox and WebKit are tested in CI only.
+
 **A member reads what a mail shows; hidden text is set apart (D465).** Before, text a mail did not draw was
 handed to a member with the rest, and with a plain-text copy the member could read other words than the person
 sees. A mail with HTML is now read from its HTML. Hidden text, and what only the plain copy says, such as the

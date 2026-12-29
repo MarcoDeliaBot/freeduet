@@ -7767,6 +7767,35 @@ two-engine chain with `history_tokens: 4000`.
 through the router: a member with one engine runs with the default of D325 (`app.py`, `_events`). The documents now
 say so.
 
+## 395. A member reads what a page shows (D464)
+
+**Built and tested in Chromium, not run live.**
+
+**Problem.** The text of `computer_navigate`, `computer_read` and `computer_read_pages` came from `innerText` of a detached copy of the body. A detached element has no layout, so that is all of its text: `display:none`, closed `details`, off-screen text and the rest reached the member as page text. A person looking at the page does not see it, so it is a place to write instructions for an agent.
+
+**D464.** The page is walked in place, read only (`openbot/agent-computer/src/shown-text.ts`). What a person could see by scrolling is the page's text, with the line breaks and table columns of `innerText`, empty cells included. The rest comes last, after the links, under the line `⟦ HIDDEN TEXT: a person does not see what follows ⟧`, inside the same limit (6,000 characters): it takes the room the shown text and its links leave free, and is sure of a fifth (1,200) when the page hides text. After the hidden text, in what room is left, it lists the links that are not shown, leaving out an address the page also shows. The part runs to the end, and its brackets are taken out of the page's text, link labels and title, so those cannot write the line. A shown link whose only words are hidden is listed as `(not shown) ...`. Before reading, the reader waits at most 1.5 s for style sheets, fonts and short animations. The result is still wrapped as untrusted content; no prompt or tool text changed.
+
+**The masker.** A tool result reaches the masker of D400 as JSON, where a new line is written `\n`. Its password pattern runs through such characters, so a `Password:` at the end of a line took the first character of the marker. A password value now never takes that character. The masker does not try to tell JSON from other text.
+
+**Secrets right after an escape or a colour code (fix).** In escaped text the letter of `\n`, `\t`, `\r`, `\b`, `\f` or `\uXXXX`, and in terminal output the last letter of a colour code, stands right before the next word, and a key with a known prefix, a `Bearer` token, a card number or a password label there was not found. They are now also looked for there, in any text, and the result is joined with what the usual way finds, so nothing that was hidden before is shown. A password found only this way ends with its line: before an escaped line break or tab, a colour code or a quote, and code or a variable's name is left as elsewhere. It takes time in proportion to the text. A folder or file name that starts with one of those letters and then a key prefix, with the length a key has, is hidden too.
+
+**Not shown** means: `display:none`, `visibility` hidden or collapse, `content-visibility:hidden`, a closed `details`, opacity (property or filter) under 0.05, a font under 2px, transparent ink that nothing else paints, a clipping box of one pixel or less (overflow or paint containment), `clip` that leaves nothing, a `clip-path` written as a circle or ellipse of no size, as an inset that leaves no width or no height, or as a polygon whose corners lie on one line, no rectangle or only empty ones, a place no scrolling reaches (only a real scroller that is itself reachable brings content back), an option's text behind its `label`, a text area's first text once replaced, and what stands inside a `canvas`, `video`, `audio`, `progress`, `meter`, `object` or `iframe`. `aria-hidden` and the `hidden` attribute are not reasons alone.
+
+**Room.** Content revealed on scroll is common, so a fixed fifth would have lost most of such a page; hidden links take nothing from the shown text. On the 19 pages of this repository's site at 1280 px, the marked text had a median of 1,214 characters and a maximum of 2,592 (the closed FAQ of the home page, and the part of its moving ticker that is off the screen at that moment).
+
+**Built so far.** The above. 6,000 cards (54,000 elements), Chromium, 2 CPUs, another job running: the text and links step takes about 1.65 times as long as before (medians of 15 alternated runs: 638 ms against 368 ms, and 605 against 359); with the title and challenge reads of the same call, 1.39 times. The aim of 1.3 is not met.
+
+**Limits.**
+- Not detected: text in the background's colour (not added: a background image or gradient would make false hits), text under another element, small but not tiny type, text pushed out of a clipping box that still has a size, and other ways of drawing nothing.
+- The options of a closed `select` count as shown, and `aria-label`, `title` and `alt` still name a link that has no shown words.
+- A page's script runs in the same place as the reader and could answer its style questions falsely.
+- Marked although a person gets to see it: what an `object` draws from its own content when its file does not load, content revealed only on scroll, the part of a moving ticker or of a slide show that is off the screen, anything placed below the screen of a page whose scrolling is locked, a transparent text layer over a canvas or an image (as viewers of PDF files draw their pages), and possibly a `content-visibility:auto` block with `height:100%` that is far from the screen. It arrives as far as the room goes: when the shown text already fills the limit, only the fifth is left.
+- The wait does not cover a page that reveals itself on a timer.
+- After one shadow list of more than 10,000 characters, which the browser takes long to write out, no other is read, and letters in a transparent colour count as unpainted.
+- A page with no root or no body is answered with a line that says nothing could be read.
+- Elements nested more than 800 deep are marked without being judged, and so is a whole page the walk cannot get through.
+- Iframes and shadow roots are not read, as before.
+
 ## 396. A member reads what a mail shows (D465)
 
 **Built and tested, not run live.**
