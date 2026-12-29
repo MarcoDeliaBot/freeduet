@@ -8,6 +8,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Fixed
 
+- **A password is now masked when the text that holds it is a JSON string (D469).** A tool result often carries a whole file or log as one string, and a password written there as `\"password\": \"...\"` was not recognised. A tool given the placeholder alone receives the password itself. Built and tested, not run live.
 - **Keys, passwords and card numbers are now masked when terminal colour codes stand inside them (D467).** A search that colours its match writes codes around part of a value or of its label, and such a value was not recognised. Where a terminal's colours cut a value, a tool now receives it without them. What was masked before stays masked. Built and tested, not run live.
 - **Keys and card numbers right after any terminal control sequence are now masked (D466).** Only colour codes were read before, so a match highlighted by coloured `grep` output could be sent as it was. Built and tested, not run live.
 - **Keys and card numbers right after a line break or a terminal colour code are now masked (D464, fix).** The letter that writes the break or ends the code hid the start of the word from the masking before a text leaves the computer. A password label at the end of a line also no longer takes the first character of the next section's mark. Built and tested, not run live.

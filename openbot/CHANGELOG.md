@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A password is now masked when the text that holds it is a JSON string (D469).** A tool result often carries a
+whole file, log or HTTP body as one string, and several ways of writing a password there were not recognised.
+A tool call given the placeholder alone receives the password itself; copied text stays as it was.
+
 **Keys, passwords and card numbers are now masked when terminal colour codes stand inside them (D467).** A
 search that colours its match writes codes around part of a value or of its label, and such a value was not
 recognised. Where a terminal's colours cut a value, a tool call now receives it without them, and the text shown

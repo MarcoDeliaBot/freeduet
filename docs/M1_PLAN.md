@@ -7867,3 +7867,20 @@ say so.
 **Also.** The test helper of D466 that picks a port now draws any port when the kernel's range leaves too few outside it.
 
 **Built so far.** The above.
+
+## 400. A password is masked in text that is a JSON string (D469)
+
+**Built and tested, not run live.**
+
+**Problem.** A tool result often carries a whole file, log or HTTP body as one string, so its quotes are written `\"`. A password's label then no longer stands next to its value, and several forms that are hidden in plain text or plain JSON were not recognised.
+
+**D469.** A text that holds `\"` gets one more look: copies with one, two and three levels of JSON escaping taken out, read for passwords only, and what is found there is placed back on the original. The look only adds to what the other ways find. A value in double quotes that has a quote inside is read up to its own quote. In a `git diff --word-diff`, a `Bearer` token between the marks of the diff is masked too.
+
+**What a member gets back.** The placeholder stands for the value as it is written where it stands, so copied text is what it was, byte for byte, and the JSON around it stays valid. A tool argument that is the placeholder alone gets the password itself, with the string's escapes read; one inside a longer argument gets what was written. Outside quotes, escapes are read only where the whole text is JSON. A streamed tool call is held until it is complete when such a value exists. A value without quotes, backslashes or control characters is written the same at every depth, so it has one placeholder.
+
+**Left visible**, and nothing else that was hidden before: the backslashes that write the quote right after a value, and a "password" that was only those backslashes.
+
+**Checked.** Eleven ways of writing a password, six spellings of the label, plain and encoded one to three times: all hidden. 1,200,000 random strings against the masker of section 398 and the one before it: apart from what is listed here and in section 398, nothing either hid is shown, every text without control sequences came back byte for byte, and no valid JSON was broken that the masker of section 398 kept valid. On the repository's files (up to 600,000 characters) that name a password or a Bearer token, encoded once and twice, one value is hidden that the same file not encoded does not hide: an invented test password that holds backslashes. A text with no `\"` is handled as before. 400,000 hostile characters take under 1 s here; a JSON result of that size with escaped quotes takes about 0.3 s, against 0.2 s before.
+
+**Built so far.** The above.
+
