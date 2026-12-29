@@ -27,13 +27,18 @@ export function ephemeralRange(): [number, number] {
   return [32_768, 65_535];
 }
 
+/**
+ * The numbers to draw from: below the kernel's range, or above it on a machine whose range starts too low to leave room. Where
+ * it leaves nothing on either side, any port from the lowest up: the check that nothing listens there is then all there is.
+ */
+export function portSpan([first, last]: [number, number]): [number, number] {
+  if (first - LOWEST >= 1000) return [LOWEST, first - 1];
+  if (last < 65_535) return [last + 1, 65_535];
+  return [LOWEST, 65_535];
+}
+
 function randomPort(): number {
-  const [first, last] = ephemeralRange();
-  // Below the range, or above it on a machine whose range starts too low to leave room.
-  const [from, to] =
-    first - LOWEST >= 1000 ? [LOWEST, first - 1] : [last + 1, 65_535];
-  if (to < from)
-    throw new Error(`No port outside the range ${first}-${last} for a test.`);
+  const [from, to] = portSpan(ephemeralRange());
   return from + Math.floor(Math.random() * (to - from + 1));
 }
 
