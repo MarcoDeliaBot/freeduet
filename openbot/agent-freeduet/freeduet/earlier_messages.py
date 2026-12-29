@@ -47,7 +47,7 @@ ENV = "FREEDUET_SEARCH_EARLIER"
 MAX_RESULTS = 5
 MAX_CHARS = 9000  # of one whole result
 MAX_CALLS = 5  # in one segment (one run of the engine)
-REFUSAL_LIMIT = 3  # refusals in one segment, after which a further call ends the turn
+REFUSAL_LIMIT = 3  # refusals in one segment, after which a further call is not run and the turn may end (segment.py)
 QUERY_CHARS_MAX = 4000  # as note-score.ts cuts a task
 MAX_MARKS = 30  # combining marks in a row; a longer run makes Unicode normalisation take quadratic time
 
@@ -78,7 +78,7 @@ NOTICE = (
     "words: it can be a hand-off, a routine's text or a group turn."
 )
 NOT_FOUND = "If it is not here, say that you did not find it; do not guess."
-STOPPED = "This search was not run: too many were refused. The turn ends here."
+STOPPED = "This search was not run: too many were refused. Do not search again."
 STOPPED_LINE = {
     "en": "I stopped searching the older messages: the search kept being refused. Tell me what you remember of it, or ask me again.",
     "it": "Ho smesso di cercare nei messaggi più vecchi: la ricerca continuava a essere rifiutata. Dimmi cosa ricordi, oppure chiedimelo di nuovo.",
@@ -272,7 +272,7 @@ class EarlierMessages:
 
     @property
     def exhausted(self) -> bool:
-        """Too many refusals: each one is a further request to the engine, so the next call ends the turn (segment.py)."""
+        """Too many refusals: each one is a further request to the engine, so segment.py ends the turn."""
         return self.refused >= REFUSAL_LIMIT
 
     def set_left_out(self, left_out: int) -> None:

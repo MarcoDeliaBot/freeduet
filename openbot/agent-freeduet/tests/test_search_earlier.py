@@ -11,16 +11,17 @@ import logging
 import re
 import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
-from freeduet import agui, earlier_messages, lessons, origin, segment, transcript
+from freeduet import agui, earlier_messages, lessons, loop_guard, origin, segment, transcript
 from freeduet.earlier_messages import MAX_CALLS, MAX_CHARS, MAX_RESULTS, NAME, EarlierMessages
 from freeduet.masking import Masker
 from freeduet.members import Member
 from gateway_support import rig
-from helpers import post_run, run_body, standing, tool, types
+from helpers import SETTLE_NEVER, post_run, run_body, standing, tool, types
 from test_cannot_guard import ITALIAN, ask as asked, body as person_body, team  # noqa: F401 - `team` is a fixture
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "earlier-messages.json").read_text(encoding="utf-8"))
@@ -386,7 +387,7 @@ def test_after_three_refusals_the_next_call_ends_the_turn(client, fake_cli, on):
     events, run = turn(client, fake_cli, [*long_history(), QUESTION], *steps, {"text": "Still here?"})
     results = run["results"]
     assert [r["isError"] for r in results[: MAX_CALLS + 3]] == [False] * MAX_CALLS + [True] * 3
-    assert len(results) <= MAX_CALLS + 4
+    assert len(results) <= MAX_CALLS + 5  # the turn ends at the engine's next request
     said_to_the_person = "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
     assert said_to_the_person.endswith(earlier_messages.stopped_line("en")) and "Still here?" not in said_to_the_person
     assert types(events)[-1] == "RUN_FINISHED" and "TOOL_CALL_START" not in types(events)
@@ -401,21 +402,141 @@ def test_two_refusals_do_not_end_the_turn(client, fake_cli, on):
 
 def test_iris_is_stopped_the_same_way(client, fake_cli, on):
     events, run = turn(client, fake_cli, [*long_history(), QUESTION], *[refused_step()] * 6, {"text": "?"}, bot="freeduet")
-    assert len(run["results"]) <= 4 and types(events)[-1] == "RUN_FINISHED"
+    assert len(run["results"]) <= 5 and types(events)[-1] == "RUN_FINISHED"
+
+
+# ── A turn that would end has other work in the same message ─────────────────────────────────────
+
+HANDOFF_ARGS = {"bot": "Penny", "task": "Check what Northwind owes."}
+MORE_TOOLS = [
+    tool("message_bot", {"bot": {"type": "string"}, "task": {"type": "string"}}),
+    tool("make_page", {"title": {"type": "string"}}), tool("make_other", {"title": {"type": "string"}}),
+]
+NEEDS_CARD = {
+    "text": "Refused. That handoff was not sent: This action needs your approval, but it was not started from "
+    "a conversation that can ask you. Nothing was done.",
+    "isError": True,
+}
+SENT = {"text": "Penny has it.", "isError": False}
+
+
+@pytest.fixture
+def slow_callback(monkeypatch):
+    """OpenBot's callback route: it answers `answer[0]` after a moment, so that the call is still running meanwhile."""
+    answer: list[dict] = [SENT]
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["content-length"]))
+            time.sleep(0.5)
+            body = json.dumps(answer[0]).encode()
+            self.send_response(200)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("OPENBOT_TOOL_URL", f"http://127.0.0.1:{server.server_address[1]}/api/agent-tools/call")
+    yield answer
+    server.shutdown()
+
+
+def refused_attempt(number):
+    call = {"id": f"c{number}", "type": "function", "function": {"name": "make_page", "arguments": '{"title": "March"}'}}
+    return [
+        {"id": f"at{number}", "role": "assistant", "toolCalls": [call]},
+        {"id": f"tr{number}", "role": "tool", "toolCallId": f"c{number}", "content": "Refused. No.", "error": "Refused. No."},
+    ]
+
+
+# Each guard that ends a turn: the steps that bring it to its limit, the call that reaches it, and its line.
+LIMITS = {
+    "search": ([refused_step()] * 3, {"name": NAME, "input": {"number": 100_000}}, earlier_messages.stopped_line("en")),
+    "loop": (
+        [{"tool": {"name": "make_page", "input": {"title": "March"}}}] * (loop_guard.STOP_LIMIT - 1),
+        {"name": "make_page", "input": {"title": "March"}},
+        loop_guard.STOPPED_LINE["en"].format(name="make_page"),
+    ),
+}
+
+
+def beside(client, fake_cli, guard, other, *, first, together=False):
+    """The call that reaches the limit and `other`, in one message; `first` says which of the two is called first."""
+    before, limit, line = LIMITS[guard]
+    calls = [other, limit] if first == "work" else [limit, other]
+    fake_cli.plan([*before, {"tools": calls, "together": together}, {"text": "All told."}])
+    messages = [standing(), *long_history(), QUESTION, *refused_attempt(1), *refused_attempt(2)]
+    events, _ = post_run(client, run_body(messages, tools=MORE_TOOLS, deployment=["message_bot"]))
+    said_to_the_person = "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
+    assert types(events)[-1] == "RUN_FINISHED" and types(events).count("RUN_FINISHED") == 1
+    return events, said_to_the_person, line
+
+
+ORDERS = [("limit", False), ("work", True)]  # the work after it; the work still running when it comes
+
+
+@pytest.mark.parametrize("first,together", ORDERS, ids=["before the hand-off", "while it runs"])
+@pytest.mark.parametrize("guard", LIMITS)
+def test_a_handoff_that_needs_the_person_still_asks(client, fake_cli, on, slow_callback, guard, first, together):
+    slow_callback[0] = NEEDS_CARD
+    other = {"name": "message_bot", "input": HANDOFF_ARGS}
+    events, told, line = beside(client, fake_cli, guard, other, first=first, together=together)
+    assert "TOOL_CALL_RESULT" in types(events) and "I have not handed this over yet:" in told and line not in told
+
+
+@pytest.mark.parametrize("first,together", ORDERS, ids=["before the hand-off", "while it runs"])
+@pytest.mark.parametrize("guard", LIMITS)
+def test_a_handoff_in_the_same_message_gets_its_result(client, fake_cli, on, slow_callback, guard, first, together):
+    other = {"name": "message_bot", "input": HANDOFF_ARGS}
+    events, told, line = beside(client, fake_cli, guard, other, first=first, together=together)
+    result = [e for e in events if e["type"] == "TOOL_CALL_RESULT"]
+    assert [e["content"] for e in result] == ["Penny has it."]
+    assert "All told." in told and line not in told
+
+
+@pytest.mark.parametrize(
+    "first,together,silent", [("limit", False, False), ("work", True, False), ("work", True, True)],
+    ids=["before the call", "after it was handed over", "while it waits for its line"],
+)
+@pytest.mark.parametrize("guard", LIMITS)
+def test_a_call_for_openbot_in_the_same_message_is_handed_over(client, fake_cli, on, guard, first, together, silent):
+    other = {"name": "make_other", "input": {"title": "April"}, "silent": silent}
+    events, told, line = beside(client, fake_cli, guard, other, first=first, together=together)
+    assert [e["toolCallName"] for e in events if e["type"] == "TOOL_CALL_START"] == ["make_other"]
+    assert line not in told
+
+
+@pytest.mark.parametrize("guard", LIMITS)
+def test_with_nothing_else_the_turn_ends_with_the_guards_line(client, fake_cli, on, guard):
+    events, told, line = beside(client, fake_cli, guard, {"name": "team_log", "input": {}}, first="limit")
+    assert told.endswith(line) and "All told." not in told
 
 
 # ── The guards' second turn ──────────────────────────────────────────────────────────────────────
 
 
-def long_refusal_request(team_cli, *first):
+def long_refusal_request(team_cli, *first, asked_text=None):
     team_cli.plan(list(first), [{"text": "Non posso."}])
-    return person_body([*long_history(), *asked()])
+    return person_body([*long_history(), *(asked(asked_text) if asked_text else asked())])
 
 
-def test_a_refusal_after_a_search_is_an_answer_and_is_not_asked_again(client, team, on):
-    events, _ = post_run(client, long_refusal_request(team, search_step(query="meteo"), {"text": ITALIAN}))
-    assert team.run(0)["results"][0]["isError"] is False
-    assert not (team.dir / "run-1.json").exists() and types(events)[-1] == "RUN_FINISHED"
+ASKED_MAIL = "cosa avevamo deciso sulla mail dei traslocatori?"
+NOT_FOUND_IT = "Non riesco a trovarlo."
+
+
+@pytest.mark.parametrize(
+    "arguments,again", [({"query": "traslocatori"}, False), ({"number": 100_000}, True), (None, True)],
+    ids=["a search that read", "a search that was refused", "no search"],
+)
+def test_not_finding_after_a_search_is_an_answer_and_is_not_asked_again(client, team, on, arguments, again):
+    steps = [search_step(**arguments)] if arguments else []
+    events, _ = post_run(client, long_refusal_request(team, *steps, {"text": NOT_FOUND_IT}, asked_text=ASKED_MAIL))
+    assert (team.dir / "run-1.json").exists() is again and types(events)[-1] == "RUN_FINISHED"
 
 
 def test_the_second_turn_keeps_the_note_that_names_the_search(client, team, on):
@@ -438,6 +559,38 @@ def test_the_second_turn_can_search_what_it_no_longer_shows(on, tmp_path, monkey
     assert f"marker{number - 1:03d}" not in gateway.run(1)["prompt"]
     result = gateway.run(1)["results"][0]
     assert result["isError"] is False and f"marker{number - 1:03d}" in result["text"]
+
+
+@pytest.mark.parametrize("guard", LIMITS)
+def test_work_of_an_earlier_message_does_not_keep_the_turn_open(client, fake_cli, on, slow_callback, guard):
+    before, limit, line = LIMITS[guard]
+    handoff = {"tool": {"name": "message_bot", "input": HANDOFF_ARGS}}
+    fake_cli.plan([handoff, *before, {"tools": [limit]}, {"text": "All told."}])
+    messages = [standing(), *long_history(), QUESTION, *refused_attempt(1), *refused_attempt(2)]
+    events, _ = post_run(client, run_body(messages, tools=MORE_TOOLS, deployment=["message_bot"]))
+    told = "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
+    assert told.endswith(line) and "All told." not in told
+
+
+@pytest.mark.parametrize("guard", LIMITS)
+def test_a_call_already_waiting_for_openbot_gets_no_guards_line(client, fake_cli, on, monkeypatch, guard):
+    """The CLI can refuse a call itself and go on; the segment has handed it over, so the turn is not the guard's to end."""
+    monkeypatch.setattr(segment, "SETTLE_SECONDS", SETTLE_NEVER)
+    before, limit, line = LIMITS[guard]
+    refused_by_the_cli = {"tool": {"name": "make_other", "input": {"title": "April"}}, "refuse": True}
+    fake_cli.plan([refused_by_the_cli, *before, {"tools": [limit]}, {"text": "All told."}])
+    messages = [standing(), *long_history(), QUESTION, *refused_attempt(1), *refused_attempt(2)]
+    events, _ = post_run(client, run_body(messages, tools=MORE_TOOLS, deployment=["message_bot"]))
+    assert "TOOL_CALL_START" in types(events)
+    assert line not in "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
+
+
+def test_a_part_never_starts_inside_a_masking_placeholder():
+    mark = "[[FD_EMAIL_1_abc123]]"
+    text = "a" * 100 + mark + "b" * 400
+    for anchor in range(100, 100 + len(mark) + 60):
+        part = earlier_messages._part(text, 200, anchor).split("\n", 1)[1]
+        assert part.count("[[") == part.count("]]") == part.count(mark), anchor
 
 
 def test_two_threads_never_give_two_values_one_placeholder():

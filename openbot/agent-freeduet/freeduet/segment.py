@@ -525,9 +525,10 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                     )
                     lacking = undelivered_kind(story) if named is None else None
                     found = (
-                        # D463: after a search, "I can't find it" is an answer, and a second turn would not see the results.
+                        # D463: after a search that read something, "I can't find it" is an answer, and a second turn would not
+                        # see the results. The refusal patterns do not tell what was not found, so any refusal counts.
                         cannot_guard.applies(
-                            run.messages, story.reply(), story.called or (search is not None and search.calls > 0),
+                            run.messages, story.reply(), story.called or (search is not None and search.calls > search.refused),
                             run.assertion, offered, member.id,
                         )
                         if named is None and lacking is None and cannot_guard.enabled() else None
@@ -704,6 +705,10 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
     blocked: list[tuple[dict, str]] = []  # hand-offs that need the person (arguments, refusal)
     refused: list[tuple[str, dict]] = []  # calls the CLI refused and this segment handed over (name, input)
     loops = loop_guard.LoopGuard(run.messages, (run.person_language or ("en",))[0])  # D392
+    # A guard's line that ends the turn at the engine's next request (D392, D463). Not at the refused call: the same message
+    # can hold other work (a hand-off, a card, a call still to come), which must go on. `worked`: this message announced one.
+    stop_line: str | None = None
+    worked = False
 
     def ask_the_person() -> list[dict]:
         message_id = agui.new_id("msg-")
@@ -753,7 +758,8 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
         return None
 
     def announce(call: ipc.BridgeCall, use: ToolUse | None) -> list[dict]:
-        nonlocal in_flight, handed
+        nonlocal in_flight, handed, worked
+        worked = True
         call_id = use.id if use else agui.new_id("call-")
         parent = text.id_for(use.message_id) if use else text.last
         events = [*text.close(), *agui.tool_call_events(call_id, call.name, call.arguments, parent)]
@@ -787,6 +793,13 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
             if isinstance(payload, MessageStart):
                 for event in text.close():
                     yield event
+                if stop_line is not None and not (worked or handed):
+                    message_id = agui.new_id("msg-")
+                    for event in [agui.text_start(message_id), agui.text_content(message_id, stop_line),
+                                  agui.text_end(message_id), agui.run_finished(run)]:
+                        yield event
+                    return
+                stop_line, worked = None, False
             elif isinstance(payload, TextDelta):
                 if not handed:
                     story.text(payload.message_id, payload.text)
@@ -873,13 +886,9 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
                 # D463: reading the conversation again is not work: no guard and no report counts it.
                 if local.exhausted:  # each refusal was one more request to the engine: no further one
                     call.answer(ipc.ToolReply(earlier_messages.STOPPED, True))
-                    log.warning("search of earlier messages: too many refusals; the turn ends (thread %s, run %s)", run.thread_id, run.run_id)
-                    message_id = agui.new_id("msg-")
-                    line = earlier_messages.stopped_line((getattr(run, "person_language", None) or ("en",))[0])
-                    for event in [*text.close(), agui.text_start(message_id), agui.text_content(message_id, line),
-                                  agui.text_end(message_id), agui.run_finished(run)]:
-                        yield event
-                    return
+                    log.warning("search of earlier messages: too many refusals (thread %s, run %s)", run.thread_id, run.run_id)
+                    stop_line = earlier_messages.stopped_line((getattr(run, "person_language", None) or ("en",))[0])
+                    continue
                 spawn(_answer_locally(local, call, None, run))
                 continue
             if call.name in local_names:
@@ -896,11 +905,7 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
                 claim(call)  # the CLI's own tool_use line for it is dropped, nothing is announced
                 call.answer(ipc.ToolReply(stop, True))
                 if loops.ends_the_turn:
-                    message_id = agui.new_id("msg-")
-                    for event in [*text.close(), agui.text_start(message_id), agui.text_content(message_id, loops.line(call.name)),
-                                  agui.text_end(message_id), agui.run_finished(run)]:
-                        yield event
-                    return
+                    stop_line = loops.line(call.name)
                 continue
             again = next((entry for entry in refused if entry[0] == call.name and _same(entry[1], call.arguments)), None)
             if again is not None:
