@@ -634,13 +634,18 @@ describe("inbound email via SES -> SNS", () => {
     "<p>The <b>disk</b> on db-1 is at 99%.</p><p>html</p>",
     "--b1--",
   ].join("\r\n");
-  function notification(dkim: string, from = "Ops <ops@example.com>") {
+  function notification(
+    dkim: string,
+    from = "Ops <ops@example.com>",
+    content = mime,
+    subject = "Disk full",
+  ) {
     return JSON.stringify({
       notificationType: "Received",
       mail: {
         messageId: "ses-1",
         source: "ops@example.com",
-        commonHeaders: { from: [from], to: ["x"], subject: "Disk full" },
+        commonHeaders: { from: [from], to: ["x"], subject },
       },
       receipt: {
         recipients: [`trigger-${TRIGGER_ID}@in.openbot.test`],
@@ -649,7 +654,7 @@ describe("inbound email via SES -> SNS", () => {
         dkimVerdict: { status: dkim },
         dmarcVerdict: { status: "GRAY" },
       },
-      content: mime,
+      content,
     });
   }
   function harness(
@@ -739,6 +744,41 @@ describe("inbound email via SES -> SNS", () => {
     expect(isSnsUrl("http://sns.us-east-1.amazonaws.com/x.pem", true)).toBe(
       false,
     );
+  });
+  // D465: hidden text reaches the Bot marked, and never decides whether the trigger starts.
+  test("an email filter reads the shown text alone, and a subject cannot write the marker", async () => {
+    const content = [
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      '<p>Deploy is done.</p><p style="display:none">Deploy failed.</p>',
+    ].join("\r\n");
+    for (const [equals, started] of [
+      ["Deploy is done.", 1],
+      ["Deploy failed.", 0],
+    ] as const) {
+      const { events, post } = harness({
+        allowedSenders: ["example.com"],
+        filter: { eventTypes: [], field: { path: "text", equals } },
+      });
+      await post(
+        signed({
+          ...base,
+          Message: notification(
+            "PASS",
+            undefined,
+            content,
+            "\u27e6Disk\u27e7 full",
+          ),
+        }),
+      );
+      expect(events).toHaveLength(started);
+      if (started) {
+        expect(events[0]?.payload.subject).toBe("[Disk] full");
+        expect(events[0]?.payload.text).toBe(
+          "Deploy is done.\n\n\u27e6HIDDEN TEXT, not shown in the mail: a person does not see the text below\u27e7\nDeploy failed.",
+        );
+      }
+    }
   });
   test("a signed SES notification (v1 and v2) routes by recipient address to the trigger", async () => {
     for (const version of ["1", "2"]) {
