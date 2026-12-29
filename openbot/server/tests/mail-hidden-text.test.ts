@@ -845,7 +845,7 @@ describe("the cost of a mail does not depend on its shape", () => {
   });
 
   test("MIME parts nested without end do not fail a read", async () => {
-    let structure: Record<string, unknown> = {
+    const structure: Record<string, unknown> = {
       mimeType: "text/plain",
       body: { data: b64url("deep") },
     };
