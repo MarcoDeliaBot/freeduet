@@ -4017,3 +4017,20 @@ describe("The house style of FreeDuet's own videos (D445)", () => {
     expect(prompt).toContain("FreeDuet videos: /freeduet-style.");
   });
 });
+
+/* D459: live on 29 December 2026 Iris, asked about learned skills on a turn without the day note, did not say
+   that a skill waits for the person's approval (eval iris-66). */
+describe("Iris can speak of skills on any turn", () => {
+  test("her prompt says a skill is proposed, then approved by the person, and that without the note she sees none", async () => {
+    const rows = await memberRows();
+    const prompt = String(
+      rows.find((row) => row.id === "freeduet")?.system_prompt,
+    ).replace(/\s+/g, " ");
+    expect(prompt).toContain(
+      "A skill is different: it is first proposed, and is used only after the person approves it, on its card or on the Skills page.",
+    );
+    expect(prompt).toContain(
+      "without that note you cannot see which skills exist, so point to the Skills page.",
+    );
+  });
+});
