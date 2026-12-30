@@ -1226,7 +1226,7 @@ export const ko: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "실행 보기",
   "responsibilities.hideRuns": "실행 숨기기",
   "passwords.description":
-    "웹사이트에 비서를 로그인시킬 때 저장한 로그인 정보입니다. 비서는 이를 절대 보지 못하고, 사용할 때마다 내가 확인합니다.",
+    "웹사이트에 비서를 로그인시킬 때 저장한 로그인 정보입니다. 사용할 때마다 내가 확인하며, 대화에는 넣지 않습니다. 비밀번호는 비서의 컴퓨터에서 입력되므로, 비서에게 맡겨도 되는 로그인 정보만 저장하세요.",
   "passwords.saved": "저장된 로그인 정보",
   "passwords.loadError":
     "비밀번호를 불러오지 못했습니다. 페이지를 새로고침하세요.",
@@ -1418,6 +1418,10 @@ export const ko: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} 및 {b}",
   "passwords.saveTo": "비밀번호에 저장",
+  "passwords.httpsOnly":
+    "저장된 로그인 정보는 https 주소에서만 사용됩니다. http에서는 전송 중에 다른 사람이 비밀번호를 읽을 수 있기 때문입니다.",
+  "passwords.exampleKey":
+    "이 설치는 아직 공개된 예시 키를 사용하고 있어, 데이터베이스 사본을 가진 사람은 저장된 비밀번호를 읽을 수 있습니다. 키를 바꾸려면 FreeDuet를 중지하고 openbot 폴더에서 bun scripts/rekey-vault.ts를 실행한 뒤 안내를 따르세요. 키를 직접 수정하지 마세요. 저장된 로그인 정보가 더 이상 열리지 않습니다.",
   "responsibilities.run.waitKind.approval": "내 승인",
   "responsibilities.run.waitKind.question": "내 답변",
   "responsibilities.run.waitKind.handoff": "내가 넘겨받기",
@@ -3940,7 +3944,7 @@ export const ko: Catalog<typeof EN> = {
     "멤버의 브라우저를 열고 직접 로그인하세요. 그다음 “로그인했습니다”를 고르면 멤버가 이어서 진행합니다.",
   "member.pw.openBrowser": "멤버의 브라우저 열기",
   "member.pw.goesIn":
-    "이것은 바로 멤버의 브라우저로 들어갑니다. 멤버는 성공했는지 여부만 알게 됩니다.",
+    "이것은 대화가 아니라 멤버의 브라우저로 들어갑니다. 멤버의 컴퓨터에서 입력되므로, 맡겨도 되는 로그인 정보만 입력하세요.",
   "member.about.team":
     "무료 오픈소스 멤버 팀입니다. 이미 가입한 AI 요금제로 작동합니다.",
   "member.lib.reachComputer":

@@ -1199,7 +1199,7 @@ export const EN = {
   "responsibilities.viewRuns": "View runs",
   "responsibilities.hideRuns": "Hide runs",
   "passwords.description":
-    "Logins you saved when signing a member in to a website. Members never see them, and you confirm each use.",
+    "Logins you saved when signing a member in to a website. You confirm each use, and they are not put into conversations. A password is typed on the member's computer, so save only logins you are ready to entrust to it.",
   "passwords.saved": "Saved logins",
   "passwords.loadError": "Couldn't load your passwords. Reload the page.",
   "passwords.off":
@@ -1395,6 +1395,10 @@ export const EN = {
   },
   "access.req.and": "{a} and {b}",
   "passwords.saveTo": "Save to Passwords",
+  "passwords.httpsOnly":
+    "Saved logins are used on https addresses only, because http sends a password where others on the way can read it.",
+  "passwords.exampleKey":
+    "This installation still uses the public example key, so anyone with a copy of its database could read a saved password. To change it, stop FreeDuet, run bun scripts/rekey-vault.ts in the openbot folder and follow its steps. Do not edit the key by hand: saved logins would no longer open.",
   "responsibilities.run.waitKind.approval": "your approval",
   "responsibilities.run.waitKind.question": "your answer",
   "responsibilities.run.waitKind.handoff": "you to take over",
@@ -3886,7 +3890,7 @@ export const EN = {
     "Open the member's browser and sign in yourself. Then choose I've signed in and the member carries on.",
   "member.pw.openBrowser": "Open the member's browser",
   "member.pw.goesIn":
-    "This goes straight into the member's browser. The member only learns whether it worked.",
+    "This goes into the member's browser, not into the conversation. It is typed on the member's computer, so enter only a login you are ready to entrust to it.",
   "member.about.team":
     "A free, open-source team of members. It runs on the AI plans you already have.",
   "member.lib.reachComputer":

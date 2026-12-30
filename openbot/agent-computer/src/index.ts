@@ -91,6 +91,7 @@ import {
   fillSignInCode,
   parseSignInCode,
   parseSignInFill,
+  withoutTypedAddresses,
 } from "./sign-in";
 import {
   DEFAULT_TURN_WAIT_MS,
@@ -710,8 +711,17 @@ function pageReadFailure(
   return json({ error: describe(error, fallback) }, 502);
 }
 
-function json(body: unknown, status = 200): Response {
+/** A file's or a command's own words, as they are: nothing in them is rewritten. */
+function verbatim(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function json(body: unknown, status = 200): Response {
+  // The one way an answer leaves: a sign-in's GET address is cut wherever it is written (D474).
+  return new Response(withoutTypedAddresses(JSON.stringify(body) ?? ""), {
     status,
     headers: { "content-type": "application/json" },
   });
@@ -1725,7 +1735,7 @@ serve<StreamData>({
           path?: unknown;
         } | null;
         try {
-          return json(await workspace.read(String(body?.path ?? "")));
+          return verbatim(await workspace.read(String(body?.path ?? "")));
         } catch (error) {
           return json(
             { error: describe(error, "The file could not be read.") },
@@ -1820,7 +1830,7 @@ serve<StreamData>({
           return json({ error: timeout.error }, 400);
         }
         try {
-          return json(
+          return verbatim(
             await shell.run({
               command: body.command,
               ...(timeout.timeoutMs !== undefined

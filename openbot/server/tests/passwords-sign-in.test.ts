@@ -6,8 +6,11 @@ import {
   HttpAgent,
   type RunAgentInput,
 } from "@ag-ui/client";
+import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
+import { createTurnRunner, type RunnerLike } from "@openbot/toolkit/run-turn";
 import { Hono } from "hono";
 import { Observable } from "rxjs";
+import { serverTurnAdmission } from "../src/agents/turn-admission";
 import { parseApprovalContinuation } from "../src/approvals/types";
 import type { AuditEventInput, AuditStore } from "../src/audit";
 import type { AppVariables } from "../src/auth/guards";
@@ -19,6 +22,7 @@ import type {
   SignInFillInput,
   SignInFillResult,
 } from "../src/computer/schema";
+import { encryptSecret } from "../src/credentials";
 import {
   createPasswordRoutes,
   createSignInRoutes,
@@ -28,10 +32,11 @@ import {
   signInToolResult,
 } from "../src/passwords/service";
 import { createMemoryPasswordStore } from "../src/passwords/store";
-import { originOf, type SignInRequestRecord } from "../src/passwords/types";
-import { createTurnRunner, type RunnerLike } from "@openbot/toolkit/run-turn";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
-import { serverTurnAdmission } from "../src/agents/turn-admission";
+import {
+  originOf,
+  type SignInRequestRecord,
+  wwwTwin,
+} from "../src/passwords/types";
 
 /**
  * The private sign-in request and the Passwords vault, as properties:
@@ -163,6 +168,7 @@ describe("a sign-in request answered with a typed login", () => {
         origin: "https://example.com",
         username: USERNAME,
         password: PASSWORD,
+        alsoPostsTo: "https://www.example.com",
       },
     ]);
     // A site that never asked for a code is never sent one.
@@ -279,7 +285,12 @@ describe("a saved login", () => {
     expect(done.status).toBe("signed_in");
     expect(done.method).toBe("saved");
     expect(computer.fills).toEqual([
-      { origin: "https://example.com", username: USERNAME, password: PASSWORD },
+      {
+        origin: "https://example.com",
+        username: USERNAME,
+        password: PASSWORD,
+        alsoPostsTo: "https://www.example.com",
+      },
     ]);
   });
 
@@ -331,6 +342,270 @@ describe("a saved login", () => {
       }),
     ).rejects.toThrow(/turned off/);
     expect(await context.store.logins("owner")).toEqual([]);
+  });
+});
+
+describe("a saved login is https only (D474)", () => {
+  async function onSite(
+    site: string,
+    options: { encryptionKey?: string } = {},
+  ) {
+    const store = createMemoryPasswordStore();
+    const computer = fakeGateway();
+    const service = createSignInService({
+      store,
+      gateway: computer.gateway,
+      encryptionKey: options.encryptionKey ?? KEY,
+    });
+    const request = await service.request({
+      ownerUserId: "owner",
+      botId: "bot",
+      site,
+      actor,
+    });
+    return { store, computer, service, request };
+  }
+
+  /** A login saved before D474, as it lies in the table. */
+  async function savedEarlier(
+    store: ReturnType<typeof createMemoryPasswordStore>,
+    origin: string,
+  ) {
+    return store.saveLogin({
+      ownerUserId: "owner",
+      origin,
+      username: USERNAME,
+      encryptedPassword: await encryptSecret(KEY, PASSWORD),
+    });
+  }
+
+  test("one saved on http is listed and deletable, and never typed", async () => {
+    const { store, computer, service, request } = await onSite(
+      "http://intranet.example.test",
+    );
+    const login = await savedEarlier(store, "http://intranet.example.test");
+    expect((await service.get("owner", request.id)).secureSite).toBe(false);
+    await expect(
+      service.useSaved("owner", request.id, actor, { loginId: login.id }),
+    ).rejects.toThrow("https");
+    expect(computer.fills).toEqual([]);
+    expect((await service.logins("owner")).logins).toMatchObject([
+      { id: login.id, usable: false },
+    ]);
+    await service.deleteLogin("owner", login.id, actor);
+    expect((await service.logins("owner")).logins).toEqual([]);
+  });
+
+  test("nothing is saved on http, and nothing typed when the person asked to save", async () => {
+    const { store, computer, service, request } = await onSite(
+      "http://intranet.example.test",
+    );
+    await expect(
+      service.submit("owner", request.id, actor, {
+        username: USERNAME,
+        password: PASSWORD,
+        save: true,
+      }),
+    ).rejects.toThrow("https");
+    expect(computer.fills).toEqual([]);
+    expect(await store.logins("owner")).toEqual([]);
+  });
+
+  test("a login typed once on an http site still goes in (unchanged behaviour)", async () => {
+    const { computer, service, request } = await onSite(
+      "http://intranet.example.test",
+    );
+    const view = await service.submit("owner", request.id, actor, {
+      username: USERNAME,
+      password: PASSWORD,
+    });
+    expect(view.status).toBe("signed_in");
+    expect(computer.fills).toHaveLength(1);
+  });
+
+  for (const site of [
+    "https://example.com",
+    "http://localhost:3000",
+    "http://127.0.0.1:8080",
+    "http://[::1]:8080",
+  ])
+    test(`${site} can be saved and used`, async () => {
+      const { store, computer, service, request } = await onSite(site);
+      const view = await service.submit("owner", request.id, actor, {
+        username: USERNAME,
+        password: PASSWORD,
+        save: true,
+      });
+      expect(view.secureSite).toBe(true);
+      expect(await store.logins("owner")).toHaveLength(1);
+      expect((await service.logins("owner")).logins[0]?.usable).toBe(true);
+      expect(computer.fills).toHaveLength(1);
+    });
+
+  for (const site of [
+    "http://localhost.example.test",
+    "http://127.0.0.1.example.test",
+  ])
+    test(`${site} is not this machine`, async () => {
+      const { service, request } = await onSite(site);
+      expect((await service.get("owner", request.id)).secureSite).toBe(false);
+    });
+
+  test("the person is told before saving under the published example key", async () => {
+    const example = Buffer.alloc(32).toString("base64");
+    const { service, request } = await onSite("https://example.com", {
+      encryptionKey: example,
+    });
+    expect((await service.get("owner", request.id)).exampleKey).toBe(true);
+    expect((await service.logins("owner")).exampleKey).toBe(true);
+    // Warned, not refused.
+    const view = await service.submit("owner", request.id, actor, {
+      username: USERNAME,
+      password: PASSWORD,
+      save: true,
+    });
+    expect(view.status).toBe("signed_in");
+    expect((await service.logins("owner")).logins).toHaveLength(1);
+
+    const own = await onSite("https://example.com");
+    expect((await own.service.get("owner", own.request.id)).exampleKey).toBe(
+      false,
+    );
+  });
+});
+
+describe("what comes back and where a form may post (D474)", () => {
+  test("the address keeps no query, fragment or user name, and no encoded value", async () => {
+    const secret = "p@ss word&1/é";
+    const store = createMemoryPasswordStore();
+    const computer = fakeGateway({
+      url: `https://someone:${encodeURIComponent(secret)}@example.com/in/${encodeURIComponent(secret)}/${encodeURIComponent(secret).toLowerCase()}?password=${new URLSearchParams({ p: secret }).toString().slice(2)}#${secret}`,
+    });
+    const trail = audit();
+    const resolved: SignInRequestRecord[] = [];
+    const service = createSignInService({
+      store,
+      gateway: computer.gateway,
+      encryptionKey: KEY,
+      auditStore: trail.store,
+      onResolved: async (request) => void resolved.push(request),
+    });
+    const request = await service.request({
+      ownerUserId: "owner",
+      botId: "bot",
+      site: "https://example.com",
+      actor,
+    });
+    const view = await service.submit("owner", request.id, actor, {
+      username: USERNAME,
+      password: secret,
+    });
+    expect(view.outcome).toBe(
+      "Signed in to https://example.com; the page is now https://example.com/in/[hidden]/[hidden].",
+    );
+    const all = everything(view, trail.rows, resolved).toLowerCase();
+    for (const form of [secret, encodeURIComponent(secret), "p%40ss"])
+      expect(all).not.toContain(form.toLowerCase());
+  });
+
+  for (const [name, secret, shown] of [
+    ["a path that encodes only the space", "a b|c1", "a%20b|c1"],
+    ["brackets left as they are", "a b[c]1", "a%20b[c]1"],
+    ["a percent sign left as it is", "a b%c1", "a%20b%c1"],
+    ["encoded twice", "a b|c1", "a%2520b%257Cc1"],
+    ["encoded twice, in lower case", "a b|c1", "a%2520b%257cc1"],
+  ] as const)
+    test(`hidden in the address: ${name}`, async () => {
+      const { service } = setup({
+        fill: { url: `https://example.com/in/${shown}` },
+      });
+      const request = await service.request({
+        ownerUserId: "owner",
+        botId: "bot",
+        site: "https://example.com",
+        actor,
+      });
+      const view = await service.submit("owner", request.id, actor, {
+        password: secret,
+      });
+      expect(view.outcome).not.toContain(shown);
+      expect(view.outcome).not.toContain(
+        new URL(`https://x/${shown}`).pathname,
+      );
+    });
+
+  for (const [secret, shown] of [
+    ["The?9zzz", "The%3F9zzz"],
+    ["pass#word1", "pass%23word1"],
+  ] as const)
+    test(`${secret} hides itself, not the words it begins with`, async () => {
+      const { service } = setup({
+        fill: { url: `https://example.com/The/pass/${shown}` },
+      });
+      const request = await service.request({
+        ownerUserId: "owner",
+        botId: "bot",
+        site: "https://example.com",
+        actor,
+      });
+      const view = await service.submit("owner", request.id, actor, {
+        password: secret,
+      });
+      expect(view.outcome).toContain("https://example.com/The/pass/[hidden].");
+    });
+
+  test("a user name a site writes in lower case is hidden too", async () => {
+    const { service } = setup({
+      fill: { url: "https://example.com/u/alice.smith" },
+    });
+    const request = await service.request({
+      ownerUserId: "owner",
+      botId: "bot",
+      site: "https://example.com",
+      actor,
+    });
+    const view = await service.submit("owner", request.id, actor, {
+      username: "Alice.Smith",
+      password: PASSWORD,
+    });
+    expect(view.outcome).toContain("/u/[hidden]");
+  });
+
+  test("only the bare domain and its own www. are a pair", () => {
+    expect(wwwTwin("https://example.com")).toBe("https://www.example.com");
+    expect(wwwTwin("https://www.example.com")).toBe("https://example.com");
+    expect(wwwTwin("https://example.co.uk:8443")).toBe(
+      "https://www.example.co.uk:8443",
+    );
+    expect(wwwTwin("https://wwwexample.com")).toBe(
+      "https://www.wwwexample.com",
+    );
+    for (const origin of [
+      "http://example.com",
+      "https://login.example.com",
+      "https://www.login.example.com",
+      "https://www.www.example.com",
+      "https://co.uk",
+      "https://www.co.uk",
+      "https://github.io",
+      "https://www.github.io",
+      "https://localhost",
+      "https://127.0.0.1",
+      "https://[::1]",
+    ])
+      expect(wwwTwin(origin)).toBeUndefined();
+  });
+
+  test("the computer is told the pair of the site it signs in to", async () => {
+    const { service, computer } = setup();
+    const request = await service.request({
+      ownerUserId: "owner",
+      botId: "bot",
+      site: "https://example.com",
+      actor,
+    });
+    await service.submit("owner", request.id, actor, { password: PASSWORD });
+    expect(computer.fills[0]?.alsoPostsTo).toBe("https://www.example.com");
   });
 });
 
@@ -516,7 +791,11 @@ describe("a site that asks for a verification code after the password", () => {
     expect(done.status).toBe("signed_in");
     expect(done.method).toBe("typed");
     expect(computer.codes).toEqual([
-      { origin: "https://example.com", code: CODE },
+      {
+        origin: "https://example.com",
+        code: CODE,
+        alsoPostsTo: "https://www.example.com",
+      },
     ]);
     expect(resolved.map((row) => row.status)).toEqual(["signed_in"]);
     const toolResult = signInToolResult(resolved[0] as SignInRequestRecord);
