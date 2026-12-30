@@ -114,6 +114,13 @@ def test_the_development_half():
     assert score(data, newest_first(data["messages"]))[0] < 13
 
 
+def test_the_held_back_half_does_not_get_worse():
+    """Written before the changes, run once after them (16 of 25, 4 first; D463 had 10, 3). Pinned afterwards."""
+    data = fixture("earlier-d471-held.json")
+    five, first = score(data, lambda question: numbers(data["messages"], question))
+    assert five >= 16 and first >= 4
+
+
 # ── The list of words in the prompt ──────────────────────────────────────────────────────────────
 
 
