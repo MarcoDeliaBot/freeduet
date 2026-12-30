@@ -7923,7 +7923,19 @@ The same look is made in copies without escaping (D469) and without terminal seq
 
 **Not built.** A one-letter password option (`-p`): of 216 different values it matched, those sampled were ports, paths and project names.
 
-**Checked.** On the same files, what is taken after a longer password name, a key name or an option is a handful of places each, nearly all invented values in tests and examples; two names that are not secrets were seen. 1,020,000 random strings against the masker of section 400: nothing it hid is shown but backslashes that write a quote, every text without control sequences came back byte for byte, and no JSON was broken that it kept valid. 400,000 hostile characters take under 0.5 s here.
+**On the files of this repository** (4,054 text files, without the files this section changes), before (section 400) and after. The repository holds no real credential, so "real" means an invented one written where a credential goes.
+
+| Name or form | Places where a name has something after it | Places taken | Of them hidden before | Values newly hidden | Real | False |
+|---|---|---|---|---|---|---|
+| Longer password name | 165 | 34 | 0 | 14 | 11 | 3 |
+| Key, secret, token name | 3,637 | 33 | 3 | 27 | 27 | 0 |
+| `--password`, `--token` option | not counted | 2 | 0 | 2 | 1 | 1 |
+| Password in an address | not counted | 94 | 24 | 15 | 15 | 0 |
+| `Basic`, private key block, `.netrc` | not counted | 0 | 0 | 0 | 0 | 0 |
+
+The false ones are a PowerShell expression, a command's name, the name of a connection and a word in a comment.
+
+**Checked.** 1,060,000 random strings against the masker of section 400: nothing it hid is shown but backslashes that write a quote, every text without control sequences came back byte for byte, and no JSON was broken that it kept valid. 100,000 random JSON documents: no failure. The count of work on doubled texts (section 400) covers these names and forms too; 400,000 hostile characters of the shapes tried take 0.3 s at most here. These are random checks, not a proof.
 
 **Limit.** It reads patterns. A secret under a name it does not know, or written like ordinary words or code, is not caught.
 

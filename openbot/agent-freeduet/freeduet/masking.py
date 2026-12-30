@@ -566,7 +566,12 @@ def _passwords_in(copy: str) -> list[tuple[int, int, str, bool]]:
                 found.append((match.start(2), match.start(2) + len(value)))
     members = _member_passwords(copy)
     found += _quoted_passwords(copy) + members
-    found += [(start, end) for start, end, kind in masking_labels.found(copy) if kind == "PASSWORD"]  # D470
+    # D470. A value whose opening quote is still escaped here belongs to a deeper level: that one says what it means.
+    found += [
+        (start, end)
+        for start, end, kind in masking_labels.found(copy)
+        if kind == "PASSWORD" and not (copy[max(0, start - 2) : start] in ('\\"', "\\'"))
+    ]
     found += [(start, end) for start, end, _ in _found_after_escapes(copy, passwords_only=True)]
     if sequences := _sequences(copy):
         found += [(start, end) for start, end, kind in _found_without(copy, sequences) if kind == "PASSWORD"]
