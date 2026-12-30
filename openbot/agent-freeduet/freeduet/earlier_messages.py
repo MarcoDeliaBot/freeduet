@@ -325,7 +325,7 @@ def _rank(
         scores, [wanted & mine for mine in held], [frozenset(mine) for mine in formed], [entry["number"] for entry in entries]
     )
     unwritten = {
-        word: sorted(found[word], key=lambda other: (-found[word][other], other))
+        word: sorted((o for o, worth in found[word].items() if worth > word_forms.LISTED), key=lambda o: (-found[word][o], o))
         for word in asked
         if found[word] and word not in vocabulary and (word in names or word_forms.TYPO in found[word].values())
     }
@@ -333,8 +333,9 @@ def _rank(
 
 
 def _unwritten_line(unwritten: dict[str, list[str]], query: str, texts: list[str]) -> str:
-    """What the member must know before it uses a result: the name it asked for is written nowhere, another one is. Of a
-    message only one word is named, of letters only, and only if the text shown to the member holds it too."""
+    """What the member must know before it uses a result: the name it asked for is written nowhere, one like it is. A capital
+    does not tell a name from an ordinary word ("Fatture"), so the line says both can be. Of a message only one word is
+    named, of letters only, and only if it is still in the text once that is masked."""
     shown = set().union(*(_words(text) for text in texts)) if unwritten else set()
     written = {word: token for token in reversed(_WRITTEN.findall(query)) for word in note_words(token)}
     lines = []
@@ -342,8 +343,8 @@ def _unwritten_line(unwritten: dict[str, list[str]], query: str, texts: list[str
         other = next((other for other in others if other in shown and other.isalpha() and len(other) <= UNWRITTEN_CHARS), None)
         if other is not None:
             lines.append(
-                f'No left-out message has "{written.get(word, word)[:UNWRITTEN_CHARS]}" as written. Found "{other}": it may be a '
-                "different person or thing."
+                f'No left-out message has "{written.get(word, word)[:UNWRITTEN_CHARS]}" as written. Found "{other}": it may be '
+                "another form of the word, or a different person or thing."
             )
     return " ".join(lines[:UNWRITTEN_MAX])
 
