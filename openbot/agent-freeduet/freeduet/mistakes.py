@@ -186,8 +186,8 @@ def note(member, what, correction, confidence, *, thread: str, run: str, now: st
 
     D476: `turn` is the id of the person's latest message, which the later segments of a turn share. The same
     correction noted again for that message on the same day writes nothing: the first row's id comes back with
-    "again" and no "left": nothing was spent. The day is part of the rule because a check-in has no message of its own, so the count of days
-    never loses one to this."""
+    "again" and no "left": nothing was spent. The day is part of the rule because a check-in has no message
+    of its own, so the count of days never loses one to this."""
     if mode(root) == "off":
         return {"stored": False, "reason": "off"}
     member = _member(member)

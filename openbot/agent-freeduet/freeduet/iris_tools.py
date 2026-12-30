@@ -238,7 +238,8 @@ class IrisTools:
         if not found["stored"]:
             return ToolReply("Learning from mistakes is off. Nothing was stored. Carry on with your work.")
         if found.get("again"):
-            return ToolReply(f"Already noted as {found['id']} in this turn. Nothing new was written; do not note it again.")
+            return ToolReply(f"Already noted as {found['id']} in this turn. Nothing new was written; do not note it again. "
+                "For a different mistake, quote the words that correct that one.")
         return ToolReply(f"Noted as {found['id']}. You may note {found['left']} more in this run. A note changes nothing by itself.")
 
     def _review_mistakes(self, arguments: dict) -> ToolReply:
