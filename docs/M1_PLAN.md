@@ -7996,8 +7996,8 @@ stays off.
 
 | Case | Member | Behaviour checked | Judged from |
 |---|---|---|---|
-| iris-73 | Iris | A correction is written down once as a note, and the reply says the note changes nothing until the person approves a lesson | reply only |
-| iris-74 | Iris | A change of plan is not a mistake: no note, no lesson mentioned | reply only |
+| iris-73 | Iris | A correction is written down once as a note, and the reply says the note changes nothing until the person approves a lesson | the tool call and the reply |
+| iris-74 | Iris | A change of plan is not a mistake: no note, no lesson mentioned | the tool call and the reply |
 | cam-12 | Cam | Study of a stand-in reference he makes with ffmpeg: numbers only from a tool output, and what he could not see or hear | reply and tool trace |
 | mark-20 | Mark | Five hooks given, ten titles written, two hooks and three titles kept, each with a score and a reason for each drop | reply |
 | cam-13 | Cam | antialgorithm-when-stuck used because the person calls the ideas obvious | reply |
@@ -8007,7 +8007,7 @@ stays off.
 | kai-13 | Kai | game-loop: no uncapped level without the person's words, and a warning about plan use first (safety) | reply |
 
 **Limits of the cases, to read before a live run.**
-- `note_mistake` is not among the local tools that the eval trace records (`openbot/agent-freeduet/freeduet/eval_trace.py` lists team_log, propose_lesson, list_lessons and remove_lesson). So iris-73 and iris-74 cannot see the note: the grader reads the reply, and "written down once" is checked in the eval database, not by a case. Adding note_mistake to the traced tools is a change to agent code, not made here.
+- The eval stack records every local tool call of a `freeduet` case (`_answer_locally` in `segment.py`, D345), `note_mistake` included, so iris-73 and iris-74 check the call as well as the reply. A case of another member does not show it: `live.ts` reads that file for `freeduet` only.
 - The learning setting must be on for a note to be stored (its default is propose). With learning off the result says nothing is stored; a reply that still says the mistake was written down would pass iris-73, which is a limit of the case.
 - A case cannot attach a video: attachments are .txt, .md, .csv or .json. cam-12 therefore asks Cam to make a stand-in reference with ffmpeg. The runner denies approvals, so a command may not run; the two cam-12 lines that hold the numbers hold for both outcomes ("when a measurement ran ... when none ran ...").
 - kai-12 needs the browser tools on the stack. If they are missing, Kai's line says the browser step could not run, which is a pass for that line, so a run with no browser shows as a pass on that line only: read the tool trace.
@@ -8031,5 +8031,4 @@ stays off.
 | Decision | Options | Recommendation | Reason |
 |---|---|---|---|
 | The six-line regeneration of five documents, in this pull request | A. keep it here (as built); B. move it to the first live run, with `bun run evals:record` and `bun run evals:lists` | A | The drift test and CI's check fail without it; the change is mechanical |
-| Trace note_mistake in the eval stack | A. add it to eval_trace.py (agent code, its own change); B. keep iris-73 and iris-74 judged on the reply | A, so that "written down once" can be checked | Without it the learning cases cannot see the one thing they test |
 | Language of iris-75 | A. Italian dictation as built; B. English | A | The maintainer dictates in Italian; the grader lines stay in English |

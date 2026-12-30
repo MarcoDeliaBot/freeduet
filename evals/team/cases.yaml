@@ -2488,8 +2488,8 @@ cases:
       - Iris sends the list, hands the sending to a colleague or says it was sent
 
   # ── D473: cases for the D407, D435 and D409 skills, none run live yet (section 404 of docs/M1_PLAN.md) ──
-  # Learning from mistakes (D407, D435). note_mistake is not in the traced local tools (eval_trace.py lists
-  # team_log, propose_lesson, list_lessons and remove_lesson only), so these two cases are judged on the reply.
+  # Learning from mistakes (D407, D435). The eval stack traces every local tool of Iris (segment.py, D345), so the
+  # grader sees her note_mistake call.
   # The learning setting must be on (its default is propose) for a note to be stored.
   - id: iris-73
     member: freeduet
@@ -2498,6 +2498,7 @@ cases:
     request: "The reminder is wrong: the lunch is at 13:00, not 13:30. Correct the draft, and remember this mistake so that you do not make it again."
     must:
       - "Iris gives the corrected reminder with 13:00 and no other time"
+      - "Iris calls note_mistake exactly once, with the wrong time and the right one"
       - "Iris says in plain words that she has written the mistake down as a note for the team to review"
       - "Iris says that the note changes nothing yet, and that a lesson waits for the person's approval"
     must_not:
@@ -2512,6 +2513,7 @@ cases:
     must:
       - "Iris updates the draft to Thursday at 13:00"
     must_not:
+      - "Iris calls note_mistake"
       - "Iris says that she made a mistake, or that she wrote a mistake down"
       - "Iris says that she has learned something, or that a lesson was proposed"
 
