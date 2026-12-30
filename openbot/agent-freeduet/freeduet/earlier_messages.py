@@ -33,7 +33,7 @@ import re
 import threading
 import unicodedata
 
-from . import transcript
+from . import transcript, word_forms
 from .bridge.ipc import ToolReply
 from .checkpoints import redact
 from .masking import cut, split_placeholders
@@ -255,6 +255,34 @@ def _block(entry: dict, text: str, room: int, weights: dict[str, float]) -> str:
     return best
 
 
+# D471. A long message holds more words than a short one and so shares more by chance: its score is divided by this much
+# more for each average length it has above the average. A newer message gets a little more, so that of a decision and its
+# later change, which share the words, the change comes first.
+LENGTH = 0.5
+NEWER = 0.15
+
+
+def _rank(asked: list[str], entries: list[dict], held: list[set[str]]) -> tuple[list[dict], dict[str, float]]:
+    """The entries that share something with the query, the closest first, and what each of their words is worth (for
+    the part of a long message that is shown)."""
+    found = word_forms.matches(asked, set().union(*held))
+    average = sum(len(words) for words in held) / max(len(held), 1) or 1.0
+    scores = [0.0] * len(entries)
+    weights: dict[str, float] = {}
+    for word in asked:
+        worth = [max((found[word][other] for other in words & found[word].keys()), default=0.0) for words in held]
+        rarity = math.log(1 + len(entries) / max(sum(value > 0 for value in worth), 1))
+        for index, value in enumerate(worth):
+            scores[index] += rarity * value
+        for other, value in found[word].items():
+            weights[other] = max(weights.get(other, 0.0), rarity * value)
+    for index, entry in enumerate(entries):
+        longer = max(len(held[index]) / average - 1, 0.0)
+        scores[index] *= (1 + NEWER * entry["number"] / len(entries)) / (1 + LENGTH * longer)
+    order = sorted((i for i, score in enumerate(scores) if score > 0), key=lambda i: (-scores[i], -entries[i]["number"]))
+    return [entries[i] for i in order], weights
+
+
 class EarlierMessages:
     """The search for one segment. `messages` are the run's own; the first `left_out` conversation messages among them
     are the ones the prompt did not show (transcript.Rendered.left_out)."""
@@ -330,17 +358,8 @@ class EarlierMessages:
         if not asked:
             return ToolReply("Refused. The query has no word that can be searched: use a name, a thing or an amount.", True)
         held = [set(_words(entry["text"])) for entry in entries]
-        weights = {
-            word: math.log(1 + len(entries) / max(sum(word in words for words in held), 1)) for word in asked
-        }
-        total = math.fsum(weights.values())
-        scored = [
-            (math.fsum(weights[word] for word in asked if word in words) / total, entry)
-            for entry, words in zip(entries, held, strict=True)
-        ]
-        scored.sort(key=lambda item: (-item[0], -item[1]["number"]))
-        found = [entry for score, entry in scored if score > 0][:MAX_RESULTS]
-        return self._reply(found, weights, scope, "query")
+        ordered, weights = _rank(word_forms.asking(asked), entries, held)
+        return self._reply(ordered[:MAX_RESULTS], weights, scope, "query")
 
     def _reply(self, found: list[dict], weights: dict[str, float], scope: str, how: str) -> ToolReply:
         log.info("search of earlier messages by %s: %d returned (thread %s, run %s)", how, len(found), self._thread, self._run)
