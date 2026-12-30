@@ -242,20 +242,24 @@ def probe_call(args: list[str]) -> int | None:
     else:
         return None
     # The next free name, claimed atomically: probes may run side by side.
-    index = 0
+    # The file is whole at every moment, the pid first: a probe killed here must not leave an empty record.
+    index, whole = 0, DIR / f"probe-of-{os.getpid()}.part"
+    whole.write_text(json.dumps({"pid": os.getpid()}))
     while True:
         try:
-            handle = os.open(DIR / f"probe-{index}.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.link(whole, DIR / f"probe-{index}.json")
             break
         except FileExistsError:
             index += 1
+    whole.unlink()
     arrived = stdin_within(1.0)
-    with os.fdopen(handle, "w") as record:
+    with open(whole, "w") as record:
         json.dump({
             "command": which, "argv": args, "pid": os.getpid(), "cwd": os.getcwd(), "cwd_entries": sorted(os.listdir(".")),
             "env": sorted(os.environ), "stdin": arrived,
             **plan_token_facts(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")),
         }, record, indent=1)
+    os.replace(whole, DIR / f"probe-{index}.json")
     plan_file = DIR / "probe.json"
     plan = (json.loads(plan_file.read_text(encoding="utf-8")) if plan_file.exists() else {}).get(which, {})
     if "fixture" in plan:
