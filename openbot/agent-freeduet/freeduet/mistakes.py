@@ -171,10 +171,23 @@ def _new_id(taken: set[str]) -> str:
             return code
 
 
-def note(member, what, correction, confidence, *, thread: str, run: str, now: str, root=None) -> dict:
-    """Store one mistake. `member`, `thread`, `run` and `now` come from the server, never from a model.
+_QUOTES = str.maketrans("", "", "\"'`\u00ab\u00bb\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2039\u203a")
+
+
+def _same(correction) -> str:
+    """D476: a correction without its quotes, its spacing and its case."""
+    return " ".join(str(correction).translate(_QUOTES).split()).casefold()
+
+
+def note(member, what, correction, confidence, *, thread: str, run: str, now: str, turn: str = "", root=None) -> dict:
+    """Store one mistake. `member`, `thread`, `run`, `turn` and `now` come from the server, never from a model.
     Returns {"stored": False, "reason": "off"} when learning is off, else the stored row's id and the
-    notes this run has left."""
+    notes this run has left.
+
+    D476: `turn` is the id of the person's latest message, which the later segments of a turn share. The same
+    correction noted again for that message on the same day writes nothing: the first row's id comes back with
+    "again" and no "left": nothing was spent. The day is part of the rule because a check-in has no message of its own, so the count of days
+    never loses one to this."""
     if mode(root) == "off":
         return {"stored": False, "reason": "off"}
     member = _member(member)
@@ -187,12 +200,16 @@ def note(member, what, correction, confidence, *, thread: str, run: str, now: st
         everything = _all(folder)
         rows = everything.get(member, [])
         used = sum(1 for row in rows if row.get("run") == run and row.get("thread") == thread)
+        for row in rows:
+            if (turn and row.get("turn") == turn and row.get("thread") == thread and row.get("day") == _day(now)
+                    and _same(row.get("correction", "")) == _same(correction)):
+                return {"stored": True, "id": row.get("id"), "again": True}
         if used >= MAX_PER_RUN:
             raise MistakeError(f"At most {MAX_PER_RUN} mistake notes per run; this run has used them all.")
         taken = {row.get("id") for rows_ in everything.values() for row in rows_}
         row = {
             "id": _new_id(taken), "what": what, "correction": correction, "confidence": confidence,
-            "member": member, "thread": thread, "run": run, "time": now, "day": _day(now),
+            "member": member, "thread": thread, "run": run, "turn": turn, "time": now, "day": _day(now),
             "reviewed": False, "pattern": None, "reviewed_at": None,
         }
         _save(_file(folder, member), member, [*rows, row])
