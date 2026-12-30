@@ -264,6 +264,9 @@ def _block(entry: dict, text: str, room: int, weights: dict[str, float]) -> str:
 # later change, which share the words, the change comes first.
 LENGTH = 0.5
 NEWER = 0.15
+# D471: the line that says a name of the query is written nowhere (_unwritten_line).
+UNWRITTEN_MAX = 3
+UNWRITTEN_CHARS = 40
 
 
 _WRITTEN = re.compile(r"[^\W\d_]+")
@@ -294,9 +297,10 @@ def _order(scores: list[float], exact: list[frozenset[str]], formed: list[frozen
 
 def _rank(
     asked: list[str], entries: list[dict], words: list[list[str]], names: frozenset[str] = frozenset()
-) -> tuple[list[dict], dict[str, float]]:
-    """The entries that share something with the query, the closest first (at most MAX_RESULTS), and what each of their
-    words is worth (for the part of a long message that is shown)."""
+) -> tuple[list[dict], dict[str, float], dict[str, list[str]]]:
+    """The entries that share something with the query, the closest first (at most MAX_RESULTS); what each of their words is
+    worth (for the part of a long message that is shown); and, for a name or a word found only through a typing slip that no
+    entry holds as written, the words that were taken for it, the closest first."""
     held = [set(found) for found in words]
     vocabulary = dict.fromkeys(word for found in reversed(words) for word in found)  # the newest first
     found = word_forms.matches(asked, vocabulary, names)
@@ -320,7 +324,28 @@ def _rank(
     order = _order(
         scores, [wanted & mine for mine in held], [frozenset(mine) for mine in formed], [entry["number"] for entry in entries]
     )
-    return [entries[i] for i in order], weights
+    unwritten = {
+        word: sorted(found[word], key=lambda other: (-found[word][other], other))
+        for word in asked
+        if found[word] and word not in vocabulary and (word in names or word_forms.TYPO in found[word].values())
+    }
+    return [entries[i] for i in order], weights, unwritten
+
+
+def _unwritten_line(unwritten: dict[str, list[str]], query: str, texts: list[str]) -> str:
+    """What the member must know before it uses a result: the name it asked for is written nowhere, another one is. Of a
+    message only one word is named, of letters only, and only if the text shown to the member holds it too."""
+    shown = set().union(*(_words(text) for text in texts)) if unwritten else set()
+    written = {word: token for token in reversed(_WRITTEN.findall(query)) for word in note_words(token)}
+    lines = []
+    for word, others in unwritten.items():
+        other = next((other for other in others if other in shown and other.isalpha() and len(other) <= UNWRITTEN_CHARS), None)
+        if other is not None:
+            lines.append(
+                f'No left-out message has "{written.get(word, word)[:UNWRITTEN_CHARS]}" as written. Found "{other}": it may be a '
+                "different person or thing."
+            )
+    return " ".join(lines[:UNWRITTEN_MAX])
 
 
 class EarlierMessages:
@@ -398,17 +423,22 @@ class EarlierMessages:
         if not asked:
             return ToolReply("Refused. The query has no word that can be searched: use a name, a thing or an amount.", True)
         words = [_words(entry["text"]) for entry in entries]
-        ordered, weights = _rank(word_forms.asking(asked), entries, words, _names(_plain(query[:QUERY_CHARS_MAX])))
-        return self._reply(ordered, weights, scope, "query")
+        plain = _plain(query[:QUERY_CHARS_MAX])
+        ordered, weights, unwritten = _rank(word_forms.asking(asked), entries, words, _names(plain))
+        return self._reply(ordered, weights, scope, "query", unwritten, plain)
 
-    def _reply(self, found: list[dict], weights: dict[str, float], scope: str, how: str) -> ToolReply:
+    def _reply(
+        self, found: list[dict], weights: dict[str, float], scope: str, how: str,
+        unwritten: dict[str, list[str]] | None = None, query: str = "",
+    ) -> ToolReply:
         log.info("search of earlier messages by %s: %d returned (thread %s, run %s)", how, len(found), self._thread, self._run)
         if not found:
             return ToolReply(f"No left-out message holds a word of the query. {scope} Try other words. {NOT_FOUND}")
         summary = f"{scope} {len(found)} of them " + ("follow, the closest first." if how == "query" else "follows.")
-        head = "\n".join((OPEN, NOTICE, summary))
         # Masked whole, before any cut, so that no half of an address or a key is left for the bridge to miss.
         texts = [self._masker.mask_text(entry["text"]) if self._masker is not None else entry["text"] for entry in found]
+        line = _unwritten_line(unwritten or {}, query, texts)
+        head = "\n".join((*([line] if line else []), OPEN, NOTICE, summary))
         room = MAX_CHARS - len(head) - len(CLOSE) - 2 * (len(found) + 1)
         blocks = [""] * len(found)
         # The shortest first: what a short message does not use goes to the longer ones.

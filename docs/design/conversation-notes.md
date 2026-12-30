@@ -432,7 +432,9 @@ note that older messages were left out stays as it was.
 - **As written first.** A message never comes before one that has, as written, every word of the query it has as written
   and also a word it has only in another form. A capitalised word of the query (not the first one, unless the query is one
   or two words) is taken for a name: where a message holds it, only that word counts. Where none does, forms, slips and
-  listed words still count, so "Paola" can bring back "Paolo" when there is no Paola.
+  listed words still count, so "Paola" can bring back "Paolo" when there is no Paola; the reply then says so, before the
+  old text. A name typed in lower case has only the first of these two rules, which cannot choose between two messages
+  that each hold a different word of the query as written.
 - **Changed decisions.** Each result carries its message number, and the result and the tool say that a higher number is
   newer. The request carries no date that agent-freeduet reads, so no date is shown. No ranking of its own for this.
 

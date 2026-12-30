@@ -7912,14 +7912,23 @@ written before any change to the code, by the author of the code. The held-back 
 | Held back, no longer blind | 8 (0) | 10 (3) | 16 (4) | 16 (4) |
 | Developed on | 11 (1) | 12 (7) | 21 (12) | 19 (11) |
 | The set of D463's tests (20) | 3 (0) | 18 (15) | 17 (12) | 17 (12) |
-| The reviewer's 40 blind questions | 19 (16) | 22 (19) | 27 (19) | not run |
+| The reviewer's first 40 questions, blind | 19 (16) | 22 (19) | 27 (19) | not run |
+| The reviewer's second 40, less blind | 22 (12) | 22 (16) | 28 (25) | 27 (23) |
 
-On the reviewer's set the search is better in five, not in first place, and for 2 of its 6 changed decisions the old one
-still comes first. His figures are as he reported them.
+The first set no longer exists; the second was written after its author had been told the two rules on order, and nothing
+was tuned on it. On both the search finds more. On the second, newest first equals D463 in five, and none of 8 questions by
+synonym is answered. On the first, for 2 of 6 changed decisions the old one still came first. The figures are as the
+reviewer reported them.
 
 **The order rule costs some.** The rule that a word as written comes before a form of it (asked by the review, for names
 and near words) takes 2 answers in five and 1 first place from the development half: a question's ordinary words also
-are written somewhere, in messages that are not the answer. Without that rule and with the name rule kept: 21 (12).
+are written somewhere, in messages that are not the answer. Without that rule and with the name rule kept: 21 (12), and 28 (25)
+on the reviewer's second set. It stays: the name rule sees only a capitalised word of the query (not the first of three or
+more), so for a name typed in lower case the order rule is the only one, and a figure of the wrong person is worse than a
+missed form. It cannot choose between two messages that each hold a different word as written.
+
+**A name written nowhere.** When no left-out message holds a name of the query as written, or a word was found only through
+a typing slip, the reply says so before the old text, with the one word that was found instead.
 
 **Cost.** 5 MB of made-up, all different words: 3.6 s a search (D463: 3.3 s). 1.2 MB: 0.4 to 0.7 s, as D463. A slip is
 looked for among the 20,000 newest words only, so in a very long conversation a mistyped word that stands only in old
