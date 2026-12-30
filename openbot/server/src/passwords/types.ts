@@ -49,6 +49,10 @@ export type SignInRequestView = Omit<
   /** Saved logins for this site, by username. Offered only while the password manager is on. */
   savedLogins: { id: string; username: string }[];
   passwordManager: boolean;
+  /** Whether a login may be saved for this site and a saved one typed into it (D474). */
+  secureSite: boolean;
+  /** The installation still uses the published example key, so the person is warned before saving. */
+  exampleKey: boolean;
 };
 
 export type SavedLoginRecord = {
@@ -66,7 +70,10 @@ export type SavedLoginRecord = {
 export type SavedLoginView = Omit<
   SavedLoginRecord,
   "encryptedPassword" | "ownerUserId"
->;
+> & {
+  /** False for one saved on an address that is not https: listed and deletable, never typed. */
+  usable: boolean;
+};
 
 export type PasswordStore = {
   createRequest(
@@ -154,4 +161,19 @@ export function originOf(site: string): string {
       "A website address must not carry credentials.",
     );
   return url.origin;
+}
+
+/**
+ * Whether a saved login may be stored for this origin and typed into it (D474): https, or this machine
+ * itself (`localhost`, 127.0.0.0/8, `[::1]`), where nothing crosses a network. `origin` is one `originOf` made,
+ * so the host is already in its written form.
+ */
+export function isSecureOrigin(origin: string): boolean {
+  const { protocol, hostname } = new URL(origin);
+  if (protocol === "https:") return true;
+  return (
+    hostname === "localhost" ||
+    hostname === "[::1]" ||
+    /^127\.\d+\.\d+\.\d+$/.test(hostname)
+  );
 }

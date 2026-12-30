@@ -7987,3 +7987,36 @@ messages is not found. No token is added to a prompt.
 
 **Next.** A trial on one installation with the setting on, with the eval cases `iris-70` to `iris-72`; the default
 stays off.
+
+## 405. The private sign-in is stricter (D474)
+
+**Why.** The study of switch 3 (section 403) found that today's sign-in flow can be made stricter whichever way that
+switch is decided. No approval changes, and nothing here lets a login be used without the person's press.
+
+**D474.**
+
+- **https for saved logins.** A login is saved, and a saved one typed, only where the site is https, or this computer
+  itself (`localhost`, 127.0.0.0/8, `[::1]`), where nothing crosses a network: the exception is for test pages a
+  member serves to itself (`isSecureOrigin`, `server/src/passwords/types.ts`). One saved earlier on another http
+  address stays in Settings, Passwords, with the reason, can be deleted, and is not opened or typed
+  (`server/src/passwords/service.ts`). A login typed once, without saving, still goes in on an http site.
+- **Asked again before each value.** `agent-computer/src/sign-in.ts` (`inspectLoginField`, `typeChecked`,
+  `refusalBeforeSending`): immediately before the user name, the password and a verification code, and once more
+  before the form is sent, the field itself says which origin its page is on, whether it is still a visible field of
+  the expected kind, and where its form posts (the clicked button's `formaction` included). The value goes into that
+  very element. A form that posts to another origin is not filled in, and the person is told to take over.
+  Unchanged: forms with no action or a script's action, pages with no form, two steps on one origin, and a separate
+  identity host when the member asks to sign in to that host.
+- **The published example key.** Saving is **not refused**, because an installation may already hold logins under that
+  key. The private form, before saving, and the Passwords page say what it means and what to do
+  (`bun scripts/rekey-vault.ts`, [design/vault-rekey.md](design/vault-rekey.md)). Refusing to save under that key is
+  the maintainer's decision: one condition in the service. A production start already refuses the key (upstream).
+- **Wording.** `passwords.description` and `member.pw.goesIn`, in the twelve languages, no longer say that a member
+  never sees a password or learns only whether it worked.
+
+**Built so far.** The four points. Tests: `agent-computer/tests/sign-in.test.ts` ("where a login is about to be
+sent", real Chromium, two local servers), `server/tests/passwords-sign-in.test.ts` ("a saved login is https only"),
+`app/tests/sign-in-https-and-key.test.tsx`. **Not verified:** not run live, and not tried on a real site's sign-in
+page. A site whose login form posts to another origin (a subdomain counts) was filled in before and now is not.
+Sign-in fields inside frames are not supported, as before. The new texts in the ten languages besides English and
+Italian were not reviewed by a native reader.

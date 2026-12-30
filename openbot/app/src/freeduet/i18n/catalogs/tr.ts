@@ -1215,7 +1215,7 @@ export const tr: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Çalıştırmaları gör",
   "responsibilities.hideRuns": "Çalıştırmaları gizle",
   "passwords.description":
-    "Bir asistanı bir web sitesinde oturum açtırırken kaydettiğin girişler. Asistanlar bunları asla görmez ve her kullanımı sen onaylarsın.",
+    "Bir asistanı bir web sitesinde oturum açtırırken kaydettiğin girişler. Her kullanımı sen onaylarsın ve bunlar konuşmalara eklenmez. Parola asistanın bilgisayarında yazılır; yalnızca ona emanet etmeye razı olduğun girişleri kaydet.",
   "passwords.saved": "Kayıtlı girişler",
   "passwords.loadError": "Parolaların yüklenemedi. Sayfayı yenile.",
   "passwords.off":
@@ -1409,6 +1409,10 @@ export const tr: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} ve {b}",
   "passwords.saveTo": "Parolalara Kaydet",
+  "passwords.httpsOnly":
+    "Kayıtlı girişler yalnızca https adreslerinde kullanılır, çünkü http ile parolayı yol üzerindeki başkaları okuyabilir.",
+  "passwords.exampleKey":
+    "Bu kurulum hâlâ herkese açık örnek anahtarı kullanıyor: veritabanının bir kopyasına sahip olan herkes kayıtlı bir parolayı okuyabilir. Anahtarı değiştirmek için FreeDuet'i durdur, openbot klasöründe bun scripts/rekey-vault.ts komutunu çalıştır ve adımlarını izle. Anahtarı elle değiştirme: kayıtlı girişler artık açılmaz.",
   "responsibilities.run.waitKind.approval": "Onayını",
   "responsibilities.run.waitKind.question": "Yanıtını",
   "responsibilities.run.waitKind.handoff": "Devralmanı",
@@ -3945,7 +3949,7 @@ export const tr: Catalog<typeof EN> = {
     "Asistanın tarayıcısını aç ve kendin giriş yap. Sonra “Giriş yaptım” seç; asistan devam eder.",
   "member.pw.openBrowser": "Asistanın tarayıcısını aç",
   "member.pw.goesIn":
-    "Bu doğrudan asistanın tarayıcısına gider. Asistan yalnızca işe yarayıp yaramadığını öğrenir.",
+    "Bu, konuşmaya değil asistanın tarayıcısına gider. Asistanın bilgisayarında yazılır; yalnızca ona emanet etmeye razı olduğun bir girişi gir.",
   "member.about.team":
     "Ücretsiz, açık kaynaklı bir asistan ekibi. Zaten sahip olduğun yapay zekâ planlarıyla çalışır.",
   "member.lib.reachComputer":

@@ -9,6 +9,7 @@ import {
 import { Hono } from "hono";
 import { Observable } from "rxjs";
 import { parseApprovalContinuation } from "../src/approvals/types";
+import { encryptSecret } from "../src/credentials";
 import type { AuditEventInput, AuditStore } from "../src/audit";
 import type { AppVariables } from "../src/auth/guards";
 import type { ComputerGateway } from "../src/computer/gateway";
@@ -331,6 +332,135 @@ describe("a saved login", () => {
       }),
     ).rejects.toThrow(/turned off/);
     expect(await context.store.logins("owner")).toEqual([]);
+  });
+});
+
+describe("a saved login is https only (D474)", () => {
+  async function onSite(
+    site: string,
+    options: { encryptionKey?: string } = {},
+  ) {
+    const store = createMemoryPasswordStore();
+    const computer = fakeGateway();
+    const service = createSignInService({
+      store,
+      gateway: computer.gateway,
+      encryptionKey: options.encryptionKey ?? KEY,
+    });
+    const request = await service.request({
+      ownerUserId: "owner",
+      botId: "bot",
+      site,
+      actor,
+    });
+    return { store, computer, service, request };
+  }
+
+  /** A login saved before D474, as it lies in the table. */
+  async function savedEarlier(
+    store: ReturnType<typeof createMemoryPasswordStore>,
+    origin: string,
+  ) {
+    return store.saveLogin({
+      ownerUserId: "owner",
+      origin,
+      username: USERNAME,
+      encryptedPassword: await encryptSecret(KEY, PASSWORD),
+    });
+  }
+
+  test("one saved on http is listed and deletable, and never typed", async () => {
+    const { store, computer, service, request } = await onSite(
+      "http://intranet.example.test",
+    );
+    const login = await savedEarlier(store, "http://intranet.example.test");
+    expect((await service.get("owner", request.id)).secureSite).toBe(false);
+    await expect(
+      service.useSaved("owner", request.id, actor, { loginId: login.id }),
+    ).rejects.toThrow("https");
+    expect(computer.fills).toEqual([]);
+    expect((await service.logins("owner")).logins).toMatchObject([
+      { id: login.id, usable: false },
+    ]);
+    await service.deleteLogin("owner", login.id, actor);
+    expect((await service.logins("owner")).logins).toEqual([]);
+  });
+
+  test("nothing is saved on http, and nothing typed when the person asked to save", async () => {
+    const { store, computer, service, request } = await onSite(
+      "http://intranet.example.test",
+    );
+    await expect(
+      service.submit("owner", request.id, actor, {
+        username: USERNAME,
+        password: PASSWORD,
+        save: true,
+      }),
+    ).rejects.toThrow("https");
+    expect(computer.fills).toEqual([]);
+    expect(await store.logins("owner")).toEqual([]);
+  });
+
+  test("a login typed once on an http site still goes in (unchanged behaviour)", async () => {
+    const { computer, service, request } = await onSite(
+      "http://intranet.example.test",
+    );
+    const view = await service.submit("owner", request.id, actor, {
+      username: USERNAME,
+      password: PASSWORD,
+    });
+    expect(view.status).toBe("signed_in");
+    expect(computer.fills).toHaveLength(1);
+  });
+
+  for (const site of [
+    "https://example.com",
+    "http://localhost:3000",
+    "http://127.0.0.1:8080",
+    "http://[::1]:8080",
+  ])
+    test(`${site} can be saved and used`, async () => {
+      const { store, computer, service, request } = await onSite(site);
+      const view = await service.submit("owner", request.id, actor, {
+        username: USERNAME,
+        password: PASSWORD,
+        save: true,
+      });
+      expect(view.secureSite).toBe(true);
+      expect(await store.logins("owner")).toHaveLength(1);
+      expect((await service.logins("owner")).logins[0]?.usable).toBe(true);
+      expect(computer.fills).toHaveLength(1);
+    });
+
+  for (const site of [
+    "http://localhost.example.test",
+    "http://127.0.0.1.example.test",
+  ])
+    test(`${site} is not this machine`, async () => {
+      const { service, request } = await onSite(site);
+      expect((await service.get("owner", request.id)).secureSite).toBe(false);
+    });
+
+  test("the person is told before saving under the published example key", async () => {
+    const example = Buffer.alloc(32).toString("base64");
+    const { service, request } = await onSite("https://example.com", {
+      encryptionKey: example,
+    });
+    expect((await service.get("owner", request.id)).exampleKey).toBe(true);
+    expect((await service.logins("owner")).exampleKey).toBe(true);
+    // Warned, not refused.
+    const view = await service.submit("owner", request.id, actor, {
+      username: USERNAME,
+      password: PASSWORD,
+      save: true,
+    });
+    expect(view.status).toBe("signed_in");
+    expect((await service.logins("owner")).logins).toHaveLength(1);
+
+    const own = await onSite("https://example.com");
+    expect((await own.service.get("owner", own.request.id)).exampleKey).toBe(
+      false,
+    );
   });
 });
 

@@ -3,7 +3,9 @@ import { type AuditStore, recordAuditEvent } from "../audit";
 import type { ActionActor, ComputerGateway } from "../computer/gateway";
 import type { SignInCodeResult, SignInFillResult } from "../computer/schema";
 import { decryptSecret, encryptSecret } from "../credentials";
+import { isPublishedExampleKey } from "../freeduet/vault-rekey";
 import {
+  isSecureOrigin,
   originOf,
   type PasswordStore,
   type SavedLoginView,
@@ -60,6 +62,10 @@ export type SignInServiceDependencies = {
   /** How long a request stays open. */
   ttlMs?: number;
 };
+
+/** Why a login is neither saved nor typed from the saved ones on a plain http address (D474). */
+const HTTPS_ONLY =
+  "Saved logins are used on https addresses only, because http sends a password where others on the way can read it.";
 
 const DEFAULT_TTL_MS = 15 * 60_000;
 const OPEN: readonly SignInStatus[] = [
@@ -226,6 +232,8 @@ export function createSignInService(deps: SignInServiceDependencies) {
     return {
       ...rest,
       passwordManager,
+      secureSite: isSecureOrigin(request.origin),
+      exampleKey: isPublishedExampleKey(deps.encryptionKey),
       savedLogins: logins.map((login) => ({
         id: login.id,
         username: login.username,
@@ -400,6 +408,8 @@ export function createSignInService(deps: SignInServiceDependencies) {
         "Saving passwords is turned off for this workspace.",
         403,
       );
+    if ((saving || method === "saved") && !isSecureOrigin(request.origin))
+      throw new SignInRefusedError(HTTPS_ONLY, 403);
     const claimed = await store.transition(owner, id, ["pending"], {
       status: "filling",
       fillingUntil: new Date(Date.now() + FILLING_LEASE_MS),
@@ -651,6 +661,9 @@ export function createSignInService(deps: SignInServiceDependencies) {
           "That saved login is not for this site.",
           404,
         );
+      // Before it is even opened.
+      if (!isSecureOrigin(request.origin))
+        throw new SignInRefusedError(HTTPS_ONLY, 403);
       const password = await decryptSecret(
         deps.encryptionKey,
         login.encryptedPassword,
@@ -742,15 +755,19 @@ export function createSignInService(deps: SignInServiceDependencies) {
 
     async logins(owner: string): Promise<{
       passwordManager: boolean;
+      exampleKey: boolean;
       logins: SavedLoginView[];
     }> {
       const passwordManager = await managerOn(owner);
       const rows = await store.logins(owner);
       return {
         passwordManager,
+        exampleKey: isPublishedExampleKey(deps.encryptionKey),
         logins: rows.map(
-          ({ encryptedPassword: _secret, ownerUserId: _owner, ...rest }) =>
-            rest,
+          ({ encryptedPassword: _secret, ownerUserId: _owner, ...rest }) => ({
+            ...rest,
+            usable: isSecureOrigin(rest.origin),
+          }),
         ),
       };
     },
