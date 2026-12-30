@@ -7905,3 +7905,26 @@ say so.
 **Checked.** Eleven ways of writing a password, six spellings of the label, plain and encoded one to three times: all hidden. 200,000 random JSON documents, encoded up to three times, with passwords that end in backslashes and quotes: all hidden, the JSON whole, the text back byte for byte, and a tool given the password. 1,060,000 random strings against the masker of section 398 and the one before it: apart from what is listed here and in section 398, nothing either hid is shown but backslashes and quotes, every text without control sequences came back byte for byte, and no JSON was broken that the masker of section 398 kept valid. That masker itself breaks some, where an address follows a written line break or tab. Encoding a file can also make a word of code be taken for a password, or a written line break's letter for the start of an address; both happen without this section too. 400,000 hostile characters take under 0.5 s here.
 
 **Built so far.** The above.
+
+## 401. A secret told by its label or its form is masked (D470)
+
+**Built and tested, not run live.**
+
+**Problem.** Only the exact password words and the known key prefixes were recognised. A settings file's `DB_PASSWORD=...`, an `api_key: ...`, a password inside a connection string or a private key block were sent as they were.
+
+**Measured first**, on the text files of this repository and of its installed packages (about 65,000 files, 450 MB). Taking whatever follows these labels would hide mostly code, translations, type names and counts; `token` alone stands before something in thousands of places. So a value is taken only when it looks like a secret.
+
+**D470.** `freeduet/masking_labels.py` finds, and hides only the value of:
+- a longer password name (`DB_PASSWORD`, `dbPassword`, `PGPASSWORD`, `SMTP_PASS` in capitals, `password_confirmation`), when the value is not code, a reference, a placeholder, a short number or a name; in a settings file written in capitals, a quoted value of several words is taken whole;
+- a key, secret or token name, when the value has 12 characters or more, letters and digits, and is not words, a path, a dotted name, a placeholder or code; `tokens` and counts never;
+- the password inside an address (`scheme://user:...@host`), an `Authorization: Basic` value that decodes to a name and a password, the body of a private key block (the first and last line stay), the password of a `.netrc` line, and the value of a command's `--password`, `--token` or `--secret` option.
+
+The same look is made in copies without escaping (D469) and without terminal sequences (D467). It only adds: what was hidden before is hidden still. A longer password name that is a JSON member is read to its own quote, and a tool is given its value as section 400 says.
+
+**Not built.** A one-letter password option (`-p`): of 216 different values it matched, those sampled were ports, paths and project names.
+
+**Checked.** On the same files, what is taken after a longer password name, a key name or an option is a handful of places each, nearly all invented values in tests and examples; two names that are not secrets were seen. 1,020,000 random strings against the masker of section 400: nothing it hid is shown but backslashes that write a quote, every text without control sequences came back byte for byte, and no JSON was broken that it kept valid. 400,000 hostile characters take under 0.5 s here.
+
+**Limit.** It reads patterns. A secret under a name it does not know, or written like ordinary words or code, is not caught.
+
+**Built so far.** The above.

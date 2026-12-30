@@ -3,7 +3,7 @@
 WHAT. Before a request goes to an engine that is not on this computer, five kinds of value in it are replaced with stable
 placeholders (``[[FD_EMAIL_1_a7f3c2d1]]``: a kind, a number and a tag that only this turn knows): API keys and tokens (known prefixes: ``sk-``, ``sk-ant-``, ``ghp_`` and its kin,
 ``github_pat_``, ``xox?-``, ``AIza``, ``AKIA``/``ASIA``, ``Bearer`` tokens, JWTs), passwords in the obvious ``password: x`` /
-``password=x`` / ``"password": "x"`` forms, email addresses, and payment card numbers (13 to 19 digits that pass the Luhn check).
+``password=x`` / ``"password": "x"`` forms, what a label or a form tells (``masking_labels.py``, D470), email addresses, and payment card numbers (13 to 19 digits that pass the Luhn check).
 The same value gets the same placeholder for as long as one :class:`Masker` lives, which is one turn at the loopback hop
 (``system_role_proxy.py``) or one light call (``assistants.py``). The engine's reply is read on its way back and every
 placeholder in it, in text and in a tool call's arguments, is put back before the Claude Code CLI (and so before any tool, card
@@ -46,7 +46,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from . import checkpoints
+from . import checkpoints, masking_labels
 
 #: The file the Settings switch writes: ``{"enabled": false}`` in the data directory. Absent or unreadable means ON.
 SETTING_FILE = "masking.json"
@@ -354,6 +354,8 @@ def _found_without(text: str, sequences: list[tuple[int, int, bool, bool]]) -> l
 
     look = Masker()
     found = look._spans_of(copy, look._mask_words(copy)) + _found_after_escapes(copy)
+    # D470: what a label or a form tells has no second look after a sequence, so all of it counts.
+    told = [(place(start), place(end - 1) + 1, kind) for start, end, kind in masking_labels.found(copy)]
 
     def is_cut(start: int, end: int) -> bool:
         lead = _LEAD_IN.search(copy, max(0, start - _LEAD_IN_WINDOW), start)
@@ -367,7 +369,7 @@ def _found_without(text: str, sequences: list[tuple[int, int, bool, bool]]) -> l
             at += 1
         return at < len(cuts) and cuts[at] < end
 
-    return [(place(start), place(end - 1) + 1, kind) for start, end, kind in found if is_cut(start, end)]
+    return [(place(start), place(end - 1) + 1, kind) for start, end, kind in found if is_cut(start, end)] + told
 
 
 def _apart(
@@ -480,8 +482,9 @@ _AFTER_STRING = frozenset({"", '"', ",", "}", "]", ")", ";", " ", "\t", "\r", "\
 
 
 def _member_passwords(text: str) -> list[tuple[int, int]]:
-    """``(start, end)`` of each password of a JSON member."""
-    return [
+    """``(start, end)`` of each password of a JSON member, those under a longer password name (D470) included."""
+    longer = [(start, end) for start, end in masking_labels.members(text) if not _sequences(text[start:end])]
+    return longer + [
         match.span(1)
         for match in _MEMBER_PASSWORD.finditer(text)
         if len(match.group(1)) >= 3
@@ -548,6 +551,7 @@ def _passwords_in(copy: str) -> list[tuple[int, int, str, bool]]:
             if value:
                 found.append((match.start(2), match.start(2) + len(value)))
     found += _quoted_passwords(copy) + _member_passwords(copy)
+    found += [(start, end) for start, end, kind in masking_labels.found(copy) if kind == "PASSWORD"]  # D470
     found += [(start, end) for start, end, _ in _found_after_escapes(copy, passwords_only=True)]
     if sequences := _sequences(copy):
         found += [(start, end) for start, end, kind in _found_without(copy, sequences) if kind == "PASSWORD"]
@@ -719,14 +723,15 @@ class Masker:
         escaped = _found_after_escapes(text)
         nested = _ESCAPED_QUOTE in text
         members = bool(_member_passwords(text))
-        if not escaped and not sequences and not nested and not members:
+        told = masking_labels.found(text)  # D470
+        if not escaped and not sequences and not nested and not members and not told:
             return self._mask_words(text)
         inside = _nested_passwords(text) if nested or members else {}
         colours = [(start, end) for start, end, colour, _ in sequences if colour]
         starts = [start for start, _ in colours]
         begins = dict(inside)  # where a password of the copies starts -> where it ends
         out, done = [], 0
-        for start, end, kind, cut in self._merged_spans(text, escaped, sequences, colours, starts, list(inside)):
+        for start, end, kind, cut in self._merged_spans(text, escaped, sequences, colours, starts, list(inside), told):
             before, value, after = _apart(text, start, end, colours, starts, cut=cut)
             if cut and after and text.startswith(('"', "'"), end):  # in JSON the backslashes before a quote are its escape
                 bare = value.rstrip("\\")
@@ -752,13 +757,14 @@ class Masker:
         colours: list[tuple[int, int]],
         starts: list[int],
         nested: list[tuple[int, int]],
+        told: list[tuple[int, int, str]],
     ) -> list[tuple[int, int, str, bool]]:
         """``(start, end, kind, cut)`` of what to hide in ``text``, in order.
 
         First what is found in the text as it is, and after escapes and sequences (D464, D466): all of it is hidden, and nothing
         below takes any of it away. The look at the copy without sequences (D467) only adds: a span of it that the first ones do
         not cover is a value they could not read (``cut``), and is made one with those it overlaps. The passwords of
-        ``nested`` (D469) are added the same way, and no code is taken out for them."""
+        ``nested`` (D469) are added the same way, and no code is taken out for them; so are those of ``told`` (D470)."""
 
         def merge(spans: list[tuple[int, int, str, bool]]) -> list[tuple[int, int, str, bool]]:
             merged: list[tuple[int, int, str, bool]] = []
@@ -798,7 +804,7 @@ class Masker:
             return only_codes(start, end) or (backslashes and _quote_escapes(text[start:end]) == end - start)
 
         found = merge([(start, end, kind, False) for start, end, kind in spans if not nothing(start, end, kind)])
-        if not sequences and not nested:
+        if not sequences and not nested and not told:
             return found
         firsts = [start for start, _, _, _ in found]
 
@@ -808,6 +814,7 @@ class Masker:
 
         added = [(start, end, kind, True) for start, end, kind in (_found_without(text, sequences) if sequences else []) if not covered(start, end)]
         added += [(start, end, "PASSWORD", False) for start, end in nested if not covered(start, end) and not nothing(start, end, "PASSWORD")]
+        added += [(start, end, kind, False) for start, end, kind in told if not covered(start, end)]
         if not added:
             return found
         return merge(found + added)  # a span that ends inside a code is dealt with by :func:`_apart`

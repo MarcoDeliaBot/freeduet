@@ -8,6 +8,11 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**More passwords and keys are now masked before a text leaves the computer (D470).** A setting such as
+`DB_PASSWORD=...` or `api_key: ...`, the password inside a connection string, an `Authorization: Basic` header and
+the body of a private key block were sent as they were. Only the value is hidden, so a model still reads which
+setting it is.
+
 **A member gets where a mail's links go (D468).** After the words of each link a person sees comes its address,
 `Read the guide <https://…>`, with a note when the words name another site. A trigger's `text` filter sees no
 addresses, so no filter needs changing. When the mail reader is busy, every email trigger now asks for the mail
