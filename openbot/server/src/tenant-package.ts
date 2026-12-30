@@ -151,6 +151,8 @@ export type TenantSkill = {
   title: string;
   summary: string;
   instructions: string;
+  /** `only_when_picked: true`: a member never reads it by itself; only the person's "/" brings it (D475). */
+  onlyWhenPicked?: boolean;
   /**
    * `<serverId>/<toolName>` refs, and deliberately NOT checked against the tools this deployment has
    * seen.
@@ -315,6 +317,13 @@ function asRecord(value: unknown, name: string): Record<string, unknown> {
 function asList(value: unknown, name: string): unknown[] {
   if (!Array.isArray(value)) {
     throw new Error(`${name} must be a list`);
+  }
+  return value;
+}
+
+function requiredBoolean(value: unknown, name: string): boolean {
+  if (typeof value !== "boolean") {
+    throw new Error(`${name} must be true or false`);
   }
   return value;
 }
@@ -729,6 +738,15 @@ function parseTenantSkills(value: unknown): TenantSkill[] {
       summary: requiredString(skill.summary, "skill.summary"),
       instructions: requiredString(skill.instructions, "skill.instructions"),
       tools,
+      // D475: a skill the person opts into with "/" is never offered to a member to read by itself.
+      ...(skill.only_when_picked === undefined
+        ? {}
+        : {
+            onlyWhenPicked: requiredBoolean(
+              skill.only_when_picked,
+              "skill.only_when_picked",
+            ),
+          }),
     };
   });
 }

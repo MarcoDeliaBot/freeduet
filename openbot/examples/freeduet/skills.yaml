@@ -4,6 +4,10 @@
 # ask a Bot to use what that Bot was already granted, and every one of those calls is still decided,
 # policy-checked and recorded.
 #
+# A member also reads a skill it holds by itself when the job fits (D475). `only_when_picked: true` stops that: the
+# text comes only when the person picks it with `/`. Give it to a skill whose text the person should opt into, such as
+# one that says to download and run a package (server/tests/freeduet-package-skills.test.ts).
+#
 # `tools:` is the second thing a skill is for, and the reason this file exists rather than a screen.
 # A Bot holding more than a handful of tools is offered, per run, only the tools of the skills that
 # match the message, because a model picks the right tool reliably out of about ten and unreliably
@@ -17542,6 +17546,7 @@ skills:
   - slug: video
     title: Marketing video
     summary: Choose how to make marketing video (recording, avatar, generated, templated) and repeat it.
+    only_when_picked: true
     instructions: |-
       # Video
 
@@ -19491,6 +19496,7 @@ skills:
   - slug: ig-viral
     title: Instagram swipe file
     summary: "Rank the reels working in a niche, name the hook formula each one used, and build a swipe file to shoot from."
+    only_when_picked: true
     instructions: |-
       # ig-viral
 
@@ -20095,6 +20101,7 @@ skills:
   - slug: agent-reach-readonly
     title: Agent Reach, read-only
     summary: Read the public web, GitHub and YouTube captions with a pinned, hash-checked command line tool.
+    only_when_picked: true
     instructions: |-
       # Agent Reach, read-only (pilot)
 
@@ -20137,6 +20144,7 @@ skills:
   - slug: inkscape-cli
     title: Inkscape command line (pilot)
     summary: Draw and edit vector graphics with a pinned, hash-checked Inkscape command line, then export SVG or PDF.
+    only_when_picked: true
     instructions: |-
       # Inkscape command line (pilot)
 

@@ -21,6 +21,9 @@ from .engine_choices import from_props as engine_choices_from_props
 from .open_handoffs import PROP as OPEN_HANDOFFS_PROP
 from .open_handoffs import OpenHandoffs
 from .open_handoffs import from_props as open_handoffs_from_props
+from .skills import PROP as SKILLS_PROP
+from .skills import Skill
+from .skills import from_props as skills_from_props
 from .skill_day import PROP as SKILL_DAY_PROP
 from .skill_day import from_props as skill_day_from_props
 from .person_language import PROP as PERSON_LANGUAGE_PROP
@@ -75,6 +78,8 @@ class RunInput:
     open_handoffs: OpenHandoffs | None = None
     # Iris's day note about learned skills, from the server, on the person's own live turn; None is none (skill_day.py, D454).
     skill_day: dict | None = None
+    # This member's package skills, from the server, which it may read without "/" (skills.py, D475).
+    skills: tuple[Skill, ...] = ()
 
 
 def _strings(value) -> list[str]:
@@ -123,6 +128,7 @@ def parse_run_input(body) -> RunInput:
         engine_choices=engine_choices_from_props(props.get(ENGINE_CHOICES_PROP)),
         open_handoffs=open_handoffs_from_props(props.get(OPEN_HANDOFFS_PROP)),
         skill_day=skill_day_from_props(props.get(SKILL_DAY_PROP)),
+        skills=skills_from_props(props.get(SKILLS_PROP)),
     )
 
 

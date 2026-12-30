@@ -66,6 +66,10 @@ import {
   SkillDayMiddleware,
 } from "./freeduet/learned-skills/day";
 import { servedByFreeDuet } from "./freeduet/outside-text-served";
+import {
+  type LoadPackageSkills,
+  PackageSkillsMiddleware,
+} from "./freeduet/package-skills";
 import { withPersonLanguage } from "./freeduet/person-language";
 import {
   type LoadPersonLanguage,
@@ -612,6 +616,8 @@ export async function buildAgents(
   /** The hand-offs this conversation has open, told to Iris with her run (freeduet/open-handoffs.ts, D185). */
   loadOpenHandoffs?: LoadOpenHandoffs,
   loadSkillDay?: LoadSkillDay,
+  /** The member's package skills (freeduet/package-skills.ts, D475). */
+  loadPackageSkills?: LoadPackageSkills,
 ): Promise<Record<string, AbstractAgent>> {
   let vendors: readonly string[] = [];
   try {
@@ -678,6 +684,15 @@ export async function buildAgents(
           built.use(new PersonLanguageMiddleware(loadPersonLanguage));
         // Always: with no loader it only drops a forged key (D185).
         built.use(new OpenHandoffsMiddleware(agent.id, loadOpenHandoffs));
+        // D475: always, to drop a forged list; the server's list only where agent-freeduet reads it.
+        built.use(
+          new PackageSkillsMiddleware(
+            agent.id,
+            "endpoint" in agent && servedByFreeDuet(agent.endpoint)
+              ? loadPackageSkills
+              : undefined,
+          ),
+        );
         // D454: after every other, so that its tools are the innermost. Only where agent-freeduet writes the note.
         built.use(
           new SkillDayMiddleware(
@@ -1713,6 +1728,8 @@ export async function resolveRuntimeAgents(
   loadPersonLanguage?: LoadPersonLanguage,
   loadOpenHandoffs?: LoadOpenHandoffs,
   loadSkillDay?: LoadSkillDay,
+  /** The member's package skills (freeduet/package-skills.ts, D475). */
+  loadPackageSkills?: LoadPackageSkills,
 ): Promise<Record<string, AbstractAgent>> {
   const all = await loadAgents();
   if (all.length === 0) {
@@ -1753,6 +1770,7 @@ export async function resolveRuntimeAgents(
     loadPersonLanguage,
     loadOpenHandoffs,
     loadSkillDay,
+    loadPackageSkills,
   );
 }
 
