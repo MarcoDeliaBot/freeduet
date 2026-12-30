@@ -163,7 +163,7 @@ const slugs = (props: Record<string, unknown>) =>
 
 /** What a text holds when it installs or downloads a package, or calls an outside service from the computer. */
 const INSTALLS_OR_CALLS =
-  /\b(pip3? install|--require-hashes|npm (i|install|ci|add|create|exec) |npx |pnpm (add|dlx|install)|yarn (add|dlx)|apt(-get)? install|cargo install|go install|brew install|git clone|curl |wget )|https:\/\/api\./i;
+  /\b(pip3? install|--require-hashes|npm (i|install|ci|add|create|exec) |npx |pnpm (add|dlx|install)|yarn (add|dlx)|apt(-get)? install|cargo install|go install|brew install|git clone|curl |wget |yt_dlp )|https:\/\/api\./i;
 
 /** The person's "/" is the opt-in: no member reads these alone (D475). */
 const ONLY_WHEN_PICKED = ["agent-reach-readonly", "inkscape-cli", "video"];
@@ -171,6 +171,7 @@ const ONLY_WHEN_PICKED = ["agent-reach-readonly", "inkscape-cli", "video"];
 /** Matched by the check, read one by one, and left in the members' lists (docs/M1_PLAN.md section 406). */
 const READ_AND_KEPT = [
   "directory-submissions",
+  "ig-viral",
   "image",
   "motion-video",
   "phaser-arcade-physics",

@@ -9,7 +9,7 @@ messages, and a deployment tool ends the segment: so the slugs a turn has read a
 in the prompt of that turn's later segments. A restart of the service forgets them, and the member can read again.
 
 NO NEW POWER. A skill is text. Reading one offers no tool, and what needs the person's approval is the server's to decide,
-as before. The light turn of a local model (D108) and a paid engine get neither the lines nor the tool.
+as before. The light turn of a local model (D108) and a paid engine get neither the lines nor the tool, only NO_READ.
 """
 
 from __future__ import annotations
@@ -41,6 +41,12 @@ HEADING = (
     "text, and say in your reply which skill you used. Read it yourself; do not ask the person to pick it with \"/\". A skill "
     "that is not in this list is used only when the person picks it. Do not read a skill for a job it does not fit or that "
     "you will refuse, or one whose text you already have. A skill adds no tool and no permission."
+)
+# The only thing a turn without read_skill (a paid engine, the light turn, an engine too small for the list) is told,
+# so that a prompt that names a skill never makes the member claim one. A text the person picked came with the message.
+NO_READ = (
+    "You cannot read skills on this turn: never say you read or used one that did not come with the message; if one "
+    "would help, say the person can pick it with \"/\" and its name."
 )
 RECALLED = (
     "You read the skill {slug} earlier in this turn. Its text follows: keep following it, and do not read it again."

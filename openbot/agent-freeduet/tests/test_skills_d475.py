@@ -1,13 +1,15 @@
 """D475: a member reads a skill it holds without the person typing "/". The server sends the member's package skills
 (server/tests/freeduet-package-skills.test.ts); the prompt gets a line for each and `read_skill` gives one body."""
 
+import asyncio
 import dataclasses
 
 import pytest
 
 import test_cannot_guard as cannot
-from freeduet import skills
+from freeduet import segment, skills
 from freeduet.agui import parse_run_input
+from freeduet.members import Member
 from helpers import post_run, run_body, standing, tool, types
 from test_cannot_guard import team  # noqa: F401 - the fixture
 
@@ -147,6 +149,7 @@ def test_an_engine_too_small_for_the_list_goes_on_without_it(client, fake_cli, m
     monkeypatch.setattr(transcript, "render", render)
     events, run = turn(client, fake_cli)
     assert types(events)[-1] == "RUN_FINISHED" and "Your skills." not in system_of(run) and "read_skill" not in listed(run)
+    assert skills.NO_READ in system_of(run)
 
 
 def test_a_text_read_again_counts_as_the_newest(client, fake_cli):
@@ -181,3 +184,31 @@ def test_the_second_turn_of_a_guard_has_the_texts_already_read(client, team):
     post_run(client, given)
     assert "XLOOP" not in system_of(team.run(0))
     assert "XLOOP" in system_of(team.run(1))
+
+
+def in_segment(fake_cli, *, value=SENT, **how):
+    fake_cli.plan([{"text": "Ok."}])
+    run = parse_run_input(body(value=value))
+    member = Member("chef", "You are the chef of the test team.")
+
+    async def go():
+        return [event async for event in segment.run_segment(run, member, **how)]
+
+    assert types(asyncio.run(go()))[-1] == "RUN_FINISHED"
+    return fake_cli.run(0)
+
+
+@pytest.mark.parametrize("how", [{"light": True}, {"metered": True}], ids=["light turn", "paid engine"])
+def test_a_turn_without_read_skill_is_told_not_to_claim_one(fake_cli, how):
+    run = in_segment(fake_cli, **how)
+    assert system_of(run).count(skills.NO_READ) == 1
+    assert "Your skills." not in system_of(run) and "read_skill" not in listed(run)
+
+
+@pytest.mark.parametrize("how", [{"light": True}, {"metered": True}, {}], ids=["light turn", "paid engine", "plain"])
+def test_a_member_with_no_skills_is_told_nothing_about_them(fake_cli, how):
+    assert skills.NO_READ not in system_of(in_segment(fake_cli, value=None, **how))
+
+
+def test_a_turn_with_read_skill_does_not_get_that_sentence(fake_cli):
+    assert skills.NO_READ not in system_of(in_segment(fake_cli))

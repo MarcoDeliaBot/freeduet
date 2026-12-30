@@ -389,6 +389,8 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                 served = served | reader.names
                 local = earlier_messages.Joined(local, reader) if local else reader
         if rendered is None:
+            if run.skills and skills.NAME not in offered:  # D475: skills it holds and cannot read on this turn
+                run_notes = [*run_notes, skills.NO_READ]
             rendered = transcript.render(
                 member, run.messages, run.context, active_lessons, run_notes, served=served, light=light,
                 context_tokens=context_tokens, history_tokens=history_tokens, masker=masker,
