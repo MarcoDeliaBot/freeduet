@@ -173,3 +173,88 @@ def test_a_value_beside_a_colour_code_leaves_the_json_around_it_valid(value, cod
             assert masker.restore_text(masked) == text
             if value.startswith("Zq9"):  # the others read as code where nothing is glued to them, and are left as such
                 assert value not in masked, masked
+
+
+def _only_placeholder(masked: str) -> str:
+    return "[[FD_" + masked.split("[[FD_")[1].split("]]")[0] + "]]"
+
+
+@pytest.mark.parametrize("depth", [0, 1, 2, 3])
+@pytest.mark.parametrize("password", [PASSWORD + "\\", PASSWORD + "\\\\", PASSWORD + '"', PASSWORD + '\\"', PASSWORD + '"\\'])
+def test_a_last_field_that_ends_in_a_backslash_or_a_quote_leaves_the_json_whole(password, depth):
+    text = wrapped(json.dumps({"password": password}), depth)
+    masker = Masker()
+    masked = masker.mask_text(text)
+    inner = json.loads(unwrapped(masked, depth))
+    assert inner["password"].startswith("[[FD_PASSWORD_1_") and inner["password"].endswith("]]")
+    assert masker.restore_value(inner["password"]) == password
+    assert masker.restore_text(masked) == text
+
+
+@pytest.mark.parametrize("tail", ["", " user=x"])
+def test_a_path_that_ends_in_a_backslash_in_plain_quotes_is_whole(tail):
+    path = "C:\\keys\\"
+    for depth in (0, 1, 2):
+        text = wrapped(f'password="{path}"{tail}', depth)
+        masker = Masker()
+        masked = masker.mask_text(text)
+        placeholder = _only_placeholder(masked)
+        assert unwrapped(masked, depth) == f'password="{placeholder}"{tail}'
+        assert masker.restore_value(placeholder) == path
+        assert masker.restore_text(masked) == text
+
+
+@pytest.mark.parametrize("password", ["ab;cdefg", "ab,cd<ef>'gh", PASSWORD + ";x"])
+@pytest.mark.parametrize("depth", [0, 1, 2])
+def test_a_json_member_is_read_to_its_own_quote(password, depth):
+    text = wrapped(json.dumps({"password": password}), depth)
+    masker = Masker()
+    masked = masker.mask_text(text)
+    assert json.loads(unwrapped(masked, depth))["password"].startswith("[[FD_PASSWORD_1_")
+    assert masker.restore_value(_only_placeholder(masked)) == password
+
+
+def test_a_word_that_stands_for_a_password_stays():
+    text = '{"password": "<password>"}'
+    assert Masker().mask_text(text) == text
+
+
+@pytest.mark.parametrize("password", ['Zq9"Xk7Vw', "Zq9éXk7Vw"])
+@pytest.mark.parametrize("depth", [0, 1])
+def test_a_tool_is_given_the_password_by_what_stands_round_the_placeholder(password, depth):
+    masker = Masker()
+    placeholder = _only_placeholder(masker.mask_text(wrapped(json.dumps({"password": password}), depth)))
+    for command in ("mysql -p'{}'", "PASS={}", "{}", 'say "{} now"'):
+        assert masker.restore_value({"c": command.format(placeholder)}) == {"c": command.format(password)}
+    for levels in (1, 2, 3):
+        written = wrapped(json.dumps({"k": placeholder}, ensure_ascii=False), levels - 1, ascii_only=False)
+        restored = masker.restore_value(written)
+        assert json.loads(unwrapped(restored, levels - 1))["k"] == password
+    assert masker.restore_value({placeholder: 1}) == {password: 1}
+
+
+def test_streamed_arguments_change_only_the_strings_that_hold_a_placeholder():
+    masker = Masker()
+    placeholder = _only_placeholder(masker.mask_text(wrapped(json.dumps({"password": 'Zq9"Xk7Vw'}), 1)))
+    raw = '{"a": "\\ud800", "b": 1.50e400, "%s": 1, "c": "\\ud800 %s"}' % (placeholder, placeholder)
+    restored = masker.restore_arguments(raw)
+    assert restored.startswith('{"a": "\\ud800", "b": 1.50e400, "Zq9\\"Xk7Vw": 1, "c": "')
+    restored.encode("utf-8")
+    assert json.loads(restored)["c"] == '\ud800 Zq9"Xk7Vw'
+    for cut in (raw[:-1], raw[:-4], '"' * 50_000 + placeholder, '"' + '\\"' * 50_000):
+        masker.restore_arguments(cut).encode("utf-8")
+
+
+def test_a_whole_answer_keeps_its_text_and_gives_a_tool_the_password():
+    masker = Masker()
+    text = wrapped(json.dumps({"password": 'Zq9"Xk7Vw'}), 1)
+    masked = masker.mask_text(text)
+    placeholder = _only_placeholder(masked)
+    answer = {
+        "content": [{"type": "text", "text": placeholder}, {"type": "tool_use", "input": {"p": placeholder}}],
+        "choices": [{"message": {"tool_calls": [{"function": {"arguments": json.dumps({"c": f"-p'{placeholder}'"})}}]}}],
+    }
+    out = json.loads(masker.restore_body(json.dumps(answer).encode()))
+    assert out["content"][0]["text"] == masker.restore_text(placeholder)
+    assert out["content"][1]["input"] == {"p": 'Zq9"Xk7Vw'}
+    assert json.loads(out["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"]) == {"c": "-p'Zq9\"Xk7Vw'"}
