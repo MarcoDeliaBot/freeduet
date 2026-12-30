@@ -15,8 +15,10 @@ the run's messages, so no reader of the person's words sees it (origin.py, lesso
 RANKING. One shared word is enough. words.py has which words count (the rules of the server's words.ts; numbers of three
 digits or more and pairs of Korean syllables count too) and word_forms.py when two are the same word (D471: stems, one
 typing slip, a short it/en list; each worth less than the word itself). A word of the query weighs ln(1 + N / df) over
-the N messages searched. A long message is weighed down and a newer one a little up (_rank). Most synonyms and a question
-in a third language are not found (M1_PLAN 402). The member is also given a list of words to search by (earlier_index.py).
+the N messages searched. A long message is weighed down and a newer one a little up, but no message comes before one that
+has as written what it has only in another form (_order). A capitalised word (a name) that a message holds is
+matched as written only; when none holds it, names like it can come back. Most synonyms and a question in a third
+language are not found (M1_PLAN 402).
 
 Messages are never cut by transcript.render (it drops them whole), so a message is either shown in the prompt or searched
 here. A result can show only a part of a long message: the part with most of the query's words (by number: its start), and
@@ -32,6 +34,7 @@ import os
 import re
 import threading
 import unicodedata
+from collections import Counter
 
 from . import transcript, word_forms
 from .bridge.ipc import ToolReply
@@ -263,24 +266,60 @@ LENGTH = 0.5
 NEWER = 0.15
 
 
-def _rank(asked: list[str], entries: list[dict], held: list[set[str]]) -> tuple[list[dict], dict[str, float]]:
-    """The entries that share something with the query, the closest first, and what each of their words is worth (for
-    the part of a long message that is shown)."""
-    found = word_forms.matches(asked, set().union(*held))
-    average = sum(len(words) for words in held) / max(len(held), 1) or 1.0
+_WRITTEN = re.compile(r"[^\W\d_]+")
+
+
+def _names(query: str) -> frozenset[str]:
+    """The words of a query written as a name: with a capital, and not at the start of the query, where any word has one,
+    unless the query is one or two words."""
+    written = _WRITTEN.findall(query)
+    return frozenset(word for token in written[0 if len(written) <= 2 else 1 :] if token[0].isupper() for word in note_words(token))
+
+
+def _order(scores: list[float], exact: list[frozenset[str]], formed: list[frozenset[str]], numbers: list[int]) -> list[int]:
+    """The first MAX_RESULTS entries, by score, except that an entry never comes before one that has, as written, every
+    word of the query it has as written and also a word it has only in another form."""
+    left = sorted((i for i, score in enumerate(scores) if score > 0), key=lambda i: (-scores[i], -numbers[i]))
+    having = Counter(exact[i] for i in left)
+    chosen: list[int] = []
+    while left and len(chosen) < MAX_RESULTS:
+        sets = [words for words, count in having.items() if count]
+        for at, i in enumerate(left):
+            if not any(exact[i] < words and (words - exact[i]) & formed[i] for words in sets):
+                break
+        chosen.append(left.pop(at))
+        having[exact[chosen[-1]]] -= 1
+    return chosen
+
+
+def _rank(
+    asked: list[str], entries: list[dict], words: list[list[str]], names: frozenset[str] = frozenset()
+) -> tuple[list[dict], dict[str, float]]:
+    """The entries that share something with the query, the closest first (at most MAX_RESULTS), and what each of their
+    words is worth (for the part of a long message that is shown)."""
+    held = [set(found) for found in words]
+    vocabulary = dict.fromkeys(word for found in reversed(words) for word in found)  # the newest first
+    found = word_forms.matches(asked, vocabulary, names)
+    average = sum(len(mine) for mine in held) / max(len(held), 1) or 1.0
     scores = [0.0] * len(entries)
+    formed: list[set[str]] = [set() for _ in entries]  # the query words an entry has only in a form, a slip or a listed word
     weights: dict[str, float] = {}
     for word in asked:
-        worth = [max((found[word][other] for other in words & found[word].keys()), default=0.0) for words in held]
+        worth = [max((found[word][other] for other in mine & found[word].keys()), default=0.0) for mine in held]
         rarity = math.log(1 + len(entries) / max(sum(value > 0 for value in worth), 1))
         for index, value in enumerate(worth):
             scores[index] += rarity * value
+            if value and word not in held[index]:
+                formed[index].add(word)
         for other, value in found[word].items():
             weights[other] = max(weights.get(other, 0.0), rarity * value)
     for index, entry in enumerate(entries):
         longer = max(len(held[index]) / average - 1, 0.0)
         scores[index] *= (1 + NEWER * entry["number"] / len(entries)) / (1 + LENGTH * longer)
-    order = sorted((i for i, score in enumerate(scores) if score > 0), key=lambda i: (-scores[i], -entries[i]["number"]))
+    wanted = frozenset(asked)
+    order = _order(
+        scores, [wanted & mine for mine in held], [frozenset(mine) for mine in formed], [entry["number"] for entry in entries]
+    )
     return [entries[i] for i in order], weights
 
 
@@ -358,9 +397,9 @@ class EarlierMessages:
         asked = list(dict.fromkeys(_words(_plain(query[:QUERY_CHARS_MAX]))))
         if not asked:
             return ToolReply("Refused. The query has no word that can be searched: use a name, a thing or an amount.", True)
-        held = [set(_words(entry["text"])) for entry in entries]
-        ordered, weights = _rank(word_forms.asking(asked), entries, held)
-        return self._reply(ordered[:MAX_RESULTS], weights, scope, "query")
+        words = [_words(entry["text"]) for entry in entries]
+        ordered, weights = _rank(word_forms.asking(asked), entries, words, _names(_plain(query[:QUERY_CHARS_MAX])))
+        return self._reply(ordered, weights, scope, "query")
 
     def _reply(self, found: list[dict], weights: dict[str, float], scope: str, how: str) -> ToolReply:
         log.info("search of earlier messages by %s: %d returned (thread %s, run %s)", how, len(found), self._thread, self._run)
