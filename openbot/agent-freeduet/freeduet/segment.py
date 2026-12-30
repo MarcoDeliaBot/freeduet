@@ -88,6 +88,7 @@ from . import (
     origin,
     open_handoffs,
     skill_day,
+    skills,
     person_language,
     person_tone,
     cannot_guard,
@@ -353,11 +354,31 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     # in the `finally` below.
     masker = cli_masking.for_engine(engine)
     search: earlier_messages.EarlierMessages | None = None
+    plain_notes = run_notes  # without the skills: what the report guard's call, which has no tools, is given
     try:
-        rendered = transcript.render(
-            member, run.messages, run.context, active_lessons, run_notes, served=served, light=light, context_tokens=context_tokens,
-            history_tokens=history_tokens, masker=masker,
-        )
+        # D475: the member's skills, one line each and read_skill. On an engine too small for them the turn goes on
+        # without the text read earlier, then without the list.
+        reader = skills.for_turn(run, member.id, offered, light=light, metered=metered)
+        rendered = None
+        for recalled in (True, False) if reader is not None else ():
+            try:
+                with_skills = [*plain_notes, *reader.notes(recalled=recalled)]
+                rendered = transcript.render(
+                    member, run.messages, run.context, active_lessons, with_skills, served=served | reader.names, light=light,
+                    context_tokens=context_tokens, history_tokens=history_tokens, masker=masker,
+                )
+            except transcript.ContextTooSmall:
+                continue
+            run_notes, served = with_skills, served | reader.names
+            local = earlier_messages.Joined(local, reader) if local else reader
+            break
+        else:
+            reader = None
+        if rendered is None:
+            rendered = transcript.render(
+                member, run.messages, run.context, active_lessons, run_notes, served=served, light=light,
+                context_tokens=context_tokens, history_tokens=history_tokens, masker=masker,
+            )
         # D463: the search of what was left out, only when something was, the person switched it on and this is no light turn.
         if rendered.left_out and not light and earlier_messages.NAME not in offered and earlier_messages.enabled():
             found = earlier_messages.EarlierMessages(
@@ -428,7 +449,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         try:
             hider = masking.Masker() if masking.is_on() else None  # D440: this call goes to Claude Code, whatever the turn's engine
             followup = report_guard.followup_prompt(
-                member, run.messages, run.context, story, active_lessons, run_notes, served, present, masker=hider
+                member, run.messages, run.context, story, active_lessons, plain_notes, served, present, masker=hider
             )
             block = await report_guard.request_report(followup.system, followup.prompt, present=present)
             if block and hider is not None:
@@ -893,6 +914,15 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
                     log.warning("search of earlier messages: too many refusals (thread %s, run %s)", run.thread_id, run.run_id)
                     unsearched += 1
                     stop_line = earlier_messages.stopped_line((getattr(run, "person_language", None) or ("en",))[0])
+                    continue
+                spawn(_answer_locally(local, call, None, run))
+                continue
+            if call.name == skills.NAME and call.name in local_names:
+                # D475: reading one's own skill is not work: no guard and no report counts it.
+                if local.spent:
+                    call.answer(ipc.ToolReply("Refused. Do not read another skill.", True))
+                    unsearched += 1
+                    stop_line = skills.stopped_line((getattr(run, "person_language", None) or ("en",))[0])
                     continue
                 spawn(_answer_locally(local, call, None, run))
                 continue

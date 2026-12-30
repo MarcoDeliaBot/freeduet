@@ -1,0 +1,145 @@
+"""D475: a member reads a skill it holds without the person typing "/". The server sends the member's package skills
+(server/tests/freeduet-package-skills.test.ts); the prompt gets a line for each and `read_skill` gives one body."""
+
+import pytest
+
+from freeduet import skills
+from freeduet.agui import parse_run_input
+from helpers import post_run, run_body, standing, tool, types
+
+NAME = "mcp__freeduet__read_skill"
+CHEF = standing("chef", "You are the chef of the test team.")
+BODY = "Score each hook by five yes or no rules. XRULES"
+SENT = [
+    {"slug": "hook-and-title-check", "title": "Hook and title check", "summary": "Write five hooks and score them.", "instructions": BODY},
+    {"slug": "game-loop", "title": "Game loop", "summary": "Build a game in passes.", "instructions": "Name the level. XLOOP"},
+]
+
+
+@pytest.fixture(autouse=True)
+def forget():
+    skills._read.clear()
+
+
+def body(messages=None, *, value=SENT, tools=(), run_id="run-1"):
+    given = run_body([CHEF, *(messages or [{"id": "u1", "role": "user", "content": "Check my hooks."}])],
+                     bot_id="chef", tools=tools, run_id=run_id)
+    given["forwardedProps"][skills.PROP] = value
+    return given
+
+
+def turn(client, fake_cli, *plan, index=0, **more):
+    fake_cli.plan(*[[{"text": "Ok."}]] * index, list(plan) or [{"text": "Ok."}])
+    events, _ = post_run(client, body(**more))
+    return events, fake_cli.run(index)
+
+
+def system_of(run):
+    argv = run["argv"]
+    return argv[argv.index("--append-system-prompt") + 1]
+
+
+def read(name):
+    return {"tool": {"name": "read_skill", "input": {"name": name}}}
+
+
+def listed(run):
+    return {entry["name"] for entry in run.get("tools", [])}
+
+
+def test_a_plain_message_lists_the_skills_and_offers_read_skill(client, fake_cli):
+    _, run = turn(client, fake_cli)
+    assert "- hook-and-title-check: Write five hooks and score them." in system_of(run)
+    assert "- game-loop: Build a game in passes." in system_of(run) and NAME in system_of(run)
+    assert "XRULES" not in system_of(run) + run["prompt"]  # the body is loaded only when it is used
+    assert "read_skill" in listed(run)
+
+
+def test_read_skill_gives_the_body_inside_the_service(client, fake_cli):
+    events, run = turn(client, fake_cli, read("/hook-and-title-check"), {"text": "Kept two."})
+    reply = run["results"][0]
+    assert BODY in reply["text"] and not reply["isError"]
+    assert types(events)[-1] == "RUN_FINISHED" and "TOOL_CALL_START" not in types(events)
+
+
+def test_a_name_that_is_not_held_is_refused(client, fake_cli):
+    _, run = turn(client, fake_cli, read("reel-study"), {"text": "No."})
+    assert run["results"][0]["isError"] and "XRULES" not in run["results"][0]["text"]
+
+
+def test_a_later_segment_of_the_turn_has_the_text_and_the_next_turn_does_not(client, fake_cli):
+    turn(client, fake_cli, read("game-loop"), {"text": "Ok."})
+    asked = {"id": "u1", "role": "user", "content": "Check my hooks."}
+    later = [asked, {"id": "a", "role": "assistant", "toolCalls": [
+        {"id": "c1", "type": "function", "function": {"name": "computer_snapshot", "arguments": "{}"}}]},
+        {"id": "t", "role": "tool", "toolCallId": "c1", "content": "a page"}]
+    _, run = turn(client, fake_cli, index=1, messages=later, run_id="run-2")
+    assert "XLOOP" in system_of(run) and "XRULES" not in system_of(run)
+    _, run = turn(client, fake_cli, index=2, messages=[*later, {"id": "u2", "role": "user", "content": "Thanks."}], run_id="run-3")
+    assert "XLOOP" not in system_of(run) and "- game-loop:" in system_of(run)
+
+
+def test_a_skill_no_longer_held_is_not_carried_on(client, fake_cli):
+    turn(client, fake_cli, read("game-loop"), {"text": "Ok."})
+    _, run = turn(client, fake_cli, index=1, value=SENT[:1], run_id="run-2")
+    assert "XLOOP" not in system_of(run)
+
+
+def test_no_list_means_no_tool_and_no_note(client, fake_cli):
+    _, run = turn(client, fake_cli, value=None)
+    assert "Your skills." not in system_of(run) and "read_skill" not in listed(run)
+
+
+def test_a_deployment_tool_of_the_same_name_wins(client, fake_cli):
+    _, run = turn(client, fake_cli, tools=[tool("read_skill")])
+    assert "Your skills." not in system_of(run)
+
+
+def test_a_read_is_not_work_that_asks_for_a_report(client, fake_cli):
+    # A message that ends with a question and a turn with no tool call asks for no report (report_guard.turn_did_work).
+    fake_cli.followups([{"text": "Outcome: done"}])
+    asked = [{"id": "u1", "role": "user", "content": "Which level is best?"}]
+    turn(client, fake_cli, read("game-loop"), {"text": "Arcade."}, messages=asked)
+    assert fake_cli.followup_count() == 0
+
+
+def test_reads_are_limited_in_one_run():
+    reader = skills.Skills(parse_run_input(body()), "chef")
+    for _ in range(skills.MAX_CALLS):
+        assert not reader.call("read_skill", {"name": "game-loop"}).is_error
+    assert reader.call("read_skill", {"name": "game-loop"}).is_error and not reader.spent
+
+
+@pytest.mark.parametrize("light,metered", [(True, False), (False, True)], ids=["light turn", "paid engine"])
+def test_the_light_turn_and_a_paid_engine_get_neither(light, metered):
+    run = parse_run_input(body())
+    assert skills.for_turn(run, "chef", set(), light=light, metered=metered) is None
+    assert skills.for_turn(run, "chef", set(), light=False, metered=False) is not None
+
+
+def test_a_bad_entry_is_left_out():
+    bad = [None, {"slug": "../x", "title": "", "summary": "", "instructions": "a"}, {"slug": "a"}, SENT[0], SENT[0]]
+    assert [s.slug for s in skills.from_props(bad)] == ["hook-and-title-check"]
+
+
+def test_the_list_stays_under_the_cap_however_many_skills():
+    many = tuple(skills.Skill(f"skill-number-{n}", "T", "A long description of what it is for " * 5, "b") for n in range(80))
+    text = skills.catalogue(many)
+    assert len(text) <= skills.CATALOGUE_CHARS and text.count("\n- ") == 80 and "..." in text
+    names_only = skills.catalogue(many, room=100)
+    assert names_only.endswith("- skill-number-79")
+
+
+def test_an_engine_too_small_for_the_list_goes_on_without_it(client, fake_cli, monkeypatch):
+    from freeduet import transcript
+
+    real = transcript.render
+
+    def render(*args, **kwargs):
+        if "read_skill" in kwargs.get("served", ()):
+            raise transcript.ContextTooSmall(10, 1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(transcript, "render", render)
+    events, run = turn(client, fake_cli)
+    assert types(events)[-1] == "RUN_FINISHED" and "Your skills." not in system_of(run) and "read_skill" not in listed(run)

@@ -98,6 +98,7 @@ import { pageCheckTools } from "./freeduet/page-check";
 import { createSkillCheckCompleter } from "./freeduet/learned-skills/check";
 import { createSkillDays } from "./freeduet/learned-skills/day";
 import { createLearnedSkills } from "./freeduet/learned-skills/store";
+import { packageSkillsReader } from "./freeduet/package-skills";
 import { createNoteIndex } from "./freeduet/notebook";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
 import { relayComputerTools } from "./freeduet/relay-computer";
@@ -2190,6 +2191,10 @@ const baseAgentResolver = createActorAgentResolver({
     personLanguageReaderFor(database, ownerUserId),
   // D454: Iris's day note and her two tools for learned skills.
   loadSkillDayForActor: skillDays.for,
+  // D475: a member's own package skills, so that it can read one without the person typing "/".
+  loadPackageSkills: packageSkillsReader(tenantPackage.skills, (botId) =>
+    pluginStore.listForAgent(botId),
+  ),
   // D185: the hand-offs this conversation has open, from the hop queue, for Iris's run.
   loadOpenHandoffsForActor: (ownerUserId) =>
     openHandoffsReaderFor(
