@@ -1,6 +1,6 @@
 # Notes for the older part of a long conversation (D441)
 
-Design. The first slice of section 10.5 is built ("Built so far"); the rest is not. It is for `docs/ROADMAP.md` row 277, the step after the
+Design. The first two slices of section 10.5 are built ("Built so far"); the rest is not. It is for `docs/ROADMAP.md` row 277, the step after the
 history cap of D325 (row 276). The maintainer decides before any code.
 
 ## 1. The problem
@@ -420,3 +420,35 @@ was not run. Eval cases `iris-70` to `iris-72` are written, not run.
 
 Checked for D462: the figures of 10.1 that say "we ran", and the table of 10.3. Read in code and not run: everything
 else in 10.1. Not run: any model, the graph viewer, the studied project's hooks and installer.
+
+**Slice 2 (D471): word forms and the index block.** `word_forms.py` and `earlier_index.py` in agent-freeduet. Still off
+unless `FREEDUET_SEARCH_EARLIER=on`; with it off the prompt and the tools are those of before.
+
+- **Words.** The same word counts 1, the same stem 0.85 (a few Italian and English endings of our own, no library and no
+  model), one typing slip 0.7 (words of five letters or more, same first letter, and only when no message holds the word
+  or a form of it), a word of a short it/en list 0.5. A word with a digit is matched only as it is. Words of a query
+  that only ask ("quanto", "when does") are dropped. A long message is weighed down and a newer one a little up.
+- **The list of words.** It differs from item 1 of section 4: not one line with the start of each left-out user message
+  (6,000 characters cover about 50 messages) but one line of single words for each group of 20 messages (40, 80 when
+  there would be more than 12 lines), from the person's and the member's messages, never from tool results. A line is
+  made from its group and the lines above, so the block is the same byte for byte until a further group is complete; the
+  newest 19 or more left-out messages can be unlisted. At most 2,244 characters (about 750 tokens), inside the cap.
+  A message that the redaction or the masker would change, or that speaks of a password, a code or a key, gives no word,
+  nor does the one after it. Pattern based: an ordinary word used as a secret, far from such a word, can be listed.
+  Chinese and Japanese text gives no word to the list.
+- Where an engine's context has no room for the list, the turn goes on without the list and without the search.
+
+**Measured with no model** (M1_PLAN 402), the question used as the query. Two halves of 30 questions, written before any
+change to the code by the author of the code, on different topics; the changes were made looking at the first half only,
+and the second was run once, at the end.
+
+| 25 questions with an answer | Newest first | D463 | D471 |
+|---|---|---|---|
+| Held back: in the first five (first) | 8 (0) | 10 (3) | 16 (4) |
+| Developed on: in the first five (first) | 11 (1) | 12 (7) | 21 (12) |
+| The set of D463's tests, 20 questions | 3 (0) | 18 (15) | 17 (12) |
+
+Held back by kind (D463, then D471): changed decisions 0 and 1 of 3, inflected 2 and 3 of 5, synonyms 2 and 3 of 5,
+typing slips 1 and 2 of 2, the other language 1 and 3 of 6, plain 4 and 4 of 4. Of 5 questions with no answer, the
+search returned nothing for 1, as before. The right message is seldom the first one. Not measured: what a model puts in
+the query, whether it reads the list, the reviewer's set of D463 (not in the repository).

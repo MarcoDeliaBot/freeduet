@@ -7889,3 +7889,41 @@ say so.
 **Built so far.** The above, with tests. On 20,168 invented and random readings the text without addresses, the hidden text and the cut mark were the same as before this section. Not run live, and not read by a model: the team evals were not run.
 
 **Limits.** An address is chosen by the sender, and its path is text a person does not see on the screen; it is bounded and encoded, and it is data like the rest of the mail, and so is a picture's description. The sentence about another site is a help, not a check: a link without it is not thereby safe. When the HTML shows no text and the mail has a plain copy, the plain copy is read as before and the HTML's linked pictures are not listed.
+
+## 402. The search of earlier messages knows word forms, and the member gets words to search by (D471)
+
+Roadmap row 277, slice 2 of section 10.5 of [design/conversation-notes.md](design/conversation-notes.md) (the list is
+its item 2). **Built and tested with no model; not run live. Still off by default.**
+
+| Decision | What | Why |
+|---|---|---|
+| D471 | The search counts another form of a word (own Italian and English stemming), one typing slip and a short it/en list, each less than the word itself; weighs long messages down and newer ones a little up. Where the search is offered, the prompt also lists words of the left-out messages, one line a group, made by code, at most 2,244 characters, stable between groups, with no word from a message that looks like it holds a secret. | On an independent set D463 found little more than newest first; word forms were the gap, and a member that does not know what is there does not search. |
+
+**What differs from the design and from the task.** The list holds single words for each group of messages, not the
+start of each left-out user message. Nothing else was narrowed.
+
+**Measured with no model**, 25 questions with an answer in each half, the question used as the query. Both halves were
+written before the changes, by the author of the code; the second was run once, at the end.
+
+| Set | Newest first | D463 | D471 |
+|---|---|---|---|
+| Held back: in the first five (first) | 8 (0) | 10 (3) | 16 (4) |
+| Developed on | 11 (1) | 12 (7) | 21 (12) |
+| The set of D463's tests (20) | 3 (0) | 18 (15) | 17 (12) |
+
+On D463's own set the first place got worse. The held-back messages are short (about 100 characters on average);
+real ones are often longer. Nothing was tuned after the held-back run.
+
+**The list and safety words.** The short list of the two languages was kept because it added 2 right answers on the
+development half. Its general words (price, day, week, booking, order and others) were taken out: with them the two
+questions with no answer that had stayed silent no longer did.
+
+**Cost.** At most about 750 tokens a turn for the list (400 and 350 for the two invented conversations), only on a turn
+that left messages out, with the setting on. On 1.2 MB of left-out text: 0.16 s to make the list at each such turn,
+0.4 to 0.7 s a search (D463's search: 0.5 to 0.7 s).
+
+**Switching it on.** The figures pass the floor of section 10.5 (half in the first five) and are clearly above both
+older searches on the held-back half, but from one author, with no model. Recommendation: the maintainer may switch it
+on for a live trial on his own installation; keep the default off until the eval cases and a second person's question
+set pass.
+
