@@ -1,0 +1,917 @@
+{
+ "note": "D471: the half to develop on. 30 invented questions, one author. number: the message with the answer, null when it is not there.",
+ "messages": [
+  {
+   "id": "user-1",
+   "role": "user",
+   "content": "Ciao, devo rifare la cucina prima di Pasqua. Mi aiuti a tenere il filo?"
+  },
+  {
+   "id": "assistant-2",
+   "role": "assistant",
+   "content": "Volentieri. Partiamo da misure, budget e fornitori: scrivimi quello che hai."
+  },
+  {
+   "id": "user-3",
+   "role": "user",
+   "content": "La stanza è 3 metri e 40 per 2 e 80, la finestra sta sulla parete corta."
+  },
+  {
+   "id": "assistant-4",
+   "role": "assistant",
+   "content": "Con la finestra sulla parete corta conviene una composizione a L: lavello sotto la finestra e colonne sulla parete lunga."
+  },
+  {
+   "id": "user-5",
+   "role": "user",
+   "content": "Il budget massimo è 9.500 euro, elettrodomestici compresi."
+  },
+  {
+   "id": "assistant-6",
+   "role": "assistant",
+   "content": "Ricevuto: 9.500 euro tutto compreso. Terrei circa 3.000 per gli elettrodomestici e il resto per mobili, piano e posa."
+  },
+  {
+   "id": "assistant-7",
+   "role": "assistant",
+   "content": "Facciamo il punto sulla cucina senza numeri, così vedi il quadro. Prima del montaggio vanno sistemati gli impianti: acqua, scarico, gas o corrente per le piastre, e le prese dietro agli elettrodomestici. Poi si smonta la cucina vecchia, si controllano i muri e si tinteggia dove serve. Solo dopo arrivano mobili e piano, e per ultime le piastrelle del paraschizzi. Se qualcosa slitta, di solito è il piano, perché viene tagliato dopo una seconda misura. Ti conviene tenere una settimana di margine e pensare a come cucinare in quei giorni: un fornetto e una piastra in soggiorno risolvono quasi tutto."
+  },
+  {
+   "id": "user-8",
+   "role": "user",
+   "content": "Ho sentito la falegnameria Bertolli, vengono a prendere le misure il 14 gennaio."
+  },
+  {
+   "id": "assistant-9",
+   "role": "assistant",
+   "content": "Segno il sopralluogo della falegnameria Bertolli per il 14 gennaio. Preparati una foto degli attacchi dell'acqua e del gas."
+  },
+  {
+   "id": "user-10",
+   "role": "user",
+   "content": "Il piano di lavoro lo voglio in quarzo chiaro, niente laminato."
+  },
+  {
+   "id": "assistant-11",
+   "role": "assistant",
+   "content": "Quarzo chiaro allora. Resiste bene alle macchie ma non va appoggiata la pentola bollente: metti in conto dei sottopentola."
+  },
+  {
+   "id": "user-12",
+   "role": "user",
+   "content": "Per le ante mi piace il verde salvia opaco."
+  },
+  {
+   "id": "assistant-13",
+   "role": "assistant",
+   "content": "Il verde salvia opaco sta bene con il quarzo chiaro. Chiedi un campione vero, a schermo il colore inganna."
+  },
+  {
+   "id": "user-14",
+   "role": "user",
+   "content": "La lavastoviglie deve essere da 60, quella stretta non ci basta."
+  },
+  {
+   "id": "assistant-15",
+   "role": "assistant",
+   "content": "Da 60 centimetri. Con la composizione a L ci sta a destra del lavello."
+  },
+  {
+   "id": "user-16",
+   "role": "user",
+   "content": "Il forno lo vorrei in colonna, ad altezza occhi."
+  },
+  {
+   "id": "assistant-17",
+   "role": "assistant",
+   "content": "In colonna accanto al frigorifero è la scelta più comoda, e non ti devi chinare con le teglie."
+  },
+  {
+   "id": "user-18",
+   "role": "user",
+   "content": "Mia suocera dice che l'induzione fa male, ma io voglio quella."
+  },
+  {
+   "id": "assistant-19",
+   "role": "assistant",
+   "content": "Resta l'induzione. Controlla però il contatore: con forno e piastre insieme 3 kW sono pochi, meglio passare a 4,5."
+  },
+  {
+   "id": "user-20",
+   "role": "user",
+   "content": "Ho chiamato per il contatore, l'aumento a 4,5 kilowatt costa 172 euro e lo fanno in cinque giorni lavorativi."
+  },
+  {
+   "id": "assistant-21",
+   "role": "assistant",
+   "content": "Bene: 172 euro e cinque giorni lavorativi. Fallo partire una settimana prima del montaggio."
+  },
+  {
+   "id": "user-22",
+   "role": "user",
+   "content": "Allora, novità: abbiamo alzato il tetto a 11.000 euro, mio fratello ci restituisce un prestito."
+  },
+  {
+   "id": "assistant-23",
+   "role": "assistant",
+   "content": "Aggiorno: il massimo ora è 11.000 euro. Con i 1.500 in più puoi permetterti il piano in quarzo senza tagliare sugli elettrodomestici."
+  },
+  {
+   "id": "user-24",
+   "role": "user",
+   "content": "Ho cambiato idea sulle ante: le prendiamo color sabbia, il verde mi stanca."
+  },
+  {
+   "id": "assistant-25",
+   "role": "assistant",
+   "content": "Ante color sabbia al posto del verde salvia. Le avviso tutte come da ordinare in sabbia."
+  },
+  {
+   "id": "user-26",
+   "role": "user",
+   "content": "L'idraulico Nardi può spostare lo scarico solo di sabato, chiede 380 euro."
+  },
+  {
+   "id": "assistant-27",
+   "role": "assistant",
+   "content": "Nardi: spostamento dello scarico di sabato, 380 euro. Fissalo prima del montaggio dei mobili."
+  },
+  {
+   "id": "user-28",
+   "role": "user",
+   "content": "Le piastrelle del paraschizzi le ho scelte: bianche lucide, formato diamante, 42 euro al metro quadro."
+  },
+  {
+   "id": "assistant-29",
+   "role": "assistant",
+   "content": "Servono circa 3 metri quadri, quindi intorno ai 126 euro più la posa."
+  },
+  {
+   "id": "user-30",
+   "role": "user",
+   "content": "La cappa la voglio aspirante verso fuori, non filtrante."
+  },
+  {
+   "id": "assistant-31",
+   "role": "assistant",
+   "content": "Aspirante con scarico all'esterno: va previsto il foro nel muro, diametro 15 centimetri."
+  },
+  {
+   "id": "user-32",
+   "role": "user",
+   "content": "Il preventivo è arrivato."
+  },
+  {
+   "id": "assistant-33",
+   "role": "assistant",
+   "content": "Me lo incolli? Così controllo che ci sia tutto quello che avevi chiesto."
+  },
+  {
+   "id": "user-34",
+   "role": "user",
+   "content": "Ecco: Gentile cliente, come da sopralluogo inviamo la nostra offerta per la cucina a L. Mobili base e pensili con ante in finitura opaca 4.850 euro. Piano in quarzo spessore 2 cm con alzatina 1.620 euro. Trasporto e montaggio 690 euro. Smontaggio e smaltimento della vecchia cucina 240 euro. Acconto del 30 per cento alla firma, saldo a fine lavori. Consegna in sette settimane dalla conferma. L'offerta vale 20 giorni. Cordiali saluti, Falegnameria Bertolli."
+  },
+  {
+   "id": "assistant-35",
+   "role": "assistant",
+   "content": "Il preventivo torna: 7.400 euro tra mobili, piano, montaggio e smaltimento. Restano circa 3.600 per gli elettrodomestici. Attenzione: vale 20 giorni."
+  },
+  {
+   "id": "assistant-36",
+   "role": "assistant",
+   "content": "Here is a way to think about the bakery website. The first screen should answer three questions in a few seconds: what you sell, where you are and when you are open. Below that, show the bread and cakes with clear prices, and a button for ordering cakes ahead. Keep the text short and in your sister's own voice. Photos matter more than effects, so use large, well lit pictures of the real products. Make sure the page reads well on a phone, because most people will look at it while walking past. Add a short privacy note next to the order form and say what happens after someone sends it."
+  },
+  {
+   "id": "user-37",
+   "role": "user",
+   "content": "Confermato l'ordine stamattina, ho versato 2.220 di acconto."
+  },
+  {
+   "id": "assistant-38",
+   "role": "assistant",
+   "content": "Ordine confermato con 2.220 euro di acconto. Sette settimane di consegna: arriviamo a metà marzo."
+  },
+  {
+   "id": "user-39",
+   "role": "user",
+   "content": "Mi hanno scritto: il quarzo che avevo scelto è finito, arriva con dieci giorni di ritardo."
+  },
+  {
+   "id": "assistant-40",
+   "role": "assistant",
+   "content": "Dieci giorni di ritardo sul piano. Se vuoi mobili prima e piano dopo, chiedi se possono montare in due volte."
+  },
+  {
+   "id": "user-41",
+   "role": "user",
+   "content": "Separate topic: my sister opens her bakery in spring and I promised to build the website."
+  },
+  {
+   "id": "assistant-42",
+   "role": "assistant",
+   "content": "Sure. What should the site do: show the menu, take orders, or both?"
+  },
+  {
+   "id": "user-43",
+   "role": "user",
+   "content": "Menu and pre-orders for cakes. No online payment, she wants people to pay at the counter."
+  },
+  {
+   "id": "assistant-44",
+   "role": "assistant",
+   "content": "So a pre-order form with pickup date and no checkout. That keeps it simple and avoids card fees."
+  },
+  {
+   "id": "user-45",
+   "role": "user",
+   "content": "The bakery is called Crumb and Kettle, on Alder Street 27."
+  },
+  {
+   "id": "assistant-46",
+   "role": "assistant",
+   "content": "Crumb and Kettle, 27 Alder Street. I will use it in the header and the footer."
+  },
+  {
+   "id": "user-47",
+   "role": "user",
+   "content": "Opening day is the 6th of April."
+  },
+  {
+   "id": "assistant-48",
+   "role": "assistant",
+   "content": "Opening on 6 April. The site should be live two weeks before so the pre-orders can start."
+  },
+  {
+   "id": "user-49",
+   "role": "user",
+   "content": "She closes on Mondays and Tuesdays."
+  },
+  {
+   "id": "assistant-50",
+   "role": "assistant",
+   "content": "Closed Monday and Tuesday. The pickup calendar will not offer those days."
+  },
+  {
+   "id": "user-51",
+   "role": "user",
+   "content": "Cake orders need at least four days of notice."
+  },
+  {
+   "id": "assistant-52",
+   "role": "assistant",
+   "content": "Four days' notice: the date picker will block anything sooner."
+  },
+  {
+   "id": "user-53",
+   "role": "user",
+   "content": "For the domain she bought crumbandkettle.example for three years."
+  },
+  {
+   "id": "assistant-54",
+   "role": "assistant",
+   "content": "Noted, the domain is registered for three years. Point it at the hosting once we have it."
+  },
+  {
+   "id": "user-55",
+   "role": "user",
+   "content": "Ti incollo la circolare della scuola: Gentili famiglie, ricordiamo che le uscite didattiche richiedono il modulo firmato da un genitore. In caso di allergie o terapie in corso si prega di avvisare per iscritto i docenti. Il ritrovo è sempre davanti al cancello principale dieci minuti prima della partenza. Il pranzo è al sacco, in zaino leggero, senza bottiglie di vetro. In caso di maltempo il programma può cambiare e ne daremo notizia sul registro. Ringraziamo per la collaborazione. La segreteria."
+  },
+  {
+   "id": "user-56",
+   "role": "user",
+   "content": "Colors: mustard yellow and dark brown, she hates pink."
+  },
+  {
+   "id": "assistant-57",
+   "role": "assistant",
+   "content": "Mustard and dark brown. Dark brown text on a cream background reads well."
+  },
+  {
+   "id": "user-58",
+   "role": "user",
+   "content": "The photographer is coming to shoot the pastries on 19 March, she charges 260 euros."
+  },
+  {
+   "id": "assistant-59",
+   "role": "assistant",
+   "content": "Photo shoot on 19 March for 260 euros. Ask for horizontal shots for the header."
+  },
+  {
+   "id": "user-60",
+   "role": "user",
+   "content": "Hosting quote from the local provider is 8 euros a month with email included."
+  },
+  {
+   "id": "assistant-61",
+   "role": "assistant",
+   "content": "8 euros a month with mailboxes is fine for a small site."
+  },
+  {
+   "id": "user-62",
+   "role": "user",
+   "content": "Allergens must be listed on every item, the health inspector was clear about that."
+  },
+  {
+   "id": "assistant-63",
+   "role": "assistant",
+   "content": "Each menu item gets an allergen line. I will make the field required so nothing is published without it."
+  },
+  {
+   "id": "user-64",
+   "role": "user",
+   "content": "The builders are late, she moved the opening to the 20th of April."
+  },
+  {
+   "id": "assistant-65",
+   "role": "assistant",
+   "content": "New opening date: 20 April instead of 6 April. That also gives us two more weeks for the photos."
+  },
+  {
+   "id": "assistant-66",
+   "role": "assistant",
+   "content": "Per le ferie ti propongo un promemoria in tre tempi. Un mese prima: documenti, libretto sanitario del cane, controllo della macchina e delle gomme, conferma della casa. Una settimana prima: medicine, caricabatterie, ombrellone, qualcuno che ritiri la posta e innaffi le piante. Il giorno prima: frigorifero svuotato, gas chiuso, finestre, chiavi di scorta a un parente. In viaggio, fermatevi ogni due ore e non lasciate mai il cane in auto al sole, neanche per pochi minuti."
+  },
+  {
+   "id": "user-67",
+   "role": "user",
+   "content": "Here is the menu draft she sent: sourdough loaf 5.50, rye loaf 6, cinnamon bun 3.20, cardamom knot 3.40, seasonal fruit tart 24, carrot cake 28, chocolate fudge cake 32, birthday cakes from 35. Coffee 1.80, flat white 3, loose leaf tea 2.50. Oat milk at no extra charge. Gluten free options only on Saturdays because she cannot separate the flour on other days."
+  },
+  {
+   "id": "assistant-68",
+   "role": "assistant",
+   "content": "I have the menu. I will group it in breads, buns, cakes and drinks, and add the Saturday gluten free note next to the items it applies to."
+  },
+  {
+   "id": "user-69",
+   "role": "user",
+   "content": "Can you add a gift voucher page later? Not for launch."
+  },
+  {
+   "id": "assistant-70",
+   "role": "assistant",
+   "content": "Parked for after the launch: a gift voucher page."
+  },
+  {
+   "id": "user-71",
+   "role": "user",
+   "content": "She wants the order confirmations to go to both her and Priyanka, who runs the counter."
+  },
+  {
+   "id": "assistant-72",
+   "role": "assistant",
+   "content": "Confirmations go to your sister and to Priyanka. I will keep the two addresses in one setting."
+  },
+  {
+   "id": "user-73",
+   "role": "user",
+   "content": "Test order form works on my phone but the date field looks broken on the old tablet."
+  },
+  {
+   "id": "assistant-74",
+   "role": "assistant",
+   "content": "Older browsers draw the date field differently. I will add a plain list of the next available days as a fallback."
+  },
+  {
+   "id": "assistant-75",
+   "role": "assistant",
+   "content": "Draft for the newsletter intro: Hello all. This fortnight we have been sorting out the small things that make a big difference, from how orders are packed to how quickly we answer. You will find a short note from the workshop, a look at what is coming to the trade fair season, and one question we would love your view on. As always, reply to this message if something is unclear or if you want to see more of a particular topic. Thank you for reading, and see you in two weeks."
+  },
+  {
+   "id": "user-76",
+   "role": "user",
+   "content": "Ricordati che la gita di classe di Matilde è il 9 maggio al museo della scienza."
+  },
+  {
+   "id": "assistant-77",
+   "role": "assistant",
+   "content": "Gita di Matilde il 9 maggio al museo della scienza. Serve l'autorizzazione firmata?"
+  },
+  {
+   "id": "user-78",
+   "role": "user",
+   "content": "Sì, va consegnata entro il 22 aprile insieme ai 18 euro."
+  },
+  {
+   "id": "assistant-79",
+   "role": "assistant",
+   "content": "Autorizzazione e 18 euro entro il 22 aprile."
+  },
+  {
+   "id": "user-80",
+   "role": "user",
+   "content": "La pediatra ci ha dato appuntamento giovedì alle 17 e 40 per il vaccino."
+  },
+  {
+   "id": "assistant-81",
+   "role": "assistant",
+   "content": "Giovedì alle 17:40 dalla pediatra. Porta il libretto delle vaccinazioni."
+  },
+  {
+   "id": "user-82",
+   "role": "user",
+   "content": "Per l'estate pensiamo alla Puglia, due settimane ad agosto, massimo 1.800 euro per la casa."
+  },
+  {
+   "id": "assistant-83",
+   "role": "assistant",
+   "content": "Due settimane in Puglia ad agosto, casa entro 1.800 euro. Cerco zone tranquille con mare basso?"
+  },
+  {
+   "id": "user-84",
+   "role": "user",
+   "content": "Abbiamo prenotato a Torre Lapillo dal 2 al 16 agosto, caparra 450."
+  },
+  {
+   "id": "assistant-85",
+   "role": "assistant",
+   "content": "Torre Lapillo, 2-16 agosto, caparra di 450 euro versata. Segno il saldo da pagare all'arrivo."
+  },
+  {
+   "id": "assistant-86",
+   "role": "assistant",
+   "content": "Sul fornitore: prima di scrivere conviene rileggere le condizioni dell'ordine, così il messaggio è corretto e cortese. Nella richiesta indicherei il numero del documento, cosa manca, entro quando serve la correzione e come preferite riceverla. Eviterei toni duri: un errore di compilazione capita, e con un fornitore abituale vale la pena restare collaborativi. Quando arriva la nuova copia controlliamo importo, imposta e dati della società, e solo dopo la mettiamo in pagamento secondo le condizioni concordate."
+  },
+  {
+   "id": "user-87",
+   "role": "user",
+   "content": "Il padrone di casa dice che il cane è ammesso ma solo al piano terra."
+  },
+  {
+   "id": "assistant-88",
+   "role": "assistant",
+   "content": "Cane ammesso al piano terra. La casa prenotata ha il giardino?"
+  },
+  {
+   "id": "user-89",
+   "role": "user",
+   "content": "Il traghetto non ci serve, andiamo in macchina e ci fermiamo una notte a Pescara."
+  },
+  {
+   "id": "assistant-90",
+   "role": "assistant",
+   "content": "Si parte in auto con una notte a Pescara. Da lì a Torre Lapillo sono circa cinque ore e mezza."
+  },
+  {
+   "id": "user-91",
+   "role": "user",
+   "content": "La macchina va in revisione entro fine giugno, se no non partiamo."
+  },
+  {
+   "id": "assistant-92",
+   "role": "assistant",
+   "content": "Revisione entro fine giugno. La metto tra le cose da fare prima delle ferie."
+  },
+  {
+   "id": "user-93",
+   "role": "user",
+   "content": "Work thing: the newsletter goes out every second Thursday, not every week."
+  },
+  {
+   "id": "assistant-94",
+   "role": "assistant",
+   "content": "Every other Thursday. I will prepare drafts on the Monday before."
+  },
+  {
+   "id": "assistant-95",
+   "role": "assistant",
+   "content": "Advice for the demo: start with the problem the client described, not with the product. Show one complete task from beginning to end, then stop and ask whether it matches how they work. Keep a short list of likely questions about price, timing, data and support, and agree beforehand who answers each. If something breaks, say so plainly and carry on with a recording. End with one clear next step and a date for it, so the meeting does not fade into a long email thread."
+  },
+  {
+   "id": "user-96",
+   "role": "user",
+   "content": "Our print supplier raised the price of the brochures to 0.41 each for 5,000 copies."
+  },
+  {
+   "id": "assistant-97",
+   "role": "assistant",
+   "content": "0.41 per brochure on 5,000 copies, so 2,050 in total. Last year's figure would be worth comparing."
+  },
+  {
+   "id": "user-98",
+   "role": "user",
+   "content": "We agreed to switch the trade fair stand from the 12 square metre one to the 18, hall C."
+  },
+  {
+   "id": "assistant-99",
+   "role": "assistant",
+   "content": "Stand of 18 square metres in hall C. The furniture list needs updating."
+  },
+  {
+   "id": "user-100",
+   "role": "user",
+   "content": "Il commercialista dice che la fattura del fornitore di Verona va rifatta perché manca il codice destinatario."
+  },
+  {
+   "id": "assistant-101",
+   "role": "assistant",
+   "content": "Chiedo al fornitore di Verona di riemettere la fattura con il codice destinatario?"
+  },
+  {
+   "id": "user-102",
+   "role": "user",
+   "content": "Sì, e digli che paghiamo a 60 giorni, non a 30."
+  },
+  {
+   "id": "assistant-103",
+   "role": "assistant",
+   "content": "Preparo il messaggio: fattura da riemettere con il codice destinatario, pagamento a 60 giorni. Te lo mostro prima di inviarlo."
+  },
+  {
+   "id": "assistant-104",
+   "role": "assistant",
+   "content": "Consigli per i lavori in casa: fotografa i muri prima di chiuderli, così sai dove passano tubi e cavi. Tieni in una cartella preventivi, ricevute e schede degli elettrodomestici, serviranno per le garanzie e per le detrazioni. Paga con metodi tracciabili. Concorda per iscritto cosa succede se i tempi si allungano e chi porta via i materiali. Controlla ante, cerniere e cassetti il giorno del montaggio, con il falegname ancora presente."
+  },
+  {
+   "id": "user-105",
+   "role": "user",
+   "content": "The demo for the client in Leeds is Wednesday at 11, Tom presents and I only answer questions."
+  },
+  {
+   "id": "assistant-106",
+   "role": "assistant",
+   "content": "Demo for Leeds on Wednesday at 11. Tom presents, you take the questions."
+  },
+  {
+   "id": "user-107",
+   "role": "user",
+   "content": "They asked for a discount; we can go to 7 percent, no further."
+  },
+  {
+   "id": "assistant-108",
+   "role": "assistant",
+   "content": "Maximum discount 7 percent. I will not mention it unless they raise it."
+  },
+  {
+   "id": "user-109",
+   "role": "user",
+   "content": "Password reset for the shared drive is handled by Ilaria, not by me."
+  },
+  {
+   "id": "assistant-110",
+   "role": "assistant",
+   "content": "Shared drive resets go to Ilaria."
+  },
+  {
+   "id": "user-111",
+   "role": "user",
+   "content": "Grazie, per oggi basta."
+  },
+  {
+   "id": "assistant-112",
+   "role": "assistant",
+   "content": "A domani. Riprendiamo dalla cucina o dal sito?"
+  },
+  {
+   "id": "user-113",
+   "role": "user",
+   "content": "Sto pensando a voce alta: tra cucina, gita, vacanze e il sito di mia sorella non so più da che parte girarmi. A volte mi sembra che tutto costi il doppio di quello che avevo in testa e che le date si accavallino. Dimmi solo come organizzarmi senza diventare matto, magari con una regola semplice da seguire la mattina."
+  },
+  {
+   "id": "user-114",
+   "role": "user",
+   "content": "Buongiorno, che cosa avevo in sospeso?"
+  },
+  {
+   "id": "assistant-115",
+   "role": "assistant",
+   "content": "La cucina, il sito della panetteria e le cose di scuola. Da quale parto?"
+  },
+  {
+   "id": "user-116",
+   "role": "user",
+   "content": "Riscrivimi in modo più gentile il messaggio per i vicini sul rumore dei lavori."
+  },
+  {
+   "id": "assistant-117",
+   "role": "assistant",
+   "content": "Cari vicini, nei prossimi giorni faremo dei lavori in cucina. Ci scusiamo per il rumore, che cercheremo di limitare alla mattina."
+  },
+  {
+   "id": "user-118",
+   "role": "user",
+   "content": "Can you shorten that paragraph about our story for the about page?"
+  },
+  {
+   "id": "assistant-119",
+   "role": "assistant",
+   "content": "Here is a shorter version: a small bakery that bakes what it likes to eat, every morning from five."
+  },
+  {
+   "id": "user-120",
+   "role": "user",
+   "content": "Quanto fa il 22 per cento di 1.620?"
+  },
+  {
+   "id": "assistant-121",
+   "role": "assistant",
+   "content": "356,40 euro."
+  },
+  {
+   "id": "assistant-122",
+   "role": "assistant",
+   "content": "Una regola semplice: ogni mattina scegli una sola cosa con una scadenza e una sola telefonata. Il resto lo scrivi qui e lo riprendiamo il venerdì. Per le spese tieni due colonne, deciso e da decidere, e non spostare niente da una all'altra senza un importo scritto. Per le date metti un promemoria qualche giorno prima, non il giorno stesso. Se una cosa non ha scadenza né costo, può aspettare."
+  },
+  {
+   "id": "user-123",
+   "role": "user",
+   "content": "Metti in ordine di priorità le telefonate di domani."
+  },
+  {
+   "id": "assistant-124",
+   "role": "assistant",
+   "content": "Prima la scuola, poi il commercialista, poi la falegnameria."
+  },
+  {
+   "id": "user-125",
+   "role": "user",
+   "content": "What is a good subject line for the newsletter?"
+  },
+  {
+   "id": "assistant-126",
+   "role": "assistant",
+   "content": "Try: Three things from the workshop this fortnight."
+  },
+  {
+   "id": "user-127",
+   "role": "user",
+   "content": "Che tempo fa di solito in Puglia ad agosto?"
+  },
+  {
+   "id": "assistant-128",
+   "role": "assistant",
+   "content": "Caldo e secco, spesso sopra i 30 gradi, con serate ventilate."
+  },
+  {
+   "id": "user-129",
+   "role": "user",
+   "content": "Dammi una ricetta veloce per stasera, abbiamo poche cose in frigo."
+  },
+  {
+   "id": "assistant-130",
+   "role": "assistant",
+   "content": "Pasta aglio, olio e peperoncino con pangrattato tostato: quindici minuti."
+  },
+  {
+   "id": "user-131",
+   "role": "user",
+   "content": "Remind me how to export the photos for the web."
+  },
+  {
+   "id": "assistant-132",
+   "role": "assistant",
+   "content": "Export at 2000 pixels on the long side, quality around 80."
+  },
+  {
+   "id": "assistant-133",
+   "role": "assistant",
+   "content": "Notes on writing for the shop: say prices plainly, avoid long adjectives and tell people what happens next. A menu reads best when items are grouped and the order within a group goes from the most bought to the least. Seasonal things deserve their own line with a short sentence about why they are there now. If something is only made on certain days, put that next to the item and not in a footnote at the bottom of the page."
+  },
+  {
+   "id": "user-134",
+   "role": "user",
+   "content": "La lavatrice fa un rumore strano in centrifuga."
+  },
+  {
+   "id": "assistant-135",
+   "role": "assistant",
+   "content": "Controlla che sia in piano e che non ci siano monete nel filtro. Se continua, chiama un tecnico."
+  },
+  {
+   "id": "user-136",
+   "role": "user",
+   "content": "Scrivi due righe di auguri per il collega che va in pensione."
+  },
+  {
+   "id": "assistant-137",
+   "role": "assistant",
+   "content": "Buona pensione: che il tempo nuovo sia pieno di cose scelte da te."
+  },
+  {
+   "id": "user-138",
+   "role": "user",
+   "content": "Ok the form is live, thank you."
+  },
+  {
+   "id": "assistant-139",
+   "role": "assistant",
+   "content": "Great. I will watch for the first test orders."
+  },
+  {
+   "id": "user-140",
+   "role": "user",
+   "content": "Il verde salvia però mi piaceva per il bagno."
+  },
+  {
+   "id": "assistant-141",
+   "role": "assistant",
+   "content": "Per il bagno si può fare: se vuoi lo segno come idea per dopo la cucina."
+  },
+  {
+   "id": "assistant-142",
+   "role": "assistant",
+   "content": "Se l'idraulico, l'elettricista e il falegname devono lavorare nella stessa settimana, l'ordine conta: prima chi apre i muri, poi chi chiude, per ultimo chi monta. Chiedi a ciascuno quanto tempo gli serve e cosa deve trovare già fatto. Tieni le finestre aperte e copri i pavimenti con cartone, la polvere arriva ovunque."
+  },
+  {
+   "id": "user-143",
+   "role": "user",
+   "content": "Per la cucina nuova buttiamo il vecchio tavolo?"
+  },
+  {
+   "id": "assistant-144",
+   "role": "assistant",
+   "content": "Puoi tenerlo se ci passa: nella L restano circa 120 centimetri liberi."
+  },
+  {
+   "id": "user-145",
+   "role": "user",
+   "content": "Another question on the website: do we need a cookie banner?"
+  },
+  {
+   "id": "assistant-146",
+   "role": "assistant",
+   "content": "Without tracking or ads you only need a short privacy page."
+  }
+ ],
+ "questions": [
+  {
+   "language": "it",
+   "kind": "changed",
+   "question": "Qual è il budget massimo per la cucina adesso?",
+   "number": 22
+  },
+  {
+   "language": "it",
+   "kind": "changed",
+   "question": "Di che colore prendiamo le ante?",
+   "number": 24
+  },
+  {
+   "language": "it",
+   "kind": "inflected",
+   "question": "Quando vengono i falegnami a misurare?",
+   "number": 8
+  },
+  {
+   "language": "it",
+   "kind": "synonym",
+   "question": "Quanto costa potenziare la corrente di casa?",
+   "number": 20
+  },
+  {
+   "language": "it",
+   "kind": "typo",
+   "question": "Cosa avevamo detto della lavastovilgie?",
+   "number": 14
+  },
+  {
+   "language": "it",
+   "kind": "inflected",
+   "question": "Quanto abbiamo pagato di acconti alla falegnameria?",
+   "number": 37
+  },
+  {
+   "language": "it",
+   "kind": "synonym",
+   "question": "Entro che data dobbiamo restituire il modulo firmato per la scuola?",
+   "number": 78
+  },
+  {
+   "language": "it",
+   "kind": "plain",
+   "question": "Dove abbiamo prenotato la casa al mare?",
+   "number": 84
+  },
+  {
+   "language": "it",
+   "kind": "inflected",
+   "question": "Il proprietario accetta i cani?",
+   "number": 87
+  },
+  {
+   "language": "it",
+   "kind": "cross",
+   "question": "Quanto costa ogni brochure dalla tipografia?",
+   "number": 96
+  },
+  {
+   "language": "it",
+   "kind": "cross",
+   "question": "Che sconto massimo possiamo fare al cliente di Leeds?",
+   "number": 107
+  },
+  {
+   "language": "it",
+   "kind": "typo",
+   "question": "Che ha detto il comercialista della fatura di Verona?",
+   "number": 100
+  },
+  {
+   "language": "it",
+   "kind": "absent",
+   "question": "Quale frigorifero abbiamo scelto, di che marca?",
+   "number": null
+  },
+  {
+   "language": "it",
+   "kind": "absent",
+   "question": "Quando scade l'assicurazione della moto?",
+   "number": null
+  },
+  {
+   "language": "it",
+   "kind": "absent",
+   "question": "Quanto costa l'imbianchino?",
+   "number": null
+  },
+  {
+   "language": "en",
+   "kind": "changed",
+   "question": "When does the bakery open now?",
+   "number": 64
+  },
+  {
+   "language": "en",
+   "kind": "synonym",
+   "question": "Which weekdays is the shop shut?",
+   "number": 49
+  },
+  {
+   "language": "en",
+   "kind": "inflected",
+   "question": "How many days in advance must cakes be ordered?",
+   "number": 51
+  },
+  {
+   "language": "en",
+   "kind": "plain",
+   "question": "What did the photographer charge for shooting the pastries?",
+   "number": 58
+  },
+  {
+   "language": "en",
+   "kind": "synonym",
+   "question": "Do customers pay on the website?",
+   "number": 43
+  },
+  {
+   "language": "en",
+   "kind": "typo",
+   "question": "What did the helth inspector say about alergens?",
+   "number": 62
+  },
+  {
+   "language": "en",
+   "kind": "plain",
+   "question": "When is gluten free available?",
+   "number": 67
+  },
+  {
+   "language": "en",
+   "kind": "inflected",
+   "question": "Which colours did she choose for the sites?",
+   "number": 56
+  },
+  {
+   "language": "en",
+   "kind": "synonym",
+   "question": "Who gets a copy of the order notifications?",
+   "number": 71
+  },
+  {
+   "language": "en",
+   "kind": "cross",
+   "question": "What did the plumber ask to move the drain?",
+   "number": 26
+  },
+  {
+   "language": "en",
+   "kind": "cross",
+   "question": "What day is the school trip?",
+   "number": 76
+  },
+  {
+   "language": "en",
+   "kind": "plain",
+   "question": "What size is the trade fair stand and which hall?",
+   "number": 98
+  },
+  {
+   "language": "en",
+   "kind": "typo",
+   "question": "How often does the newsleter go out?",
+   "number": 93
+  },
+  {
+   "language": "en",
+   "kind": "absent",
+   "question": "What is the wifi password for the bakery?",
+   "number": null
+  },
+  {
+   "language": "en",
+   "kind": "absent",
+   "question": "Which flight did we book to Lisbon?",
+   "number": null
+  }
+ ]
+}
