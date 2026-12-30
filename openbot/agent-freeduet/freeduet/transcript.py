@@ -32,6 +32,7 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from . import earlier_index
 from .openai_bridge import unpack_id
 from .lessons import AloneLesson
 from .masking import MaskingError, cut, split_placeholders
@@ -185,7 +186,7 @@ _GAP = (
     "\u202a-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f"
     "\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0000-\U000e0fff]*"
 )
-_TAG_NAMES = ("conversation", "user", "assistant", "tool_call", "tool_result", "quoted_context", "earlier_messages")
+_TAG_NAMES = ("conversation", "user", "assistant", "tool_call", "tool_result", "quoted_context", "earlier_messages", "earlier_index")
 # White space counts around the slash of a closing tag only: `i < user.count` is a comparison, not a tag.
 _UNSEEN = _GAP.replace("\\s", "")
 _TAGS = re.compile(
@@ -578,7 +579,8 @@ def render(
     go first, the latest message and what follows stay, and nothing is raised for the cap.
     `masker` (D440): the text is masked with it as it came; the caller masks the result again (cleaning stands between the two).
     Raises masking.MaskingError when that cannot be done: nothing is then sent.
-    `searchable` (D463): the run has search_earlier_messages, so the note of what was left out names it."""
+    `searchable` (D463): the run has search_earlier_messages, so the note of what was left out names it, with the list of
+    words to search by (D471, earlier_index.py), for which room is kept inside the cap."""
     if masker is not None:
         try:
             messages, context = _hidden(masker, messages, context or [])
@@ -592,7 +594,7 @@ def render(
     closing = closing or _closing_instruction(full_turn)
     quoted = "\n\n".join(_quoted_rows(member, messages))
 
-    def prompt_with(shown: dict, kept: list[dict] | None = None, cut: bool | None = None) -> str:
+    def prompt_with(shown: dict, kept: list[dict] | None = None, cut: bool | None = None, measuring: bool = False) -> str:
         kept = turn if kept is None else kept  # `turn` and `trimmed` are set below, before any call without arguments
         cut = trimmed if cut is None else cut
         names: dict[str, str] = {}
@@ -623,11 +625,15 @@ def render(
                 )
         shown_conversation = "<conversation>\n" + "\n\n".join(blocks) + "\n</conversation>" if blocks else ""
         note = (SEARCHABLE_NOTE if searchable else TRIMMED_NOTE) if cut else ""
-        return "\n\n".join(part for part in (quoted, note, shown_conversation, closing) if part)
+        index = ""
+        if cut and searchable:
+            # While the cut is being looked for the list is not made: its largest size stands for it.
+            index = " " * earlier_index.MAX_CHARS if measuring else earlier_index.block(full_turn[: len(full_turn) - len(kept)])
+        return "\n\n".join(part for part in (quoted, note, index, shown_conversation, closing) if part)
 
     system = _system_text(member, messages, context or [], lessons, notes, light)
     turn, trimmed = full_turn, False
-    measure = lambda kept, cut: len(prompt_with({}, kept, cut))  # noqa: E731
+    measure = lambda kept, cut: len(prompt_with({}, kept, cut, measuring=True))  # noqa: E731
     cap = DEFAULT_HISTORY_TOKENS if history_tokens is None else history_tokens
     turn, trimmed = _fit_turn(full_turn, 0, cap * CHARS_PER_TOKEN, measure, strict=False)
     if context_tokens is not None:

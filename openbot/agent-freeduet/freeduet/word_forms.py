@@ -11,6 +11,8 @@ Light on purpose: a stem that is too short joins words that are not the same, so
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 EXACT, STEM, TYPO, LISTED = 1.0, 0.85, 0.7, 0.5
 
 _STEM_MIN = 3
@@ -59,6 +61,7 @@ def _english(word: str) -> str:
     return word
 
 
+@lru_cache(maxsize=50_000)
 def stems(word: str) -> frozenset[str]:
     """The stems of a word, by both sets of rules: a conversation mixes the two languages."""
     if not word.isascii() or not word.isalpha():
@@ -67,7 +70,8 @@ def stems(word: str) -> frozenset[str]:
 
 
 # Everyday things said in Italian and in English, and a few near synonyms. Kept short: each line is one meaning, and a word
-# with a second common meaning is left out ("sale", "camera", "free", "nota").
+# with a second common meaning is left out ("sale", "camera", "free", "nota"), and so is a word that nearly any message
+# holds (price, day, week, booking, order): on the development set such words answered questions that had no answer.
 _GROUPS = """
 casa appartamento home house flat apartment
 affitto rent rental noleggio
@@ -92,8 +96,6 @@ acconto caparra deposit
 saldo balance
 pagamento pagare payment pay paid
 sconto discount
-prezzo costo costa price cost charge charged fee
-spesa spese expense spending
 budget tetto
 assicurazione polizza insurance premium
 revisione inspection
@@ -112,19 +114,12 @@ gita excursion outing
 compito compiti homework
 medico dottore doctor
 vaccino vaccinazione vaccine vaccination jab
-appuntamento appointment booking
-prenotazione prenotato booking booked reserve reserved
-scadenza deadline expires expiry scade
 consegna delivery deliver
 apertura apre aprire opening open opens
 chiusura chiude chiuso closed close closes shut
-inizio start starts begin
 colore colori colour color colors colours
 misure dimensioni size sizes measurements
 orario orari hours
-settimana settimane week weeks
-giorno giorni day days
-mese mesi month months
 lunedi monday mondays
 martedi tuesday tuesdays
 mercoledi wednesday wednesdays
@@ -144,8 +139,6 @@ foto fotografo photos photographer pictures
 menu carta
 torta torte cake cakes
 pane bread
-ordine ordini order orders
-modulo form
 firma firmare firmato sign signed signature
 spedire inviare send sent
 relatore relatrice speaker keynote
@@ -154,7 +147,6 @@ riunione assemblea meeting
 partecipanti attendees participants guests
 caldaia boiler
 riparazione riparare repair fixed
-aggiornamento update
 connessione internet broadband wifi
 """
 

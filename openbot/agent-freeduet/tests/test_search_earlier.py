@@ -78,7 +78,7 @@ def test_a_long_conversation_offers_it_and_the_note_names_it(client, fake_cli, o
     events, run = turn(client, fake_cli, [*long_history(), QUESTION], search_step(query="movers quote"), {"text": "640?"})
     assert NAME in listed(run)
     assert transcript.SEARCHABLE_NOTE in run["prompt"] and transcript.TRIMMED_NOTE not in run["prompt"]
-    assert "Castelli" not in run["prompt"]
+    assert OLD not in run["prompt"]
     result = run["results"][0]
     assert result["isError"] is False and "Castelli" in result["text"]
     assert "TOOL_CALL_START" not in types(events) and "TOOL_CALL_RESULT" not in types(events)
@@ -160,7 +160,7 @@ def test_a_compatible_engine_takes_it_too(on, tmp_path, monkeypatch, fake_cli):
     gateway.plan([search_step(query="movers quote"), {"text": "640?"}])
     collect(gateway.engine, [CHEF, *long_history(count=40), QUESTION])
     run = gateway.run(0)
-    assert NAME in listed(run) and "Castelli" not in run["prompt"]
+    assert NAME in listed(run) and OLD not in run["prompt"]
     assert run["results"][0]["isError"] is False and "Castelli" in run["results"][0]["text"]
 
 
