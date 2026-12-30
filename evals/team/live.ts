@@ -159,8 +159,8 @@ export type LiveOptions = {
   /** The conversation's name, sent when it is created: evalConversationName(...) from run.ts. */
   conversationName?: string;
   /**
-   * D345: where Iris's local tool calls (team_log, propose_lesson, list_lessons, remove_lesson), which
-   * never reach the transcript, are read from after a case of `freeduet`: the eval stack's agent-freeduet
+   * D345: where the local tool calls (team_log, propose_lesson, note_mistake, read_skill and the others), which
+   * never reach the transcript, are read from after every case: the eval stack's agent-freeduet
    * container. Its name must start with `freeduet-eval-` (assertEvalContainer); `read` is for tests.
    */
   localCalls?: {
@@ -1200,7 +1200,7 @@ async function addLocalCallsTo(
     );
   } catch (error) {
     note(
-      `Iris's own tool calls (team_log, propose_lesson, list_lessons, remove_lesson) could not be read and are not in this transcript: ${error instanceof Error ? error.message : String(error)}`,
+      `The local tool calls (team_log, propose_lesson, note_mistake, read_skill and the others) could not be read and are not in this transcript: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 }
@@ -1515,7 +1515,8 @@ export async function runCaseLive(
     approvals,
   );
   if (sent.length) transcript.attachments = sent;
-  if (options.localCalls && c.member === "freeduet" && transcript.threadId)
+  // Every member: note_mistake and read_skill (D475) are local tools of all of them.
+  if (options.localCalls && transcript.threadId)
     await addLocalCallsTo(transcript, options.localCalls);
   transcript.elapsedMs = Date.now() - started;
   return transcript;

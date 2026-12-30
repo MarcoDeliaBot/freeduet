@@ -1,11 +1,15 @@
 """D475: a member reads a skill it holds without the person typing "/". The server sends the member's package skills
 (server/tests/freeduet-package-skills.test.ts); the prompt gets a line for each and `read_skill` gives one body."""
 
+import dataclasses
+
 import pytest
 
+import test_cannot_guard as cannot
 from freeduet import skills
 from freeduet.agui import parse_run_input
 from helpers import post_run, run_body, standing, tool, types
+from test_cannot_guard import team  # noqa: F401 - the fixture
 
 NAME = "mcp__freeduet__read_skill"
 CHEF = standing("chef", "You are the chef of the test team.")
@@ -143,3 +147,37 @@ def test_an_engine_too_small_for_the_list_goes_on_without_it(client, fake_cli, m
     monkeypatch.setattr(transcript, "render", render)
     events, run = turn(client, fake_cli)
     assert types(events)[-1] == "RUN_FINISHED" and "Your skills." not in system_of(run) and "read_skill" not in listed(run)
+
+
+def test_a_text_read_again_counts_as_the_newest(client, fake_cli):
+    many = [{"slug": name, "title": name, "summary": name, "instructions": f"X{name.upper()}"} for name in "abcd"]
+    turn(client, fake_cli, read("a"), read("b"), read("c"), read("a"), read("d"), {"text": "Ok."}, value=many)
+    _, run = turn(client, fake_cli, index=1, value=many, run_id="run-2")
+    system = system_of(run)
+    assert "XA" in system and "XC" in system and "XD" in system and "XB" not in system
+
+
+def test_a_text_read_is_dropped_when_it_would_push_history_out(client, fake_cli, monkeypatch):
+    from freeduet import transcript
+
+    real = transcript.render
+
+    def render(*args, **kwargs):
+        rendered = real(*args, **kwargs)
+        if "XLOOP" in rendered.system:
+            rendered = dataclasses.replace(rendered, left_out=rendered.left_out + 1)
+        return rendered
+
+    turn(client, fake_cli, read("game-loop"), {"text": "Ok."})
+    monkeypatch.setattr(transcript, "render", render)
+    _, run = turn(client, fake_cli, index=1, run_id="run-2")
+    assert "XLOOP" not in system_of(run) and "- game-loop:" in system_of(run)
+
+
+def test_the_second_turn_of_a_guard_has_the_texts_already_read(client, team):
+    team.plan([read("game-loop"), {"text": cannot.ENGLISH}], cannot.HAND_OVER)
+    given = cannot.body(cannot.ask())
+    given["forwardedProps"][skills.PROP] = SENT
+    post_run(client, given)
+    assert "XLOOP" not in system_of(team.run(0))
+    assert "XLOOP" in system_of(team.run(1))

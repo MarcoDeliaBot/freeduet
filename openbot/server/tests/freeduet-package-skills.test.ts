@@ -161,6 +161,56 @@ const slugs = (props: Record<string, unknown>) =>
     (skill) => skill.slug,
   );
 
+/** What a text holds when it installs or downloads a package, or calls an outside service from the computer. */
+const INSTALLS_OR_CALLS =
+  /\b(pip3? install|--require-hashes|npm (i|install|ci|add|create|exec) |npx |pnpm (add|dlx|install)|yarn (add|dlx)|apt(-get)? install|cargo install|go install|brew install|git clone|curl |wget )|https:\/\/api\./i;
+
+/** The person's "/" is the opt-in: no member reads these alone (D475). */
+const ONLY_WHEN_PICKED = ["agent-reach-readonly", "inkscape-cli", "video"];
+
+/** Matched by the check, read one by one, and left in the members' lists (docs/M1_PLAN.md section 406). */
+const READ_AND_KEPT = [
+  "directory-submissions",
+  "image",
+  "motion-video",
+  "phaser-arcade-physics",
+  "phaser-core",
+  "playable-check",
+  "social",
+];
+
+describe("which package skills a member reads by itself", () => {
+  test("the marked ones are these, and they are not sent", async () => {
+    const shipped = await loadTenantPackage(
+      new URL("../../examples/freeduet", import.meta.url).pathname,
+    );
+    const marked = shipped.skills
+      .filter((skill) => skill.onlyWhenPicked)
+      .map((skill) => skill.slug)
+      .sort();
+    expect(marked).toEqual(ONLY_WHEN_PICKED);
+    const read = packageSkillsReader(shipped.skills, async () => ({
+      skills: shipped.skills,
+    }));
+    const listed = (await read("any")).map((skill) => skill.slug);
+    expect(listed.length).toBe(shipped.skills.length - marked.length);
+    for (const name of marked) expect(listed).not.toContain(name);
+  });
+
+  test("a skill that installs or calls outside is marked, or was read and listed here", async () => {
+    const shipped = await loadTenantPackage(
+      new URL("../../examples/freeduet", import.meta.url).pathname,
+    );
+    const undecided = shipped.skills
+      .filter((skill) => INSTALLS_OR_CALLS.test(skill.instructions))
+      .map((skill) => skill.slug)
+      .filter((name) => !ONLY_WHEN_PICKED.includes(name))
+      .sort();
+    // A new name here needs a decision: `only_when_picked: true` in skills.yaml, or a line in READ_AND_KEPT.
+    expect(undecided).toEqual(READ_AND_KEPT);
+  });
+});
+
 describe("a member's skills on a plain run", () => {
   test("each held package skill is sent with its text, and no tool declaration", async () => {
     const props = await sent();

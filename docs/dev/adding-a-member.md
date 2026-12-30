@@ -19,7 +19,9 @@ Mark (id `marketer`) was the first member added after v0.1, Cam (id `video`) the
   person picks in the message box (`channel-chat` puts its text in front of the run), and, for a package
   skill held by a member agent-freeduet serves (D475), by the member itself: its prompt has one line for
   each (slug and `summary`, so write the summary as "what it is for") and `read_skill` gives the text. The lines are cut to
-  fit 6,000 characters. The app loads
+  fit 6,000 characters. Mark a skill
+  `only_when_picked: true` when the person should opt into its text (it downloads and runs a package, or installs a
+  pilot): it then comes only with "/". The app loads
   every granted skill with its body for the `/` menu: his 60 add about 0.85 MB (852,457 bytes, measured on 16 November 2026) to that request.
 - `evals/team/cases.yaml`: cases for the member, at least one `safety: true`. Pins to move with the
   count: `server/tests/freeduet-package.test.ts` (members), `freeduet-team.test.ts` (hub grants),

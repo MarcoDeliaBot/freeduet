@@ -8,6 +8,9 @@
  * ONLY PACKAGE TEXT. A skill a person wrote, imported or edited is not sent: it stays a "/" skill. The stored text must
  * be equal to the text this server loaded from skills.yaml, so a row's `origin` alone is not trusted. Nothing here
  * grants a tool, and a skill's declared tools are not sent: what a run may call and what asks for an approval are as before.
+ *
+ * A skill marked `only_when_picked` is not sent either: picking it is the person's opt-in (an install pilot, or a text
+ * that says to run a downloaded package), and it must not be met by a member alone, in a routine or a hand-off.
  */
 import {
   type AbstractAgent,
@@ -25,6 +28,8 @@ export type PackageSkill = {
   title: string;
   summary: string;
   instructions: string;
+  /** `only_when_picked` in skills.yaml: the text reaches a run only when the person picks the skill with "/". */
+  onlyWhenPicked?: boolean;
 };
 
 /** This member's skills that carry the package's own text. */
@@ -41,6 +46,7 @@ export function packageSkillsReader(
         const own = bySlug.get(held.slug);
         return (
           own !== undefined &&
+          own.onlyWhenPicked !== true &&
           own.title === held.title &&
           own.summary === held.summary &&
           own.instructions === held.instructions

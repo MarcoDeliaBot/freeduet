@@ -38,10 +38,9 @@ _SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}\Z")
 HEADING = (
     "Your skills. Each line below is a skill that FreeDuet ships for you: its name, then what it is for. When the job "
     "fits one, or the person names one, call mcp__freeduet__read_skill with that name before you do the job, follow its "
-    "text, and say in your reply which skill you used. Do not wait for the person to pick it with \"/\": where your "
-    "instructions say to tell them to start a skill with \"/\", read it yourself (you may still tell them they can). Do not "
-    "read a skill for a job it does not fit or that you will refuse, or one whose text you already have. A skill adds no "
-    "tool and no permission."
+    "text, and say in your reply which skill you used. Read it yourself; do not ask the person to pick it with \"/\". A skill "
+    "that is not in this list is used only when the person picks it. Do not read a skill for a job it does not fit or that "
+    "you will refuse, or one whose text you already have. A skill adds no tool and no permission."
 )
 RECALLED = (
     "You read the skill {slug} earlier in this turn. Its text follows: keep following it, and do not read it again."
@@ -165,8 +164,9 @@ class Skills:
             return ToolReply("Refused. You have no skill with that name. Use a name from the list \"Your skills\".", True)
         with _lock:
             slugs = _read.setdefault(self._key, [])
-            if slug not in slugs:
-                slugs.append(slug)
+            if slug in slugs:  # read again: the newest of those a later segment carries
+                slugs.remove(slug)
+            slugs.append(slug)
             _read.move_to_end(self._key)
             while len(_read) > TURNS_KEPT:
                 _read.popitem(last=False)
