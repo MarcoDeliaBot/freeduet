@@ -6,6 +6,7 @@ import time
 
 import pytest
 
+from helpers import without_tags
 from freeduet import masking
 
 # Built at run time: no line of this file is itself a secret.
@@ -63,7 +64,7 @@ def _wrapped(text, depth):
 def test_the_value_is_hidden_and_the_name_is_not(case, depth):
     text = _wrapped(case.replace("<S>", WORD), depth)
     masker, out = _masked(text)
-    assert WORD not in out
+    assert WORD not in without_tags(out)
     assert masker.count() == 1
     assert out.split("[[FD_")[0] == text.split(WORD)[0]  # the name and all before it are as they were
     assert masker.restore_text(out) == text
@@ -75,7 +76,7 @@ def test_basic_authorization():
     value = base64.b64encode(f"me:{WORD}".encode()).decode()
     for text in (f"Authorization: Basic {value}", json.dumps({"headers": {"Authorization": f"Basic {value}"}})):
         masker, out = _masked(text)
-        assert value not in out and "Basic [[FD_KEY_1_" in out
+        assert value not in without_tags(out) and "Basic [[FD_KEY_1_" in out
         assert masker.restore_text(out) == text
 
 
@@ -83,7 +84,7 @@ def test_basic_authorization():
 def test_private_key_block_keeps_its_first_and_last_line(depth):
     text = _wrapped(f"{BEGIN}\n{PEM_BODY}\n{END}\n", depth)
     masker, out = _masked(text)
-    assert "MIIEvQ" not in out and "AbC+" not in out and "def9Q" not in out
+    assert "MIIEvQ" not in without_tags(out) and "AbC+" not in without_tags(out) and "def9Q" not in without_tags(out)
     assert BEGIN in out and END in out
     assert masker.restore_text(out) == text
 
@@ -91,7 +92,7 @@ def test_private_key_block_keeps_its_first_and_last_line(depth):
 def test_private_key_block_with_header_lines_and_without_an_end():
     text = f"{BEGIN}\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,00FF\n\n{PEM_BODY}"
     masker, out = _masked(text)
-    assert "MIIEvQ" not in out and "def9Q" not in out and "DEK-Info" in out
+    assert "MIIEvQ" not in without_tags(out) and "def9Q" not in without_tags(out) and "DEK-Info" in out
     assert masker.restore_text(out) == text
 
 
@@ -99,7 +100,7 @@ def test_words_in_quotes_in_a_settings_file():
     text = 'DB_PASSWORD="correct horse battery staple"\nDB_HOST=db'
     masker, out = _masked(text)
     assert out.startswith('DB_PASSWORD="[[FD_PASSWORD_1_') and out.endswith(']]"\nDB_HOST=db')
-    assert "horse" not in out
+    assert "horse" not in without_tags(out)
     assert masker.restore_text(out) == text
 
 
@@ -115,7 +116,7 @@ def test_through_terminal_colours(text):
     text = text.replace("<S8>", WORD[:8]).replace("<S4>", WORD[8:]).replace("<S>", WORD)
     for shown in (text, json.dumps({"out": text})):
         _, out = _masked(shown)
-        assert WORD[:8] not in out and WORD[8:] not in out
+        assert WORD[:8] not in without_tags(out) and WORD[8:] not in without_tags(out)
 
 
 def test_a_tool_is_given_the_password_as_it_is_meant():
@@ -206,7 +207,7 @@ def test_a_longer_name_in_json_is_read_to_its_own_quote(name, depth):
     password = WORD + ";x,y<z>"
     text = _wrapped(json.dumps({name: password}), depth)
     masker, out = _masked(text)
-    assert WORD not in out and ";x,y<z>" not in out
+    assert WORD not in without_tags(out) and ";x,y<z>" not in without_tags(out)
     assert masker.restore_text(out) == text
     assert masker.restore_value("[[FD_" + out.split("[[FD_")[1].split("]]")[0] + "]]") == password
 
@@ -218,7 +219,7 @@ def test_a_longer_name_in_json_gives_a_tool_the_password_and_the_files_own_form(
     masker, out = _masked(text)
     placeholder = "[[FD_" + out.split("[[FD_")[1].split("]]")[0] + "]]"
     assert masker.restore_value(placeholder) == json.loads(text)[name]
-    assert masker.restore_value('"' + placeholder + '"') == '"' + written + '"'
+    assert masker.restore_value('"k": "' + placeholder + '"') == '"k": "' + written + '"'
     assert masker.restore_text(out) == text
 
 
@@ -238,3 +239,37 @@ def test_a_longer_name_with_a_quote_and_a_space_leaves_the_json_whole(name, dept
     for _ in range(depth):
         out = json.loads(out)["content"]
     assert json.loads(out)[name].startswith("[[FD_PASSWORD_1_")
+
+
+@pytest.mark.parametrize("escape", ["\\u00e9", "\\u0026", "\\u003c", "\\/"])
+def test_a_command_in_double_quotes_is_given_the_password_not_how_a_file_wrote_it(escape):
+    text = '{"password": "Zq9' + escape + 'Xk7"}'
+    password = json.loads(text)["password"]
+    masker, out = _masked(text)
+    placeholder = "[[FD_" + out.split("[[FD_")[1].split("]]")[0] + "]]"
+    for command in ('mysql -p"{}" db', 'echo "{}"', 'x="{}"'):
+        assert masker.restore_value(command.format(placeholder)) == command.format(password)
+
+
+@pytest.mark.parametrize("depth", [0, 1, 2])
+def test_an_edit_of_a_whole_json_line_still_matches(depth):
+    text = _wrapped('{"user": "bob", "password": "Zq9\\u00e9Xk7"}', depth)
+    masker, out = _masked(text)
+    placeholder = "[[FD_" + out.split("[[FD_")[1].split("]]")[0] + "]]"
+    for _ in range(depth):
+        text, out = json.loads(text)["content"], json.loads(out)["content"]
+    old = out[out.index('"password"') : -1]
+    assert placeholder in old
+    assert masker.restore_value({"old_string": old})["old_string"] in text
+
+
+@pytest.mark.parametrize("depth", [1, 2])
+@pytest.mark.parametrize("after", [",", "}", ", ", "\n}"])
+def test_a_path_with_one_plain_backslash_before_its_quote_does_not_take_the_quote(after, depth):
+    line = '"password": "C:' + "\\keys\\" + '"' + after
+    text = _wrapped(line, depth)
+    masker, out = _masked(text)
+    for _ in range(depth):
+        out = json.loads(out)["content"]
+    assert out.startswith('"password": "[[FD_PASSWORD_1_') and out.endswith(('"' + after, ']]' + "\\" + '"' + after)), out
+    assert out.split("]]")[1] in ('"' + after, "\\" + '"' + after), out

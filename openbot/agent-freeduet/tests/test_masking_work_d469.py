@@ -20,7 +20,7 @@ from freeduet import masking
 NEAR = frozenset(
     {
         "_backslashes_before", "_escaping", "_closes_its_string", "_password_value", "_meant_in", "_apart", "_escaped_password",
-        "_source_span", "_name_before",
+        "_source_span", "_name_before", "_last_before_closers",
     }
 )
 

@@ -12,6 +12,7 @@ import re
 
 import pytest
 
+from helpers import without_tags
 from freeduet.masking import Masker
 
 KEYS = {
@@ -57,7 +58,7 @@ def test_what_was_hidden_before_a_colour_code_stays_hidden(value, escape):
     text = f"password={escape}[31m{value}{escape}[0m"
     masker = Masker()
     masked = masker.mask_text(text)
-    assert value not in masked.replace(masker._tag, ""), masked  # the random tag may spell "ab"
+    assert value not in without_tags(masked), masked
     assert masker.restore_text(masked) == text
 
 
@@ -83,6 +84,6 @@ def test_a_code_written_out_as_source_stays_in_the_value(code):
     text = f"token {key[:9]}{code}{key[9:]} end"
     masker = Masker()
     masked = masker.mask_text(text)
-    assert key[9:] not in masked, masked
+    assert key[9:] not in without_tags(masked), masked
     assert list(masker._by_value) == [f"{key[:9]}{code}{key[9:]}"]
     assert masker.restore_text(masked) == text

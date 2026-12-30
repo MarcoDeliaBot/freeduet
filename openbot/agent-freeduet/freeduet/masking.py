@@ -511,6 +511,10 @@ _MEMBER_OPENER = re.compile(r"(?i)(?:password|passwd|pwd|passphrase|_pass)(?:[_-
 _MEMBER_OPENER_WINDOW = 80
 
 
+#: A JSON member's key and colon, right before the quote that opens its value (the backslashes of that quote included).
+_AFTER_KEY = re.compile(r"\"[ \t\r\n]{0,16}:[ \t\r\n]{0,16}\\{0,16}\Z")
+
+
 def _backslashes_before(text: str, at: int) -> int:
     start = at
     while start > 0 and text[start - 1] == "\\":
@@ -532,10 +536,28 @@ def _escaping(text: str, start: int, value: str, is_json: Callable[[], bool]) ->
     return escapes
 
 
+#: What may follow a string on its line, and so be taken with a value that ran past its quote.
+_CLOSERS = frozenset(",;}]) \t\r\n")
+
+
+def _last_before_closers(text: str, start: int, end: int) -> str:
+    """The last character of ``start:end`` once the commas, brackets and line breaks (written ones too) at its end are left off."""
+    while end > start:
+        if text[end - 1] in _CLOSERS:
+            end -= 1
+        elif text[end - 1] in "nrt" and end - 2 >= start and text[end - 2] == "\\":
+            end -= 2
+            while end > start and text[end - 1] == "\\":
+                end -= 1
+        else:
+            return text[end - 1]
+    return ""
+
+
 def _closes_its_string(text: str, start: int, end: int) -> bool:
     """Whether ``start:end``, a value right after a double quote, runs past the end of the string that quote opened: it holds a
     quote with fewer backslashes than the opening one (or with as many, after a whole number of written backslashes), or it ends
-    in a quote and the next one after it has fewer. A value that only stops where the text was cut short is one."""
+    in a quote (commas and brackets after it aside) and the next one after it has fewer. A value that only stops where the text was cut short is one."""
     if start == 0 or text[start - 1] != '"':
         return False
     opening = _backslashes_before(text, start - 1)
@@ -548,7 +570,7 @@ def _closes_its_string(text: str, start: int, end: int) -> bool:
     after = end
     while text.startswith("\\", after):
         after += 1
-    return text.startswith('"', end - 1) and text.startswith('"', after) and _backslashes_before(text, after) < opening
+    return _last_before_closers(text, start, end) == '"' and text.startswith('"', after) and _backslashes_before(text, after) < opening
 
 
 def _passwords_in(copy: str) -> list[tuple[int, int, str, bool]]:
@@ -996,7 +1018,9 @@ class Masker:
 
     def _for_tool(self, text: str) -> str:
         """One string for a tool (D469). A password that stood escaped is given as it really is, except between two double quotes
-        with the same backslashes (none, one, three...), where it is written as a string of that depth writes it."""
+        with the same backslashes (none, one, three...), where it is written as a string of that depth writes it. The file's own
+        way of writing it (``\\u00e9``, ``\\/``) is given only where those quotes are the value of a JSON member: elsewhere,
+        as in ``-p"..."``, it is the password itself that is meant."""
         if not self._meant or "[[FD_" not in text:
             return self.restore_text(text)
 
@@ -1023,7 +1047,8 @@ class Masker:
             forms = [self._by_placeholder[match.group(0)]]
             while len(forms) <= _NESTED_LEVELS + 1 and _what_it_means(forms[-1], False) != meant:
                 forms.append(_ONE_ESCAPE.sub(_meant, forms[-1]))
-            if _what_it_means(forms[-1], False) == meant and levels < len(forms):
+            member = _AFTER_KEY.search(text, max(0, start - 1 - _MEMBER_OPENER_WINDOW), start - 1)
+            if member and _what_it_means(forms[-1], False) == meant and levels < len(forms):
                 return forms[-1 - levels]
             for _ in range(levels):
                 meant = _json_inner(meant)

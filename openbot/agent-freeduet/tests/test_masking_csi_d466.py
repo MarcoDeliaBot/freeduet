@@ -11,6 +11,7 @@ import time
 
 import pytest
 
+from helpers import without_tags
 from freeduet.masking import Masker
 from test_masking_marker_d464 import LEAD, SECRETS
 
@@ -28,7 +29,7 @@ def test_a_secret_right_after_a_control_sequence_is_masked_and_put_back_exactly(
     text = f"ok {code}{LEAD.get(name, '')}{SECRETS[name]}{code} done"
     masker = Masker()
     masked = masker.mask_text(text)
-    assert SECRETS[name] not in masked, masked
+    assert SECRETS[name] not in without_tags(masked), masked
     assert f"ok {code}" in masked and masked.endswith(" done")
     # After "~" or "@" a password label is a word of its own: the usual pattern takes the value and the code that follows, as before.
     assert masked.endswith(f"{code} done") or (name == "password" and not sequence[-1].isalnum())
@@ -42,7 +43,7 @@ def test_a_line_as_grep_colours_it_is_masked(name, escape):
     text = f"{escape}[35m{escape}[Knotes.txt{stop}:{start}{LEAD.get(name, '')}{SECRETS[name]}{stop}"
     masker = Masker()
     masked = masker.mask_text(text)
-    assert SECRETS[name] not in masked, masked
+    assert SECRETS[name] not in without_tags(masked), masked
     assert masker.restore_text(masked).encode() == text.encode()
 
 
@@ -60,7 +61,7 @@ def test_a_secret_right_after_a_terminal_link_is_masked(name, end):
     text = f"{escape}]8;;https://shop.example/{end}{LEAD.get(name, '')}{SECRETS[name]}{escape}]8;;{end}"
     masker = Masker()
     masked = masker.mask_text(text)
-    assert SECRETS[name] not in masked, masked
+    assert SECRETS[name] not in without_tags(masked), masked
     assert masker.restore_text(masked).encode() == text.encode()
 
 

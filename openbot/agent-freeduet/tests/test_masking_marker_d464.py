@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from helpers import without_tags
 from freeduet.masking import Masker
 
 MARKER = "\u27e6 HIDDEN TEXT: a person does not see what follows \u27e7"
@@ -69,26 +70,26 @@ def test_the_marker_survives_whatever_stands_before_it(before, gap, indent):
 def test_a_password_with_a_backslash_is_masked_whole_whatever_it_looks_like(text):
     masker = Masker()
     masked = masker.mask_text(text)
-    assert "Zq9Xk7Vw" not in masked
+    assert "Zq9Xk7Vw" not in without_tags(masked)
     assert masker.restore_text(masked) == text
 
 
 @pytest.mark.parametrize("gap", ["\n", "\t", "\n\n"])
 def test_a_password_on_the_next_line_of_a_tool_result_is_masked(gap):
     masked = Masker().mask_text(tool_result(f"Password:{gap}hunter2{gap}Sign in"))
-    assert "hunter2" not in masked
+    assert "hunter2" not in without_tags(masked)
 
 
 def test_two_passwords_on_two_lines_are_both_masked():
     masked = Masker().mask_text(tool_result("password: first-one\npassword: second-one"))
-    assert "first-one" not in masked and "second-one" not in masked
+    assert "first-one" not in without_tags(masked) and "second-one" not in without_tags(masked)
 
 
 def test_a_password_before_the_marker_is_masked_and_the_marker_is_not():
     text = tool_result(f"password: hunter2\n\n{MARKER}")
     masker = Masker()
     masked = masker.mask_text(text)
-    assert "hunter2" not in masked and MARKER in masked
+    assert "hunter2" not in without_tags(masked) and MARKER in masked
     assert masker.restore_text(masked) == text
 
 
@@ -116,7 +117,7 @@ def test_a_secret_right_after_an_escape_is_masked_and_put_back_exactly(name, esc
     text = f'{{"text": "one{escape}{LEAD.get(name, "")}{SECRETS[name]}{escape}two"}}'
     masker = Masker()
     masked = masker.mask_text(text)
-    assert SECRETS[name] not in masked, masked
+    assert SECRETS[name] not in without_tags(masked), masked
     assert f"one{escape}" in masked
     assert masker.restore_text(masked).encode() == text.encode()
 
@@ -224,7 +225,7 @@ def test_a_secret_right_after_a_colour_code_is_masked_and_put_back_exactly(name,
     text = f"ok {colour}{LEAD.get(name, '')}{SECRETS[name]}{colour} done"
     masker = Masker()
     masked = masker.mask_text(text)
-    assert SECRETS[name] not in masked, masked
+    assert SECRETS[name] not in without_tags(masked), masked
     assert f"ok {colour}" in masked and masked.endswith(f"{colour} done")
     assert masker.restore_text(masked).encode() == text.encode()
 

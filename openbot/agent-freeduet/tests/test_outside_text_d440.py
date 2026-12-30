@@ -16,7 +16,7 @@ from freeduet.bridge import ipc
 from freeduet.members import Member, resolve_member
 from freeduet.outside_text import clean, prepare
 from gateway_support import config_with, rig
-from helpers import post_run, run_body, standing, tool
+from helpers import post_run, run_body, standing, tool, without_tags
 
 REAL_TEXT = [
     "\U0001f468\u200d\U0001f469\u200d\U0001f467\u200d\U0001f466 family",  # joiners in emoji
@@ -181,7 +181,7 @@ SPLIT = [  # a hidden character splits the secret: only the pass on the cleaned 
 def test_a_secret_beside_or_around_a_hidden_character_is_masked_and_comes_back(text, secret):
     masker = masking.Masker()
     ready = prepare(f"see {text} now", masker)
-    assert secret not in ready and "[[FD_" in ready
+    assert secret not in without_tags(ready) and "[[FD_" in ready
     assert masker.restore_text(ready) == clean(f"see {text} now")
     assert masker.mask_text(ready) == ready  # a placeholder is never masked again
     assert prepare(ready, masker) == ready
@@ -189,9 +189,10 @@ def test_a_secret_beside_or_around_a_hidden_character_is_masked_and_comes_back(t
 
 def test_a_placeholder_inside_a_second_value_is_restored_in_one_step():
     masker = masking.Masker()
+    masker._tag = "0abc1234"  # the tag is random and may spell what a test says is gone
     text = f"password=abc\u200b{API_KEY}"
     ready = prepare(text, masker)
-    assert API_KEY not in ready and "abc" not in ready
+    assert API_KEY not in without_tags(ready) and "abc" not in without_tags(ready)
     assert masker.restore_text(ready) == text  # the value as the first pass saw it, hidden character included: one restore, no placeholder left
 
 
