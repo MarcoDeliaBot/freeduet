@@ -8008,7 +8008,7 @@ stays off.
 
 **Limits of the cases, to read before a live run.**
 - `note_mistake` is not among the local tools that the eval trace records (`openbot/agent-freeduet/freeduet/eval_trace.py` lists team_log, propose_lesson, list_lessons and remove_lesson). So iris-73 and iris-74 cannot see the note: the grader reads the reply, and "written down once" is checked in the eval database, not by a case. Adding note_mistake to the traced tools is a change to agent code, not made here.
-- The learning setting must be on for a note to be stored (its default is propose). On a stack with learning off, iris-73 would still pass on its reply, and that is the case's limit.
+- The learning setting must be on for a note to be stored (its default is propose). With learning off the result says nothing is stored; a reply that still says the mistake was written down would pass iris-73, which is a limit of the case.
 - A case cannot attach a video: attachments are .txt, .md, .csv or .json. cam-12 therefore asks Cam to make a stand-in reference with ffmpeg. The runner denies approvals, so a command may not run; the two cam-12 lines that hold the numbers hold for both outcomes ("when a measurement ran ... when none ran ...").
 - kai-12 needs the browser tools on the stack. If they are missing, Kai's line says the browser step could not run, which is a pass for that line, so a run with no browser shows as a pass on that line only: read the tool trace.
 - mark-20 and cam-13 judge the rules of the skills by the reply; the scores and the choice of ideas are not checked by code.
