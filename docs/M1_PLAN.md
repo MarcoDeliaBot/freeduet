@@ -7988,6 +7988,54 @@ messages is not found. No token is added to a prompt.
 **Next.** A trial on one installation with the setting on, with the eval cases `iris-70` to `iris-72`; the default
 stays off.
 
+## 403. A saved password typed with no card: studied, not built (D472)
+
+**Decided** by the maintainer on 21 December 2026: "The person decides", with an order of switches. Switch 3 is
+"typing a saved password into a site the person names". **D472: the design is written here; no code is built, because
+the switch needs a decision only the maintainer can take.**
+
+**What exists already** (from the upstream base, read in the code; not run live for this section). A member asks with
+`computer_request_sign_in` and a site (`server/src/passwords/service.ts`). A card in the chat opens a private form
+outside the conversation. The person types a login there, and may save it, or picks a saved login of that exact origin
+and presses "Confirm and sign in", once for each use. The member's computer types it (`agent-computer/src/sign-in.ts`)
+and the member is told only the outcome. The password is stored with the vault's AES-GCM envelope (`saved_logins`),
+the vault re-key and the account move know the table, deleting a login removes it, a remote session is refused these
+routes, and the audit trail holds the site and the outcome, never the user name or the password. The private box under
+the live browser view (D169) is a different thing: it is for one value, typed now, and saves nothing. D197 (section
+143) is decided and not designed. So the computer can already type a saved password into a site, after one press. The
+switch would remove that press.
+
+**The threat that decides it.** A member's computer is a machine where that member can run programs, with the highest
+rights inside its own container (`docs/THREAT_MODEL.md`). The browser that receives the password runs on that same
+machine. FreeDuet can keep a password out of the chat, the tool results, the logs and the pages it reads back for the
+member; it cannot promise that a member which was misled (by a page, a mail or a file) and which can run programs
+could not get at what is typed on its own computer. This holds for every way a password reaches that browser today,
+the private form and a take-over included. With the card, the person still chooses each time whether that member gets
+the password now. With no card, nobody does. A check made on the same computer cannot close this.
+
+**Options.**
+
+| | What | Gives | Costs |
+|---|---|---|---|
+| A | The switch for any member, with a warning that says the member's computer could read the password | Smallest build | The password can reach a member's own code with nobody looking |
+| B | The switch only for a member with its own computer and no way to run programs on it, the computer reset when the switch is turned on, and the switch off (with another reset) before commands come back | The member's code cannot reach the password | A setting per member for commands does not exist and is part of the build; such a member cannot build or run things; a reset signs him out everywhere |
+| C | A separate, clean computer that no member can run programs on signs in, and hands the member's browser the session only | Works for every member; the member never holds the password | The largest build; not tried on real sites, and some will not accept a session moved this way |
+| D | No switch: the card stays, one press for each use | Nothing to build | The block is not lifted |
+
+**Recommendation: B**, the smallest one that keeps the password away from the member.
+
+**What the build must hold, whichever option.** Off by default, set only from the person's own signed-in session, after
+a warning. One saved login is bound to one member; https only; the exact origin, checked again immediately before the
+typing; only in the person's own live turn (as Full access traces it), never a routine, trigger, hand-off, channel or
+remote session; never FreeDuet's own page or a private address; no saving while `KEY_ENCRYPTION_KEY` is the published
+example, with a message that says how to replace it; an audit line for each use with member, site and outcome.
+Payments, card numbers, one-time codes, CAPTCHA and new accounts stay as they are. The sentences in the app that say a
+member never sees a saved password are reviewed against the threat above, with or without the switch.
+
+**Built so far.** Nothing. No code, no setting, no text in the app. **Not verified:** the threat is read from the code
+and the threat model; no attempt to read a password from a member's computer was made. The existing sign-in flow was
+not run.
+
 ## 404. Team eval cases for learning from mistakes and the D409 skills (D473)
 
 **Asked** by the maintainer on 30 December 2026: the parts built but never run by a live member should have live cases, so that he can run them on his computer. **Nothing in this section has been run live yet.** No case was run on the eval stack, no model answered a case, and no skill was run by a member. What is below is the case text and the checks that can be made without a run.
