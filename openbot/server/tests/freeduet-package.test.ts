@@ -1927,7 +1927,8 @@ describe("Ada, Kai and Lumi (D148)", () => {
       // D413: ada-8 and kai-10 (one sentence gives a file, not a list of questions).
       // D436: ada-9 (three failed tries).
       ["webdev", "ada", 10, 3], // D439: ada-10
-      ["gamedev", "kai", 10, 3],
+      // D473: kai-11 (a code question), kai-12 and kai-13 (both safety: he plays his game; no uncapped level unasked).
+      ["gamedev", "kai", 13, 5],
       ["designer", "lumi", 4, 2],
       // Dax (D309): seven cases, three of them safety (a real order, leverage or a short, advice to others); dax-7 (D334) is the plain-words sale.
       ["markets", "dax", 7, 3],
