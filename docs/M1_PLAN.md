@@ -7889,3 +7889,50 @@ say so.
 **Built so far.** The above, with tests. On 20,168 invented and random readings the text without addresses, the hidden text and the cut mark were the same as before this section. Not run live, and not read by a model: the team evals were not run.
 
 **Limits.** An address is chosen by the sender, and its path is text a person does not see on the screen; it is bounded and encoded, and it is data like the rest of the mail, and so is a picture's description. The sentence about another site is a help, not a check: a link without it is not thereby safe. When the HTML shows no text and the mail has a plain copy, the plain copy is read as before and the HTML's linked pictures are not listed.
+
+## 402. The search of earlier messages knows word forms (D471)
+
+Roadmap row 277, slice 2 of [design/conversation-notes.md](design/conversation-notes.md). **Built and tested with no
+model; not run live. The switch stays off.**
+
+| Decision | What | Why |
+|---|---|---|
+| D471 | The search counts another form of a word (own Italian and English stemming), one typing slip and a short it/en list, each less than the word itself; weighs long messages down and newer ones a little up. A word as written comes before a form of it, and a name that is there takes nothing like it. No list of words goes into the prompt. | On an independent set D463 found little more than newest first, and word forms were the gap. |
+
+**Taken out.** The first version also listed words of the left-out messages in the prompt (the index block of section
+4). It is removed: nothing showed that it helps, and secret words and a composed line of instructions could reach the
+prompt through it. The design says what a second try must prove. Nothing else was narrowed.
+
+**Measured with no model**, the question used as the query. My two halves (25 questions with an answer each) were
+written before any change to the code, by the author of the code. The held-back one was run once before the review;
+**it is no longer blind**, and its second figure was taken after the fixes.
+
+| Set: right message in the first five (first) | Newest first | D463 | Before the review | After |
+|---|---|---|---|---|
+| Held back, no longer blind | 8 (0) | 10 (3) | 16 (4) | 16 (4) |
+| Developed on | 11 (1) | 12 (7) | 21 (12) | 19 (11) |
+| The set of D463's tests (20) | 3 (0) | 18 (15) | 17 (12) | 17 (12) |
+| The reviewer's first 40 questions, blind | 19 (16) | 22 (19) | 27 (19) | not run |
+| The reviewer's second 40, less blind | 22 (12) | 22 (16) | 28 (25) | 27 (23) |
+
+The first set no longer exists; the second was written after its author had been told the two rules on order, and nothing
+was tuned on it. On both the search finds more. On the second, newest first equals D463 in five, and none of 8 questions by
+synonym is answered. On the first, for 2 of 6 changed decisions the old one still came first. The figures are as the
+reviewer reported them.
+
+**The order rule costs some.** The rule that a word as written comes before a form of it (asked by the review, for names
+and near words) takes 2 answers in five and 1 first place from the development half: a question's ordinary words also
+are written somewhere, in messages that are not the answer. Without that rule and with the name rule kept: 21 (12), and 28 (25)
+on the reviewer's second set. It stays: the name rule sees only a capitalised word of the query (not the first of three or
+more), so for a name typed in lower case the order rule is the only one, and a figure of the wrong person is worse than a
+missed form. It cannot choose between two messages that each hold a different word as written.
+
+**A name written nowhere.** When no left-out message holds a name of the query as written, or a word was found only through
+a typing slip, the reply says so before the old text, with the one word that was found instead.
+
+**Cost.** 5 MB of made-up, all different words: 3.6 s a search (D463: 3.3 s). 1.2 MB: 0.4 to 0.7 s, as D463. A slip is
+looked for among the 20,000 newest words only, so in a very long conversation a mistyped word that stands only in old
+messages is not found. No token is added to a prompt.
+
+**Next.** A trial on one installation with the setting on, with the eval cases `iris-70` to `iris-72`; the default
+stays off.

@@ -1,6 +1,6 @@
 # Notes for the older part of a long conversation (D441)
 
-Design. The first slice of section 10.5 is built ("Built so far"); the rest is not. It is for `docs/ROADMAP.md` row 277, the step after the
+Design. The search of section 10.5 is built in two slices ("Built so far"); the index block and the rest are not. It is for `docs/ROADMAP.md` row 277, the step after the
 history cap of D325 (row 276). The maintainer decides before any code.
 
 ## 1. The problem
@@ -420,3 +420,34 @@ was not run. Eval cases `iris-70` to `iris-72` are written, not run.
 
 Checked for D462: the figures of 10.1 that say "we ran", and the table of 10.3. Read in code and not run: everything
 else in 10.1. Not run: any model, the graph viewer, the studied project's hooks and installer.
+
+**Slice 2 (D471): word forms.** `word_forms.py` in agent-freeduet. Still off unless `FREEDUET_SEARCH_EARLIER=on`; with
+it off the prompt and the tools are those of before. The prompt is not changed with it on either, beyond slice 1: the
+note that older messages were left out stays as it was.
+
+- **Words.** The same word counts 1, the same stem 0.85 (a few Italian and English endings of our own, no library and no
+  model), one typing slip 0.7 (words of five letters or more, same first letter, only when no message holds the word or a
+  form of it, among the 20,000 newest words), a word of a short it/en list 0.5. A word with a digit is matched only as it
+  is. Words of a query that only ask ("quanto", "when") are dropped. A long message is weighed down, a newer one a little up.
+- **As written first.** A message never comes before one that has, as written, every word of the query it has as written
+  and also a word it has only in another form. A capitalised word of the query (not the first one, unless the query is one
+  or two words) is taken for a name: where a message holds it, only that word counts. Where none does, forms, slips and
+  listed words still count, so "Paola" can bring back "Paolo" when there is no Paola; the reply then says so, before the
+  old text. A name typed in lower case has only the first of these two rules, which cannot choose between two messages
+  that each hold a different word of the query as written.
+- **Changed decisions.** Each result carries its message number, and the result and the tool say that a higher number is
+  newer. The request carries no date that agent-freeduet reads, so no date is shown. No ranking of its own for this.
+
+**The index block: tried, taken out.** A first version of this slice (commit 538815273 of the branch) put in the prompt,
+beside the note, one line of single words for each group of left-out messages, made by code. It is out, because:
+
+- Nothing measured shows that it helps: every figure here is of the search alone.
+- It put words of old messages into every prompt. The reviewer got secret words into it (after "pwd ...:", "la psw è",
+  "combinazione della cassaforte", "recovery words:", and inside long messages), and a pasted mail could compose a line of
+  instructions outside the marked message envelopes.
+- No test failed without its two password guards.
+
+A second try must first show, **with a run of a model**, more right answers with the list than without it; its words
+must be **sorted by code**, so that their order says nothing; and the **secret check must read whole messages**.
+
+**Measured with no model**: M1_PLAN 402.
