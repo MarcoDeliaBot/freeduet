@@ -8,9 +8,16 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A member gets where a mail's links go (D468).** After the words of each link a person sees comes its address,
+`Read the guide <https://…>`, with a note when the words name another site. A trigger's `text` filter sees no
+addresses, so no filter needs changing. When the mail reader is busy, every email trigger now asks for the mail
+again instead of starting without its text. Half of an emoji or a zero character from outside is replaced before
+a trigger's event or a chat turn is stored, where it used to lose them, and before the app draws a message.
+
 **A password is now masked when the text that holds it is a JSON string (D469).** A tool result often carries a
 whole file, log or HTTP body as one string, and several ways of writing a password there were not recognised.
-A tool call given the placeholder alone receives the password itself; copied text stays as it was.
+A tool call is given the password with its escapes read, where that can be told for certain; text a model
+reads or writes stays as it was.
 
 **Keys, passwords and card numbers are now masked when terminal colour codes stand inside them (D467).** A
 search that colours its match writes codes around part of a value or of its label, and such a value was not

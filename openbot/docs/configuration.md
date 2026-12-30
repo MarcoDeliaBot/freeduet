@@ -1045,6 +1045,10 @@ SNS asks.
 Both are needed. With either missing, the email route is not mounted, and an email trigger has no
 address: its page and the Bot both say inbound email is not configured on this deployment.
 
+A trigger that filters on `text` compares the text the mail shows. A mail too long or too involved to
+be read to its end is always read in part, and never starts a trigger with such a filter; filter on the
+subject or the sender for those. (FreeDuet, D465 and D468.)
+
 ## Automatic Learning
 
 Learning is on by default; with no container assigned, nothing is collected or delivered and the

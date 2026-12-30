@@ -873,10 +873,34 @@ describe("inbound email via SES -> SNS", () => {
     expect((await unreadable.post(message())).status).toBe(200);
     expect(unreadable.events).toHaveLength(0);
 
-    // With no filter on the text it starts, as before, with what there is.
+    // A trigger with no filter on the text waits for the other try too.
     const other = harness({ allowedSenders: ["example.com"] }, none);
-    expect((await other.post(message())).status).toBe(200);
-    expect(other.events).toHaveLength(1);
+    expect((await other.post(message())).status).toBe(503);
+    expect(other.events).toHaveLength(0);
+    // With a mail that is itself unreadable it starts, with what there is.
+    const anyway = harness({ allowedSenders: ["example.com"] }, dies);
+    expect((await anyway.post(message())).status).toBe(200);
+    expect(anyway.events).toHaveLength(1);
+
+    // The next try starts it, and a repeat of that one carries the same id for the ledger.
+    let busy = true;
+    const later = harness(
+      { allowedSenders: ["example.com"] },
+      {
+        ...working,
+        ask: (...args) =>
+          busy
+            ? Promise.resolve({ notRead: "unavailable" as const })
+            : working.ask(...args),
+      },
+    );
+    expect((await later.post(message())).status).toBe(503);
+    busy = false;
+    for (let at = 0; at < 2; at++)
+      expect((await later.post(message())).status).toBe(200);
+    expect(new Set(later.events.map((event) => event.externalId))).toEqual(
+      new Set([`${TRIGGER_ID}:ses-1`]),
+    );
 
     // A sender who is not allowed is not read, so nothing is asked for again.
     const stranger = harness({ ...onText, allowedSenders: ["x.test"] }, none);
@@ -887,6 +911,37 @@ describe("inbound email via SES -> SNS", () => {
     expect((await read.post(message())).status).toBe(200);
     expect(read.events).toHaveLength(1);
     for (const reader of [none, dies, working]) reader.close();
+  }, 30_000);
+
+  test("a reader ended from outside asks for the mail once more, and no more than once", async () => {
+    const ended = createMailReader({
+      command: [
+        process.execPath,
+        "-e",
+        `console.log('{"ready":true}'); process.stdin.once("data", () => process.kill(process.pid, "SIGKILL"));`,
+      ],
+    });
+    const content = [
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      "<p>BUILD FAILED</p>",
+    ].join("\r\n");
+    const message = () =>
+      signed({
+        ...base,
+        Message: notification("PASS", "Ops <ops@example.com>", content),
+      });
+    const { events, post } = harness(
+      {
+        allowedSenders: ["example.com"],
+        filter: { field: { path: "text", equals: "BUILD FAILED" } },
+      },
+      ended,
+    );
+    expect((await post(message())).status).toBe(503);
+    expect((await post(message())).status).toBe(200);
+    expect(events).toHaveLength(0);
+    ended.close();
   }, 30_000);
 
   // D465: the sender pattern takes time by the square of the length.
