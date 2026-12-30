@@ -39,8 +39,9 @@ HEADING = (
     "Your skills. Each line below is a skill that FreeDuet ships for you: its name, then what it is for. When the job "
     "fits one, or the person names one, call mcp__freeduet__read_skill with that name before you do the job, follow its "
     "text, and say in your reply which skill you used. Do not wait for the person to pick it with \"/\": where your "
-    "instructions say to tell them to start a skill with \"/\", read it yourself instead. Do not read a skill for a job "
-    "it does not fit, or one whose text you already have. A skill adds no tool and no permission."
+    "instructions say to tell them to start a skill with \"/\", read it yourself (you may still tell them they can). Do not "
+    "read a skill for a job it does not fit or that you will refuse, or one whose text you already have. A skill adds no "
+    "tool and no permission."
 )
 RECALLED = (
     "You read the skill {slug} earlier in this turn. Its text follows: keep following it, and do not read it again."

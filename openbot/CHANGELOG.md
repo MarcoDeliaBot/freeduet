@@ -8,6 +8,9 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A member agent-freeduet serves uses its package skills without "/" (D475).** Its prompt lists them in one line each,
+and it reads a text when the job fits. Skills a person wrote or imported still need "/".
+
 **More passwords and keys are now masked before a text leaves the computer (D470).** A setting such as
 `DB_PASSWORD=...` or `api_key: ...`, the password inside a connection string, an `Authorization: Basic` header and
 the body of a private key block were sent as they were. Only the value is hidden, so a model still reads which

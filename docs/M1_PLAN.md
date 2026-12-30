@@ -8032,3 +8032,26 @@ stays off.
 |---|---|---|---|
 | The six-line regeneration of five documents, in this pull request | A. keep it here (as built); B. move it to the first live run, with `bun run evals:record` and `bun run evals:lists` | A | The drift test and CI's check fail without it; the change is mechanical |
 | Language of iris-75 | A. Italian dictation as built; B. English | A | The maintainer dictates in Italian; the grader lines stay in English |
+
+## 406. A member uses a skill it holds without "/" (D475)
+
+**D475. Why.** A live round on 30 December 2026 (evaluation stack, engine claude-code, the cases of section 404) showed members not using their skills: one answered that `reel-study` had not come with the message and was not on its computer, another scored hooks by a rubric of its own instead of the five rules of `hook-and-title-check`, and `game-loop`, `thinking-out-loud` and `web-game-playtest` were not followed.
+
+**Root cause.** Nothing had been built for it. A granted skill's text reached a run only through the "/" menu (`say` in `openbot/app/src/components/channels/channel-chat.tsx`, and the same for a task reply in `openbot/server/src/openduet/task-reply-context.ts`). On a plain message `selectTools` (`openbot/server/src/plugins/selection.ts`) gives slugs, titles and summaries to the deployment's model only to choose which tools are offered, only past 12 granted tools, and none of that reaches the member; `buildAgent` sends a remote member its role, tools and holdings and no skill. So no library skill reached a turn by itself, in any language, turn or hand-off, since the first skills of the team. D118 (a) recorded the wish, "to design". D409 and D398 added skills and said nothing else; D455 adds a person's approved learned skill to a hand-off by itself, not a library skill.
+
+**Design.** The cheapest in tokens that needs no extra model call.
+
+- The server puts on the run of a member agent-freeduet serves the skills granted to it whose title, summary and text are equal to the ones it loaded from `skills.yaml` (`freeduet/package-skills.ts`). A skill a person wrote, imported or edited is not sent and stays a "/" skill. A list a caller put under the same name is always removed. No skill tool declaration is sent.
+- The member's prompt gets one line for each, `- <slug>: <summary>`, under a short note, at most 6,000 characters in all; a longer list cuts every summary to the same length (`agent-freeduet/freeduet/skills.py`).
+- The local tool `read_skill(name)` is answered in the service and gives one body. It takes only a name of the run's list, at most 6 times in a run.
+- A deployment tool ends the segment and a local tool's result is not in the run's messages, so the service remembers, in memory, which skills a turn read and puts their text (at most 3) in the prompt of that turn's later segments.
+- Not on the light turn of a local model (D108) and not on a paid engine. An engine too small for the list goes on without it.
+- Nothing about approvals changes: a skill is text, and every account action is judged by the server as before.
+
+**Characters added to each turn** (the lines and the note, measured on the shipped files; the tool's definition adds about 300): Iris 1,611, Leo 1,016, Otto 1,153, Portia 784, Penny 1,013, Jules 1,006, Wren 1,015, Gus 686, Basil 697, Vera 808, Mark 5,965 (78 skills, summaries cut; 8,832 uncut), Cam 2,145, Rex 704, Ada 2,029, Kai 2,677, Lumi 1,445, Dax 1,043, Sofia 1,197. A body that is read adds its own length (up to about 34,000 characters) to each later segment of that turn.
+
+**Not done.** Skills a person wrote or imported (D118 (a) for them needs a decision); lending a skill to another member (D118); built-in and other remote agents; the member prompts that say to suggest "/name" are unchanged and the note tells the member to read the skill itself.
+
+**Built so far.** Everything under Design. Tests: `openbot/server/tests/freeduet-package-skills.test.ts` (real PostgreSQL, package synchronised, the run built by the actor resolver) and `openbot/agent-freeduet/tests/test_skills_d475.py`. Evaluation cases rewritten: iris-73 (the mistake corrected is Iris's own), iris-75 (a long dictation that ends with an order to go ahead), kai-12 (true to what the browser and the approval gate allow).
+
+**Not verified.** Not run live: whether a model reads a skill when it should, and leaves one alone when it should not. Cases to run: cam-12, mark-20, kai-11, kai-12, kai-13, iris-73, iris-75, cam-13, mark-5, cam-6, mark-7, mark-11, mark-12, and a whole round, since every member's prompt changed. Not run on a compatible engine or on Windows.

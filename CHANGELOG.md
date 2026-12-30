@@ -12,6 +12,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Fixed
 
+- **A member uses its own skills without "/" (D475).** A skill that comes with FreeDuet and that a member holds is now listed to it in one line, and it reads the text when the job fits. Before, the text reached it only when you picked the skill with "/". Skills you wrote or imported still need "/". Each turn carries up to about 6,000 more characters (Mark; most members 1,000 to 2,700). Built and tested, not run live.
 - **A busy mail reader no longer starts an email routine without the mail's text (D468).** The mail is asked for again. The library that reads a mail's HTML is updated for a published flaw (GHSA-wp8c-jm64-5g84), and the app now shows such text instead of failing on it.
 - **Half an emoji no longer loses what it is in (D468).** A cut or broken character from outside could stop a routine's event, or a chat turn, from being stored. It is now replaced.
 - **More passwords and keys are now masked before a text leaves the computer (D470).** A setting such as `DB_PASSWORD=...` or `api_key: ...`, the password inside a connection string, an `Authorization: Basic` header and the body of a private key block were sent as they were. Only the value is hidden, and only when it looks like a secret; it does not find every secret. Built and tested, not run live.
