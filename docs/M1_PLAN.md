@@ -7919,25 +7919,25 @@ say so.
 - a key, secret or token name, when the value has 12 characters or more, letters and digits, and is not words, a path, a dotted name, a placeholder or code; `tokens` and counts never;
 - the password inside an address (`scheme://user:...@host`), an `Authorization: Basic` value that decodes to a name and a password, the body of a private key block (the first and last line stay), the password of a `.netrc` line, and the value of a command's `--password`, `--token` or `--secret` option.
 
-A value that runs past the quote closing its string (a plain path that ends in a backslash did this) is cut before that quote; the quote, and a backslash before it, then stay visible, with any comma or bracket that was taken after them. The same look is made in copies without escaping (D469) and without terminal sequences (D467). It only adds: what was hidden before is hidden still. A longer password name that is a JSON member is read to its own quote, and a tool is given its value as section 400 says.
+A value that runs past the quote closing its string (a plain path that ends in a backslash did this) is cut before that quote; the quote, and a backslash before it, then stay visible, with any comma or bracket that was taken after them. The same look is made in copies without escaping (D469) and without terminal sequences (D467). What is found by a name or a form is added to what was hidden before. One thing is taken away: where a value ran past its string, as above, a few characters that were inside a placeholder are outside it now (listed under Checked). A longer password name that is a JSON member is read to its own quote, and a tool is given its value as section 400 says.
 
 **Not built.** A one-letter password option (`-p`): of 216 different values it matched, those sampled were ports, paths and project names.
 
-**On the files of this repository** (4,045 text files, without the files this section changes), before (section 400) and after. The repository holds no real credential, so "real" means an invented one written where a credential goes.
+**On the files of this repository** (4,045 text files, without the files this section changes), before (section 400) and after. The repository holds no real credential, so "real" means an invented one written where a credential goes. How it is counted: a place is a match of the pattern for a name, followed by a character other than a space, a quote, a comma, a semicolon or an angle bracket; a value is newly hidden when at one place at least it was not hidden before; values are counted once each. Another way of counting places gives somewhat other numbers. Real and false are a person's judgement.
 
 | Name or form | Places where a name has something after it | Places taken | Of them hidden before | Values newly hidden | Real | False |
 |---|---|---|---|---|---|---|
 | Longer password name | 157 | 34 | 0 | 14 | 11 | 3 |
 | Key, secret, token name | 3,623 | 33 | 3 | 27 | 27 | 0 |
 | `--password`, `--token` option | not counted | 2 | 0 | 2 | 1 | 1 |
-| Password in an address | not counted | 94 | 24 | 15 | 15 | 0 |
+| Password in an address | not counted | 94 | 24 | 17 | 17 | 0 |
 | `Basic`, private key block, `.netrc` | not counted | 0 | 0 | 0 | 0 | 0 |
 
 The false ones are a PowerShell expression, a command's name, the name of a connection and a word in a comment.
 
-**Checked.** 1,000,000 random strings against the masker of section 400: nothing it hid is shown but backslashes, quotes, the commas and brackets after a string's closing quote, and values of one or two characters; every text without control sequences came back byte for byte, and no JSON was broken that it kept valid in those strings (rare exceptions can exist, as section 400 says). 100,000 random JSON documents: no failure. The count of work on doubled texts (section 400) covers these names and forms too; 400,000 hostile characters of the shapes tried take 0.3 s at most here. These are random checks, not a proof.
+**Checked.** 1,000,000 random strings against the masker of section 400. Some of what it hid is shown now: backslashes and quotes, the commas and brackets after a string's closing quote, the letters n, r and t that write a line break or a tab, bytes of terminal codes, and values of one or two characters. Every text without control sequences came back byte for byte, and no JSON was broken that it kept valid in those strings (rare exceptions can exist, as section 400 says). 100,000 random JSON documents: no failure. The count of work on doubled texts (section 400) covers these names and forms too. Tests give 400,000 characters of eleven hostile shapes 5 s each, and try every pattern of the two masking modules on short repeats of its own words and marks; the second test was added after one pattern here took minutes on a few hundred characters. These are random checks and tried shapes, not a proof of how long any text takes.
 
-**Limit.** It reads patterns. A secret under a name it does not know, or written like ordinary words or code, is not caught.
+**Limit.** It reads patterns. Not every way of writing a password or a key is recognised: a secret under a name it does not know, or written like ordinary words or code, or in an unusual form, is sent as it is.
 
 **Built so far.** The above.
 

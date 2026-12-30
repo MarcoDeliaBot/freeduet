@@ -1,9 +1,9 @@
 """Secrets told by the label next to them, or by the form around them (D470).
 
 :func:`found` says where they stand in a text: only the value, never the name, so a model still reads which setting it is.
-``masking.py`` adds these spans to its own and takes none of its own away. A value after a label is taken only when it looks
-like a secret: code, names, placeholders, paths and counts stay as they are. Every search is linear: it starts at a fixed word
-or mark, and what is read before it is bounded.
+``masking.py`` adds these spans to its own. A value after a label is taken only when it looks
+like a secret: code, names, placeholders, paths and counts stay as they are. A search starts at a fixed word or mark, and what is
+read before it is bounded. ``tests/test_masking_patterns_d470.py`` tries each pattern on hostile repeats of its own words.
 """
 
 from __future__ import annotations
@@ -52,8 +52,10 @@ _BASIC = re.compile(
 _GAP = r"(?:[ \t\r\n]|\\{1,16}[rnt])"
 _BASE64 = r"(?:[A-Za-z0-9+/=]|\\{1,16}/)"
 _PEM_HEADER = re.compile(r"-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY(?: BLOCK)?-----")
+# A header line ends with a line break that it must have: were spaces enough, they could belong to the line or follow it, and
+# the ways to share them out would double with every line.
 _PEM_BODY = re.compile(
-    rf"{_GAP}{{0,64}}(?:(?:Proc-Type|DEK-Info|Version|Comment):[^\r\n\\]{{0,120}}{_GAP}{{1,16}}){{0,6}}"
+    rf"{_GAP}{{0,64}}(?:(?:Proc-Type|DEK-Info|Version|Comment):[^\r\n\\]{{0,120}}(?:[\r\n]|\\{{1,16}}[rn]){_GAP}{{0,16}}){{0,6}}"
     rf"({_BASE64}{{32,}}(?:{_GAP}{{1,64}}{_BASE64}+(?![^\s\\\"'-]))*)"
 )
 _NETRC = re.compile(

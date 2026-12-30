@@ -273,3 +273,20 @@ def test_a_path_with_one_plain_backslash_before_its_quote_does_not_take_the_quot
         out = json.loads(out)["content"]
     assert out.startswith('"password": "[[FD_PASSWORD_1_') and out.endswith(('"' + after, ']]' + "\\" + '"' + after)), out
     assert out.split("]]")[1] in ('"' + after, "\\" + '"' + after), out
+
+
+@pytest.mark.parametrize("depth", [0, 1, 2])
+@pytest.mark.parametrize(
+    "headers",
+    [
+        "Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-256-CBC,00112233445566778899AABBCCDDEEFF\n\n",
+        "Version: Some Tool 1.2 (Linux)\nComment: a key for tests\n\n",
+        "Comment: one   \r\n\r\n",
+    ],
+)
+def test_a_key_block_with_header_lines_is_still_found(headers, depth):
+    block = "-----BEGIN " + "PGP PRIVATE KEY BLOCK-----\n" + headers + PEM_BODY + "\n-----END " + "PGP PRIVATE KEY BLOCK-----\n"
+    text = _wrapped(block, depth)
+    masker, out = _masked(text)
+    assert "MIIEvQ" not in out and "def9Q" not in out
+    assert masker.restore_text(out) == text
