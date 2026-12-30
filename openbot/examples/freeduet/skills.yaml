@@ -23271,7 +23271,7 @@ skills:
       4. Nothing comes before the point: no logo, no greeting, no channel name, no "before we start".
       5. It can be said in about three seconds at a normal pace, which is roughly nine words.
 
-      Put the five hooks in a table with the five marks and the total out of five. Keep the top two and show both with their scores. When two hooks tie, keep the one with a number, a name or a date in it. Never hand over one hook alone.
+      Put the five hooks in a table with the five marks, the total out of five and, for each hook you drop, one short reason. Keep the top two and show both with their scores. When two hooks tie, keep the one with a number, a name or a date in it. Never hand over one hook alone.
 
       **Titles: write ten, check the length, keep three.** Write ten titles in `titles.txt`, one per line, and count their characters with:
 
@@ -23288,7 +23288,7 @@ skills:
       - It does not repeat the words of the thumbnail: the thumbnail adds to the title.
       - It claims nothing that the video does not show.
 
-      Show the top three with their character counts and the one issue that each still has. For the winner, write a short thumbnail brief: the expression, the framing, at most three words on the thumbnail, and what the background has to do so those words stay readable at small size. The 60 and 40 figures are for video titles on a video platform. For an advertisement or a post, ask the person which platform and what limit applies, and do not assume one.
+      Put all ten in a table with the character count and, for each title you drop, one short reason. Show the top three with their character counts and the one issue that each still has. For the winner, write a short thumbnail brief: the expression, the framing, at most three words on the thumbnail, and what the background has to do so those words stay readable at small size. The 60 and 40 figures are for video titles on a video platform. For an advertisement or a post, ask the person which platform and what limit applies, and do not assume one.
 
       **Check.** Before you give the answer, look at the two hooks and the three titles as a viewer meets them: in the feed, with the sound off, at phone size. Say what you could not check, such as the real feed or the real thumbnail. End with one question: keep these, or change them?
     tools: []
@@ -23544,7 +23544,7 @@ skills:
 
   - slug: game-loop
     title: Game loop
-    summary: "Build and improve a playable game in passes, playing it between passes, at the effort the person asks for."
+    summary: "Build a game in passes and play it between them; for a long or open-ended effort, such as 'make it perfect'."
     instructions: |-
       FreeDuet note (not part of the upstream text; the text below is the skill game-loop of awesome-gamedev-agent-skills, github.com/gamedev-skills/awesome-gamedev-agent-skills, Apache-2.0, Copyright 2026 Abhishek Barali and contributors, commit 2edd54a). The body is unchanged, but four things differ on FreeDuet. (1) Effort. Start at Arcade, the default, or at Quick Play when the person asks for something small. Ultra, the level with no cap on passes, is used only when the person asks for it in words, such as "Ultra effort" or "spend up to two days"; "Ultra graphics" is a look and does not count. Before you start Ultra, tell the person in one short message that it can use much of their plan's usage, and wait for their yes. (2) The helper and the references. The checkpoint helper scripts/game_loop.py and the files in references/ are not in your computer: skip every step that runs the helper or reads a reference file, and keep the pass count, the deadline and the best build in a working-notes file in your workspace instead. (3) Playing. Test the game with the browser steps of web-game-playtest as its note describes, not with the upstream runner. You cannot hear audio: review the moments with screenshots and state checks, and say so. (4) Limits. Your own rules, the approval gate and the cost rules still apply to every step; the skill is know-how, never permission.
 

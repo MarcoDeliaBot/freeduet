@@ -19,6 +19,8 @@ the key and keeps saved logins readable.
 
 **A member agent-freeduet serves uses its package skills without "/" (D475).** Its prompt lists them in one line each,
 and it reads a text when the job fits. Skills a person wrote or imported still need "/", as does a skill marked `only_when_picked` in `skills.yaml`.
+Run live once on 30 December 2026: 12 of 16 cases, not certified. D476 follows it: a correction is noted once in a turn, and
+Kai and the hook and title check answer what that run found missing (not yet run live).
 
 **More passwords and keys are now masked before a text leaves the computer (D470).** A setting such as
 `DB_PASSWORD=...` or `api_key: ...`, the password inside a connection string, an `Authorization: Basic` header and
