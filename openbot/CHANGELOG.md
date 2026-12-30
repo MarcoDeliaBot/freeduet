@@ -8,6 +8,12 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A member gets where a mail's links go (D468).** After the words of each link a person sees comes its address,
+`Read the guide <https://…>`, with a note when the words name another site. A trigger's `text` filter sees no
+addresses, so no filter needs changing. When the mail reader is busy, every email trigger now asks for the mail
+again instead of starting without its text. Half of an emoji or a zero character from outside is replaced before
+a trigger's event or a chat turn is stored, where it used to lose them, and before the app draws a message.
+
 **Keys, passwords and card numbers are now masked when terminal colour codes stand inside them (D467).** A
 search that colours its match writes codes around part of a value or of its label, and such a value was not
 recognised. Where a terminal's colours cut a value, a tool call now receives it without them, and the text shown

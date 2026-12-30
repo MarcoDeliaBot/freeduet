@@ -10,6 +10,7 @@
  * reading and stopped when idle, so that the memory one mail took is not held.
  */
 import { fileURLToPath } from "node:url";
+import { LINKS_CHARS } from "./mail-links";
 import {
   HTML_MAX_CHARS,
   type MailParts,
@@ -24,6 +25,8 @@ import {
 export const READ_LIMIT_MS = 3_000;
 /** The longest a mail waits for its turn. */
 const WAIT_LIMIT_MS = 6_000;
+/** How many mails that ended a process from outside are remembered. */
+const MAX_ENDED = 200;
 /** The longest a new process may take to say it is ready. */
 const START_LIMIT_MS = 10_000;
 /* A small mail takes about a millisecond, so a burst is held by its size more than by its count. */
@@ -82,6 +85,7 @@ type Job = {
   id: number;
   request: ReaderRequest;
   limitMs: number;
+  mail?: string;
   chars: number;
   valid: (result: unknown) => boolean;
   done: (answer: Answer) => void;
@@ -106,6 +110,8 @@ export function createMailReader(options: ReaderOptions = {}) {
   let waitingChars = 0;
   let idle: ReturnType<typeof setTimeout> | undefined;
   const logged = new Map<string, { at: number; held: number }>();
+  /** The mails whose reading was ended from outside once, the oldest first. */
+  const endedOnce = new Set<string>();
 
   /** The kind of thing that happened, and nothing of any mail. */
   function log(event: string): void {
@@ -205,20 +211,38 @@ export function createMailReader(options: ReaderOptions = {}) {
       return;
     }
     failures = 0;
+    if (current.mail) endedOnce.delete(current.mail);
     // Not in the middle of a burst: a start for every mail of it would keep the others waiting.
     if (current.chars > LARGE_READING_CHARS && waiting.length === 0) kill();
     finish({ result: message.result });
+  }
+
+  /**
+   * The process was ended by a signal that was not sent from here, as when the machine runs out of
+   * memory. That may not be the mail's doing, so the first time another try is asked for; a second
+   * time for the same mail is taken as its own.
+   */
+  function endedFromOutside(mail: string): void {
+    const again = endedOnce.has(mail);
+    endedOnce.add(mail);
+    if (endedOnce.size > MAX_ENDED)
+      endedOnce.delete(endedOnce.values().next().value as string);
+    fail("ended", again ? "unreadable" : "unavailable");
   }
 
   async function listen(from: Child): Promise<void> {
     const decoder = new TextDecoder();
     let pieces: string[] = [];
     let held = 0;
+    let closed = false;
     const reader = from.process.stdout.getReader();
     try {
       for (;;) {
         const { done, value: chunk } = await reader.read();
-        if (done) break;
+        if (done) {
+          closed = true;
+          break;
+        }
         const text = decoder.decode(chunk, { stream: true });
         let at = 0;
         for (
@@ -241,10 +265,14 @@ export function createMailReader(options: ReaderOptions = {}) {
     } finally {
       reader.releaseLock();
     }
+    // How it ended is known once it has; a process still running keeps the reading's own limit.
+    if (closed) await from.process.exited;
     if (child !== from) return;
     if (!current) kill();
-    else if (from.ready) fail("crashed", "unreadable");
-    else fail("not-started", "unavailable");
+    else if (!from.ready) fail("not-started", "unavailable");
+    else if (closed && from.process.signalCode && current.mail)
+      endedFromOutside(current.mail);
+    else fail("crashed", "unreadable");
   }
 
   function start(): Child | null {
@@ -303,6 +331,7 @@ export function createMailReader(options: ReaderOptions = {}) {
     request: ReaderRequest,
     valid: Job["valid"],
     limitMs = fullLimit,
+    mail?: string,
   ): Promise<Answer> {
     return new Promise((done) => {
       const chars = sizeOf(request);
@@ -322,6 +351,7 @@ export function createMailReader(options: ReaderOptions = {}) {
         done,
         chars,
         limitMs: Math.min(limitMs, fullLimit),
+        mail: mail?.slice(0, 256),
       };
       job.timer = setTimeout(() => {
         const at = waiting.indexOf(job);
@@ -388,6 +418,8 @@ export async function readMail(
   limit: number,
   cutMarker: string,
   reader: MailReader = mailReader,
+  /** Names the mail, where the same one can be asked for again. */
+  mail?: string,
 ): Promise<MailText> {
   const whole: MailParts = {
     ...capped(parts),
@@ -395,7 +427,7 @@ export async function readMail(
   };
   if (![whole, ...(whole.attached ?? [])].some((message) => message.html))
     return mailText(whole, limit, cutMarker);
-  const most = limit * 2 + NOT_SHOWN_MAX;
+  const most = limit * 2 + NOT_SHOWN_MAX + LINKS_CHARS;
   const result = await reader.ask(
     { op: "mail", parts: whole, limit, cutMarker },
     (answer) => {
@@ -408,6 +440,8 @@ export async function readMail(
         read.shown.length <= most
       );
     },
+    undefined,
+    mail,
   );
   if ("result" in result) return result.result as MailText;
   return {

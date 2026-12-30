@@ -20,7 +20,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Streamdown } from "streamdown";
 import {
   HandoffApprovals,
   handoffTarget,
@@ -160,6 +159,7 @@ import {
 import { ToolRenderBoundary } from "./tool-boundary";
 import { ToolLine } from "./tool-line";
 import { VoiceChatCard } from "./voice-chat-card";
+import { Markdown } from "@/freeduet/safe-markdown";
 
 type ChatTranscriptProps = {
   busy?: boolean;
@@ -836,7 +836,7 @@ function FirstDayAnswer({ delay, text }: { delay: number; text: string }) {
           >
             <Bubble align="start" className={AGENT_BUBBLE} variant="secondary">
               <BubbleContent className={cn(BUBBLE_CONTENT, AGENT_PROSE)}>
-                <Streamdown components={markdownComponents}>{part}</Streamdown>
+                <Markdown components={markdownComponents}>{part}</Markdown>
               </BubbleContent>
             </Bubble>
           </Arriving>
@@ -1174,7 +1174,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
                  * backticks until the closing token arrives, so the answer visibly rewrites
                  * itself as it lands. This closes them for the duration.
                  */}
-                <Streamdown components={markdownComponents}>{part}</Streamdown>
+                <Markdown components={markdownComponents}>{part}</Markdown>
               </BubbleContent>
             </Bubble>
           ))}
@@ -2090,9 +2090,7 @@ export function ServerToolLine({
       running={running}
     >
       {shown ? (
-        <Streamdown components={markdownComponents}>
-          {forDisplay(shown)}
-        </Streamdown>
+        <Markdown components={markdownComponents}>{forDisplay(shown)}</Markdown>
       ) : null}
     </ToolLine>
   );

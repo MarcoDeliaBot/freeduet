@@ -7867,3 +7867,25 @@ say so.
 **Also.** The test helper of D466 that picks a port now draws any port when the kernel's range leaves too few outside it.
 
 **Built so far.** The above.
+
+## 399. A member gets where a mail's links go, and three follow-ups of the reader (D468)
+
+**The address.** When a mail's HTML is what is read, the address of each link a person sees follows its words: `Read the guide <https://…>`. Only `http`, `https` and `mailto` (its address alone, without the query) are written; every other scheme, a relative address and a hidden link are left out. The address is the one a browser would open (WHATWG URL): credentials removed, spaces, control characters, angle brackets, quotes and everything outside ASCII encoded, a host that is not ASCII in punycode, and past 200 characters it is cut with `…`, never inside the host (a very long host keeps its end). When the words are the address itself it is not written twice. When the words are another site's or mail's address than the one the link opens, a sentence says so: `(this link goes to X, not to Y)`. A linked picture with no words gives `[picture: …]`, its `alt` without brackets and cut to 60 characters, and the address, or the address alone: a person who sees the picture does not read the `alt`, so it is named for what it is. A picture of no size or of one pixel, by attribute or by CSS and with no minimum size that gives it one, gives nothing.
+
+**Room.** Addresses have 3,000 characters of their own for each mail, over the text's limit, the first ones first; a last line says how many were left out. The text is cut where it was cut before, and leaving out an address does not mark the mail as cut.
+
+**What does not change.** A trigger's `text` filter and a search snippet get the reading without addresses, the same as before this section, so no filter needs another look. The list of addresses written only in the plain copy now holds those that no shown link has.
+
+**An address is data.** Nothing opens it. It does not count as typed by the person: the rule for a new email with no card (D27, D27a) reads only the person's own latest typed message of their live turn, and a mail's text reaches a member as a tool result or as a routine's payload, which is neither. This section adds no new reader of a mail's body.
+
+**A busy reader.** Section 396 said that a trigger with no filter on `text` still starts when the reader is not available. It does not any more: every live email trigger that the sender is allowed to start answers 503, nothing starts, and the next try starts them; one already started knows the mail by its message id. The other side: when the sender's service gives up (Amazon SNS by default after three retries, 20 seconds apart) that mail starts nothing, unless the subscription has a dead-letter queue.
+
+**A reader ended from outside.** A reading process ended by a signal the server did not send (as when the machine runs out of memory) used to count as the mail's own fault. Now the first time for a message id is `unavailable`, so the trigger asks for the mail again, and the second time is `unreadable`. The last 200 such ids are kept in memory.
+
+**Also.** `parse5` in the server is 8.1.1 (GHSA-wp8c-jm64-5g84), and halves of surrogate pairs are replaced before parsing, so a sender cannot pick the fallback reading with two bytes. The app keeps the copies that come with its Markdown renderer and replaces lone halves before the renderer sees a message's or its reasoning's text; one that still cannot be drawn is kept from taking the page with it.
+
+**What Postgres refuses.** It stores neither half of a surrogate pair nor U+0000, and a cut through an emoji leaves such a half: the whole event or turn was then lost. No cut of a mail's text splits a pair now, and both are written as U+FFFD before a trigger's event (`ingestEvent`) and a conversation's runs are stored. What holds neither is stored as before.
+
+**Built so far.** The above, with tests. On 20,168 invented and random readings the text without addresses, the hidden text and the cut mark were the same as before this section. Not run live, and not read by a model: the team evals were not run.
+
+**Limits.** An address is chosen by the sender, and its path is text a person does not see on the screen; it is bounded and encoded, and it is data like the rest of the mail, and so is a picture's description. The sentence about another site is a help, not a check: a link without it is not thereby safe. When the HTML shows no text and the mail has a plain copy, the plain copy is read as before and the HTML's linked pictures are not listed.

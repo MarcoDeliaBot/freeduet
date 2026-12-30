@@ -6,8 +6,14 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+### Added
+
+- **A member gets where a mail's links go (D468).** The address follows the words of each link you see, and a sentence says so when the words are another address than the one the link opens. A linked picture's description is marked as a picture's. A text filter of a trigger sees no addresses, as before. Built and tested, not run live.
+
 ### Fixed
 
+- **A busy mail reader no longer starts an email routine without the mail's text (D468).** The mail is asked for again. The library that reads a mail's HTML is updated for a published flaw (GHSA-wp8c-jm64-5g84), and the app now shows such text instead of failing on it.
+- **Half an emoji no longer loses what it is in (D468).** A cut or broken character from outside could stop a routine's event, or a chat turn, from being stored. It is now replaced.
 - **Keys, passwords and card numbers are now masked when terminal colour codes stand inside them (D467).** A search that colours its match writes codes around part of a value or of its label, and such a value was not recognised. Where a terminal's colours cut a value, a tool now receives it without them. What was masked before stays masked. Built and tested, not run live.
 - **Keys and card numbers right after any terminal control sequence are now masked (D466).** Only colour codes were read before, so a match highlighted by coloured `grep` output could be sent as it was. Built and tested, not run live.
 - **Keys and card numbers right after a line break or a terminal colour code are now masked (D464, fix).** The letter that writes the break or ends the code hid the start of the word from the masking before a text leaves the computer. A password label at the end of a line also no longer takes the first character of the next section's mark. Built and tested, not run live.

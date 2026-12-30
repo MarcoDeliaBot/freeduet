@@ -389,7 +389,7 @@ describe("what a person does see stays shown", () => {
     const read = readHtml(
       `<div style="display:none">Spring is here&nbsp;&zwnj;&nbsp;&zwnj;</div><p>${SHOWN}</p>`,
     );
-    expect(read).toEqual({
+    expect(read).toMatchObject({
       shown: SHOWN,
       hidden: "Spring is here",
       cut: false,
@@ -993,4 +993,26 @@ describe("the app-password connection on what it did not read", () => {
     await imapMail(`${"\ufffd".repeat(170_000)}a`, null);
     expect(performance.now() - start).toBeLessThan(5_000);
   }, 30_000);
+});
+
+// GHSA-wp8c-jm64-5g84: two low surrogates in a row threw inside the parser.
+describe("halves of surrogate pairs", () => {
+  test("do not fail the parser, so a sender cannot choose the fallback with them", () => {
+    for (const lone of ["\udc00\udc00", "\udc00", "\ud800", "\ud800\ud800"]) {
+      const result = mailText(
+        { html: `<p title="${lone}">seen ${lone} words</p>`, plain: "other" },
+        20_000,
+        "[cut]",
+      );
+      expect(result.body).toStartWith("seen \ufffd");
+      expect(result.body.isWellFormed()).toBe(true);
+      expect(result.shown.isWellFormed()).toBe(true);
+      expect(result.notRead).toBeUndefined();
+      // The reading itself, which nothing makes well formed afterwards.
+      const read = readHtml(`<p>seen ${lone} words</p>`);
+      expect(read.shown.isWellFormed()).toBe(true);
+    }
+    // A whole pair is left as it is.
+    expect(readHtml("<p>\ud83d\ude00</p>").shown).toBe("\ud83d\ude00");
+  });
 });
