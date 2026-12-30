@@ -91,6 +91,7 @@ import {
   fillSignInCode,
   parseSignInCode,
   parseSignInFill,
+  withoutTypedAddresses,
 } from "./sign-in";
 import {
   DEFAULT_TURN_WAIT_MS,
@@ -711,7 +712,8 @@ function pageReadFailure(
 }
 
 function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
+  // The one way an answer leaves: a sign-in's GET address is cut wherever it is written (D474).
+  return new Response(withoutTypedAddresses(JSON.stringify(body) ?? ""), {
     status,
     headers: { "content-type": "application/json" },
   });

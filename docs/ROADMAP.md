@@ -488,6 +488,8 @@ These came up in talks on 22 to 25 November 2026. None is decided; each waits fo
 - **Muse4AI (19 December 2026).** Watched for ideas only. FreeDuet does not connect it: as its code read on 21 December 2026 showed, it reuses one web session of Meta across several accounts, which FreeDuet's rules forbid (no pooled accounts, official routes only). Status: Watched. No work is planned until it is decided.
 - **jcode (21 December 2026).** A coding agent written in Rust, MIT licence ([1jehuang/jcode](https://github.com/1jehuang/jcode)), watched for ideas for Ada (web developer) and Kai (game and app developer). FreeDuet does not run it: as its code read on 21 December 2026 showed, it presents itself as Claude Code to use a subscription login, which FreeDuet's credentials rule forbids. Members stay on Claude Code with the person's own plan. Status: Watched. No work is planned until it is decided.
 - **Numa by Animiste (21 December 2026).** A closed, paid product (about $20 a month): a marketing agent that remakes reels from other reels. Added to the competitors Mark (the marketer) watches, as a signal; there is no code to take. Status: Watched. No work is planned until it is decided.
+- **Refuse to save a login under the published example key (30 December 2026).** Today an installation whose `KEY_ENCRYPTION_KEY` is still the published example is warned before saving and on the Passwords page, and saving goes on (D474, section 405 of [M1_PLAN.md](M1_PLAN.md)). Refusing instead is one condition in the service; it is the maintainer's choice, for when his installation has a key of its own.
+
 
 ## Later
 

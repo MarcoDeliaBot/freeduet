@@ -508,6 +508,49 @@ describe("what comes back and where a form may post (D474)", () => {
       expect(all).not.toContain(form.toLowerCase());
   });
 
+  for (const [name, secret, shown] of [
+    ["a path that encodes only the space", "a b|c1", "a%20b|c1"],
+    ["brackets left as they are", "a b[c]1", "a%20b[c]1"],
+    ["a percent sign left as it is", "a b%c1", "a%20b%c1"],
+    ["encoded twice", "a b|c1", "a%2520b%257Cc1"],
+    ["encoded twice, in lower case", "a b|c1", "a%2520b%257cc1"],
+  ] as const)
+    test(`hidden in the address: ${name}`, async () => {
+      const { service } = setup({
+        fill: { url: `https://example.com/in/${shown}` },
+      });
+      const request = await service.request({
+        ownerUserId: "owner",
+        botId: "bot",
+        site: "https://example.com",
+        actor,
+      });
+      const view = await service.submit("owner", request.id, actor, {
+        password: secret,
+      });
+      expect(view.outcome).not.toContain(shown);
+      expect(view.outcome).not.toContain(
+        new URL(`https://x/${shown}`).pathname,
+      );
+    });
+
+  test("a user name a site writes in lower case is hidden too", async () => {
+    const { service } = setup({
+      fill: { url: "https://example.com/u/alice.smith" },
+    });
+    const request = await service.request({
+      ownerUserId: "owner",
+      botId: "bot",
+      site: "https://example.com",
+      actor,
+    });
+    const view = await service.submit("owner", request.id, actor, {
+      username: "Alice.Smith",
+      password: PASSWORD,
+    });
+    expect(view.outcome).toContain("/u/[hidden]");
+  });
+
   test("only the bare domain and its own www. are a pair", () => {
     expect(wwwTwin("https://example.com")).toBe("https://www.example.com");
     expect(wwwTwin("https://www.example.com")).toBe("https://example.com");

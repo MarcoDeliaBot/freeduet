@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Browser, Page } from "playwright";
 import { parseAriaSnapshot } from "../src/aria-snapshot";
 import {
@@ -10,9 +12,11 @@ import {
 import {
   fillSignIn,
   fillSignInCode,
+  isPageGone,
   originOfUrl,
   parseSignInCode,
   parseSignInFill,
+  withoutTypedAddresses,
 } from "../src/sign-in";
 import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
 
@@ -392,6 +396,22 @@ describe("where a login is about to be sent", () => {
         return `<form method="get" action="/got">${fields}<button>Sign in</button></form>`;
       case "/get-code":
         return `<form method="get" action="/got#seen"><input name="otp" autocomplete="one-time-code"><button>Verify</button></form>`;
+      case "/busy-disabled":
+      case "/busy-readonly": {
+        const lock = path === "/busy-disabled" ? "disabled" : "readOnly";
+        return `<form method="post" action="/done">${fields}<button>Sign in</button></form>
+          <script>document.querySelector("[name=email]").addEventListener("input", () => {
+            const password = document.querySelector("[name=password]");
+            password.${lock} = true;
+            setTimeout(() => { password.${lock} = false; }, 600);
+          });</script>`;
+      }
+      // Makes the second question fail, for a reason that is neither a page that moved nor a field that went.
+      case "/breaks-the-check":
+        return `<form method="post" action="/done">${fields}<button>Sign in</button></form>
+          <script>document.querySelector("[name=password]").addEventListener("input", (e) => {
+            if (e.target.value) window.getComputedStyle = () => { throw new Error("broken"); };
+          });</script>`;
       case "/no-form":
         return `${fields}<script>document.querySelector("[name=password]").addEventListener("keydown", (e) => { if (e.key === "Enter") location.href = "/done"; });</script>`;
       default:
@@ -643,5 +663,77 @@ describe("where a login is about to be sent", () => {
         expect(result.error).toBeUndefined();
         expect(typed).toBe(PASSWORD);
       });
+
+    for (const path of ["/busy-disabled", "/busy-readonly"])
+      test(`${path}: a field locked for a moment is waited for, as before`, async () => {
+        const tab = await open(path);
+        const result = await login(tab);
+        expect(result.error).toBeUndefined();
+        expect(result.submitted).toBe(true);
+        expect(sent("site", PASSWORD)).toBe(true);
+        await tab.close();
+      });
+
+    test("what was typed and then refused is said to be cleared, not to have been left out", async () => {
+      const tab = await open("/changes-after-password");
+      const result = await login(tab);
+      expect(result.error).toContain("cleared and not sent");
+      expect(result.error).not.toContain("was not filled in");
+      await tab.close();
+    });
+
+    test("a second check that fails for another reason stops the send", async () => {
+      const tab = await open("/breaks-the-check");
+      const result = await login(tab);
+      expect(result.submitted).toBe(false);
+      expect(result.error).toContain("cleared and not sent");
+      expect(await tab.locator("[name=password]").inputValue()).toBe("");
+      expect(sent("site", PASSWORD)).toBe(false);
+      await tab.close();
+    });
+
+    test("only a page that moved or a field that went lets the second check pass", async () => {
+      // Playwright's own words for both, asked of a real browser.
+      const tab = await open("/no-action");
+      const field = await tab.locator("[name=password]").elementHandle();
+      await tab.goto(`${origin}/done`);
+      const moved = await field?.evaluate(() => 1).catch((error) => error);
+      expect(isPageGone(moved)).toBe(true);
+      for (const other of [new Error("broken"), "no", undefined])
+        expect(isPageGone(other)).toBe(false);
+      await tab.close();
+    });
+
+    test("after a sign-in the address that holds a typed value is cut wherever it is written", async () => {
+      const secret = "p@ss word&1/x";
+      const tab = await open("/get-form");
+      await fillSignIn(tab, { origin, username: USERNAME, password: secret });
+      const full = new URL(tab.url());
+      const answer = withoutTypedAddresses(
+        JSON.stringify({
+          url: tab.url(),
+          elements: [{ link: `${full.pathname}${full.search}` }],
+        }),
+      );
+      expect(JSON.parse(answer)).toEqual({
+        url: `${origin}/got`,
+        elements: [{ link: "/got" }],
+      });
+      // An address the sign-in did not land on keeps its query.
+      const other = JSON.stringify({ url: `${origin}/search?q=chairs` });
+      expect(withoutTypedAddresses(other)).toBe(other);
+      await tab.close();
+    });
+
+    test("every answer of the computer passes through that cut", () => {
+      const index = readFileSync(
+        join(import.meta.dir, "../src/index.ts"),
+        "utf8",
+      );
+      const json = index.slice(index.indexOf("function json(body"));
+      expect(json.slice(0, json.indexOf("\n}\n"))).toContain(
+        "withoutTypedAddresses(",
+      );
+    });
   });
 });

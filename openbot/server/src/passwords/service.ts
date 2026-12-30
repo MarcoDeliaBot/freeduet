@@ -138,21 +138,28 @@ function scrub(text: string, secrets: (string | undefined)[]): string {
   return out.slice(0, 500);
 }
 
-/** A value as it may stand in text: as typed, and percent-encoded as an address or a form writes it. */
+/**
+ * A value as it may stand in text: as typed, percent-encoded as an address, a path or a form writes it, and
+ * each of those encoded once more.
+ */
 function writtenForms(secret: string): string[] {
   const value = secret.toWellFormed();
-  const encoded = [
+  const once = [
+    value,
     encodeURIComponent(value),
     encodeURI(value),
     new URLSearchParams({ v: value }).toString().slice(2),
+    // What the URL parser makes of it in a path: it encodes a space and leaves `|`, `[`, `]` and `%`.
+    new URL(`http://x/${value}`).pathname.slice(1),
   ];
+  const encoded = [...once, ...once.map((form) => encodeURIComponent(form))];
   const lower = encoded.map((form) =>
-    form.replace(/%[0-9A-F]{2}/g, (hex) => hex.toLowerCase()),
+    form.replace(/%(?:25)*[0-9A-F]{2}/g, (hex) => hex.toLowerCase()),
   );
   // Longest first, so a shorter form never leaves the tail of a longer one behind.
-  return [...new Set([secret, ...encoded, ...lower])].sort(
-    (a, b) => b.length - a.length,
-  );
+  return [...new Set([secret, ...encoded, ...lower])]
+    .filter((form) => form.length >= 3)
+    .sort((a, b) => b.length - a.length);
 }
 
 /**
@@ -461,7 +468,12 @@ export function createSignInService(deps: SignInServiceDependencies) {
         "This sign-in is already being entered.",
         409,
       );
-    const secrets = [credential.password, credential.username];
+    // A site may write a user name back in lower case.
+    const secrets = [
+      credential.password,
+      credential.username,
+      credential.username?.toLowerCase(),
+    ];
     let result: SignInFillResult | undefined;
     let failure: string | undefined;
     try {

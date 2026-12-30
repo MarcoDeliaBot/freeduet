@@ -8056,9 +8056,19 @@ switch is decided. No approval changes, and nothing here lets a login be used wi
   (`wwwTwin`, with `tldts`, private suffixes included), and the computer checks the shape again. No other name
   under the domain is a pair. Unchanged: forms with no action or a script's action, pages with no form, two steps
   on one origin, and a separate identity host when the member asks to sign in to that host.
+- **Two refusals that follow from the rule, and are easy to miss.** A form whose `action` names another origin is
+  refused even when the page's own script handles the submit and the browser would send nothing there. An `http` page
+  whose form posts to `https` on the same host is refused too: the two are different origins.
+- **A field locked for a moment** (disabled or read-only while the page works on the user name) is waited for, then
+  asked about. After the typing, a second question that fails for any reason other than a page that moved or a field
+  that is gone stops the send, and the field is cleared.
 - **The address that comes back.** After a sign-in the computer returns the page's address with no query, fragment
   or user name (`pageAddress`); the server cuts it again, for a computer not yet rebuilt, and also hides the typed
-  values in their percent-encoded forms before anything is stored.
+  values in their percent-encoded forms (also of a path, and encoded twice) and a user name in lower case before
+  anything is stored. The address a sign-in sent the page to, when it has a query or fragment, is remembered in the
+  computer's memory and cut in every later answer of the computer (`withoutTypedAddresses`, applied where the
+  computer writes its JSON). Limits: an address the page reaches later by itself, and a value a page writes into its
+  own text, are not cut; the memory does not outlive the computer's process.
 - **The published example key.** Saving is **not refused**, because an installation may already hold logins under that
   key. The private form, before saving, and the Passwords page say what it means and what to do
   (`bun scripts/rekey-vault.ts`, [design/vault-rekey.md](design/vault-rekey.md)). Refusing to save under that key is
