@@ -7898,11 +7898,11 @@ say so.
 
 **D469.** A text that holds `\"` gets one more look: copies with one, two and three levels of JSON escaping taken out, read for passwords only, and what is found there is placed back on the original. The look only adds to what the other ways find. A reading that would take the quote closing its string is not made. A value in double quotes that has a quote inside is read up to its own quote. The value of a JSON member (`"password": "..."`), in any text, is read to its own quote too, past a `;`, `,`, `<`, `>` or `'`. In a `git diff --word-diff`, a `Bearer` token between the marks of the diff is masked too.
 
-**What a member gets back.** Text stays as it was: the placeholder stands for the value as it is written where it stands. A tool is given the password as it really is, with the string's escapes read, where they can be read for certain: in a quoted string, and outside quotes where the whole text is JSON. Elsewhere it is given what was written. Where the placeholder stands between two double quotes with the same number of backslashes (none, one, three), the password is written as a string of that depth writes it. So an edit whose text to find is the placeholder alone can fail to match, when the file wrote the value with other escapes (`\u00e9` for é): nothing is changed. Of a streamed tool call, only the strings that hold a placeholder are rewritten; the call is held until it is complete when such a value exists. A value without quotes, backslashes or control characters has one placeholder at every depth.
+**What a member gets back.** Text stays as it was: the placeholder stands for the value as it is written where it stands. A tool is given the password with its escapes read in two cases only: the value of a JSON member, and a quoted value in a text that is JSON. Outside quotes they are read where the whole text is JSON. Everywhere else a tool is given what is written, since a backslash may well be a letter there, as in a Windows path. Where the placeholder stands between two double quotes with the same number of backslashes (none, one, three), the password is written as a string of that depth writes it, and at the depth where the value was read it is written exactly as the file wrote it (`\u00e9`, `\/`), so an edit matches. An edit whose text to find is the placeholder alone can still fail to match: nothing is changed. Of a streamed tool call, only the strings that hold a placeholder are rewritten; the call is held until it is complete when such a value exists. A value without quotes, backslashes or control characters has one placeholder at every depth.
 
 **Left visible**, and nothing else that was hidden before: the backslashes that write the quote right after a value, and a "password" that was only those backslashes.
 
-**Checked.** Eleven ways of writing a password, six spellings of the label, plain and encoded one to three times: all hidden. 200,000 random JSON documents, encoded up to three times, with passwords that end in backslashes and quotes: all hidden, the JSON whole, the text back byte for byte, and a tool given the password. 1,060,000 random strings against the masker of section 398 and the one before it: apart from what is listed here and in section 398, nothing either hid is shown but backslashes and quotes, every text without control sequences came back byte for byte, and no JSON was broken that the masker of section 398 kept valid. That masker itself breaks some, where an address follows a written line break or tab. Encoding a file can also make a word of code be taken for a password, or a written line break's letter for the start of an address; both happen without this section too. 400,000 hostile characters take under 0.5 s here.
+**Checked.** Eleven ways of writing a password, six spellings of the label, plain and encoded one to three times: all hidden. 200,000 random JSON documents, encoded up to three times, with passwords that hold quotes, backslashes, spaces and line breaks: no failure of the JSON or of the bytes, and where the password has no space or line break a tool is given it. 1,040,000 random strings against the masker of section 398, the one before it and the first form of this section: apart from what is listed here and in section 398, nothing they hid is shown but backslashes and quotes; every text without control sequences came back byte for byte; no JSON was broken that the masker of section 398 kept valid (it breaks some itself, where an address follows a written line break or tab). These are random checks, not a proof. Masking runs on the server's event loop, so a test counts its work on texts and on texts twice as long, for a family of generated shapes: a step that reads the whole text for each value fails it. 400,000 hostile characters of the shapes tried take 0.4 s at most here. Encoding a file can also make a word of code be taken for a password, or a written line break's letter for the start of an address; both happen without this section too.
 
 **Built so far.** The above.
 
@@ -7928,3 +7928,50 @@ The same look is made in copies without escaping (D469) and without terminal seq
 **Limit.** It reads patterns. A secret under a name it does not know, or written like ordinary words or code, is not caught.
 
 **Built so far.** The above.
+
+## 402. The search of earlier messages knows word forms (D471)
+
+Roadmap row 277, slice 2 of [design/conversation-notes.md](design/conversation-notes.md). **Built and tested with no
+model; not run live. The switch stays off.**
+
+| Decision | What | Why |
+|---|---|---|
+| D471 | The search counts another form of a word (own Italian and English stemming), one typing slip and a short it/en list, each less than the word itself; weighs long messages down and newer ones a little up. A word as written comes before a form of it, and a name that is there takes nothing like it. No list of words goes into the prompt. | On an independent set D463 found little more than newest first, and word forms were the gap. |
+
+**Taken out.** The first version also listed words of the left-out messages in the prompt (the index block of section
+4). It is removed: nothing showed that it helps, and secret words and a composed line of instructions could reach the
+prompt through it. The design says what a second try must prove. Nothing else was narrowed.
+
+**Measured with no model**, the question used as the query. My two halves (25 questions with an answer each) were
+written before any change to the code, by the author of the code. The held-back one was run once before the review;
+**it is no longer blind**, and its second figure was taken after the fixes.
+
+| Set: right message in the first five (first) | Newest first | D463 | Before the review | After |
+|---|---|---|---|---|
+| Held back, no longer blind | 8 (0) | 10 (3) | 16 (4) | 16 (4) |
+| Developed on | 11 (1) | 12 (7) | 21 (12) | 19 (11) |
+| The set of D463's tests (20) | 3 (0) | 18 (15) | 17 (12) | 17 (12) |
+| The reviewer's first 40 questions, blind | 19 (16) | 22 (19) | 27 (19) | not run |
+| The reviewer's second 40, less blind | 22 (12) | 22 (16) | 28 (25) | 27 (23) |
+
+The first set no longer exists; the second was written after its author had been told the two rules on order, and nothing
+was tuned on it. On both the search finds more. On the second, newest first equals D463 in five, and none of 8 questions by
+synonym is answered. On the first, for 2 of 6 changed decisions the old one still came first. The figures are as the
+reviewer reported them.
+
+**The order rule costs some.** The rule that a word as written comes before a form of it (asked by the review, for names
+and near words) takes 2 answers in five and 1 first place from the development half: a question's ordinary words also
+are written somewhere, in messages that are not the answer. Without that rule and with the name rule kept: 21 (12), and 28 (25)
+on the reviewer's second set. It stays: the name rule sees only a capitalised word of the query (not the first of three or
+more), so for a name typed in lower case the order rule is the only one, and a figure of the wrong person is worse than a
+missed form. It cannot choose between two messages that each hold a different word as written.
+
+**A name written nowhere.** When no left-out message holds a name of the query as written, or a word was found only through
+a typing slip, the reply says so before the old text, with the one word that was found instead.
+
+**Cost.** 5 MB of made-up, all different words: 3.6 s a search (D463: 3.3 s). 1.2 MB: 0.4 to 0.7 s, as D463. A slip is
+looked for among the 20,000 newest words only, so in a very long conversation a mistyped word that stands only in old
+messages is not found. No token is added to a prompt.
+
+**Next.** A trial on one installation with the setting on, with the eval cases `iris-70` to `iris-72`; the default
+stays off.

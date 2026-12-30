@@ -258,3 +258,39 @@ def test_a_whole_answer_keeps_its_text_and_gives_a_tool_the_password():
     assert out["content"][0]["text"] == masker.restore_text(placeholder)
     assert out["content"][1]["input"] == {"p": 'Zq9"Xk7Vw'}
     assert json.loads(out["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"]) == {"c": "-p'Zq9\"Xk7Vw'"}
+
+
+@pytest.mark.parametrize("depth", [1, 2])
+def test_a_backslash_is_a_letter_where_nothing_says_it_is_an_escape(depth):
+    path = "C:" + "\\temp\\new"
+    text = wrapped(f'$password = "{path}"', depth)
+    masker = Masker()
+    masked = masker.mask_text(text)
+    assert masker.restore_value(_only_placeholder(masked)) == path
+    assert masker.restore_text(masked) == text
+
+
+@pytest.mark.parametrize("written", ["Zq9\\u00e9Xk7", "Zq9\\/Xk7", "Zq9\\u0026Xk7", 'Zq9\\"Xk7'])
+def test_between_quotes_the_files_own_way_of_writing_is_given_so_an_edit_matches(written):
+    text = '{"password": "' + written + '"}'
+    masker = Masker()
+    masked = masker.mask_text(text)
+    old = '"password": "' + _only_placeholder(masked) + '"'
+    assert masker.restore_value({"old_string": old})["old_string"] in text
+    assert masker.restore_value(_only_placeholder(masked)) == json.loads(text)["password"]
+
+
+@pytest.mark.parametrize("depth", [0, 1, 2])
+@pytest.mark.parametrize("password", ['abc" y', 'abc\n" y', '\n" y', 'ab\n" y', 'abc", y', 'abc") y'])
+def test_a_quote_and_a_space_in_a_value_leave_the_json_whole(password, depth):
+    text = wrapped(json.dumps({"password": password}), depth)
+    masked = Masker().mask_text(text)
+    assert json.loads(unwrapped(masked, depth))["password"].startswith("[[FD_PASSWORD_1_")
+
+
+@pytest.mark.parametrize("depth", [0, 1, 2])
+@pytest.mark.parametrize("password", ["\\nabc", "\\tabcd", "\\r\\nabc"])
+def test_a_password_that_begins_with_a_written_line_break_is_given_as_it_is(password, depth):
+    masker = Masker()
+    masked = masker.mask_text(wrapped(json.dumps({"password": password}), depth))
+    assert masker.restore_value(_only_placeholder(masked)) == password

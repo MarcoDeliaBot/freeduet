@@ -209,3 +209,32 @@ def test_a_longer_name_in_json_is_read_to_its_own_quote(name, depth):
     assert WORD not in out and ";x,y<z>" not in out
     assert masker.restore_text(out) == text
     assert masker.restore_value("[[FD_" + out.split("[[FD_")[1].split("]]")[0] + "]]") == password
+
+
+@pytest.mark.parametrize("name", ["db_password", "dbPassword", "DB_PASSWORD", "password_confirmation", "SMTP_PASS"])
+@pytest.mark.parametrize("written", ["Zq9\\u00e9Xk7w", "Zq9\\/Xk7w12", 'Zq9\\"Xk7w12', "Zq9\\u0026Xk7w"])
+def test_a_longer_name_in_json_gives_a_tool_the_password_and_the_files_own_form(name, written):
+    text = '{"' + name + '": "' + written + '"}'
+    masker, out = _masked(text)
+    placeholder = "[[FD_" + out.split("[[FD_")[1].split("]]")[0] + "]]"
+    assert masker.restore_value(placeholder) == json.loads(text)[name]
+    assert masker.restore_value('"' + placeholder + '"') == '"' + written + '"'
+    assert masker.restore_text(out) == text
+
+
+@pytest.mark.parametrize("depth", [1, 2])
+def test_a_longer_name_in_a_config_line_keeps_its_backslashes(depth):
+    password = "C:" + "\\keys\\app9"
+    text = _wrapped(f'DB_PASSWORD="{password}"', depth)
+    masker, out = _masked(text)
+    assert masker.restore_value("[[FD_" + out.split("[[FD_")[1].split("]]")[0] + "]]") == password
+
+
+@pytest.mark.parametrize("depth", [0, 1, 2])
+@pytest.mark.parametrize("name", ["db_password", "password_confirmation"])
+def test_a_longer_name_with_a_quote_and_a_space_leaves_the_json_whole(name, depth):
+    text = _wrapped(json.dumps({name: WORD + '" y'}), depth)
+    _, out = _masked(text)
+    for _ in range(depth):
+        out = json.loads(out)["content"]
+    assert json.loads(out)[name].startswith("[[FD_PASSWORD_1_")
