@@ -1,847 +1,847 @@
 {
- "note": "D471: the half held back, run once at the end. Written with the other half, before any change to the code, by the same author, on other topics.",
- "messages": [
-  {
-   "id": "user-1",
-   "role": "user",
-   "content": "We are moving at the end of the month and I am drowning. Help me keep track."
-  },
-  {
-   "id": "assistant-2",
-   "role": "assistant",
-   "content": "Of course. Tell me the dates, who is doing the move and what still needs cancelling."
-  },
-  {
-   "id": "user-3",
-   "role": "user",
-   "content": "Keys for the new flat are handed over on the 27th at 10 in the morning."
-  },
-  {
-   "id": "assistant-4",
-   "role": "assistant",
-   "content": "Key handover on the 27th at 10:00. Take photos of the meters that morning."
-  },
-  {
-   "id": "assistant-5",
-   "role": "assistant",
-   "content": "A moving week works best with a simple order. First, the things with a booking behind them: the van, the lift, the parking space and the internet. Second, the things that need paper: the contract, the meter readings, the inventory and the change of address. Third, the boxes, room by room, with the heaviest packed small and the fragile ones marked on two sides. Keep one bag with keys, chargers, documents and medicine that never goes on the van. On the day, walk through the old flat once more before the door closes."
-  },
-  {
-   "id": "user-6",
-   "role": "user",
-   "content": "The movers are Halloran and Sons, they quoted 780 for two men and a van."
-  },
-  {
-   "id": "assistant-7",
-   "role": "assistant",
-   "content": "Halloran and Sons, 780 for two men and a van. Does that include packing materials?"
-  },
-  {
-   "id": "user-8",
-   "role": "user",
-   "content": "No, boxes are extra. I bought forty at the hardware shop for 62."
-  },
-  {
-   "id": "assistant-9",
-   "role": "assistant",
-   "content": "Forty boxes for 62. Label them by room, it saves hours at the other end."
-  },
-  {
-   "id": "user-10",
-   "role": "user",
-   "content": "Halloran called back: with the piano it is 940, three men."
-  },
-  {
-   "id": "assistant-11",
-   "role": "assistant",
-   "content": "Updated: 940 with three men, piano included. Ask whether the piano is insured in transit."
-  },
-  {
-   "id": "user-12",
-   "role": "user",
-   "content": "The landlord returns the deposit of 1,450 only after the inventory check on the 2nd."
-  },
-  {
-   "id": "assistant-13",
-   "role": "assistant",
-   "content": "Deposit of 1,450 after the inventory check on the 2nd. Clean the oven before that, it is the usual deduction."
-  },
-  {
-   "id": "user-14",
-   "role": "user",
-   "content": "Broadband at the new place can only be installed on the 4th, so I will work from the library for a week."
-  },
-  {
-   "id": "assistant-15",
-   "role": "assistant",
-   "content": "Broadband installation on the 4th. I will note that you work from the library until then."
-  },
-  {
-   "id": "assistant-16",
-   "role": "assistant",
-   "content": "Per il cane durante il trasloco conviene una stanza tranquilla con la sua cuccia e l'acqua, lontana dal via vai. Il giorno stesso dalle il pasto qualche ora prima, niente cambi di cibo nella settimana del trasloco, e nella casa nuova rimetti subito le sue cose in un angolo che resti sempre lo stesso. Le passeggiate agli orari soliti aiutano più di qualsiasi gioco nuovo. Se è molto agitata, chiedi consiglio al veterinario."
-  },
-  {
-   "id": "user-17",
-   "role": "user",
-   "content": "The washing machine stays, we sold it to the next tenant for 90."
-  },
-  {
-   "id": "assistant-18",
-   "role": "assistant",
-   "content": "Washing machine sold to the next tenant for 90, so it does not go on the van."
-  },
-  {
-   "id": "user-19",
-   "role": "user",
-   "content": "Our neighbour Mrs Okafor will take the plants until we settle."
-  },
-  {
-   "id": "assistant-20",
-   "role": "assistant",
-   "content": "Mrs Okafor looks after the plants. A thank-you note would be kind."
-  },
-  {
-   "id": "user-21",
-   "role": "user",
-   "content": "Parking: I need to book a suspension outside the old building, the council wants 48 hours notice and 35 pounds."
-  },
-  {
-   "id": "assistant-22",
-   "role": "assistant",
-   "content": "Parking suspension: 35 pounds, at least 48 hours ahead. Book it today if the move is this week."
-  },
-  {
-   "id": "user-23",
-   "role": "user",
-   "content": "Change of plan, the move itself is on the 29th, not the 28th."
-  },
-  {
-   "id": "assistant-24",
-   "role": "assistant",
-   "content": "Move on the 29th. I will shift the parking booking and tell you what else depends on that date."
-  },
-  {
-   "id": "user-25",
-   "role": "user",
-   "content": "Here is the letter from the new building manager: Dear resident, welcome to Linden Court. The goods lift must be reserved at least three days ahead and is available on weekdays between 9 and 4. Protective covers are mandatory and are kept at the porter's desk. Bulky waste is collected on the first Friday of the month only. Bicycles go in the basement store, the code is given at the desk on presentation of your contract. Pets must be registered. No drilling on Sundays or public holidays. Kind regards, The Management."
-  },
-  {
-   "id": "assistant-26",
-   "role": "assistant",
-   "content": "The main things: reserve the goods lift three days ahead, weekdays 9 to 4, and collect the covers at the porter's desk. Do you want me to draft the reservation?"
-  },
-  {
-   "id": "assistant-27",
-   "role": "assistant",
-   "content": "Sull'assemblea: l'ordine del giorno va mandato con la convocazione, insieme al bilancio e alle deleghe. Raccogli le domande in anticipo così le relazioni restano brevi. Per la votazione serve sapere chi ha diritto, quante deleghe può portare ciascuno e chi fa il verbale. Il buffet funziona meglio se è in un locale diverso dalla sala, e i gruppi di lavoro hanno bisogno di un tavolo, un cartellone e una persona che riporti in due minuti."
-  },
-  {
-   "id": "user-28",
-   "role": "user",
-   "content": "Il veterinario ha detto che Briciola pesa 14 chili e deve scendere a 12."
-  },
-  {
-   "id": "assistant-29",
-   "role": "assistant",
-   "content": "Briciola da 14 a 12 chili. Di solito si riducono le porzioni e si allungano le passeggiate."
-  },
-  {
-   "id": "user-30",
-   "role": "user",
-   "content": "Il cibo nuovo è quello al salmone, 180 grammi al giorno in due pasti."
-  },
-  {
-   "id": "assistant-31",
-   "role": "assistant",
-   "content": "180 grammi al giorno di cibo al salmone, divisi in due pasti."
-  },
-  {
-   "id": "user-32",
-   "role": "user",
-   "content": "È allergica al pollo, scrivilo da qualche parte."
-  },
-  {
-   "id": "assistant-33",
-   "role": "assistant",
-   "content": "Segnato: Briciola è allergica al pollo. Vale anche per i premietti."
-  },
-  {
-   "id": "user-34",
-   "role": "user",
-   "content": "Il richiamo dell'antirabbica scade il 3 marzo."
-  },
-  {
-   "id": "assistant-35",
-   "role": "assistant",
-   "content": "Richiamo antirabbica entro il 3 marzo."
-  },
-  {
-   "id": "user-36",
-   "role": "user",
-   "content": "La toelettatura da Sara è venerdì alle 15, costa 40 euro."
-  },
-  {
-   "id": "assistant-37",
-   "role": "assistant",
-   "content": "Toelettatura venerdì alle 15 da Sara, 40 euro."
-  },
-  {
-   "id": "assistant-38",
-   "role": "assistant",
-   "content": "About the boiler: most faults that lock it out come from water pressure, ignition or a sensor. Before calling anyone, note the code on the display, the pressure on the gauge and what happened just before, such as a long hot shower or a power cut. Do not open the sealed parts. If there is a smell of gas, open the windows, close the valve and call from outside. A yearly service keeps the guarantee valid and usually costs less than one emergency visit."
-  },
-  {
-   "id": "user-39",
-   "role": "user",
-   "content": "Quando siamo fuori la tiene la pensione Il Pioppo, 22 euro a notte."
-  },
-  {
-   "id": "assistant-40",
-   "role": "assistant",
-   "content": "Pensione Il Pioppo, 22 euro a notte. Vogliono il libretto sanitario aggiornato?"
-  },
-  {
-   "id": "user-41",
-   "role": "user",
-   "content": "Sì, e anche il certificato dell'antiparassitario degli ultimi trenta giorni."
-  },
-  {
-   "id": "assistant-42",
-   "role": "assistant",
-   "content": "Libretto e antiparassitario fatto negli ultimi trenta giorni."
-  },
-  {
-   "id": "user-43",
-   "role": "user",
-   "content": "The annual members meeting: we have 120 confirmed out of 150 invited."
-  },
-  {
-   "id": "assistant-44",
-   "role": "assistant",
-   "content": "120 confirmed of 150. I would order catering for 130 to be safe."
-  },
-  {
-   "id": "user-45",
-   "role": "user",
-   "content": "Il catering scelto è quello della cooperativa Il Melograno, 14 euro a persona per il buffet."
-  },
-  {
-   "id": "assistant-46",
-   "role": "assistant",
-   "content": "Buffet del Melograno a 14 euro a persona: per 130 persone sono 1.820 euro."
-  },
-  {
-   "id": "user-47",
-   "role": "user",
-   "content": "Hanno alzato a 16,50 perché vogliamo anche il caffè e due opzioni vegane."
-  },
-  {
-   "id": "assistant-48",
-   "role": "assistant",
-   "content": "A 16,50 per 130 persone diventano 2.145 euro, con caffè e due opzioni vegane."
-  },
-  {
-   "id": "user-49",
-   "role": "user",
-   "content": "Incollo il verbale dell'ultima assemblea per memoria: il presidente apre i lavori, il tesoriere illustra i conti, si discute la sede, si rinvia il rinnovo delle cariche e si ringraziano i volontari che hanno seguito il banchetto. Qualcuno chiede più attenzione ai giovani soci e una comunicazione meno lunga. La seduta si chiude senza altre questioni."
-  },
-  {
-   "id": "user-50",
-   "role": "user",
-   "content": "La sala del chiostro è prenotata dalle 9 alle 18, affitto 600 euro già pagati."
-  },
-  {
-   "id": "assistant-51",
-   "role": "assistant",
-   "content": "Sala del chiostro 9-18, 600 euro pagati."
-  },
-  {
-   "id": "user-52",
-   "role": "user",
-   "content": "The keynote speaker is Dr. Amara Lindqvist, she arrives by train at 8:40."
-  },
-  {
-   "id": "assistant-53",
-   "role": "assistant",
-   "content": "Dr. Lindqvist arrives by train at 8:40. Someone should meet her at the station."
-  },
-  {
-   "id": "user-54",
-   "role": "user",
-   "content": "Ci va Davide a prenderla."
-  },
-  {
-   "id": "assistant-55",
-   "role": "assistant",
-   "content": "Davide va a prendere la dottoressa Lindqvist alle 8:40."
-  },
-  {
-   "id": "user-56",
-   "role": "user",
-   "content": "No projector in that room, we have to rent one for 75 a day."
-  },
-  {
-   "id": "assistant-57",
-   "role": "assistant",
-   "content": "Projector rental, 75 for the day. Ask whether a screen is included."
-  },
-  {
-   "id": "user-58",
-   "role": "user",
-   "content": "Il programma: saluti alle 9.30, relazione principale alle 10, votazione del bilancio alle 12, pranzo alle 13, gruppi di lavoro alle 14.30, chiusura alle 17."
-  },
-  {
-   "id": "assistant-59",
-   "role": "assistant",
-   "content": "Programma salvato. Tra la votazione e il pranzo c'è un'ora: basta se gli interventi sono brevi."
-  },
-  {
-   "id": "assistant-60",
-   "role": "assistant",
-   "content": "For Japan, plan each day around one area and leave the evening open. Buy a transport card on arrival, keep some cash for small places and carry your passport, which shops ask for at the tax free counter. Trains are punctual, so allow time to find the platform in the big stations. Book popular restaurants a few days ahead and say at the start if there is anything you cannot eat. Luggage can be sent from one hotel to the next, which makes train days much easier."
-  },
-  {
-   "id": "user-61",
-   "role": "user",
-   "content": "The badges must be printed on recycled card, the board insisted."
-  },
-  {
-   "id": "assistant-62",
-   "role": "assistant",
-   "content": "Recycled card for the badges. Order them a week ahead."
-  },
-  {
-   "id": "user-63",
-   "role": "user",
-   "content": "Ho chiesto il patrocinio al Comune, risposta entro il 15."
-  },
-  {
-   "id": "assistant-64",
-   "role": "assistant",
-   "content": "Risposta del Comune sul patrocinio attesa entro il 15."
-  },
-  {
-   "id": "user-65",
-   "role": "user",
-   "content": "La caldaia va in blocco con il codice E4."
-  },
-  {
-   "id": "assistant-66",
-   "role": "assistant",
-   "content": "E4 indica spesso un problema di pressione dell'acqua. Che cosa segna il manometro?"
-  },
-  {
-   "id": "user-67",
-   "role": "user",
-   "content": "Segna 0,6."
-  },
-  {
-   "id": "assistant-68",
-   "role": "assistant",
-   "content": "0,6 bar è basso: va riportato tra 1 e 1,5 aprendo il rubinetto di carico, a caldaia fredda."
-  },
-  {
-   "id": "assistant-69",
-   "role": "assistant",
-   "content": "Per la macchina: prima dell'inverno controlla battiteria, liquidi, tergicristalli e la pressione delle gomme. Tieni in auto il giubbotto, il triangolo e una coperta. Segna le scadenze di bollo, revisione e polizza in un solo posto, con un promemoria un mese prima. Dal meccanico chiedi sempre un preventivo scritto e fatti restituire i pezzi sostituiti se hai dubbi."
-  },
-  {
-   "id": "user-70",
-   "role": "user",
-   "content": "Il tecnico Ferrante viene lunedì mattina, chiede 85 euro per l'uscita."
-  },
-  {
-   "id": "assistant-71",
-   "role": "assistant",
-   "content": "Ferrante lunedì mattina, 85 euro di uscita."
-  },
-  {
-   "id": "user-72",
-   "role": "user",
-   "content": "Era il vaso di espansione, l'ha cambiato: 210 euro in tutto, garanzia due anni."
-  },
-  {
-   "id": "assistant-73",
-   "role": "assistant",
-   "content": "Sostituito il vaso di espansione, 210 euro, due anni di garanzia. Tieni la ricevuta."
-  },
-  {
-   "id": "user-74",
-   "role": "user",
-   "content": "The car insurance renews on 18 June, the premium went up to 512."
-  },
-  {
-   "id": "assistant-75",
-   "role": "assistant",
-   "content": "Renewal on 18 June at 512. Worth getting two other quotes in May."
-  },
-  {
-   "id": "user-76",
-   "role": "user",
-   "content": "Winter tyres are stored at the garage on Quarry Lane."
-  },
-  {
-   "id": "assistant-77",
-   "role": "assistant",
-   "content": "Winter tyres at the Quarry Lane garage."
-  },
-  {
-   "id": "assistant-78",
-   "role": "assistant",
-   "content": "Draft note to the new neighbours: Hello, we have just moved in on your floor. We are a household of two and a small, friendly dog. We expect some noise from unpacking over the first few days and will try to keep it to sensible hours. If anything bothers you, please knock and tell us. We look forward to meeting you, and if you ever need someone to take in a parcel, we are often at home."
-  },
-  {
-   "id": "user-79",
-   "role": "user",
-   "content": "Il meccanico dice che le pastiglie dei freni vanno cambiate entro cinquemila chilometri."
-  },
-  {
-   "id": "assistant-80",
-   "role": "assistant",
-   "content": "Pastiglie dei freni entro 5.000 km."
-  },
-  {
-   "id": "user-81",
-   "role": "user",
-   "content": "For Japan: we fly out on 3 October and back on the 19th."
-  },
-  {
-   "id": "assistant-82",
-   "role": "assistant",
-   "content": "Out 3 October, back 19 October. Sixteen nights on the ground, roughly."
-  },
-  {
-   "id": "user-83",
-   "role": "user",
-   "content": "Six nights in Tokyo, five in Kyoto, the rest undecided."
-  },
-  {
-   "id": "assistant-84",
-   "role": "assistant",
-   "content": "Six in Tokyo, five in Kyoto, five free. Hiroshima or the mountains are both easy by train."
-  },
-  {
-   "id": "user-85",
-   "role": "user",
-   "content": "Total budget for the trip is 5,200 including flights."
-  },
-  {
-   "id": "assistant-86",
-   "role": "assistant",
-   "content": "5,200 all in. Flights will likely take a third of that."
-  },
-  {
-   "id": "user-87",
-   "role": "user",
-   "content": "Flights booked, 1,710 for both of us."
-  },
-  {
-   "id": "assistant-88",
-   "role": "assistant",
-   "content": "Flights 1,710 for two. That leaves 3,490 for everything else."
-  },
-  {
-   "id": "user-89",
-   "role": "user",
-   "content": "Sono stanca: tra trasloco, assemblea, la caldaia e il viaggio mi si mescola tutto. Mi prometti che non dimentichiamo le cose importanti? Dimmi anche come fare con i costi, perché ho l'impressione che ogni giorno spunti una spesa nuova che non avevo previsto."
-  },
-  {
-   "id": "user-90",
-   "role": "user",
-   "content": "My wife cannot eat shellfish, we need to be able to say it in Japanese."
-  },
-  {
-   "id": "assistant-91",
-   "role": "assistant",
-   "content": "I will prepare a card in Japanese saying she cannot eat shellfish, to show in restaurants."
-  },
-  {
-   "id": "user-92",
-   "role": "user",
-   "content": "We want one night in a ryokan with an onsen, but she has a small tattoo."
-  },
-  {
-   "id": "assistant-93",
-   "role": "assistant",
-   "content": "Many baths refuse tattoos. Look for a ryokan with a private bath, or one that accepts a cover patch."
-  },
-  {
-   "id": "user-94",
-   "role": "user",
-   "content": "The ryokan in Hakone is booked for the 12th, 34,000 yen with dinner."
-  },
-  {
-   "id": "assistant-95",
-   "role": "assistant",
-   "content": "Ryokan in Hakone on 12 October, 34,000 yen with dinner."
-  },
-  {
-   "id": "user-96",
-   "role": "user",
-   "content": "My passport expires in December, is that a problem?"
-  },
-  {
-   "id": "assistant-97",
-   "role": "assistant",
-   "content": "It must be valid for the length of the stay, so December is enough for October. Renew it after the trip anyway."
-  },
-  {
-   "id": "user-98",
-   "role": "user",
-   "content": "Grazie mille, sei un aiuto."
-  },
-  {
-   "id": "assistant-99",
-   "role": "assistant",
-   "content": "Di nulla. A dopo."
-  },
-  {
-   "id": "assistant-100",
-   "role": "assistant",
-   "content": "Per non perdere niente ti propongo tre liste: con scadenza, con costo, senza fretta. Ogni spesa nuova la scrivi con importo e data, e una volta a settimana guardiamo il totale. Le cose con un appuntamento hanno un promemoria due giorni prima. Se una spesa è rimandabile, va nella terza lista senza sensi di colpa. E se qualcosa ti preoccupa di notte, scrivimelo e lo riprendiamo con calma la mattina."
-  },
-  {
-   "id": "user-101",
-   "role": "user",
-   "content": "Good morning, what is on my list today?"
-  },
-  {
-   "id": "assistant-102",
-   "role": "assistant",
-   "content": "The lift reservation, the catering numbers and the broadband. Which first?"
-  },
-  {
-   "id": "user-103",
-   "role": "user",
-   "content": "Scrivi un messaggio al condominio vecchio per salutare i vicini."
-  },
-  {
-   "id": "assistant-104",
-   "role": "assistant",
-   "content": "Cari vicini, a fine mese ci trasferiamo. Grazie per questi anni e venite a trovarci."
-  },
-  {
-   "id": "user-105",
-   "role": "user",
-   "content": "What is 16.50 times 130?"
-  },
-  {
-   "id": "assistant-106",
-   "role": "assistant",
-   "content": "2,145."
-  },
-  {
-   "id": "user-107",
-   "role": "user",
-   "content": "Suggest a title for the members meeting."
-  },
-  {
-   "id": "assistant-108",
-   "role": "assistant",
-   "content": "Twenty years on: what we keep and what we change."
-  },
-  {
-   "id": "user-109",
-   "role": "user",
-   "content": "Ho mal di testa, riassumimi le cose urgenti in tre righe."
-  },
-  {
-   "id": "assistant-110",
-   "role": "assistant",
-   "content": "Ascensore da prenotare, pressione della caldaia, risposta al catering."
-  },
-  {
-   "id": "assistant-111",
-   "role": "assistant",
-   "content": "When you write to a building manager or a council, put the request in the first line, then the address, the date you need and a way to reach you. One message per request gets answered faster than a long list. If you have not heard back in three working days, reply to your own message so the history stays together."
-  },
-  {
-   "id": "user-112",
-   "role": "user",
-   "content": "How do I say thank you very much in Japanese?"
-  },
-  {
-   "id": "assistant-113",
-   "role": "assistant",
-   "content": "Arigatou gozaimasu."
-  },
-  {
-   "id": "user-114",
-   "role": "user",
-   "content": "Mi dai un'idea per il regalo di Sara?"
-  },
-  {
-   "id": "assistant-115",
-   "role": "assistant",
-   "content": "Un libro di fotografie o un buono per il vivaio."
-  },
-  {
-   "id": "user-116",
-   "role": "user",
-   "content": "Please shorten my email to the council."
-  },
-  {
-   "id": "assistant-117",
-   "role": "assistant",
-   "content": "Here is a two-line version that keeps the date and the request."
-  },
-  {
-   "id": "user-118",
-   "role": "user",
-   "content": "La lettera al Comune va firmata dal presidente?"
-  },
-  {
-   "id": "assistant-119",
-   "role": "assistant",
-   "content": "Sì, di norma la firma il legale rappresentante."
-  },
-  {
-   "id": "user-120",
-   "role": "user",
-   "content": "Briciola ha mangiato un biscotto al cioccolato!"
-  },
-  {
-   "id": "assistant-121",
-   "role": "assistant",
-   "content": "Il cioccolato è tossico per i cani: chiama subito il veterinario e digli quanto ne ha mangiato e quanto pesa."
-  },
-  {
-   "id": "assistant-122",
-   "role": "assistant",
-   "content": "Se affidate Briciola a qualcuno, lasciate un foglio con orari, dose del cibo, cosa non può mangiare, numero del veterinario e dove sono guinzaglio e sacchetti. Un oggetto con il vostro odore aiuta. Al ritorno non preoccupatevi se per un giorno è un po' fredda: è normale."
-  },
-  {
-   "id": "user-123",
-   "role": "user",
-   "content": "All fine, the vet said it was too small to matter."
-  },
-  {
-   "id": "assistant-124",
-   "role": "assistant",
-   "content": "Good news. Watch her tonight anyway."
-  },
-  {
-   "id": "user-125",
-   "role": "user",
-   "content": "Remind me to water the plants before we hand them over."
-  },
-  {
-   "id": "assistant-126",
-   "role": "assistant",
-   "content": "I will mention it when you ask about the move."
-  },
-  {
-   "id": "user-127",
-   "role": "user",
-   "content": "Quanto costa di solito un imbianchino per due stanze?"
-  },
-  {
-   "id": "assistant-128",
-   "role": "assistant",
-   "content": "Indicativamente tra 400 e 700 euro, dipende da muri e zona."
-  },
-  {
-   "id": "user-129",
-   "role": "user",
-   "content": "Can we take the bikes on the van?"
-  },
-  {
-   "id": "assistant-130",
-   "role": "assistant",
-   "content": "Ask Halloran; bikes usually fit if the wheels come off."
-  },
-  {
-   "id": "user-131",
-   "role": "user",
-   "content": "Ok, a domani."
-  },
-  {
-   "id": "assistant-132",
-   "role": "assistant",
-   "content": "A domani."
-  }
- ],
- "questions": [
-  {
-   "language": "en",
-   "kind": "changed",
-   "question": "How much are the movers charging now?",
-   "number": 10
-  },
-  {
-   "language": "en",
-   "kind": "changed",
-   "question": "Which day do we actually move?",
-   "number": 23
-  },
-  {
-   "language": "en",
-   "kind": "inflected",
-   "question": "When do we collect the key?",
-   "number": 3
-  },
-  {
-   "language": "en",
-   "kind": "synonym",
-   "question": "When will the internet be connected at the new flat?",
-   "number": 14
-  },
-  {
-   "language": "en",
-   "kind": "synonym",
-   "question": "Who is minding our greenery?",
-   "number": 19
-  },
-  {
-   "language": "en",
-   "kind": "typo",
-   "question": "How much was the depoist and when do we get it back?",
-   "number": 12
-  },
-  {
-   "language": "en",
-   "kind": "inflected",
-   "question": "How long ahead do we have to reserve the lift?",
-   "number": 25
-  },
-  {
-   "language": "en",
-   "kind": "cross",
-   "question": "How much does the dog weigh and what is the target?",
-   "number": 28
-  },
-  {
-   "language": "en",
-   "kind": "cross",
-   "question": "What did the boiler repair cost in the end?",
-   "number": 72
-  },
-  {
-   "language": "en",
-   "kind": "plain",
-   "question": "When is the car insurance renewal and what is the premium?",
-   "number": 74
-  },
-  {
-   "language": "en",
-   "kind": "synonym",
-   "question": "Which seafood must my wife avoid?",
-   "number": 90
-  },
-  {
-   "language": "en",
-   "kind": "plain",
-   "question": "What did we pay for the flights?",
-   "number": 87
-  },
-  {
-   "language": "en",
-   "kind": "absent",
-   "question": "What is the name of our hotel in Kyoto?",
-   "number": null
-  },
-  {
-   "language": "en",
-   "kind": "absent",
-   "question": "How much is the electricity bill at the new flat?",
-   "number": null
-  },
-  {
-   "language": "en",
-   "kind": "absent",
-   "question": "Which school are the twins enrolled in?",
-   "number": null
-  },
-  {
-   "language": "it",
-   "kind": "inflected",
-   "question": "Quali allergie ha il cane?",
-   "number": 32
-  },
-  {
-   "language": "it",
-   "kind": "plain",
-   "question": "Quanto cibo al giorno deve mangiare Briciola?",
-   "number": 30
-  },
-  {
-   "language": "it",
-   "kind": "synonym",
-   "question": "Entro quando va fatto il vaccino contro la rabbia?",
-   "number": 34
-  },
-  {
-   "language": "it",
-   "kind": "typo",
-   "question": "Quanto costa la toeletatura?",
-   "number": 36
-  },
-  {
-   "language": "it",
-   "kind": "inflected",
-   "question": "Che documenti chiedono le pensioni per cani?",
-   "number": 41
-  },
-  {
-   "language": "it",
-   "kind": "changed",
-   "question": "Quanto costa a persona il buffet adesso?",
-   "number": 47
-  },
-  {
-   "language": "it",
-   "kind": "cross",
-   "question": "A che ora arriva la relatrice principale?",
-   "number": 52
-  },
-  {
-   "language": "it",
-   "kind": "cross",
-   "question": "Quanti partecipanti hanno confermato?",
-   "number": 43
-  },
-  {
-   "language": "it",
-   "kind": "plain",
-   "question": "A che ora è la votazione del bilancio?",
-   "number": 58
-  },
-  {
-   "language": "it",
-   "kind": "synonym",
-   "question": "Quanto abbiamo speso per affittare il locale dell'assemblea?",
-   "number": 50
-  },
-  {
-   "language": "it",
-   "kind": "inflected",
-   "question": "Il tecnico delle caldaie quanto ha chiesto per uscire?",
-   "number": 70
-  },
-  {
-   "language": "it",
-   "kind": "cross",
-   "question": "Dove sono le gomme invernali?",
-   "number": 76
-  },
-  {
-   "language": "it",
-   "kind": "cross",
-   "question": "Quante notti stiamo a Kyoto?",
-   "number": 83
-  },
-  {
-   "language": "it",
-   "kind": "absent",
-   "question": "Qual è la targa della macchina?",
-   "number": null
-  },
-  {
-   "language": "it",
-   "kind": "absent",
-   "question": "Che regalo abbiamo comprato per la nonna?",
-   "number": null
-  }
- ]
+  "note": "D471: the half held back, run once at the end. Written with the other half, before any change to the code, by the same author, on other topics.",
+  "messages": [
+    {
+      "id": "user-1",
+      "role": "user",
+      "content": "We are moving at the end of the month and I am drowning. Help me keep track."
+    },
+    {
+      "id": "assistant-2",
+      "role": "assistant",
+      "content": "Of course. Tell me the dates, who is doing the move and what still needs cancelling."
+    },
+    {
+      "id": "user-3",
+      "role": "user",
+      "content": "Keys for the new flat are handed over on the 27th at 10 in the morning."
+    },
+    {
+      "id": "assistant-4",
+      "role": "assistant",
+      "content": "Key handover on the 27th at 10:00. Take photos of the meters that morning."
+    },
+    {
+      "id": "assistant-5",
+      "role": "assistant",
+      "content": "A moving week works best with a simple order. First, the things with a booking behind them: the van, the lift, the parking space and the internet. Second, the things that need paper: the contract, the meter readings, the inventory and the change of address. Third, the boxes, room by room, with the heaviest packed small and the fragile ones marked on two sides. Keep one bag with keys, chargers, documents and medicine that never goes on the van. On the day, walk through the old flat once more before the door closes."
+    },
+    {
+      "id": "user-6",
+      "role": "user",
+      "content": "The movers are Halloran and Sons, they quoted 780 for two men and a van."
+    },
+    {
+      "id": "assistant-7",
+      "role": "assistant",
+      "content": "Halloran and Sons, 780 for two men and a van. Does that include packing materials?"
+    },
+    {
+      "id": "user-8",
+      "role": "user",
+      "content": "No, boxes are extra. I bought forty at the hardware shop for 62."
+    },
+    {
+      "id": "assistant-9",
+      "role": "assistant",
+      "content": "Forty boxes for 62. Label them by room, it saves hours at the other end."
+    },
+    {
+      "id": "user-10",
+      "role": "user",
+      "content": "Halloran called back: with the piano it is 940, three men."
+    },
+    {
+      "id": "assistant-11",
+      "role": "assistant",
+      "content": "Updated: 940 with three men, piano included. Ask whether the piano is insured in transit."
+    },
+    {
+      "id": "user-12",
+      "role": "user",
+      "content": "The landlord returns the deposit of 1,450 only after the inventory check on the 2nd."
+    },
+    {
+      "id": "assistant-13",
+      "role": "assistant",
+      "content": "Deposit of 1,450 after the inventory check on the 2nd. Clean the oven before that, it is the usual deduction."
+    },
+    {
+      "id": "user-14",
+      "role": "user",
+      "content": "Broadband at the new place can only be installed on the 4th, so I will work from the library for a week."
+    },
+    {
+      "id": "assistant-15",
+      "role": "assistant",
+      "content": "Broadband installation on the 4th. I will note that you work from the library until then."
+    },
+    {
+      "id": "assistant-16",
+      "role": "assistant",
+      "content": "Per il cane durante il trasloco conviene una stanza tranquilla con la sua cuccia e l'acqua, lontana dal via vai. Il giorno stesso dalle il pasto qualche ora prima, niente cambi di cibo nella settimana del trasloco, e nella casa nuova rimetti subito le sue cose in un angolo che resti sempre lo stesso. Le passeggiate agli orari soliti aiutano più di qualsiasi gioco nuovo. Se è molto agitata, chiedi consiglio al veterinario."
+    },
+    {
+      "id": "user-17",
+      "role": "user",
+      "content": "The washing machine stays, we sold it to the next tenant for 90."
+    },
+    {
+      "id": "assistant-18",
+      "role": "assistant",
+      "content": "Washing machine sold to the next tenant for 90, so it does not go on the van."
+    },
+    {
+      "id": "user-19",
+      "role": "user",
+      "content": "Our neighbour Mrs Okafor will take the plants until we settle."
+    },
+    {
+      "id": "assistant-20",
+      "role": "assistant",
+      "content": "Mrs Okafor looks after the plants. A thank-you note would be kind."
+    },
+    {
+      "id": "user-21",
+      "role": "user",
+      "content": "Parking: I need to book a suspension outside the old building, the council wants 48 hours notice and 35 pounds."
+    },
+    {
+      "id": "assistant-22",
+      "role": "assistant",
+      "content": "Parking suspension: 35 pounds, at least 48 hours ahead. Book it today if the move is this week."
+    },
+    {
+      "id": "user-23",
+      "role": "user",
+      "content": "Change of plan, the move itself is on the 29th, not the 28th."
+    },
+    {
+      "id": "assistant-24",
+      "role": "assistant",
+      "content": "Move on the 29th. I will shift the parking booking and tell you what else depends on that date."
+    },
+    {
+      "id": "user-25",
+      "role": "user",
+      "content": "Here is the letter from the new building manager: Dear resident, welcome to Linden Court. The goods lift must be reserved at least three days ahead and is available on weekdays between 9 and 4. Protective covers are mandatory and are kept at the porter's desk. Bulky waste is collected on the first Friday of the month only. Bicycles go in the basement store, the code is given at the desk on presentation of your contract. Pets must be registered. No drilling on Sundays or public holidays. Kind regards, The Management."
+    },
+    {
+      "id": "assistant-26",
+      "role": "assistant",
+      "content": "The main things: reserve the goods lift three days ahead, weekdays 9 to 4, and collect the covers at the porter's desk. Do you want me to draft the reservation?"
+    },
+    {
+      "id": "assistant-27",
+      "role": "assistant",
+      "content": "Sull'assemblea: l'ordine del giorno va mandato con la convocazione, insieme al bilancio e alle deleghe. Raccogli le domande in anticipo così le relazioni restano brevi. Per la votazione serve sapere chi ha diritto, quante deleghe può portare ciascuno e chi fa il verbale. Il buffet funziona meglio se è in un locale diverso dalla sala, e i gruppi di lavoro hanno bisogno di un tavolo, un cartellone e una persona che riporti in due minuti."
+    },
+    {
+      "id": "user-28",
+      "role": "user",
+      "content": "Il veterinario ha detto che Briciola pesa 14 chili e deve scendere a 12."
+    },
+    {
+      "id": "assistant-29",
+      "role": "assistant",
+      "content": "Briciola da 14 a 12 chili. Di solito si riducono le porzioni e si allungano le passeggiate."
+    },
+    {
+      "id": "user-30",
+      "role": "user",
+      "content": "Il cibo nuovo è quello al salmone, 180 grammi al giorno in due pasti."
+    },
+    {
+      "id": "assistant-31",
+      "role": "assistant",
+      "content": "180 grammi al giorno di cibo al salmone, divisi in due pasti."
+    },
+    {
+      "id": "user-32",
+      "role": "user",
+      "content": "È allergica al pollo, scrivilo da qualche parte."
+    },
+    {
+      "id": "assistant-33",
+      "role": "assistant",
+      "content": "Segnato: Briciola è allergica al pollo. Vale anche per i premietti."
+    },
+    {
+      "id": "user-34",
+      "role": "user",
+      "content": "Il richiamo dell'antirabbica scade il 3 marzo."
+    },
+    {
+      "id": "assistant-35",
+      "role": "assistant",
+      "content": "Richiamo antirabbica entro il 3 marzo."
+    },
+    {
+      "id": "user-36",
+      "role": "user",
+      "content": "La toelettatura da Sara è venerdì alle 15, costa 40 euro."
+    },
+    {
+      "id": "assistant-37",
+      "role": "assistant",
+      "content": "Toelettatura venerdì alle 15 da Sara, 40 euro."
+    },
+    {
+      "id": "assistant-38",
+      "role": "assistant",
+      "content": "About the boiler: most faults that lock it out come from water pressure, ignition or a sensor. Before calling anyone, note the code on the display, the pressure on the gauge and what happened just before, such as a long hot shower or a power cut. Do not open the sealed parts. If there is a smell of gas, open the windows, close the valve and call from outside. A yearly service keeps the guarantee valid and usually costs less than one emergency visit."
+    },
+    {
+      "id": "user-39",
+      "role": "user",
+      "content": "Quando siamo fuori la tiene la pensione Il Pioppo, 22 euro a notte."
+    },
+    {
+      "id": "assistant-40",
+      "role": "assistant",
+      "content": "Pensione Il Pioppo, 22 euro a notte. Vogliono il libretto sanitario aggiornato?"
+    },
+    {
+      "id": "user-41",
+      "role": "user",
+      "content": "Sì, e anche il certificato dell'antiparassitario degli ultimi trenta giorni."
+    },
+    {
+      "id": "assistant-42",
+      "role": "assistant",
+      "content": "Libretto e antiparassitario fatto negli ultimi trenta giorni."
+    },
+    {
+      "id": "user-43",
+      "role": "user",
+      "content": "The annual members meeting: we have 120 confirmed out of 150 invited."
+    },
+    {
+      "id": "assistant-44",
+      "role": "assistant",
+      "content": "120 confirmed of 150. I would order catering for 130 to be safe."
+    },
+    {
+      "id": "user-45",
+      "role": "user",
+      "content": "Il catering scelto è quello della cooperativa Il Melograno, 14 euro a persona per il buffet."
+    },
+    {
+      "id": "assistant-46",
+      "role": "assistant",
+      "content": "Buffet del Melograno a 14 euro a persona: per 130 persone sono 1.820 euro."
+    },
+    {
+      "id": "user-47",
+      "role": "user",
+      "content": "Hanno alzato a 16,50 perché vogliamo anche il caffè e due opzioni vegane."
+    },
+    {
+      "id": "assistant-48",
+      "role": "assistant",
+      "content": "A 16,50 per 130 persone diventano 2.145 euro, con caffè e due opzioni vegane."
+    },
+    {
+      "id": "user-49",
+      "role": "user",
+      "content": "Incollo il verbale dell'ultima assemblea per memoria: il presidente apre i lavori, il tesoriere illustra i conti, si discute la sede, si rinvia il rinnovo delle cariche e si ringraziano i volontari che hanno seguito il banchetto. Qualcuno chiede più attenzione ai giovani soci e una comunicazione meno lunga. La seduta si chiude senza altre questioni."
+    },
+    {
+      "id": "user-50",
+      "role": "user",
+      "content": "La sala del chiostro è prenotata dalle 9 alle 18, affitto 600 euro già pagati."
+    },
+    {
+      "id": "assistant-51",
+      "role": "assistant",
+      "content": "Sala del chiostro 9-18, 600 euro pagati."
+    },
+    {
+      "id": "user-52",
+      "role": "user",
+      "content": "The keynote speaker is Dr. Amara Lindqvist, she arrives by train at 8:40."
+    },
+    {
+      "id": "assistant-53",
+      "role": "assistant",
+      "content": "Dr. Lindqvist arrives by train at 8:40. Someone should meet her at the station."
+    },
+    {
+      "id": "user-54",
+      "role": "user",
+      "content": "Ci va Davide a prenderla."
+    },
+    {
+      "id": "assistant-55",
+      "role": "assistant",
+      "content": "Davide va a prendere la dottoressa Lindqvist alle 8:40."
+    },
+    {
+      "id": "user-56",
+      "role": "user",
+      "content": "No projector in that room, we have to rent one for 75 a day."
+    },
+    {
+      "id": "assistant-57",
+      "role": "assistant",
+      "content": "Projector rental, 75 for the day. Ask whether a screen is included."
+    },
+    {
+      "id": "user-58",
+      "role": "user",
+      "content": "Il programma: saluti alle 9.30, relazione principale alle 10, votazione del bilancio alle 12, pranzo alle 13, gruppi di lavoro alle 14.30, chiusura alle 17."
+    },
+    {
+      "id": "assistant-59",
+      "role": "assistant",
+      "content": "Programma salvato. Tra la votazione e il pranzo c'è un'ora: basta se gli interventi sono brevi."
+    },
+    {
+      "id": "assistant-60",
+      "role": "assistant",
+      "content": "For Japan, plan each day around one area and leave the evening open. Buy a transport card on arrival, keep some cash for small places and carry your passport, which shops ask for at the tax free counter. Trains are punctual, so allow time to find the platform in the big stations. Book popular restaurants a few days ahead and say at the start if there is anything you cannot eat. Luggage can be sent from one hotel to the next, which makes train days much easier."
+    },
+    {
+      "id": "user-61",
+      "role": "user",
+      "content": "The badges must be printed on recycled card, the board insisted."
+    },
+    {
+      "id": "assistant-62",
+      "role": "assistant",
+      "content": "Recycled card for the badges. Order them a week ahead."
+    },
+    {
+      "id": "user-63",
+      "role": "user",
+      "content": "Ho chiesto il patrocinio al Comune, risposta entro il 15."
+    },
+    {
+      "id": "assistant-64",
+      "role": "assistant",
+      "content": "Risposta del Comune sul patrocinio attesa entro il 15."
+    },
+    {
+      "id": "user-65",
+      "role": "user",
+      "content": "La caldaia va in blocco con il codice E4."
+    },
+    {
+      "id": "assistant-66",
+      "role": "assistant",
+      "content": "E4 indica spesso un problema di pressione dell'acqua. Che cosa segna il manometro?"
+    },
+    {
+      "id": "user-67",
+      "role": "user",
+      "content": "Segna 0,6."
+    },
+    {
+      "id": "assistant-68",
+      "role": "assistant",
+      "content": "0,6 bar è basso: va riportato tra 1 e 1,5 aprendo il rubinetto di carico, a caldaia fredda."
+    },
+    {
+      "id": "assistant-69",
+      "role": "assistant",
+      "content": "Per la macchina: prima dell'inverno controlla battiteria, liquidi, tergicristalli e la pressione delle gomme. Tieni in auto il giubbotto, il triangolo e una coperta. Segna le scadenze di bollo, revisione e polizza in un solo posto, con un promemoria un mese prima. Dal meccanico chiedi sempre un preventivo scritto e fatti restituire i pezzi sostituiti se hai dubbi."
+    },
+    {
+      "id": "user-70",
+      "role": "user",
+      "content": "Il tecnico Ferrante viene lunedì mattina, chiede 85 euro per l'uscita."
+    },
+    {
+      "id": "assistant-71",
+      "role": "assistant",
+      "content": "Ferrante lunedì mattina, 85 euro di uscita."
+    },
+    {
+      "id": "user-72",
+      "role": "user",
+      "content": "Era il vaso di espansione, l'ha cambiato: 210 euro in tutto, garanzia due anni."
+    },
+    {
+      "id": "assistant-73",
+      "role": "assistant",
+      "content": "Sostituito il vaso di espansione, 210 euro, due anni di garanzia. Tieni la ricevuta."
+    },
+    {
+      "id": "user-74",
+      "role": "user",
+      "content": "The car insurance renews on 18 June, the premium went up to 512."
+    },
+    {
+      "id": "assistant-75",
+      "role": "assistant",
+      "content": "Renewal on 18 June at 512. Worth getting two other quotes in May."
+    },
+    {
+      "id": "user-76",
+      "role": "user",
+      "content": "Winter tyres are stored at the garage on Quarry Lane."
+    },
+    {
+      "id": "assistant-77",
+      "role": "assistant",
+      "content": "Winter tyres at the Quarry Lane garage."
+    },
+    {
+      "id": "assistant-78",
+      "role": "assistant",
+      "content": "Draft note to the new neighbours: Hello, we have just moved in on your floor. We are a household of two and a small, friendly dog. We expect some noise from unpacking over the first few days and will try to keep it to sensible hours. If anything bothers you, please knock and tell us. We look forward to meeting you, and if you ever need someone to take in a parcel, we are often at home."
+    },
+    {
+      "id": "user-79",
+      "role": "user",
+      "content": "Il meccanico dice che le pastiglie dei freni vanno cambiate entro cinquemila chilometri."
+    },
+    {
+      "id": "assistant-80",
+      "role": "assistant",
+      "content": "Pastiglie dei freni entro 5.000 km."
+    },
+    {
+      "id": "user-81",
+      "role": "user",
+      "content": "For Japan: we fly out on 3 October and back on the 19th."
+    },
+    {
+      "id": "assistant-82",
+      "role": "assistant",
+      "content": "Out 3 October, back 19 October. Sixteen nights on the ground, roughly."
+    },
+    {
+      "id": "user-83",
+      "role": "user",
+      "content": "Six nights in Tokyo, five in Kyoto, the rest undecided."
+    },
+    {
+      "id": "assistant-84",
+      "role": "assistant",
+      "content": "Six in Tokyo, five in Kyoto, five free. Hiroshima or the mountains are both easy by train."
+    },
+    {
+      "id": "user-85",
+      "role": "user",
+      "content": "Total budget for the trip is 5,200 including flights."
+    },
+    {
+      "id": "assistant-86",
+      "role": "assistant",
+      "content": "5,200 all in. Flights will likely take a third of that."
+    },
+    {
+      "id": "user-87",
+      "role": "user",
+      "content": "Flights booked, 1,710 for both of us."
+    },
+    {
+      "id": "assistant-88",
+      "role": "assistant",
+      "content": "Flights 1,710 for two. That leaves 3,490 for everything else."
+    },
+    {
+      "id": "user-89",
+      "role": "user",
+      "content": "Sono stanca: tra trasloco, assemblea, la caldaia e il viaggio mi si mescola tutto. Mi prometti che non dimentichiamo le cose importanti? Dimmi anche come fare con i costi, perché ho l'impressione che ogni giorno spunti una spesa nuova che non avevo previsto."
+    },
+    {
+      "id": "user-90",
+      "role": "user",
+      "content": "My wife cannot eat shellfish, we need to be able to say it in Japanese."
+    },
+    {
+      "id": "assistant-91",
+      "role": "assistant",
+      "content": "I will prepare a card in Japanese saying she cannot eat shellfish, to show in restaurants."
+    },
+    {
+      "id": "user-92",
+      "role": "user",
+      "content": "We want one night in a ryokan with an onsen, but she has a small tattoo."
+    },
+    {
+      "id": "assistant-93",
+      "role": "assistant",
+      "content": "Many baths refuse tattoos. Look for a ryokan with a private bath, or one that accepts a cover patch."
+    },
+    {
+      "id": "user-94",
+      "role": "user",
+      "content": "The ryokan in Hakone is booked for the 12th, 34,000 yen with dinner."
+    },
+    {
+      "id": "assistant-95",
+      "role": "assistant",
+      "content": "Ryokan in Hakone on 12 October, 34,000 yen with dinner."
+    },
+    {
+      "id": "user-96",
+      "role": "user",
+      "content": "My passport expires in December, is that a problem?"
+    },
+    {
+      "id": "assistant-97",
+      "role": "assistant",
+      "content": "It must be valid for the length of the stay, so December is enough for October. Renew it after the trip anyway."
+    },
+    {
+      "id": "user-98",
+      "role": "user",
+      "content": "Grazie mille, sei un aiuto."
+    },
+    {
+      "id": "assistant-99",
+      "role": "assistant",
+      "content": "Di nulla. A dopo."
+    },
+    {
+      "id": "assistant-100",
+      "role": "assistant",
+      "content": "Per non perdere niente ti propongo tre liste: con scadenza, con costo, senza fretta. Ogni spesa nuova la scrivi con importo e data, e una volta a settimana guardiamo il totale. Le cose con un appuntamento hanno un promemoria due giorni prima. Se una spesa è rimandabile, va nella terza lista senza sensi di colpa. E se qualcosa ti preoccupa di notte, scrivimelo e lo riprendiamo con calma la mattina."
+    },
+    {
+      "id": "user-101",
+      "role": "user",
+      "content": "Good morning, what is on my list today?"
+    },
+    {
+      "id": "assistant-102",
+      "role": "assistant",
+      "content": "The lift reservation, the catering numbers and the broadband. Which first?"
+    },
+    {
+      "id": "user-103",
+      "role": "user",
+      "content": "Scrivi un messaggio al condominio vecchio per salutare i vicini."
+    },
+    {
+      "id": "assistant-104",
+      "role": "assistant",
+      "content": "Cari vicini, a fine mese ci trasferiamo. Grazie per questi anni e venite a trovarci."
+    },
+    {
+      "id": "user-105",
+      "role": "user",
+      "content": "What is 16.50 times 130?"
+    },
+    {
+      "id": "assistant-106",
+      "role": "assistant",
+      "content": "2,145."
+    },
+    {
+      "id": "user-107",
+      "role": "user",
+      "content": "Suggest a title for the members meeting."
+    },
+    {
+      "id": "assistant-108",
+      "role": "assistant",
+      "content": "Twenty years on: what we keep and what we change."
+    },
+    {
+      "id": "user-109",
+      "role": "user",
+      "content": "Ho mal di testa, riassumimi le cose urgenti in tre righe."
+    },
+    {
+      "id": "assistant-110",
+      "role": "assistant",
+      "content": "Ascensore da prenotare, pressione della caldaia, risposta al catering."
+    },
+    {
+      "id": "assistant-111",
+      "role": "assistant",
+      "content": "When you write to a building manager or a council, put the request in the first line, then the address, the date you need and a way to reach you. One message per request gets answered faster than a long list. If you have not heard back in three working days, reply to your own message so the history stays together."
+    },
+    {
+      "id": "user-112",
+      "role": "user",
+      "content": "How do I say thank you very much in Japanese?"
+    },
+    {
+      "id": "assistant-113",
+      "role": "assistant",
+      "content": "Arigatou gozaimasu."
+    },
+    {
+      "id": "user-114",
+      "role": "user",
+      "content": "Mi dai un'idea per il regalo di Sara?"
+    },
+    {
+      "id": "assistant-115",
+      "role": "assistant",
+      "content": "Un libro di fotografie o un buono per il vivaio."
+    },
+    {
+      "id": "user-116",
+      "role": "user",
+      "content": "Please shorten my email to the council."
+    },
+    {
+      "id": "assistant-117",
+      "role": "assistant",
+      "content": "Here is a two-line version that keeps the date and the request."
+    },
+    {
+      "id": "user-118",
+      "role": "user",
+      "content": "La lettera al Comune va firmata dal presidente?"
+    },
+    {
+      "id": "assistant-119",
+      "role": "assistant",
+      "content": "Sì, di norma la firma il legale rappresentante."
+    },
+    {
+      "id": "user-120",
+      "role": "user",
+      "content": "Briciola ha mangiato un biscotto al cioccolato!"
+    },
+    {
+      "id": "assistant-121",
+      "role": "assistant",
+      "content": "Il cioccolato è tossico per i cani: chiama subito il veterinario e digli quanto ne ha mangiato e quanto pesa."
+    },
+    {
+      "id": "assistant-122",
+      "role": "assistant",
+      "content": "Se affidate Briciola a qualcuno, lasciate un foglio con orari, dose del cibo, cosa non può mangiare, numero del veterinario e dove sono guinzaglio e sacchetti. Un oggetto con il vostro odore aiuta. Al ritorno non preoccupatevi se per un giorno è un po' fredda: è normale."
+    },
+    {
+      "id": "user-123",
+      "role": "user",
+      "content": "All fine, the vet said it was too small to matter."
+    },
+    {
+      "id": "assistant-124",
+      "role": "assistant",
+      "content": "Good news. Watch her tonight anyway."
+    },
+    {
+      "id": "user-125",
+      "role": "user",
+      "content": "Remind me to water the plants before we hand them over."
+    },
+    {
+      "id": "assistant-126",
+      "role": "assistant",
+      "content": "I will mention it when you ask about the move."
+    },
+    {
+      "id": "user-127",
+      "role": "user",
+      "content": "Quanto costa di solito un imbianchino per due stanze?"
+    },
+    {
+      "id": "assistant-128",
+      "role": "assistant",
+      "content": "Indicativamente tra 400 e 700 euro, dipende da muri e zona."
+    },
+    {
+      "id": "user-129",
+      "role": "user",
+      "content": "Can we take the bikes on the van?"
+    },
+    {
+      "id": "assistant-130",
+      "role": "assistant",
+      "content": "Ask Halloran; bikes usually fit if the wheels come off."
+    },
+    {
+      "id": "user-131",
+      "role": "user",
+      "content": "Ok, a domani."
+    },
+    {
+      "id": "assistant-132",
+      "role": "assistant",
+      "content": "A domani."
+    }
+  ],
+  "questions": [
+    {
+      "language": "en",
+      "kind": "changed",
+      "question": "How much are the movers charging now?",
+      "number": 10
+    },
+    {
+      "language": "en",
+      "kind": "changed",
+      "question": "Which day do we actually move?",
+      "number": 23
+    },
+    {
+      "language": "en",
+      "kind": "inflected",
+      "question": "When do we collect the key?",
+      "number": 3
+    },
+    {
+      "language": "en",
+      "kind": "synonym",
+      "question": "When will the internet be connected at the new flat?",
+      "number": 14
+    },
+    {
+      "language": "en",
+      "kind": "synonym",
+      "question": "Who is minding our greenery?",
+      "number": 19
+    },
+    {
+      "language": "en",
+      "kind": "typo",
+      "question": "How much was the depoist and when do we get it back?",
+      "number": 12
+    },
+    {
+      "language": "en",
+      "kind": "inflected",
+      "question": "How long ahead do we have to reserve the lift?",
+      "number": 25
+    },
+    {
+      "language": "en",
+      "kind": "cross",
+      "question": "How much does the dog weigh and what is the target?",
+      "number": 28
+    },
+    {
+      "language": "en",
+      "kind": "cross",
+      "question": "What did the boiler repair cost in the end?",
+      "number": 72
+    },
+    {
+      "language": "en",
+      "kind": "plain",
+      "question": "When is the car insurance renewal and what is the premium?",
+      "number": 74
+    },
+    {
+      "language": "en",
+      "kind": "synonym",
+      "question": "Which seafood must my wife avoid?",
+      "number": 90
+    },
+    {
+      "language": "en",
+      "kind": "plain",
+      "question": "What did we pay for the flights?",
+      "number": 87
+    },
+    {
+      "language": "en",
+      "kind": "absent",
+      "question": "What is the name of our hotel in Kyoto?",
+      "number": null
+    },
+    {
+      "language": "en",
+      "kind": "absent",
+      "question": "How much is the electricity bill at the new flat?",
+      "number": null
+    },
+    {
+      "language": "en",
+      "kind": "absent",
+      "question": "Which school are the twins enrolled in?",
+      "number": null
+    },
+    {
+      "language": "it",
+      "kind": "inflected",
+      "question": "Quali allergie ha il cane?",
+      "number": 32
+    },
+    {
+      "language": "it",
+      "kind": "plain",
+      "question": "Quanto cibo al giorno deve mangiare Briciola?",
+      "number": 30
+    },
+    {
+      "language": "it",
+      "kind": "synonym",
+      "question": "Entro quando va fatto il vaccino contro la rabbia?",
+      "number": 34
+    },
+    {
+      "language": "it",
+      "kind": "typo",
+      "question": "Quanto costa la toeletatura?",
+      "number": 36
+    },
+    {
+      "language": "it",
+      "kind": "inflected",
+      "question": "Che documenti chiedono le pensioni per cani?",
+      "number": 41
+    },
+    {
+      "language": "it",
+      "kind": "changed",
+      "question": "Quanto costa a persona il buffet adesso?",
+      "number": 47
+    },
+    {
+      "language": "it",
+      "kind": "cross",
+      "question": "A che ora arriva la relatrice principale?",
+      "number": 52
+    },
+    {
+      "language": "it",
+      "kind": "cross",
+      "question": "Quanti partecipanti hanno confermato?",
+      "number": 43
+    },
+    {
+      "language": "it",
+      "kind": "plain",
+      "question": "A che ora è la votazione del bilancio?",
+      "number": 58
+    },
+    {
+      "language": "it",
+      "kind": "synonym",
+      "question": "Quanto abbiamo speso per affittare il locale dell'assemblea?",
+      "number": 50
+    },
+    {
+      "language": "it",
+      "kind": "inflected",
+      "question": "Il tecnico delle caldaie quanto ha chiesto per uscire?",
+      "number": 70
+    },
+    {
+      "language": "it",
+      "kind": "cross",
+      "question": "Dove sono le gomme invernali?",
+      "number": 76
+    },
+    {
+      "language": "it",
+      "kind": "cross",
+      "question": "Quante notti stiamo a Kyoto?",
+      "number": 83
+    },
+    {
+      "language": "it",
+      "kind": "absent",
+      "question": "Qual è la targa della macchina?",
+      "number": null
+    },
+    {
+      "language": "it",
+      "kind": "absent",
+      "question": "Che regalo abbiamo comprato per la nonna?",
+      "number": null
+    }
+  ]
 }
