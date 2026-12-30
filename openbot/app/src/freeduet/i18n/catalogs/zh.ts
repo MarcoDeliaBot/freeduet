@@ -334,6 +334,16 @@ export const zh: Catalog<typeof EN> = {
   "wide.stateWaiting": "等你处理",
   "wide.stateWorking": "正在处理",
   "wide.memberLabel": "{name}，{line}",
+  "chat.continue.button": "继续",
+  "chat.continue.buttonChecked": "先核对，再继续",
+  "chat.continue.warning": "有些操作可能已经执行。请先核对再继续。",
+  "chat.continue.noResult": "没有结果",
+  "chat.continue.handoff": "请同事帮忙",
+  "chat.continue.otherAction": "其他操作",
+  "chat.continue.message": "请从中断处继续。不要重复你已经写过的内容。",
+  "chat.continue.messageChecked":
+    "请从中断处继续。先核对哪些事情已经做过。可能已经执行的操作不要重复；如果无法判断，请问我。",
+  "chat.continue.notSent": "没有发送任何内容。请刷新页面并查看对话。",
   "chat.loadingConversation": "正在加载这段对话",
   "chat.readAloud": "朗读",
   "chat.stopReading": "停止朗读",
@@ -535,6 +545,10 @@ export const zh: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "已查看记忆",
   "tool.own.engines_overview.running": "正在读取引擎页面",
   "tool.own.engines_overview.done": "已读取引擎页面",
+  "tool.own.sort_notes.running": "正在整理笔记",
+  "tool.own.sort_notes.done": "已整理笔记",
+  "tool.own.propose_skill.running": "正在起草技能",
+  "tool.own.propose_skill.done": "已起草技能",
   "tool.own.remember_personal_fact.running": "正在保存到记忆",
   "tool.own.remember_personal_fact.done": "已保存到记忆",
   "tool.personal.searchEmail.running": "正在搜索邮件",
@@ -1115,7 +1129,7 @@ export const zh: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "查看运行记录",
   "responsibilities.hideRuns": "隐藏运行记录",
   "passwords.description":
-    "你在让助理登录网站时保存的登录信息。助理永远看不到它们，每次使用都由你确认。",
+    "你在让助理登录网站时保存的登录信息。每次使用都由你确认，它们不会被放进对话。密码会在助理的电脑上输入，因此只保存你愿意托付给它的登录信息。",
   "passwords.saved": "已保存的登录信息",
   "passwords.loadError": "无法加载你的密码。请刷新页面。",
   "passwords.off":
@@ -1300,6 +1314,10 @@ export const zh: Catalog<typeof EN> = {
   },
   "access.req.and": "{a}和{b}",
   "passwords.saveTo": "保存到密码",
+  "passwords.httpsOnly":
+    "已保存的登录信息只用于 https 地址，因为通过 http 传输时，途中的其他人可以读到密码。",
+  "passwords.exampleKey":
+    "此安装仍在使用公开的示例密钥，拿到其数据库副本的任何人都可能读出已保存的密码。要更换密钥，请停止 FreeDuet，在 openbot 文件夹中运行 bun scripts/rekey-vault.ts 并按步骤操作。不要手动修改密钥，否则已保存的登录信息将无法打开。",
   "responsibilities.run.waitKind.approval": "你的批准",
   "responsibilities.run.waitKind.question": "你的回答",
   "responsibilities.run.waitKind.handoff": "你接手",
@@ -3635,7 +3653,8 @@ export const zh: Catalog<typeof EN> = {
   "member.pw.byHand":
     "打开助理的浏览器，自己登录。然后选择“我已登录”，助理就会继续。",
   "member.pw.openBrowser": "打开助理的浏览器",
-  "member.pw.goesIn": "这会直接进入助理的浏览器。助理只会知道是否成功。",
+  "member.pw.goesIn":
+    "内容会进入助理的浏览器，而不会进入对话。它是在助理的电脑上输入的，因此只填写你愿意托付给它的登录信息。",
   "member.about.team":
     "一支免费、开源的助理团队。它可以用你已有的 AI 套餐运行。",
   "member.lib.reachComputer": "无法连接到助理的电脑。请重试。",
@@ -3799,7 +3818,7 @@ export const zh: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "笔记本",
   "notebook.lead":
-    "每完成一项任务，{name} 就记下一条简短的笔记。下一项任务开始前，{name} 会读取最近的三条。你可以在这里查看，也可以删除其中任何一条。笔记从来不是规则。",
+    "每完成一项任务，{name} 就记下一条简短的笔记。下一项任务开始前，{name} 会读取最新的一条笔记，以及与这项任务最相关的两条。FreeDuet 会在你的服务器上保存一份笔记副本。你可以在这里查看笔记，也可以删除其中任何一条。删除笔记时，笔记和副本会一起删除。笔记从来不是规则。如果 Iris 在起草技能时引用了某条笔记里的话，这些话会保留在那段对话中。",
   "notebook.empty": "还没有笔记。{name} 会在每项任务完成后记下一条。",
   "notebook.loading": "正在加载笔记…",
   "notebook.loadError": "无法加载笔记本。",
@@ -3986,6 +4005,9 @@ export const zh: Catalog<typeof EN> = {
   "duet.question.answered": "此问题已有回复。",
   "duet.question.yourAnswer": "你的回复",
   "duet.question.send": "发送回复",
+  "duet.question.passedOn":
+    "Iris 没有回答，所以问题交给你。如果 Iris 已经问过你同样的事，这就是同一个问题。",
+  "duet.question.withheld": "问题未显示：它看起来包含密码、密钥或银行卡号。",
   "duet.when.today": "今天 {time}",
   "duet.when.yesterday": "昨天 {time}",
   "duet.when.on": "{day}",
@@ -4516,4 +4538,130 @@ export const zh: Catalog<typeof EN> = {
   "preview.notSent":
     "来自预览的消息未发送：该成员仍在忙。你写的内容会保留在预览页面上；再次标记该部分即可看到。",
   // D414-preview-page-end
+  // D435-learning-switch
+  "learningSwitch.title": "从错误中学习",
+  "learningSwitch.off": "关闭",
+  "learningSwitch.propose": "仅提议",
+  "learningSwitch.apply": "自动应用",
+  "learningSwitch.offHelp":
+    "助理不记录任何内容，也不会提议经验。你批准过的经验和技能继续使用；自动应用的经验暂停。不会提议或检查新的技能。",
+  "learningSwitch.proposeHelp":
+    "同一类错误在 3 个不同的日子再次出现时，Iris 会提议一条经验。只有你批准后才生效。Iris 还会根据您的笔记提议技能；每一项都等待您批准。",
+  "learningSwitch.applyHelp":
+    "在 3 个不同日子出现过的错误，其经验无需你批准即生效，每天最多 {cap} 条。可以在下方逐条关闭。这绝不会批准学到的技能：每一项都等您决定。",
+  "learningSwitch.atTheComputer": "只能在运行 FreeDuet 的电脑上修改此项。",
+  "learningSwitch.cannotApply":
+    "这里无法使用“自动应用”：此安装无法区分你和助理的电脑。",
+  "learningSwitch.dialogTitle": "自动应用经验",
+  "learningSwitch.warningAria": "警告",
+  "learningSwitch.warning":
+    "错误记录由模型撰写和归类，经验也由模型写出。助理读过的网页、邮件或文件可能影响过这些内容。",
+  "learningSwitch.warningUnread": "经验生效前没有人检查。",
+  "learningSwitch.warningAccess":
+    "经验不会改变任何权限或批准规则。但它仍可能左右助理如何使用已有的权限，在 Full access（完全访问权限）下也一样。",
+  "learningSwitch.warningStays":
+    "一旦离开“自动应用”，它们就停止使用；重新开启后会再次使用。",
+  "learningSwitch.warningWhere":
+    "只有在你本人与助理聊天时（在这里或远程），以及当场交接出去的工作中才会使用。群聊、转述的回复、助理独自或在批准后继续的工作、例行任务、触发器、签到和即时通讯应用中不使用。",
+  "learningSwitch.warningEveryone":
+    "如果有多个用户，它们会作用于所有人的对话。",
+  "learningSwitch.understood": "我明白经验会在任何人阅读之前就生效。",
+  "learningSwitch.confirm": "开启",
+  "learningSwitch.appliedTitle": "已自动应用",
+  "learningSwitch.seen": "该错误出现在 {days} 个不同的日子。应用日期：{date}。",
+  "learningSwitch.switchOff": "关闭",
+  "learningSwitch.switchOffAria": "关闭经验 {code}",
+  "learningSwitch.withdrawn":
+    "经验 {code} 已关闭。等待替换它的修改（{change}）也已撤回：没有需要批准的内容了。",
+  "learningSwitch.loadError": "无法读取此设置。",
+  "learningSwitch.saveError": "无法保存此更改。",
+  "learningSwitch.paused":
+    "已暂停：此处未选择“自动应用”时不使用。重新开启后会再次使用。",
+  "learningSwitch.unreachable":
+    "FreeDuet 无法连接到保存此设置的服务。请用启动脚本（scripts/start.sh，Windows 上用启动器）重新启动 FreeDuet，然后刷新页面。",
+  // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "学会的技能",
+  "learnedSkills.description":
+    "根据你的笔记整理出的技能。没有你的批准，什么都不会使用。",
+  "learnedSkills.empty":
+    "还没有学到的技能。当您的五条笔记涉及同一类工作时，Iris 会提议一项。",
+  "learnedSkills.loadError": "FreeDuet 无法加载学会的技能。请刷新页面。",
+  "learnedSkills.setting": "允许我批准没通过检查的技能",
+  "learnedSkills.warningLead": "检查说不行，你仍然可以说行。",
+  "learnedSkills.warningAria": "警告",
+  "learnedSkills.warningWrong":
+    "没通过检查的技能里，可能有笔记不能证实、甚至与笔记相反的步骤。",
+  "learnedSkills.warningRead": "批准之前，请读完每个步骤和每段引文。",
+  "learnedSkills.warningAccess":
+    "它不会带来新工具或新权限；现在会先问你的事，以后仍然会问你。",
+  "learnedSkills.understood": "我明白了",
+  "learnedSkills.turnOn": "开启",
+  "learnedSkills.atTheComputer": "只能在运行 FreeDuet 的电脑上更改。",
+  "learnedSkills.cannotActivate":
+    "这套安装无法区分你和成员的电脑，所以这里不能启用任何内容。",
+  "learnedSkills.needsSetting":
+    "这个技能没有通过检查。要批准它，请先开启“允许我批准没通过检查的技能”。",
+  "learnedSkills.forMember": "给 {name}",
+  "learnedSkills.forTeam": "给整个团队",
+  "learnedSkills.statusWaiting": "等你答复",
+  "learnedSkills.statusWaitingRevision": "已开启，另有新版本等你答复",
+  "learnedSkills.statusOn": "已开启",
+  "learnedSkills.statusOff": "已关闭",
+  "learnedSkills.statusClosed": "未批准",
+  "learnedSkills.oldText": "已批准的文字",
+  "learnedSkills.newText": "新的文字",
+  "learnedSkills.whenToUse": "什么时候用：",
+  "learnedSkills.ifFails": "某一步失败时：",
+  "learnedSkills.noQuote": "笔记里没有能证实这一步的原话。",
+  "learnedSkills.evidenceGone": "作为依据的笔记已经不在了。",
+  "learnedSkills.labelGrounded": "引文能证实这一步",
+  "learnedSkills.labelHallucinated": "引文不能证实这一步",
+  "learnedSkills.labelContradicted": "笔记的说法相反",
+  "learnedSkills.checkedBy": "检查者：{engine}",
+  "learnedSkills.share":
+    "得到证实的步骤：{total} 步中的 {grounded} 步（{percent}%）",
+  "learnedSkills.score": "得分：{score}",
+  "learnedSkills.scores": "得分：{score}。之前：{previous}",
+  "learnedSkills.reasonContradicted": "未通过：笔记与某个步骤相矛盾。",
+  "learnedSkills.reasonNotGrounded": "未通过：得到证实的步骤不到 80%。",
+  "learnedSkills.reasonNoHigherScore": "未通过：新文字的得分没有高过旧文字。",
+  "learnedSkills.reasonNoAnswer": "未检查：没有模型回应。",
+  "learnedSkills.reasonBadAnswer": "未检查：无法读取模型的回答。",
+  "learnedSkills.reasonBaseChanged": "未检查：已批准的文字变了，需要重新检查。",
+  "learnedSkills.use":
+    "批准后，这些成员会在 Iris 代你交给他们的合适任务里自己使用它。你也可以在与他们的聊天中用 / 选择它。它不会给他们新工具或新权限。",
+  "learnedSkills.commandNote": "学会的技能：{title}",
+  "learnedSkills.checking": "正在检查，可能需要几分钟。",
+  "learnedSkills.approve": "批准",
+  "learnedSkills.approveAnyway": "仍然批准",
+  "learnedSkills.refuse": "不要",
+  "learnedSkills.recheck": "重新检查",
+  "learnedSkills.switchOff": "关闭",
+  "learnedSkills.switchOn": "开启",
+  "learnedSkills.switchOffNote":
+    "关闭后不会再有新的使用。在你用 / 选过它的对话中，成员仍然可以阅读并照着它做。",
+  "learnedSkills.rollback": "回到这个版本",
+  "learnedSkills.delete": "删除",
+  "learnedSkills.deleteTitle": "删除这个技能？",
+  "learnedSkills.deleteBody":
+    "“{title}”会连同所有版本及其引文一起删除，无法撤销。保留的内容：归为该类的笔记上的工作类别名称、Iris 在与你的对话中写下的草稿及其引文，以及该工作类别的指纹和日期，以免马上再次提议。成员将不再使用它。用过它的对话里仍可能保留它的内容。在你用 / 选过它的对话中，成员仍然可以阅读并照着它做。",
+  "learnedSkills.history": "其他版本（{count}）",
+  "learnedSkills.version": "第 {number} 版",
+  "learnedSkills.stateProposed": "等待中",
+  "learnedSkills.stateActive": "已批准",
+  "learnedSkills.stateSuperseded": "已被替换",
+  "learnedSkills.stateRefused": "你已拒绝",
+  "learnedSkills.stateNotChecked": "未检查",
+  "learnedSkills.stateDidNotPass": "未通过",
+  "learnedSkills.stateWithdrawn": "已撤回：用到的笔记被删除或改动了",
+  "learnedSkills.errorGone": "这个技能已经不在了。",
+  "learnedSkills.errorChanged": "这个技能有变化，请重新读一遍。",
+  "learnedSkills.errorStale":
+    "这个版本检查之后，已批准的文字变了。没有启用任何内容：需要重新检查。",
+  "learnedSkills.errorVerdict":
+    "你看过之后，这一版的检查结果变了。没有启用任何内容：请重新阅读。",
+  "learnedSkills.errorTrail": "无法记录这次操作，所以什么都没有改动。请重试。",
+  "learnedSkills.errorSave": "没有成功，请重试。",
+  // D451-learned-skills-end
 };

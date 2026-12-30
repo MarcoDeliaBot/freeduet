@@ -116,8 +116,8 @@
     "system.txt": {
      "mode": "0o644",
      "content": {
-      "sha256": "1839c62aa8bff58fda8cf218331df32212d585d51250bb633d1c2698738d1404",
-      "bytes": 100966,
+      "sha256": "cd5a648428d1ce4d2636c17f34d4bf4155157035dfb99e62d8c18c68c4f965af",
+      "bytes": 101412,
       "head": "You are Iris, Chief of Staff of the test team.\n\nYou are Iris. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
      }
     }
@@ -176,8 +176,8 @@
     "system.txt": {
      "mode": "0o644",
      "content": {
-      "sha256": "1839c62aa8bff58fda8cf218331df32212d585d51250bb633d1c2698738d1404",
-      "bytes": 100966,
+      "sha256": "cd5a648428d1ce4d2636c17f34d4bf4155157035dfb99e62d8c18c68c4f965af",
+      "bytes": 101412,
       "head": "You are Iris, Chief of Staff of the test team.\n\nYou are Iris. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
      }
     }
@@ -239,7 +239,7 @@
      "review_mistakes",
      "team_log"
     ],
-    "sha256": "eacc5720cfa5d136d221db9d70770f46b23454924ba46a0604473c57ec73464d"
+    "sha256": "7d63d129c29fd87380e5c8dddff859547a023a3699378ddf8b4f3227e9bae0c4"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

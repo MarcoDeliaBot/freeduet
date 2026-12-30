@@ -23,10 +23,10 @@ from freeduet.engine_router import Router
 from freeduet.engine_state import EngineState
 from freeduet.ledger import DAILY, MONTHLY, Ledger
 from fake_engines import NOW, build
-from helpers import MANAGED_TOKEN, post_run, run_body, standing, types
+from helpers import SERVER_AUTH, post_run, run_body, standing, types
 from ledger_support import LIMIT, Paid, paid_team, reports
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 PIN = {"freeduet": {"pin": "paid"}}
 ASK_TEXT = "Write the plan as a page."
 DAILY_STOP = "paid reached the daily limit you set (1.00 EUR)"
@@ -100,7 +100,7 @@ def test_turns_that_add_up_to_exactly_the_limit_reach_it_and_the_next_turn_is_no
     assert functools.reduce(float.__add__, costs) < 1.0  # (sum() itself compensates since Python 3.12: add one by one)
     assert team.totals["day"]["spent"] == 1.0
     events = go(client, team, "run-last")
-    assert (events[-1]["type"], events[-1]["code"]) == ("RUN_ERROR", "FREEDUET_ENGINE_LIMITED")
+    assert events[-1]["type"] == "RUN_ERROR" and "code" not in events[-1]  # D457: a spending cap alone
     assert events[-1]["message"] == DAILY_STOP + PINNED
     assert team["paid"].runs() == len(costs)  # the fifth was never started
 
@@ -153,7 +153,7 @@ def test_a_paid_engine_at_its_limit_is_not_started_and_the_pinned_person_is_told
     team = paid_team(tmp_path, fake_cli, monkeypatch, switching=PIN)
     team.ledger.record("paid", spend(1.0), "EUR")
     events = go(client, team)
-    assert types(events) == ["RUN_STARTED", "RUN_ERROR"] and events[-1]["code"] == "FREEDUET_ENGINE_LIMITED"
+    assert types(events) == ["RUN_STARTED", "RUN_ERROR"] and "code" not in events[-1]
     assert events[-1]["message"] == DAILY_STOP + PINNED
     assert team["paid"].runs() == 0 and team.claude.runs() == 0  # a pin never falls back to another engine
 

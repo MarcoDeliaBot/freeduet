@@ -150,6 +150,24 @@ class AssistantClient:
         text = _answer_text(body)
         return masker.restore_text(text) if masker is not None else text
 
+    async def served_elsewhere(self, *, base_url: str, model: str) -> bool:
+        """D449: whether a model server on this computer says `model` is NOT its own. Ollama's `POST /api/show` names a
+        `remote_host` or a `remote_model` for a cloud model, under whatever name it was copied. A server with no such
+        call (404, 405, 501) is another program, and this says nothing against it. Any other answer, or none, counts as
+        elsewhere: nothing is sent on a doubt. Only the model's name is sent, and no key."""
+        root = re.sub(r"/v1/?$", "", base_url.rstrip("/"))
+        try:
+            async with httpx.AsyncClient(
+                timeout=self.timeout_s, transport=self._transport, trust_env=False, follow_redirects=False
+            ) as client:
+                response = await client.post(f"{root}/api/show", json={"model": model})
+            if response.status_code in (404, 405, 501):
+                return False
+            body = response.json() if response.status_code == 200 else None
+        except (httpx.HTTPError, ValueError):
+            return True
+        return not isinstance(body, Mapping) or bool(body.get("remote_host") or body.get("remote_model"))
+
     async def complete_anthropic(
         self,
         *,
@@ -159,6 +177,7 @@ class AssistantClient:
         messages: Iterable[tuple[str, str]],
         api_key: str | None = None,
         max_tokens: int | None = None,
+        timeout_s: float | None = None,
     ) -> str:
         """D238: the same one-shot text call for an `anthropic-compatible` entry (a local model or a free router that speaks the
         Messages format). Text in, text out: no tools, no streaming, the key only as a bearer token to the address the file names."""
@@ -173,13 +192,14 @@ class AssistantClient:
         headers = {"content-type": "application/json", "anthropic-version": "2023-06-01"}
         if api_key:
             headers["authorization"] = f"Bearer {api_key}"
+        limit = self.timeout_s if timeout_s is None else timeout_s  # D449: the skill check waits longer
         try:
             async with httpx.AsyncClient(
-                timeout=self.timeout_s, transport=self._transport, trust_env=False, follow_redirects=False
+                timeout=limit, transport=self._transport, trust_env=False, follow_redirects=False
             ) as client:
                 response = await client.post(messages_url(base_url), json=payload, headers=headers)
         except httpx.TimeoutException as error:
-            raise AssistantError(f"no answer within {self.timeout_s:g} s") from error
+            raise AssistantError(f"no answer within {limit:g} s") from error
         except httpx.HTTPError as error:
             raise AssistantError(f"unreachable ({type(error).__name__})") from error
         if response.status_code != 200:

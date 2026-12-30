@@ -77,9 +77,9 @@
     "<segment>/mcp.json",
     "--append-system-prompt",
     {
-     "sha256": "4523af16d2d085b040188021861ac1b74869acc3dd6bfee15599856dded06b73",
-     "bytes": 955,
-     "head": "You are Iris, Chief of Staff of the test team.\n\nYou are Iris.\n\nHow this session works. Your only too"
+     "sha256": "f4ff42f59071918e9bd9eb3051895ab3cc8298b739aec4f618df26265c44e4cb",
+     "bytes": 1401,
+     "head": "You are Iris, Chief of Staff of the test team.\n\nYou are Iris.\n\nHow you work, on every job. Before yo"
     }
    ],
    "cwd": "<segment>/work",
@@ -154,9 +154,9 @@
     "dontAsk",
     "--append-system-prompt",
     {
-     "sha256": "4523af16d2d085b040188021861ac1b74869acc3dd6bfee15599856dded06b73",
-     "bytes": 955,
-     "head": "You are Iris, Chief of Staff of the test team.\n\nYou are Iris.\n\nHow this session works. Your only too"
+     "sha256": "f4ff42f59071918e9bd9eb3051895ab3cc8298b739aec4f618df26265c44e4cb",
+     "bytes": 1401,
+     "head": "You are Iris, Chief of Staff of the test team.\n\nYou are Iris.\n\nHow you work, on every job. Before yo"
     }
    ],
    "cwd": "<segment>/work",
@@ -249,7 +249,7 @@
      "review_mistakes",
      "team_log"
     ],
-    "sha256": "eacc5720cfa5d136d221db9d70770f46b23454924ba46a0604473c57ec73464d"
+    "sha256": "7d63d129c29fd87380e5c8dddff859547a023a3699378ddf8b4f3227e9bae0c4"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

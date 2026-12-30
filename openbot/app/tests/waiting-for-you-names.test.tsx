@@ -3,6 +3,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
 import { WaitingForYou } from "@/components/approvals/waiting";
+import { SOURCE } from "@/freeduet/i18n/catalogs";
 import { queryClient } from "@/query-client";
 import { settleReactWork } from "./settle-react-work";
 
@@ -92,4 +93,27 @@ test("a question waiting on the person names a renamed member by both names", as
     await view.findByText(/Kiki \(Scout\) asks: Which deck\?/),
   ).toBeTruthy();
   expect(view.getByText(/^Otto asks: Which deck\?/)).toBeTruthy();
+});
+
+test("a passed-on question says so, and a withheld one shows no text (D458)", async () => {
+  serving({
+    requests: [],
+    questions: [
+      { ...question("otto"), passedOn: true },
+      {
+        ...question("scout"),
+        question: "the server's stand-in line",
+        passedOn: true,
+        withheld: true,
+      },
+    ],
+  });
+  const view = draw();
+
+  expect(await view.findByText(/^Otto asks: Which deck\?/)).toBeTruthy();
+  expect(view.getAllByText(SOURCE["duet.question.passedOn"])).toHaveLength(2);
+  expect(
+    view.getByText(new RegExp(SOURCE["duet.question.withheld"])),
+  ).toBeTruthy();
+  expect(view.queryByText(/stand-in line/)).toBeNull();
 });

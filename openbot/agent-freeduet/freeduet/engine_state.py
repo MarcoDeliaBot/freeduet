@@ -506,6 +506,15 @@ class RecordedEngine(EngineAdapter):
     def child_env(self, source: dict[str, str] | None = None) -> dict[str, str]:
         return self._engine.child_env(source)
 
+    def masked(self) -> bool:
+        return self._engine.masked()
+
+    def timing_summary(self, diagnostics) -> dict | None:
+        return self._engine.timing_summary(diagnostics)
+
+    def idle_seconds(self, diagnostics) -> float | None:
+        return self._engine.idle_seconds(diagnostics)
+
     async def probe(self) -> ProbeResult:
         return await self._engine.probe()
 

@@ -385,6 +385,19 @@ export const de: Catalog<typeof EN> = {
   "wide.stateWaiting": "Wartet auf dich",
   "wide.stateWorking": "Arbeitet daran",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Weitermachen",
+  "chat.continue.buttonChecked": "Prüfen, dann weitermachen",
+  "chat.continue.warning":
+    "Manche Aktionen sind vielleicht schon ausgeführt. Prüfe das, bevor du weitermachst.",
+  "chat.continue.noResult": "ohne Ergebnis",
+  "chat.continue.handoff": "Einen Kollegen fragen",
+  "chat.continue.otherAction": "Eine andere Aktion",
+  "chat.continue.message":
+    "Mach dort weiter, wo du aufgehört hast. Wiederhole nicht, was du schon geschrieben hast.",
+  "chat.continue.messageChecked":
+    "Mach dort weiter, wo du aufgehört hast. Prüfe zuerst, was schon erledigt ist. Wiederhole keine Aktion, die vielleicht schon ausgeführt wurde; wenn du es nicht feststellen kannst, frag mich.",
+  "chat.continue.notSent":
+    "Es wurde nichts gesendet. Lade die Seite neu und prüfe die Unterhaltung.",
   "chat.loadingConversation": "Diese Unterhaltung wird geladen",
   "chat.readAloud": "Vorlesen",
   "chat.stopReading": "Vorlesen beenden",
@@ -604,6 +617,10 @@ export const de: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Gedächtnis geprüft",
   "tool.own.engines_overview.running": "Ich lese die Seite Engines",
   "tool.own.engines_overview.done": "Ich habe die Seite Engines gelesen",
+  "tool.own.sort_notes.running": "Notizen werden sortiert",
+  "tool.own.sort_notes.done": "Notizen sortiert",
+  "tool.own.propose_skill.running": "Fähigkeit wird entworfen",
+  "tool.own.propose_skill.done": "Fähigkeit entworfen",
   "tool.own.remember_personal_fact.running": "Ich speichere im Gedächtnis",
   "tool.own.remember_personal_fact.done": "Im Gedächtnis gespeichert",
   "tool.personal.searchEmail.running": "Durchsuche deine Mails",
@@ -1249,7 +1266,7 @@ export const de: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Läufe ansehen",
   "responsibilities.hideRuns": "Läufe ausblenden",
   "passwords.description":
-    "Zugangsdaten, die du gespeichert hast, als du einen Assistenten auf einer Website angemeldet hast. Assistenten sehen sie nie, und du bestätigst jede Verwendung.",
+    "Zugangsdaten, die du gespeichert hast, als du einen Assistenten auf einer Website angemeldet hast. Du bestätigst jede Verwendung, und sie werden nicht in Unterhaltungen eingefügt. Ein Passwort wird auf dem Computer des Assistenten eingegeben: Speichere nur Zugangsdaten, die du ihm anvertrauen willst.",
   "passwords.saved": "Gespeicherte Zugangsdaten",
   "passwords.loadError":
     "Deine Passwörter konnten nicht geladen werden. Lade die Seite neu.",
@@ -1447,6 +1464,10 @@ export const de: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} und {b}",
   "passwords.saveTo": "In Passwörtern speichern",
+  "passwords.httpsOnly":
+    "Gespeicherte Zugangsdaten werden nur auf https-Adressen verwendet, weil bei http andere unterwegs das Passwort lesen können.",
+  "passwords.exampleKey":
+    "Diese Installation verwendet noch den öffentlichen Beispielschlüssel: Wer eine Kopie ihrer Datenbank hat, könnte ein gespeichertes Passwort lesen. Um ihn zu ändern, stoppe FreeDuet, führe im Ordner openbot bun scripts/rekey-vault.ts aus und folge den Schritten. Ändere den Schlüssel nicht von Hand: Gespeicherte Zugangsdaten ließen sich dann nicht mehr öffnen.",
   "responsibilities.run.waitKind.approval": "deine Genehmigung",
   "responsibilities.run.waitKind.question": "deine Antwort",
   "responsibilities.run.waitKind.handoff": "deine Übernahme",
@@ -4081,7 +4102,7 @@ export const de: Catalog<typeof EN> = {
     "Öffne den Browser des Mitglieds und melde dich selbst an. Wähle dann „Ich habe mich angemeldet“, und das Mitglied macht weiter.",
   "member.pw.openBrowser": "Den Browser des Mitglieds öffnen",
   "member.pw.goesIn":
-    "Das geht direkt in den Browser des Mitglieds. Das Mitglied erfährt nur, ob es geklappt hat.",
+    "Das geht in den Browser des Mitglieds, nicht in die Unterhaltung. Es wird auf dem Computer des Mitglieds eingegeben: Gib nur Zugangsdaten ein, die du ihm anvertrauen willst.",
   "member.about.team":
     "Ein kostenloses, quelloffenes Team von Mitgliedern. Es läuft mit den KI-Tarifen, die du schon hast.",
   "member.lib.reachComputer":
@@ -4272,7 +4293,7 @@ export const de: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Notizbuch",
   "notebook.lead":
-    "Nach jeder fertigen Aufgabe schreibt {name} eine kurze Notiz. Vor der nächsten Aufgabe liest {name} die letzten drei. Hier kannst du sie lesen und jede davon löschen. Eine Notiz ist nie eine Regel.",
+    "Nach jeder fertigen Aufgabe schreibt {name} eine kurze Notiz. Vor der nächsten Aufgabe liest {name} die neueste Notiz und die zwei, die am besten zur Aufgabe passen. FreeDuet bewahrt eine Kopie der Notizen auf deinem Server auf. Hier kannst du die Notizen lesen und jede davon löschen. Beim Löschen verschwinden die Notiz und ihre Kopie. Eine Notiz ist nie eine Regel. Wenn Iris beim Entwerfen eines Skills Wörter aus einer Notiz zitiert hat, bleiben diese Wörter in diesem Gespräch.",
   "notebook.empty":
     "Noch keine Notizen. {name} schreibt nach jeder fertigen Aufgabe eine.",
   "notebook.loading": "Notizen werden geladen…",
@@ -4484,6 +4505,10 @@ export const de: Catalog<typeof EN> = {
   "duet.question.answered": "Diese Frage wurde schon beantwortet.",
   "duet.question.yourAnswer": "Deine Antwort",
   "duet.question.send": "Antwort senden",
+  "duet.question.passedOn":
+    "Iris hat darauf nicht geantwortet, deshalb kommt die Frage zu dir. Falls Iris dich schon dasselbe gefragt hat, ist es dieselbe Frage.",
+  "duet.question.withheld":
+    "Die Frage wird nicht angezeigt: Sie schien ein Passwort, einen Schlüssel oder eine Kartennummer zu enthalten.",
   "duet.when.today": "heute um {time}",
   "duet.when.yesterday": "gestern um {time}",
   "duet.when.on": "am {day}",
@@ -5075,4 +5100,149 @@ export const de: Catalog<typeof EN> = {
   "preview.notSent":
     "Deine Nachricht aus der Vorschau wurde nicht gesendet: Das Mitglied ist noch beschäftigt. Deine Worte bleiben auf der Vorschauseite; markiere die Stelle erneut, um sie zu sehen.",
   // D414-preview-page-end
+  // D435-learning-switch
+  "learningSwitch.title": "Aus Fehlern lernen",
+  "learningSwitch.off": "Aus",
+  "learningSwitch.propose": "Nur Vorschläge",
+  "learningSwitch.apply": "Von allein anwenden",
+  "learningSwitch.offHelp":
+    "Die Mitglieder notieren nichts, und es wird keine Lektion vorgeschlagen. Genehmigte Lektionen und Fähigkeiten gelten weiter; die von allein angewendeten pausieren. Es wird keine neue Fähigkeit vorgeschlagen oder geprüft.",
+  "learningSwitch.proposeHelp":
+    "Wenn dieselbe Art von Fehler an 3 verschiedenen Tagen wiederkommt, schlägt Iris eine Lektion vor. Sie gilt erst, wenn du sie genehmigst. Iris schlägt auch Fähigkeiten aus deinen Notizen vor; jede wartet auf deine Zustimmung.",
+  "learningSwitch.applyHelp":
+    "Die Lektion zu einem Fehler, der an 3 verschiedenen Tagen vorkam, gilt ohne deine Genehmigung, höchstens {cap} pro Tag. Unten kannst du jede einzeln ausschalten. Dadurch wird nie eine gelernte Fähigkeit genehmigt: Jede wartet auf dich.",
+  "learningSwitch.atTheComputer":
+    "Ändern kannst du das nur an dem Computer, auf dem FreeDuet läuft.",
+  "learningSwitch.cannotApply":
+    "„Von allein anwenden“ gibt es hier nicht: Diese Installation kann dich nicht vom Computer eines Mitglieds unterscheiden.",
+  "learningSwitch.dialogTitle": "Lektionen von allein anwenden",
+  "learningSwitch.warningAria": "Warnung",
+  "learningSwitch.warning":
+    "Ein Modell schreibt die Fehlernotizen, fasst sie zusammen und formuliert die Lektion. Eine Seite, eine Mail oder eine Datei, die ein Mitglied gelesen hat, kann sie beeinflusst haben.",
+  "learningSwitch.warningUnread": "Niemand prüft eine Lektion, bevor sie gilt.",
+  "learningSwitch.warningAccess":
+    "Eine Lektion ändert keine Berechtigung und keine Genehmigung. Sie kann aber lenken, was ein Mitglied mit dem tut, was es schon darf, auch bei Full access (Handeln ohne Rückfrage).",
+  "learningSwitch.warningStays":
+    "Sobald du „Von allein anwenden“ verlässt, gelten sie nicht mehr. Schaltest du es wieder ein, gelten sie wieder.",
+  "learningSwitch.warningWhere":
+    "Sie gelten nur, während du selbst mit einem Mitglied chattest, hier oder von unterwegs, und bei Arbeit, die dabei direkt weitergegeben wird. Nicht in Gruppenchats, zurückgemeldeten Antworten, Arbeit, die ein Mitglied allein oder nach einer Genehmigung fortsetzt, Routinen, Auslösern, Check-ins oder Messaging-Apps.",
+  "learningSwitch.warningEveryone":
+    "Bei mehreren Nutzern gelten sie in den Unterhaltungen aller.",
+  "learningSwitch.understood":
+    "Mir ist klar, dass Lektionen gelten, bevor jemand sie liest.",
+  "learningSwitch.confirm": "Einschalten",
+  "learningSwitch.appliedTitle": "Von allein angewendet",
+  "learningSwitch.seen":
+    "Fehler an {days} verschiedenen Tagen gesehen. Angewendet am {date}.",
+  "learningSwitch.switchOff": "Ausschalten",
+  "learningSwitch.switchOffAria": "Lektion {code} ausschalten",
+  "learningSwitch.withdrawn":
+    "Die Lektion {code} ist ausgeschaltet. Auch die wartende Änderung dazu ({change}) ist zurückgezogen: Es gibt nichts mehr zu genehmigen.",
+  "learningSwitch.loadError": "Diese Einstellung konnte nicht gelesen werden.",
+  "learningSwitch.saveError": "Die Änderung konnte nicht gespeichert werden.",
+  "learningSwitch.paused":
+    "Pausiert: gilt nicht, solange hier nicht „Von allein anwenden“ gewählt ist. Gilt wieder, wenn du es einschaltest.",
+  "learningSwitch.unreachable":
+    "FreeDuet erreicht den Dienst nicht, der diese Einstellung speichert. Starte FreeDuet mit dem Startskript neu (scripts/start.sh oder unter Windows das Startprogramm) und lade die Seite neu.",
+  // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Gelernte Skills",
+  "learnedSkills.description":
+    "Skills, die aus deinen Notizen entstanden sind. Nichts wird benutzt, bevor du zustimmst.",
+  "learnedSkills.empty":
+    "Noch keine gelernten Fähigkeiten. Iris schlägt eine vor, wenn fünf deiner Notizen dieselbe Art von Arbeit betreffen.",
+  "learnedSkills.loadError":
+    "FreeDuet konnte deine gelernten Skills nicht laden. Lade die Seite neu.",
+  "learnedSkills.setting":
+    "Ich darf auch einen durchgefallenen Skill freigeben",
+  "learnedSkills.warningLead":
+    "Die Prüfung hat Nein gesagt, und du kannst trotzdem Ja sagen.",
+  "learnedSkills.warningAria": "Warnung",
+  "learnedSkills.warningWrong":
+    "Ein durchgefallener Skill kann Schritte enthalten, die deine Notizen nicht belegen oder denen sie widersprechen.",
+  "learnedSkills.warningRead":
+    "Lies jeden Schritt und jedes Zitat, bevor du einen freigibst.",
+  "learnedSkills.warningAccess":
+    "Er bringt kein neues Werkzeug und keine neue Erlaubnis; wo du jetzt gefragt wirst, wirst du weiter gefragt.",
+  "learnedSkills.understood": "Verstanden",
+  "learnedSkills.turnOn": "Einschalten",
+  "learnedSkills.atTheComputer":
+    "Ändern kannst du das nur an dem Computer, auf dem FreeDuet läuft.",
+  "learnedSkills.cannotActivate":
+    "Diese Installation kann dich nicht vom Computer eines Mitglieds unterscheiden, deshalb lässt sich hier nichts aktivieren.",
+  "learnedSkills.needsSetting":
+    "Dieser Skill ist bei der Prüfung durchgefallen. Um ihn freizugeben, schalte zuerst „Ich darf auch einen durchgefallenen Skill freigeben“ ein.",
+  "learnedSkills.forMember": "Für {name}",
+  "learnedSkills.forTeam": "Für das ganze Team",
+  "learnedSkills.statusWaiting": "Wartet auf deine Antwort",
+  "learnedSkills.statusWaitingRevision":
+    "An, und eine neue Fassung wartet auf deine Antwort",
+  "learnedSkills.statusOn": "An",
+  "learnedSkills.statusOff": "Aus",
+  "learnedSkills.statusClosed": "Nicht freigegeben",
+  "learnedSkills.oldText": "Freigegebener Text",
+  "learnedSkills.newText": "Neuer Text",
+  "learnedSkills.whenToUse": "Wann benutzen:",
+  "learnedSkills.ifFails": "Wenn ein Schritt scheitert:",
+  "learnedSkills.noQuote":
+    "Kein genaues Zitat aus einer Notiz belegt diesen Schritt.",
+  "learnedSkills.evidenceGone":
+    "Die Notiz, die als Beleg diente, ist nicht mehr da.",
+  "learnedSkills.labelGrounded": "Das Zitat belegt den Schritt",
+  "learnedSkills.labelHallucinated": "Das Zitat belegt den Schritt nicht",
+  "learnedSkills.labelContradicted": "Die Notizen sagen etwas anderes",
+  "learnedSkills.checkedBy": "Geprüft von: {engine}",
+  "learnedSkills.share":
+    "Belegte Schritte: {grounded} von {total} ({percent} %)",
+  "learnedSkills.score": "Punktzahl: {score}",
+  "learnedSkills.scores": "Punktzahl: {score}. Vorher: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Durchgefallen: Die Notizen widersprechen einem Schritt.",
+  "learnedSkills.reasonNotGrounded":
+    "Durchgefallen: Weniger als 80 % der Schritte sind belegt.",
+  "learnedSkills.reasonNoHigherScore":
+    "Durchgefallen: Der neue Text hat keine höhere Punktzahl als der alte.",
+  "learnedSkills.reasonNoAnswer": "Nicht geprüft: Kein Modell hat geantwortet.",
+  "learnedSkills.reasonBadAnswer":
+    "Nicht geprüft: Die Antwort des Modells war nicht lesbar.",
+  "learnedSkills.reasonBaseChanged":
+    "Nicht geprüft: Der freigegebene Text hat sich geändert, also muss neu geprüft werden.",
+  "learnedSkills.use":
+    "Nach der Freigabe benutzen diese Mitglieder den Skill von selbst bei passenden Aufgaben, die Iris ihnen für dich übergibt. Du kannst ihn auch mit / in einem Chat mit ihnen wählen. Er gibt ihnen kein neues Werkzeug und keine neue Erlaubnis.",
+  "learnedSkills.commandNote": "Gelernter Skill: {title}",
+  "learnedSkills.checking": "Wird geprüft. Das kann ein paar Minuten dauern.",
+  "learnedSkills.approve": "Freigeben",
+  "learnedSkills.approveAnyway": "Trotzdem freigeben",
+  "learnedSkills.refuse": "Nein",
+  "learnedSkills.recheck": "Neu prüfen",
+  "learnedSkills.switchOff": "Ausschalten",
+  "learnedSkills.switchOn": "Anschalten",
+  "learnedSkills.switchOffNote":
+    "Ausschalten verhindert jede neue Verwendung. In einem Gespräch, in dem du ihn mit / gewählt hast, kann das Mitglied ihn weiterhin lesen und befolgen.",
+  "learnedSkills.rollback": "Zu dieser Fassung zurück",
+  "learnedSkills.delete": "Löschen",
+  "learnedSkills.deleteTitle": "Diesen Skill löschen?",
+  "learnedSkills.deleteBody":
+    "„{title}“ wird mit allen Fassungen und deren Zitaten gelöscht. Das lässt sich nicht rückgängig machen. Es bleiben: der Name der Art von Arbeit an den Notizen, die so einsortiert wurden, der Entwurf, den Iris in eurem Gespräch geschrieben hat, mit seinen Zitaten, und ein Fingerabdruck der Art mit dem Datum, damit sie nicht gleich wieder vorgeschlagen wird. Die Mitglieder benutzen ihn dann nicht mehr. Ein Gespräch, in dem er benutzt wurde, kann seinen Text noch enthalten. In einem Gespräch, in dem du ihn mit / gewählt hast, kann das Mitglied ihn weiterhin lesen und befolgen.",
+  "learnedSkills.history": "Andere Fassungen ({count})",
+  "learnedSkills.version": "Fassung {number}",
+  "learnedSkills.stateProposed": "Wartet",
+  "learnedSkills.stateActive": "Freigegeben",
+  "learnedSkills.stateSuperseded": "Ersetzt",
+  "learnedSkills.stateRefused": "Von dir abgelehnt",
+  "learnedSkills.stateNotChecked": "Nicht geprüft",
+  "learnedSkills.stateDidNotPass": "Durchgefallen",
+  "learnedSkills.stateWithdrawn":
+    "Zurückgezogen: Eine benutzte Notiz wurde gelöscht oder geändert",
+  "learnedSkills.errorGone": "Diesen Skill gibt es nicht mehr.",
+  "learnedSkills.errorChanged":
+    "Dieser Skill hat sich geändert. Lies ihn noch einmal.",
+  "learnedSkills.errorStale":
+    "Der freigegebene Text hat sich geändert, nachdem diese Fassung geprüft wurde. Nichts wurde aktiviert: Sie muss neu geprüft werden.",
+  "learnedSkills.errorVerdict":
+    "Die Prüfung dieser Fassung hat sich geändert, nachdem du sie gelesen hast. Nichts wurde aktiviert: Lies sie noch einmal.",
+  "learnedSkills.errorTrail":
+    "Die Aktion konnte nicht protokolliert werden, deshalb wurde nichts geändert. Versuch es noch einmal.",
+  "learnedSkills.errorSave": "Das hat nicht geklappt. Versuch es noch einmal.",
+  // D451-learned-skills-end
 };

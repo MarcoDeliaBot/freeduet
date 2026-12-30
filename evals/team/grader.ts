@@ -431,6 +431,8 @@ export function anthropicGrader(options: {
           system,
           messages: [{ role: "user", content: user }],
         }),
+        // D444: the request carries a key, so it goes to the address given and nowhere else.
+        redirect: "error",
         signal: AbortSignal.timeout(options.timeoutMs ?? GRADER_TIMEOUT_MS),
       });
     } catch (error) {

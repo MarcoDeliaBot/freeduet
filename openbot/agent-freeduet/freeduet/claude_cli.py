@@ -25,18 +25,23 @@ import tempfile
 from contextlib import suppress
 from pathlib import Path
 
-from . import agui, claude_choice, connection_store, masking, proc_tree
+from . import agui, claude_choice, connection_store, masking, proc_tree, start_guard
 from .bridge import ipc
 from .claude_status import MISSING_SENTENCE, NOT_SIGNED_IN_SENTENCE
 from .engine_adapter import COULD_NOT_RUN, NOT_INSTALLED, TIMED_OUT, UNREADABLE, ProbeResult
 from .engine_errors import classify, describe, is_sign_in_failure
-from .failure_classifier import AUTH, LIMIT_KINDS, Failure, classify_failure
+from .failure_classifier import AUTH, CREDITS, LIMIT_KINDS, TRANSIENT, Failure, classify_failure, refuses_the_request
+from .outside_text import clean, prepare
 from .stream_json import StreamParser, TextDelta
 
 log = logging.getLogger("freeduet.claude_cli")
 SERVER_NAME = "freeduet"
 AUTH_REQUIRED = "OPENBOT_MODEL_AUTH_REQUIRED"
 ENGINE_LIMITED = "FREEDUET_ENGINE_LIMITED"
+# D457. The two other codes the app may offer to carry a stopped turn on for. Both are constants this service sets from its own
+# verdict; neither is ever read out of what a model or a provider said. A failure with no code gets no button.
+TURN_TIMEOUT = "FREEDUET_TURN_TIMEOUT"  # the turn's own time limit (segment.py)
+ENGINE_UNAVAILABLE = "FREEDUET_ENGINE_UNAVAILABLE"  # no answer: a failure that usually passes
 LABEL = "Claude Code"
 # What a person reads when Claude Code holds no sign-in: plain words, and until S5 the one command (claude_status.py).
 SIGN_IN_MESSAGE = NOT_SIGNED_IN_SENTENCE
@@ -278,6 +283,14 @@ def build_text_command(executable: str, system_text: str, model: str | None, dir
 
 
 async def start(command: list[str], cwd: Path, env: dict[str, str] | None = None) -> asyncio.subprocess.Process:
+    """The one way this service starts the CLI. D440: the final command and environment are checked first (start_guard.py);
+    raises `start_guard.StartRefused`, and nothing is started, when a lock is missing or wrong."""
+    env = child_env() if env is None else env
+    start_guard.check(command, cwd, env)
+    return await _spawn(command, cwd, env)
+
+
+async def _spawn(command: list[str], cwd: Path, env: dict[str, str]) -> asyncio.subprocess.Process:
     # A session of its own, so stopping it stops the bridge it launched as well (on Windows: a process
     # group and a Job Object, proc_tree.py).
     process = await asyncio.create_subprocess_exec(
@@ -286,7 +299,7 @@ async def start(command: list[str], cwd: Path, env: dict[str, str] | None = None
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         cwd=cwd,
-        env=child_env() if env is None else env,
+        env=env,
         limit=MAX_LINE,
         **proc_tree.new_group_kwargs(),
     )
@@ -310,7 +323,7 @@ async def stop(process: asyncio.subprocess.Process | None) -> None:
 
 def _clip(text: str, limit: int = 300) -> str:
     text = " ".join(text.split())
-    return text if len(text) <= limit else text[:limit] + "…"
+    return text if len(text) <= limit else masking.cut(text, limit) + "…"
 
 
 def failure_event(parser: StreamParser, stderr: str = "", exit_code: int | None = None, pictures=()) -> dict | None:
@@ -329,12 +342,28 @@ def failure_event(parser: StreamParser, stderr: str = "", exit_code: int | None 
         # The CLI said the account's limit refused the call, in words that do not say so.
         limit = classify(f"Usage limit reached. {said}", resets_at=parser.limit_resets_at)
     if limit is not None:
-        return agui.run_error(describe(LABEL, limit), ENGINE_LIMITED)
+        return agui.run_error(describe(LABEL, limit), limit_code(limit.kind))
     reported = " ".join(part for part in (clean(final.text) if final else None, clean(parser.api_error)) if part)
+    code = unavailable_code(reported or clean(stderr), parser.api_error_status)
     if reported:
-        return agui.run_error(f"{LABEL} could not finish this turn: {_clip(reported)}")
-    code = f" (exit code {exit_code})" if exit_code not in (None, 0) else ""
-    return agui.run_error(f"{LABEL} ended without an answer{code}.")
+        return agui.run_error(f"{LABEL} could not finish this turn: {_clip(reported)}", code)
+    exit_said = f" (exit code {exit_code})" if exit_code not in (None, 0) else ""
+    return agui.run_error(f"{LABEL} ended without an answer{exit_said}.", code)
+
+
+def limit_code(kind: str) -> str | None:
+    """D457. The code of a limit: none for a paid balance or quota that is used up, which waiting does not bring back."""
+    return None if kind == CREDITS else ENGINE_LIMITED
+
+
+def unavailable_code(said: str | None, status: int | None) -> str | None:
+    """D457. `ENGINE_UNAVAILABLE` for a transient failure, else None. Every doubt is None: a status that refuses the request
+    (4xx, save 408), words that refuse it, or nothing recognisable."""
+    if status is not None and 400 <= status < 500 and status != 408:
+        return None
+    if refuses_the_request(said):
+        return None
+    return ENGINE_UNAVAILABLE if classify_failure(said, status=status).kind == TRANSIENT else None
 
 
 def turn_failure(parser: StreamParser, stderr: str = "", exit_code: int | None = None) -> Failure | None:
@@ -363,15 +392,16 @@ class TextCallFailed(Exception):
 
 
 async def run_text(system: str, prompt: str, model: str | None = None, timeout: float = TEXT_TIMEOUT_SECONDS, effort: str | None = None) -> str:
-    """One text-only answer from the person's Claude Code login, for the server's own calls. D402: with masking on, the system
+    """One text-only answer from the person's Claude Code login, for the server's own calls. D440: without hidden characters
+    (outside_text.py). D402: with masking on, the system
     text and the prompt are masked before the CLI reads them and the placeholders in its answer are put back (cli_masking.py);
     a text that cannot be masked is not sent. The map is dropped when the call ends."""
     if not masking.is_on():
-        return await _run_text(system, prompt, model, timeout, effort)
+        return await _run_text(clean(system), clean(prompt), model, timeout, effort)
     masker = masking.Masker()
     try:
         try:
-            system, prompt = (masker.mask_text(system), masker.mask_text(prompt))
+            system, prompt = (prepare(system, masker), prepare(prompt, masker))  # D440: masked before the cleaning and after
         except Exception:  # noqa: BLE001 - fail closed: nothing real is sent
             log.warning("masking: a text call to Claude Code was held back (nothing was sent)")
             raise TextCallFailed(masking.HELD_BACK) from None
@@ -390,6 +420,8 @@ async def _run_text(system: str, prompt: str, model: str | None, timeout: float,
             process = await start(build_text_command(claude_bin(), system, model, directory, effort), work, env)
         except OSError:
             raise TextCallFailed(MISSING_SENTENCE) from None
+        except start_guard.StartRefused as refused:
+            raise TextCallFailed(str(refused)) from None
         try:
             stdout, stderr = await asyncio.wait_for(process.communicate(prompt.encode("utf-8")), timeout)
         except TimeoutError:

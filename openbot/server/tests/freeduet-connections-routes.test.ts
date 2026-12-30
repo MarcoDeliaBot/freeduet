@@ -31,6 +31,7 @@ import { LOOPBACK_PEER } from "./support/loopback-peer";
 
 const SECRET = "s".repeat(40);
 const AGENT_TOKEN = `agent-${crypto.randomUUID()}`;
+const SERVER_KEY = crypto.randomUUID(); // D442: agent-freeduet asks for it besides the token
 const CANARY = `tok-${crypto.randomUUID()}${crypto.randomUUID()}`;
 const TUNNEL = { "cf-connecting-ip": "203.0.113.9" };
 const PATH = "/api/freeduet/connections/claude";
@@ -56,7 +57,10 @@ function agent(reply?: (request: Request) => Response) {
         token: request.headers.get("x-openbot-agent-token"),
       });
       if (reply) return reply(request);
-      if (request.headers.get("x-openbot-agent-token") !== AGENT_TOKEN)
+      if (
+        request.headers.get("x-openbot-agent-token") !== AGENT_TOKEN ||
+        request.headers.get("x-freeduet-learning-key") !== SERVER_KEY
+      )
         return Response.json({ error: "unauthorised" }, { status: 401 });
       if (request.method === "DELETE") {
         const removed = state.connected;
@@ -85,6 +89,7 @@ function agent(reply?: (request: Request) => Response) {
       managedAgent: {
         endpoint: new URL(`http://127.0.0.1:${server.port}/`),
         token: AGENT_TOKEN,
+        serverKey: SERVER_KEY,
       },
     }),
   };

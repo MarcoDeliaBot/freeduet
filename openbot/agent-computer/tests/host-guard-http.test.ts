@@ -25,6 +25,8 @@ import { BlockList, connect } from "node:net";
 import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { freePort } from "./free-port";
+
 const root = join(import.meta.dir, "..");
 const installed = (() => {
   try {
@@ -200,25 +202,6 @@ function exec(
     extra: JSON_BODY,
     ...options,
   });
-}
-
-async function freePort(excluded: ReadonlySet<number>): Promise<number> {
-  const probes: ReturnType<typeof Bun.serve>[] = [];
-  try {
-    for (;;) {
-      const probe = Bun.serve({
-        hostname: "127.0.0.1",
-        port: 0,
-        fetch: () => new Response(),
-      });
-      probes.push(probe);
-      const port = probe.port as number;
-      if (!excluded.has(port)) return port;
-      // Holding an excluded port prevents port 0 from selecting it again in this loop.
-    }
-  } finally {
-    await Promise.all(probes.map((probe) => probe.stop(true)));
-  }
 }
 
 const START_ATTEMPTS = 3;

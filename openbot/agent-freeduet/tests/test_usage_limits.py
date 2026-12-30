@@ -3,10 +3,10 @@
 import json
 
 from freeduet import usage_counter
-from helpers import MANAGED_TOKEN
+from helpers import SERVER_AUTH
 from freeduet.stream_json import StreamParser, reduce_rate_limit
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 MARKER = "PRIVATE-" + "marker-" + "9"
 
 

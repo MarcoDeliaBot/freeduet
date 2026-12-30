@@ -394,6 +394,19 @@ export const ru: Catalog<typeof EN> = {
   "wide.stateWaiting": "Ждёт тебя",
   "wide.stateWorking": "Работает над этим",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Продолжить",
+  "chat.continue.buttonChecked": "Проверить и продолжить",
+  "chat.continue.warning":
+    "Часть действий, возможно, уже выполнена. Проверьте это, прежде чем продолжать.",
+  "chat.continue.noResult": "нет результата",
+  "chat.continue.handoff": "Вопрос коллеге",
+  "chat.continue.otherAction": "Другое действие",
+  "chat.continue.message":
+    "Продолжай с того места, где остановился. Не повторяй то, что уже написал.",
+  "chat.continue.messageChecked":
+    "Продолжай с того места, где остановился. Сначала проверь, что уже сделано. Не повторяй действие, которое могло уже выполниться; если это нельзя узнать, спроси меня.",
+  "chat.continue.notSent":
+    "Ничего не отправлено. Обновите страницу и проверьте разговор.",
   "chat.loadingConversation": "Загружаем этот разговор",
   "chat.readAloud": "Прочитать вслух",
   "chat.stopReading": "Остановить чтение",
@@ -619,6 +632,10 @@ export const ru: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Память проверена",
   "tool.own.engines_overview.running": "Читаю страницу «Движки»",
   "tool.own.engines_overview.done": "Прочитал страницу «Движки»",
+  "tool.own.sort_notes.running": "Разбираю заметки",
+  "tool.own.sort_notes.done": "Заметки разобраны",
+  "tool.own.propose_skill.running": "Составляю навык",
+  "tool.own.propose_skill.done": "Навык составлен",
   "tool.own.remember_personal_fact.running": "Сохраняю в память",
   "tool.own.remember_personal_fact.done": "Сохранено в память",
   "tool.personal.searchEmail.running": "Ищу в почте",
@@ -1306,7 +1323,7 @@ export const ru: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Показать запуски",
   "responsibilities.hideRuns": "Скрыть запуски",
   "passwords.description":
-    "Данные для входа, сохранённые, когда ты выполнял вход помощника на сайте. Помощники их никогда не видят, а каждое использование подтверждаешь ты.",
+    "Данные для входа, сохранённые, когда ты выполнял вход помощника на сайте. Каждое использование подтверждаешь ты, и в разговоры они не добавляются. Пароль вводится на компьютере помощника, поэтому сохраняй только то, что готов ему доверить.",
   "passwords.saved": "Сохранённые данные для входа",
   "passwords.loadError": "Не удалось загрузить твои пароли. Обнови страницу.",
   "passwords.off":
@@ -1514,6 +1531,10 @@ export const ru: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} и {b}",
   "passwords.saveTo": "Сохранить в Паролях",
+  "passwords.httpsOnly":
+    "Сохранённые данные для входа используются только на адресах https, потому что по http пароль могут прочитать по пути.",
+  "passwords.exampleKey":
+    "Эта установка всё ещё использует общедоступный ключ из примера: любой, у кого есть копия её базы данных, сможет прочитать сохранённый пароль. Чтобы сменить ключ, останови FreeDuet, запусти bun scripts/rekey-vault.ts в папке openbot и выполни его шаги. Не меняй ключ вручную: сохранённые данные перестанут открываться.",
   "responsibilities.run.waitKind.approval": "твоего одобрения",
   "responsibilities.run.waitKind.question": "твоего ответа",
   "responsibilities.run.waitKind.handoff": "твоего вмешательства",
@@ -4155,7 +4176,7 @@ export const ru: Catalog<typeof EN> = {
     "Открой браузер помощника и войди сам. Потом нажми «Вход выполнен», и помощник продолжит.",
   "member.pw.openBrowser": "Открыть браузер помощника",
   "member.pw.goesIn":
-    "Это сразу уходит в браузер помощника. Помощник узнаёт только, получилось ли.",
+    "Это уходит в браузер помощника, а не в разговор. Ввод происходит на компьютере помощника, поэтому вводи только те данные, которые готов ему доверить.",
   "member.about.team":
     "Бесплатная команда помощников с открытым кодом. Работает на ИИ-подписках, которые у тебя уже есть.",
   "member.lib.reachComputer":
@@ -4349,7 +4370,7 @@ export const ru: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Блокнот",
   "notebook.lead":
-    "После каждой законченной задачи {name} записывает одну короткую заметку. Перед следующей задачей {name} читает последние три. Здесь ты можешь их читать и удалять любую. Заметка никогда не является правилом.",
+    "После каждой законченной задачи {name} записывает одну короткую заметку. Перед следующей задачей {name} читает самую новую заметку и две, которые лучше всего подходят к задаче. FreeDuet хранит копию заметок на твоём сервере. Здесь ты можешь читать заметки и удалять любую из них. При удалении стираются и заметка, и её копия. Заметка никогда не является правилом. Если Iris цитировала слова из заметки, составляя навык, эти слова остаются в той беседе.",
   "notebook.empty":
     "Заметок пока нет. {name} пишет одну после каждой законченной задачи.",
   "notebook.loading": "Загрузка заметок…",
@@ -4548,6 +4569,10 @@ export const ru: Catalog<typeof EN> = {
   "duet.question.answered": "На этот вопрос уже ответили.",
   "duet.question.yourAnswer": "Твой ответ",
   "duet.question.send": "Отправить ответ",
+  "duet.question.passedOn":
+    "Iris не ответила, поэтому вопрос передан вам. Если Iris уже спрашивала вас о том же, это тот же вопрос.",
+  "duet.question.withheld":
+    "Вопрос не показан: похоже, в нём есть пароль, ключ или номер карты.",
   "duet.when.today": "сегодня в {time}",
   "duet.when.yesterday": "вчера в {time}",
   "duet.when.on": "{day}",
@@ -5119,4 +5144,149 @@ export const ru: Catalog<typeof EN> = {
   "preview.notSent":
     "Сообщение из предпросмотра не отправлено: участник всё ещё занят. Твой текст сохранится на странице предпросмотра; отметь элемент снова, чтобы увидеть его.",
   // D414-preview-page-end
+  // D435-learning-switch
+  "learningSwitch.title": "Учиться на ошибках",
+  "learningSwitch.off": "Выключено",
+  "learningSwitch.propose": "Только предложения",
+  "learningSwitch.apply": "Применять без спроса",
+  "learningSwitch.offHelp":
+    "Помощники ничего не записывают, и уроки не предлагаются. Одобренные тобой уроки и навыки продолжают действовать; применённые без спроса приостановлены. Новые навыки не предлагаются и не проверяются.",
+  "learningSwitch.proposeHelp":
+    "Когда один и тот же вид ошибки повторяется в 3 разных дня, Iris предлагает урок. Он действует только после твоего одобрения. Iris также предлагает навыки по вашим заметкам; каждый ждёт вашего одобрения.",
+  "learningSwitch.applyHelp":
+    "Урок по ошибке, замеченной в 3 разных дня, действует без твоего одобрения, не больше {cap} в день. Ниже каждый можно выключить. Это никогда не одобряет выученный навык: каждый ждёт вас.",
+  "learningSwitch.atTheComputer":
+    "Изменить это можно только на компьютере, где работает FreeDuet.",
+  "learningSwitch.cannotApply":
+    "«Применять без спроса» здесь недоступно: эта установка не может отличить тебя от компьютера помощника.",
+  "learningSwitch.dialogTitle": "Применять уроки без спроса",
+  "learningSwitch.warningAria": "Предупреждение",
+  "learningSwitch.warning":
+    "Заметки об ошибках пишет модель, она же их объединяет и составляет урок. На них могли повлиять страница, письмо или файл, которые прочитал помощник.",
+  "learningSwitch.warningUnread":
+    "Никто не проверяет урок до того, как он начнёт действовать.",
+  "learningSwitch.warningAccess":
+    "Урок не меняет ни разрешений, ни одобрений. Но он может влиять на то, что помощник делает в рамках уже разрешённого, в том числе при Full access (полный доступ).",
+  "learningSwitch.warningStays":
+    "Они перестают использоваться, как только ты уходишь из режима «Применять без спроса», и снова используются, если включить его опять.",
+  "learningSwitch.warningWhere":
+    "Они используются, только пока ты сам пишешь помощнику, здесь или удалённо, и в работе, переданной прямо в этот момент. Не в групповых чатах, пересланных ответах, работе, которую помощник продолжает сам или после одобрения, рутинах, триггерах, check-in и мессенджерах.",
+  "learningSwitch.warningEveryone":
+    "Если пользователей несколько, они действуют в разговорах у всех.",
+  "learningSwitch.understood":
+    "Я понимаю, что уроки начнут действовать раньше, чем их кто-то прочитает.",
+  "learningSwitch.confirm": "Включить",
+  "learningSwitch.appliedTitle": "Применены без спроса",
+  "learningSwitch.seen":
+    "Ошибка замечена в разные дни: {days}. Применён {date}.",
+  "learningSwitch.switchOff": "Выключить",
+  "learningSwitch.switchOffAria": "Выключить урок {code}",
+  "learningSwitch.withdrawn":
+    "Урок {code} выключен. Ожидавшее его изменение ({change}) тоже отозвано: утверждать больше нечего.",
+  "learningSwitch.loadError": "Не удалось прочитать эту настройку.",
+  "learningSwitch.saveError": "Не удалось сохранить изменение.",
+  "learningSwitch.paused":
+    "Приостановлен: не используется, пока здесь не выбрано «Применять без спроса». Снова используется, если включить опять.",
+  "learningSwitch.unreachable":
+    "FreeDuet не может связаться со службой, которая хранит эту настройку. Запусти FreeDuet заново стартовым скриптом (scripts/start.sh, а в Windows — программой запуска), затем перезагрузи страницу.",
+  // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Выученные навыки",
+  "learnedSkills.description":
+    "Навыки, составленные из твоих заметок. Пока ты не одобришь, ничего не используется.",
+  "learnedSkills.empty":
+    "Выученных навыков пока нет. Iris предлагает навык, когда пять ваших заметок касаются одного вида работы.",
+  "learnedSkills.loadError":
+    "FreeDuet не смог загрузить выученные навыки. Обнови страницу.",
+  "learnedSkills.setting":
+    "Разрешить мне одобрять навык, не прошедший проверку",
+  "learnedSkills.warningLead":
+    "Проверка сказала нет, а ты всё равно можешь сказать да.",
+  "learnedSkills.warningAria": "Внимание",
+  "learnedSkills.warningWrong":
+    "В таком навыке могут быть шаги, которые твои заметки не подтверждают или опровергают.",
+  "learnedSkills.warningRead":
+    "Прочитай каждый шаг и каждую цитату, прежде чем одобрять.",
+  "learnedSkills.warningAccess":
+    "Он не даёт новых инструментов и разрешений; о чём тебя спрашивают сейчас, о том будут спрашивать и дальше.",
+  "learnedSkills.understood": "Понятно",
+  "learnedSkills.turnOn": "Включить",
+  "learnedSkills.atTheComputer":
+    "Изменить это можно только на компьютере, где работает FreeDuet.",
+  "learnedSkills.cannotActivate":
+    "Эта установка не может отличить тебя от компьютера участника команды, поэтому здесь ничего нельзя включить.",
+  "learnedSkills.needsSetting":
+    "Этот навык не прошёл проверку. Чтобы его одобрить, сначала включи «Разрешить мне одобрять навык, не прошедший проверку».",
+  "learnedSkills.forMember": "Для: {name}",
+  "learnedSkills.forTeam": "Для всей команды",
+  "learnedSkills.statusWaiting": "Ждёт твоего ответа",
+  "learnedSkills.statusWaitingRevision":
+    "Включён, и новая версия ждёт твоего ответа",
+  "learnedSkills.statusOn": "Включён",
+  "learnedSkills.statusOff": "Выключен",
+  "learnedSkills.statusClosed": "Не одобрен",
+  "learnedSkills.oldText": "Одобренный текст",
+  "learnedSkills.newText": "Новый текст",
+  "learnedSkills.whenToUse": "Когда применять:",
+  "learnedSkills.ifFails": "Если шаг не получился:",
+  "learnedSkills.noQuote":
+    "Ни одна точная цитата из заметки не подтверждает этот шаг.",
+  "learnedSkills.evidenceGone":
+    "Заметки, служившей доказательством, больше нет.",
+  "learnedSkills.labelGrounded": "Цитата подтверждает шаг",
+  "learnedSkills.labelHallucinated": "Цитата не подтверждает шаг",
+  "learnedSkills.labelContradicted": "Заметки говорят обратное",
+  "learnedSkills.checkedBy": "Проверил: {engine}",
+  "learnedSkills.share":
+    "Подтверждённые шаги: {grounded} из {total} ({percent}%)",
+  "learnedSkills.score": "Оценка: {score}",
+  "learnedSkills.scores": "Оценка: {score}. Раньше: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Не прошёл: заметки опровергают один из шагов.",
+  "learnedSkills.reasonNotGrounded":
+    "Не прошёл: подтверждено меньше 80% шагов.",
+  "learnedSkills.reasonNoHigherScore":
+    "Не прошёл: у нового текста оценка не выше, чем у старого.",
+  "learnedSkills.reasonNoAnswer": "Не проверен: ни одна модель не ответила.",
+  "learnedSkills.reasonBadAnswer":
+    "Не проверен: ответ модели не удалось прочитать.",
+  "learnedSkills.reasonBaseChanged":
+    "Не проверен: одобренный текст изменился, нужно проверить заново.",
+  "learnedSkills.use":
+    "После одобрения эти участники сами применяют его в подходящих задачах, которые Iris передаёт им от тебя. Его можно выбрать и через / в чате с ними. Он не даёт им новых инструментов и разрешений.",
+  "learnedSkills.commandNote": "Выученный навык: {title}",
+  "learnedSkills.checking": "Идёт проверка. Это может занять несколько минут.",
+  "learnedSkills.approve": "Одобрить",
+  "learnedSkills.approveAnyway": "Всё равно одобрить",
+  "learnedSkills.refuse": "Нет",
+  "learnedSkills.recheck": "Проверить снова",
+  "learnedSkills.switchOff": "Выключить",
+  "learnedSkills.switchOn": "Включить",
+  "learnedSkills.switchOffNote":
+    "Выключение прекращает новое использование. В разговоре, где ты выбрал его через /, участник всё ещё может прочитать его и следовать ему.",
+  "learnedSkills.rollback": "Вернуться к этой версии",
+  "learnedSkills.delete": "Удалить",
+  "learnedSkills.deleteTitle": "Удалить этот навык?",
+  "learnedSkills.deleteBody":
+    "«{title}» будет удалён вместе со всеми версиями и их цитатами. Отменить это нельзя. Остаются: название вида работы у отнесённых к нему заметок, черновик, который Iris написала в разговоре с тобой, с цитатами, и отпечаток вида работы с датой, чтобы не предлагать его снова сразу. Участники перестают его применять. В разговоре, где он применялся, его текст может остаться. В разговоре, где ты выбрал его через /, участник всё ещё может прочитать его и следовать ему.",
+  "learnedSkills.history": "Другие версии ({count})",
+  "learnedSkills.version": "Версия {number}",
+  "learnedSkills.stateProposed": "Ждёт",
+  "learnedSkills.stateActive": "Одобрена",
+  "learnedSkills.stateSuperseded": "Заменена",
+  "learnedSkills.stateRefused": "Отклонена тобой",
+  "learnedSkills.stateNotChecked": "Не проверена",
+  "learnedSkills.stateDidNotPass": "Не прошла",
+  "learnedSkills.stateWithdrawn":
+    "Отозвана: использованная заметка удалена или изменена",
+  "learnedSkills.errorGone": "Этого навыка больше нет.",
+  "learnedSkills.errorChanged": "Навык изменился. Прочитай его снова.",
+  "learnedSkills.errorStale":
+    "После проверки этой версии одобренный текст изменился. Ничего не включено: нужна новая проверка.",
+  "learnedSkills.errorVerdict":
+    "Проверка этой версии изменилась после того, как ты её прочитал. Ничего не включено: прочитай снова.",
+  "learnedSkills.errorTrail":
+    "Действие не удалось записать в журнал, поэтому ничего не изменено. Попробуй ещё раз.",
+  "learnedSkills.errorSave": "Не получилось. Попробуй ещё раз.",
+  // D451-learned-skills-end
 };

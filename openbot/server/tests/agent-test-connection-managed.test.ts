@@ -111,6 +111,49 @@ describe("testing an address this deployment runs", () => {
     }
   });
 
+  test("D442: the server's key goes to agent-freeduet's address and not to the picked harness", async () => {
+    const offered: (string | null)[] = [];
+    const listen = () =>
+      Bun.serve({
+        port: 0,
+        fetch: (request: Request) => {
+          offered.push(request.headers.get("x-freeduet-learning-key"));
+          return new Response('data: {"type":"RUN_STARTED"}\n\n', {
+            headers: { "content-type": "text/event-stream" },
+          });
+        },
+      });
+    const router = listen();
+    const harness = listen();
+    const at = (server: { port?: number }) =>
+      `http://127.0.0.1:${server.port}/`;
+    try {
+      const app = createAgentRoutes(
+        {} as never,
+        requireUser,
+        true,
+        undefined,
+        new Set(),
+        undefined,
+        true,
+        at(router),
+        undefined,
+        {
+          token: TOKEN,
+          endpoints: [at(router), at(harness)],
+          serverKey: "server-key",
+          keyEndpoint: at(router),
+        },
+      );
+      await probe(app, at(router));
+      await probe(app, at(harness));
+      expect(offered).toEqual(["server-key", null]);
+    } finally {
+      router.stop(true);
+      harness.stop(true);
+    }
+  });
+
   test("somebody else's address is never handed our token", async () => {
     // The whole value of the token is that it is this deployment's. An address it does not run
     // must be knocked on exactly as before, however the person spelled the url.

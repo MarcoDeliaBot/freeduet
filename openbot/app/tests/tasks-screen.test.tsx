@@ -17,6 +17,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QuestionSheet } from "@/components/duet/question-sheet";
+import { SOURCE } from "@/freeduet/i18n/catalogs";
 import { CHECK_HOLD_MS } from "@/components/shell/tasks-active";
 import {
   TASKS_VIEW_STORAGE_KEY,
@@ -712,6 +713,39 @@ test("a question's page shows the question and sends the answer, then closes", a
     }),
   );
   await waitFor(() => expect(closed).toBe(1));
+});
+
+test("a passed-on question's page says so, and shows no withheld text (D458)", async () => {
+  quiet();
+  inbox = {
+    requests: [],
+    questions: [
+      {
+        id: "q-2",
+        botId: "openduet",
+        threadId: "thread",
+        question: "the server's stand-in line",
+        passedOn: true,
+        withheld: true,
+        createdAt: ago(10),
+      },
+    ],
+  };
+  serving();
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <QuestionSheet onClose={() => {}} questionId="q-2" />
+    </QueryClientProvider>,
+  );
+  expect(await view.findByText(SOURCE["duet.question.withheld"])).toBeTruthy();
+  expect(view.getByText(SOURCE["duet.question.passedOn"])).toBeTruthy();
+  expect(view.queryByText(/stand-in line/)).toBeNull();
+  cleanup();
+
+  const list = draw();
+  const needs = await list.findByRole("region", { name: "Needs input" });
+  expect(needs.textContent).toContain(SOURCE["duet.question.withheld"]);
+  expect(needs.textContent).not.toContain("stand-in line");
 });
 
 test("a question already answered says so on its page", async () => {

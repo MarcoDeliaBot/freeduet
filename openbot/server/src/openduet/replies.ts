@@ -11,6 +11,9 @@ import type { AuditInitiator } from "../audit";
  * answers. Picking them out of a sentence would draw chips the Bot never offered and miss the ones
  * it did.
  *
+ * ONE THING A TAP MUST NOT SAY (D450): a lesson is approved by the person's own line "approve L-XXXX", and a
+ * tap is sent as their message. So a set that holds a lesson code is refused: the person types that line.
+ *
  * NOTHING HAPPENS HERE. The tool checks the replies and says they were shown; drawing them is the
  * app's (app/src/lib/copilot/reply-chips-tool.tsx), and the most a tap can do is send words the
  * person could have typed. So it is a read in every sense the approval gate cares about, and it
@@ -25,6 +28,22 @@ export const REPLIES_TOOL = "suggest_replies";
 export const MAX_REPLY_LENGTH = 24;
 
 const REFUSAL = `Refused. ${REPLIES_TOOL} takes two or three different replies, each at most ${MAX_REPLY_LENGTH} characters.`;
+
+const CODE_REFUSAL = `Refused. A reply cannot hold a lesson code: the person types that line themselves. Don't offer it as a button.`;
+
+/** A lesson code, as the server reads one (freeduet/mistake-lessons.ts), inside other words or not. */
+const LESSON_CODE = /(?<![A-Z0-9])L-[A-Z0-9]{4}(?![A-Z0-9])/i;
+/** Characters a button shows as nothing. */
+const UNSEEN = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+
+/** Whether words hold a lesson code, also one written with look-alike letters or dashes, or split unseen. */
+export function holdsLessonCode(words: string): boolean {
+  const plain = words.normalize("NFKC").replace(/[\p{Pd}\u2212]/gu, "-");
+  return (
+    LESSON_CODE.test(plain.replace(UNSEEN, "")) ||
+    LESSON_CODE.test(plain.replace(UNSEEN, " "))
+  );
+}
 
 /*
  * What a built-in run answers instead, once it knows the turn (reply-turn.ts). The answer above
@@ -67,6 +86,15 @@ export const REPLIES_SHOWN = `${REPLIES_DRAWN_PREFIX} on screen, under your ques
 /** Drawn under words that asked nothing yet. */
 export const REPLIES_SHOWN_ASK = `${REPLIES_DRAWN_PREFIX} on screen. Ask your question now in one short sentence, without listing the replies, then end your turn.`;
 
+/** Whether the arguments of a `suggest_replies` call, as they came, offer a lesson code. */
+export function offersLessonCode(args: unknown): boolean {
+  const replies = (args as { replies?: unknown } | null | undefined)?.replies;
+  return (
+    Array.isArray(replies) &&
+    replies.some((reply) => typeof reply === "string" && holdsLessonCode(reply))
+  );
+}
+
 /** Held by every Bot, like the brief. It reads nothing and writes nothing. */
 export function replyTools(options: {
   initiator: AuditInitiator;
@@ -95,6 +123,7 @@ export function replyTools(options: {
       parameters,
       initiator: options.initiator,
       async execute(args) {
+        if (offersLessonCode(args)) return CODE_REFUSAL;
         const parsed = parameters.safeParse(args ?? {});
         if (!parsed.success) return REFUSAL;
         const replies = parsed.data.replies;

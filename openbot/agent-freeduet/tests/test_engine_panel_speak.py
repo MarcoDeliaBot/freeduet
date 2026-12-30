@@ -12,11 +12,11 @@ from fastapi.testclient import TestClient
 
 from freeduet import engine_panel as panel
 from freeduet.app import app
-from helpers import MANAGED_TOKEN
+from helpers import MANAGED_TOKEN, SERVER_AUTH
 
 FREE_KEY = "".join(["AIza", "FREE", "CANARY0123456789abcdef"])  # built at run time, never a key-shaped literal
 PAID_KEY = "".join(["AIza", "PAID", "CANARY0123456789abcdef"])
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 PCM = b"\x01\x00\x02\x00" * 100
 
 

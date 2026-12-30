@@ -164,7 +164,8 @@ export type PolicyContext = {
    *
    * So `deny: initiator.kind == "routine" && intent == "run_command"` is now writable — a deployment
    * that is happy for a Bot to run a shell while somebody watches, and not happy for it to do so
-   * unattended, can say so.
+   * unattended, can say so. Such a deny rule also applies to the routine's hand-offs (D460,
+   * `initiatorRoot` below); an allow rule does not.
    *
    * REQUIRED, not optional, and flattened to two always-present strings. cel-js throws on an
    * unbound identifier and a throw fails closed, so a rule naming this field would have refused
@@ -172,6 +173,14 @@ export type PolicyContext = {
    * `""` for `person` and `deployment`, which carry none, the same neutral `mcp.effect` uses.
    */
   initiator: { kind: AuditInitiatorKind; id: string };
+  /**
+   * D460: for a run handed on, what started the chain, when that was not the person; otherwise null.
+   *
+   * A second reading of `initiator` for the deny list only, and not an attribute a rule can name:
+   * {@link evaluateActionPolicy} takes it off the context before any expression sees it. Required so
+   * that a call site cannot leave it out, which would quietly let a hop past a rule about its root.
+   */
+  initiatorRoot: PolicyContext["initiator"] | null;
 };
 
 /**
@@ -191,6 +200,24 @@ export function policyInitiator(
     kind: initiator.kind,
     id: "id" in initiator ? initiator.id : "",
   };
+}
+
+/**
+ * D460: the root a hand-off's run is also judged as, by the deny list.
+ *
+ * A routine, a trigger (a `responsibility`) or a remote session that hands work to a colleague, or
+ * whose colleague's question is answered, runs as `handoff`, so a rule written about the root did not
+ * match it. Read from `origin`, which the server signs and no model or browser writes. A person root
+ * is left out on purpose: a hop the person's own message started stays judged as the hop it is, and
+ * a rule about `person` does not begin to refuse it. A hop with no recorded root has none to read.
+ */
+export function policyInitiatorRoot(
+  initiator?: AuditInitiator,
+): PolicyContext["initiatorRoot"] {
+  if (initiator?.kind !== "handoff") return null;
+  const root = initiator.origin;
+  if (!root || root.kind === "person" || root.kind === "handoff") return null;
+  return policyInitiator(root);
 }
 
 export type PolicyDecision = {
@@ -250,7 +277,7 @@ const POLICY_FUNCTIONS: Record<string, (...args: never[]) => unknown> = {
  */
 function matches(
   expression: string,
-  context: PolicyContext,
+  context: Omit<PolicyContext, "initiatorRoot">,
   onError: boolean,
 ): boolean {
   try {
@@ -345,11 +372,23 @@ export function evaluateActionPolicy(
   const deny = policy?.deny ?? [];
   const allow = policy?.allow ?? [];
 
+  // What a rule can name. `initiatorRoot` (D460) is a second reading of `initiator`, not an attribute.
+  const { initiatorRoot, ...seen } = context;
+
   // Deny first, and a broken deny expression still denies. One typo in a rule therefore blocks the
   // action rather than admitting it: the failure is loud, immediate and safe, and the alternative is
   // a deployment that believes it has forbidden something it has not.
-  for (const expression of deny) {
-    if (matches(expression, context, true)) {
+  //
+  // D460: then, for a run handed on by something other than the person, the deny list again with the
+  // root as the initiator. Second, so that a call already refused keeps the rule it was refused by.
+  // Only the deny list: the allow list below reads the run as it is, so an allow rule written for a
+  // root grants its hops nothing.
+  const readings = initiatorRoot
+    ? [seen, { ...seen, initiator: initiatorRoot }]
+    : [seen];
+  for (const reading of readings) {
+    const expression = deny.find((rule) => matches(rule, reading, true));
+    if (expression !== undefined) {
       return {
         allowed: false,
         mode,
@@ -364,7 +403,7 @@ export function evaluateActionPolicy(
   }
 
   for (const expression of allow) {
-    if (matches(expression, context, false)) {
+    if (matches(expression, seen, false)) {
       return {
         allowed: true,
         mode,

@@ -574,6 +574,26 @@ describe("chips and an approval in the same turn", () => {
   });
 });
 
+describe("chips that hold a lesson code (D450)", () => {
+  test("a copy beside an accepted set is refused, not given that set's answer", async () => {
+    const { calls } = await turn([
+      {
+        text: ANSWER,
+        calls: [chips(), chips(["approve L-7K3Q", "Not now"])],
+      },
+      { text: "Done." },
+    ]);
+    expect(calls.map((call) => call.name)).toEqual([
+      REPLIES_TOOL,
+      REPLIES_TOOL,
+    ]);
+    expect(calls[0]?.answer).not.toStartWith("Refused.");
+    expect(calls[1]?.answer).toStartWith(
+      "Refused. A reply cannot hold a lesson code",
+    );
+  });
+});
+
 describe("the first day", () => {
   test("a chips call on the first-day turn is refused: the app draws that turn's own replies", async () => {
     const { calls } = await turn(

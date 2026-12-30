@@ -132,7 +132,7 @@ Describe 'secrets' {
     It 'makes every secret start.sh makes that this version uses, and FREEDUET_INTELLIGENCE=off' {
         $map = [ordered]@{}
         $made = @(Add-MissingSettings -Map $map)
-        foreach ($name in 'POSTGRES_PASSWORD', 'KEY_ENCRYPTION_KEY', 'WORKER_SHARED_SECRET', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_INSTALL_SECRET', 'SUPERVISOR_TOKEN', 'FREEDUET_CONNECTIONS_KEY') {
+        foreach ($name in 'POSTGRES_PASSWORD', 'KEY_ENCRYPTION_KEY', 'WORKER_SHARED_SECRET', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_INSTALL_SECRET', 'SUPERVISOR_TOKEN', 'FREEDUET_CONNECTIONS_KEY', 'FREEDUET_LEARNING_KEY') {
             $made | Should -Contain $name
             $map[$name] | Should -Not -BeNullOrEmpty
         }
@@ -295,6 +295,52 @@ Describe 'a child of the launcher' -Skip:(-not $script:OnWindows) {
         $probe = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
         $probe.Start(); $port = ([System.Net.IPEndPoint]$probe.LocalEndpoint).Port; $probe.Stop()
         (Get-Http -Url "http://127.0.0.1:$port/health" -TimeoutSeconds 2).Code | Should -Be 0
+    }
+}
+
+Describe 'which processes count as ours when a program is stopped' {
+    BeforeEach {
+        $script:RootTime = [datetime]::SpecifyKind([datetime]'2026-12-28T10:00:00', [System.DateTimeKind]::Local)
+        $script:RootStamp = $script:RootTime.ToFileTimeUtc()
+        $script:Table = @()
+        Mock Get-CimInstance { return $script:Table }
+        function New-Row {
+            param([int]$Id, [int]$Parent, [double]$Seconds)
+            return [pscustomobject]@{ ProcessId = $Id; ParentProcessId = $Parent; CreationDate = $script:RootTime.AddSeconds($Seconds) }
+        }
+    }
+    It 'follows the children and their children while the root runs' {
+        $script:Table = @((New-Row 500 4 0), (New-Row 600 500 1), (New-Row 601 600 2), (New-Row 900 4 3))
+        @(Get-DescendantIds -RootId 500 -RootStarted $script:RootStamp | Sort-Object) | Should -Be @(600, 601)
+    }
+    It 'leaves alone an older program whose own dead parent once had the id of a root that is gone' {
+        $script:Table = @((New-Row 700 500 -7200), (New-Row 701 700 -3600))
+        @(Get-DescendantIds -RootId 500 -RootStarted $script:RootStamp).Count | Should -Be 0
+        @(Get-DescendantIds -RootId 500).Count | Should -Be 0
+        @(Get-DescendantRecords -RootId 500 -RootStarted $script:RootStamp).Count | Should -Be 0
+    }
+    It 'still finds a child of ours that outlived the root' {
+        $script:Table = @((New-Row 700 500 -7200), (New-Row 600 500 1))
+        @(Get-DescendantIds -RootId 500 -RootStarted $script:RootStamp) | Should -Be @(600)
+    }
+    It 'follows nothing when the id of the root now belongs to another program' {
+        $script:Table = @((New-Row 500 4 60), (New-Row 800 500 61))
+        @(Get-DescendantIds -RootId 500 -RootStarted $script:RootStamp).Count | Should -Be 0
+    }
+    It 'ends no older program when the root exits between two reads of the process table' {
+        $script:Reads = 0
+        Mock Get-CimInstance {
+            $script:Reads++
+            if ($script:Reads -eq 1) { return @((New-Row 500 4 0), (New-Row 600 500 1), (New-Row 700 500 -7200)) }
+            return @((New-Row 700 500 -7200), (New-Row 701 700 -3600))
+        }
+        $script:Ended = @()
+        Mock Test-OurProcess { return $true }
+        Mock Start-Sleep { }
+        Mock Stop-Verified { $script:Ended += $ProcessId; return $true }
+        Stop-OurTree -Entry ([pscustomobject]@{ pid = 500; started = $script:RootStamp })
+        $script:Reads | Should -Be 2
+        $script:Ended | Should -Be @(600, 500)
     }
 }
 
@@ -860,6 +906,15 @@ Describe 'the members'' browser-only computers (D310)' {
             $e['AGENT_COMPUTER_DIR'] | Should -Be 'C:\fd\openbot\agent-computer'
             foreach ($name in 'DATABASE_URL', 'KEY_ENCRYPTION_KEY', 'POSTGRES_PASSWORD', 'ANTHROPIC_API_KEY', 'FREEDUET_INSTALL_SECRET', 'WORKER_SHARED_SECRET', 'AGENT_TOOL_TOKEN') {
                 $e.ContainsKey($name) | Should -BeFalse -Because "$name is not the supervisor's"
+            }
+        }
+        It 'gives the learning key to agent-freeduet and the server, and to nothing else (D435)' {
+            $key = $script:Map['FREEDUET_LEARNING_KEY']
+            $key | Should -Not -BeNullOrEmpty
+            (Get-AgentEnv -Settings $script:Settings -Map $script:Map)['FREEDUET_LEARNING_KEY'] | Should -Be $key
+            (Get-ServerEnv -Settings $script:Settings -Map $script:Map)['FREEDUET_LEARNING_KEY'] | Should -Be $key
+            foreach ($e in (Get-WorkerEnv -Settings $script:Settings -Map $script:Map), (Get-ComputersEnv -Settings $script:Settings -Map $script:Map)) {
+                $e.ContainsKey('FREEDUET_LEARNING_KEY') | Should -BeFalse
             }
         }
         It 'gives the connections key to agent-freeduet and to no other service, and never to a computer (D382)' {

@@ -146,3 +146,86 @@ describe("a run prints no secret and exits non-zero when checks fail", () => {
     expect(result.status).toBe(1);
   });
 });
+
+/** D442: agent-freeduet refuses the token alone. A stand-in records what the script presents, and to which port. */
+describe("the headers the script presents", () => {
+  async function run(key: string | null) {
+    const seen: { to: string; path: string; headers: Headers }[] = [];
+    const listen = (to: string) =>
+      Bun.serve({
+        port: 0,
+        hostname: "127.0.0.1",
+        fetch(request) {
+          const path = new URL(request.url).pathname;
+          seen.push({ to, path, headers: request.headers });
+          return Response.json({ engines: [], members: [], rows: [] });
+        },
+      });
+    const agent = listen("agent");
+    const server = listen("server");
+    try {
+      const root = tree();
+      writeFileSync(
+        join(root, "openbot", ".env"),
+        [
+          `SERVER_PORT=${server.port}`,
+          `FREEDUET_PORT=${agent.port}`,
+          "FREEDUET_INSTALL_SECRET=made-up-install-secret-7731",
+          "MANAGED_AGENT_TOKEN=made-up-agent-token-4419",
+          ...(key === null ? [] : [`FREEDUET_LEARNING_KEY=${key}`]),
+          "",
+        ].join("\n"),
+      );
+      const child = Bun.spawn(
+        ["bash", join(root, "openbot/scripts/freeduet-engines-precheck.sh")],
+        { stdout: "pipe", stderr: "pipe" },
+      );
+      const [out, err] = await Promise.all([
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+      ]);
+      await child.exited;
+      return { seen, output: `${out}${err}` };
+    } finally {
+      agent.stop(true);
+      server.stop(true);
+    }
+  }
+  const guarded = (seen: { to: string; path: string }[]) =>
+    seen.filter((call) => call.to === "agent" && call.path !== "/health");
+
+  test.skipIf(process.platform === "win32")(
+    "the agent gets the token and the server's key; the server gets neither",
+    async () => {
+      const key = ["made", "up", "server", "key"].join("-");
+      const { seen, output } = await run(key);
+      const calls = guarded(seen) as Awaited<ReturnType<typeof run>>["seen"];
+      expect(calls.map((call) => call.path)).toEqual([
+        "/engines",
+        "/engines/usage",
+      ]);
+      for (const { headers } of calls) {
+        expect(headers.get("x-openbot-agent-token")).toBe(
+          "made-up-agent-token-4419",
+        );
+        expect(headers.get("x-freeduet-learning-key")).toBe(key);
+      }
+      for (const call of seen.filter((entry) => entry.to === "server")) {
+        expect(call.headers.get("x-freeduet-learning-key")).toBeNull();
+        expect(call.headers.get("x-openbot-agent-token")).toBeNull();
+      }
+      expect(output).not.toContain(key);
+    },
+    60_000,
+  );
+
+  test.skipIf(process.platform === "win32")(
+    "with no key in .env it says so and asks the agent for nothing but health",
+    async () => {
+      const { seen, output } = await run(null);
+      expect(output).toContain("no FREEDUET_LEARNING_KEY");
+      expect(guarded(seen)).toEqual([]);
+    },
+    60_000,
+  );
+});

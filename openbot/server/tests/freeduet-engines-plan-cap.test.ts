@@ -18,6 +18,7 @@ import {
 import { LOOPBACK_PEER } from "./support/loopback-peer";
 
 const TOKEN = "plan-cap-agent-token";
+const SERVER_KEY = crypto.randomUUID(); // D442: agent-freeduet asks for it besides the token
 
 type Seen = { method: string; path: string; body: string };
 const stubs: { stop: () => void }[] = [];
@@ -33,7 +34,10 @@ function agent(panel: (request: Request, path: string) => Response) {
     async fetch(request) {
       const path = new URL(request.url).pathname;
       seen.push({ method: request.method, path, body: await request.text() });
-      if (request.headers.get("x-openbot-agent-token") !== TOKEN)
+      if (
+        request.headers.get("x-openbot-agent-token") !== TOKEN ||
+        request.headers.get("x-freeduet-learning-key") !== SERVER_KEY
+      )
         return Response.json({ error: "unauthorised" }, { status: 401 });
       if (path === "/engines")
         return Response.json({
@@ -52,6 +56,7 @@ function agent(panel: (request: Request, path: string) => Response) {
     managedAgent: {
       endpoint: new URL(`http://127.0.0.1:${server.port}/`),
       token: TOKEN,
+      serverKey: SERVER_KEY,
     },
   };
   return {

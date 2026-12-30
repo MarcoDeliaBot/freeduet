@@ -107,7 +107,7 @@ from .engines import (
     paid_gateway_refused,
     parse_secret_ref,
 )
-from .failure_classifier import AUTH, LIMIT_KINDS, RATE_LIMIT, UNKNOWN, Failure, classify_failure, is_upstream_rate_limit
+from .failure_classifier import AUTH, LIMIT_KINDS, RATE_LIMIT, TRANSIENT, UNKNOWN, Failure, classify_failure, is_upstream_rate_limit
 from .stream_json import Final, StreamParser
 from .system_role_proxy import SystemRoleProxy
 
@@ -417,13 +417,15 @@ def failure_event(
             )
         return agui.run_error(scrub.text(message))
     if failure.kind in LIMIT_KINDS:
-        said = " ".join((reported or stderr).split())[:300]
+        said = masking.cut(" ".join((reported or stderr).split()), 300)
         limit = EngineLimit(kind=failure.kind, resets_at=failure.retry_at, said=said)
-        return agui.run_error(scrub.text(describe(label, limit)), claude_cli.ENGINE_LIMITED)
+        return agui.run_error(scrub.text(describe(label, limit)), claude_cli.limit_code(failure.kind))
+    # D457: the verdict above is the engine's own; `unavailable_code` adds that nothing in it refuses the request.
+    code = claude_cli.unavailable_code(reported or stderr, parser.api_error_status) if failure.kind == TRANSIENT else None
     if reported:
-        return agui.run_error(scrub.text(f"{label} could not finish this turn: {claude_cli._clip(reported)}"))
-    code = f" (exit code {exit_code})" if exit_code not in (None, 0) else ""
-    return agui.run_error(f"{label} ended without an answer{code}.")
+        return agui.run_error(scrub.text(f"{label} could not finish this turn: {claude_cli._clip(reported)}"), code)
+    exit_said = f" (exit code {exit_code})" if exit_code not in (None, 0) else ""
+    return agui.run_error(f"{label} ended without an answer{exit_said}.", code)
 
 
 async def _answered(host: str, port: int, request: bytes) -> bool:
@@ -473,6 +475,9 @@ class CompatibleEngine(EngineAdapter):
         self._engine, self._config, self._binary = engine, config, binary
         self._spend: tuple | None = None  # D287: (ledger, limits), set by the router for a paid engine
         self._stopped: str | None = None
+
+    def masked(self) -> bool:
+        return masking.should_mask(self._engine)  # D400: its hop masks; D440: the segment masks first, before the cleaning
 
     def hold_to(self, ledger, limits) -> None:
         """D287. The router attaches the ledger and the limits this paid engine is held to; the hop asks it before every request."""
@@ -673,6 +678,8 @@ class CompatibleEngine(EngineAdapter):
                 process = await claude_cli.start(command, ctx.work, env)
             except OSError:
                 return Outcome(agui.run_error(f"{self.label} cannot start: the Claude Code CLI is not installed in this service."))
+            except claude_cli.start_guard.StartRefused as refused:
+                return Outcome(agui.run_error(str(refused)))
             sink.started()
             if pictures:
                 # Counts and types only: never a byte of a picture, and never a name the person gave it.

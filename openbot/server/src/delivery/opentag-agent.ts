@@ -72,7 +72,12 @@ export type PairedApprovals = {
     response: string,
   ): Promise<unknown>;
   inbox(ownerUserId: string): Promise<{
-    questions: { id: string; threadId: string; question: string }[];
+    questions: {
+      id: string;
+      threadId: string;
+      question: string;
+      passedOn?: boolean;
+    }[];
   }>;
 };
 
@@ -419,7 +424,10 @@ export async function answerOpenQuestion(
 ) {
   if (!deps.approvals) return null;
   const { questions } = await deps.approvals.inbox(binding.ownerUserId);
-  const open = questions.find((q) => q.threadId === binding.threadId);
+  // D458: a colleague's passed-on question is answered in the app, so it cannot swallow the next order here.
+  const open = questions.find(
+    (q) => q.threadId === binding.threadId && !q.passedOn,
+  );
   if (!open) return null;
   await deps.approvals.answerQuestion(binding.ownerUserId, open.id, text);
   return open;

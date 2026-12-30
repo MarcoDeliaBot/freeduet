@@ -366,6 +366,19 @@ export const EN = {
   "wide.stateWaiting": "Waiting for you",
   "wide.stateWorking": "Working on it",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Continue",
+  "chat.continue.buttonChecked": "Check, then continue",
+  "chat.continue.warning":
+    "Some actions may already have happened. Check before you continue.",
+  "chat.continue.noResult": "no result",
+  "chat.continue.handoff": "Ask a colleague",
+  "chat.continue.otherAction": "Another action",
+  "chat.continue.message":
+    "Continue from where you stopped. Do not repeat what you already wrote.",
+  "chat.continue.messageChecked":
+    "Continue from where you stopped. First check what was already done. Do not repeat an action that may have happened; if you cannot tell, ask me.",
+  "chat.continue.notSent":
+    "Nothing was sent. Reload the page and check the conversation.",
   "chat.loadingConversation": "Loading this conversation",
   "chat.readAloud": "Read aloud",
   "chat.stopReading": "Stop reading",
@@ -552,6 +565,10 @@ export const EN = {
   "tool.own.recall_personal_memory.done": "Checked memory",
   "tool.own.engines_overview.running": "Reading the Engines page",
   "tool.own.engines_overview.done": "Read the Engines page",
+  "tool.own.sort_notes.running": "Sorting the notes",
+  "tool.own.sort_notes.done": "Sorted the notes",
+  "tool.own.propose_skill.running": "Drafting a skill",
+  "tool.own.propose_skill.done": "Drafted a skill",
   "tool.own.remember_personal_fact.running": "Saving to memory",
   "tool.own.remember_personal_fact.done": "Saved to memory",
   "tool.personal.searchEmail.running": "Searching your email",
@@ -1182,7 +1199,7 @@ export const EN = {
   "responsibilities.viewRuns": "View runs",
   "responsibilities.hideRuns": "Hide runs",
   "passwords.description":
-    "Logins you saved when signing a member in to a website. Members never see them, and you confirm each use.",
+    "Logins you saved when signing a member in to a website. You confirm each use, and they are not put into conversations. A password is typed on the member's computer, so save only logins you are ready to entrust to it.",
   "passwords.saved": "Saved logins",
   "passwords.loadError": "Couldn't load your passwords. Reload the page.",
   "passwords.off":
@@ -1378,6 +1395,10 @@ export const EN = {
   },
   "access.req.and": "{a} and {b}",
   "passwords.saveTo": "Save to Passwords",
+  "passwords.httpsOnly":
+    "Saved logins are used on https addresses only, because http sends a password where others on the way can read it.",
+  "passwords.exampleKey":
+    "This installation still uses the public example key, so anyone with a copy of its database could read a saved password. To change it, stop FreeDuet, run bun scripts/rekey-vault.ts in the openbot folder and follow its steps. Do not edit the key by hand: saved logins would no longer open.",
   "responsibilities.run.waitKind.approval": "your approval",
   "responsibilities.run.waitKind.question": "your answer",
   "responsibilities.run.waitKind.handoff": "you to take over",
@@ -3869,7 +3890,7 @@ export const EN = {
     "Open the member's browser and sign in yourself. Then choose I've signed in and the member carries on.",
   "member.pw.openBrowser": "Open the member's browser",
   "member.pw.goesIn":
-    "This goes straight into the member's browser. The member only learns whether it worked.",
+    "This goes into the member's browser, not into the conversation. It is typed on the member's computer, so enter only a login you are ready to entrust to it.",
   "member.about.team":
     "A free, open-source team of members. It runs on the AI plans you already have.",
   "member.lib.reachComputer":
@@ -4038,7 +4059,7 @@ export const EN = {
   // d267-start
   "notebook.title": "Notebook",
   "notebook.lead":
-    "After each finished task {name} keeps one short note. Before the next task {name} reads the last three. You can read them here and delete any of them. A note is never a rule.",
+    "After each finished task {name} keeps one short note. Before the next task {name} reads the newest note and the two that fit the task best. FreeDuet keeps a copy of the notes on your server. You can read the notes here and delete any of them. Deleting a note removes both the note and its copy. A note is never a rule. If Iris quoted words of a note while drafting a skill, those words stay in that conversation.",
   "notebook.empty": "No notes yet. {name} writes one after each finished task.",
   "notebook.loading": "Loading the notes…",
   "notebook.loadError": "Couldn't load the notebook.",
@@ -4233,6 +4254,10 @@ export const EN = {
   "duet.question.answered": "This question has been answered.",
   "duet.question.yourAnswer": "Your answer",
   "duet.question.send": "Send answer",
+  "duet.question.passedOn":
+    "Iris did not answer this, so it comes to you. If Iris already asked you the same thing, this is the same question.",
+  "duet.question.withheld":
+    "The question is not shown: it looked like it held a password, a key or a card number.",
   "duet.when.today": "today at {time}",
   "duet.when.yesterday": "yesterday at {time}",
   "duet.when.on": "on {day}",
@@ -4793,6 +4818,146 @@ export const EN = {
   "preview.notSent":
     "Your message from the preview was not sent: the member is still busy. Your words are kept on the preview page; mark the part again to see them.",
   // D414-preview-page-end
+  // D435-learning-switch
+  "learningSwitch.title": "Learning from mistakes",
+  "learningSwitch.off": "Off",
+  "learningSwitch.propose": "Proposals only",
+  "learningSwitch.apply": "Apply alone",
+  "learningSwitch.offHelp":
+    "Members note nothing and no lesson is proposed. Lessons and skills you approved stay in use; those applied on their own are paused. No new skill is proposed or checked.",
+  "learningSwitch.proposeHelp":
+    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it. Iris also proposes skills from your notes; each one waits for your approval.",
+  "learningSwitch.applyHelp":
+    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below. This never approves a learned skill: each one waits for you.",
+  "learningSwitch.atTheComputer":
+    "You can change this only at the computer FreeDuet runs on.",
+  "learningSwitch.cannotApply":
+    "Apply alone is not available here: this installation cannot tell you apart from a member's computer.",
+  "learningSwitch.dialogTitle": "Apply lessons alone",
+  "learningSwitch.warningAria": "Warning",
+  "learningSwitch.warning":
+    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them.",
+  "learningSwitch.warningUnread":
+    "Nobody checks a lesson before it takes effect.",
+  "learningSwitch.warningAccess":
+    "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
+  "learningSwitch.warningStays":
+    'They stop being used as soon as you leave "Apply alone", and are used again if you turn it on again.',
+  "learningSwitch.warningWhere":
+    "They are used only while you chat with a member yourself, here or remotely, and in work passed on right then. Not in group chats, relayed answers, work a member carries on alone or after an approval, routines, triggers, check-ins or messaging apps.",
+  "learningSwitch.warningEveryone":
+    "With more than one user, they apply to everyone's conversations.",
+  "learningSwitch.understood":
+    "I understand that lessons will take effect before anyone reads them.",
+  "learningSwitch.confirm": "Turn on",
+  "learningSwitch.appliedTitle": "Applied on their own",
+  "learningSwitch.seen":
+    "Mistake seen on {days} different days. Applied on {date}.",
+  "learningSwitch.switchOff": "Switch off",
+  "learningSwitch.switchOffAria": "Switch off lesson {code}",
+  "learningSwitch.withdrawn":
+    "Lesson {code} is switched off. The change that was waiting for it ({change}) is withdrawn too: there is nothing left to approve.",
+  "learningSwitch.loadError": "Could not read this setting.",
+  "learningSwitch.saveError": "Could not save this change.",
+  "learningSwitch.paused":
+    'Paused: not used while this is not set to "Apply alone". Used again if you turn it on again.',
+  "learningSwitch.unreachable":
+    "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
+  // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Learned skills",
+  "learnedSkills.description":
+    "Skills made from your notes. Nothing is used until you approve it.",
+  "learnedSkills.empty":
+    "No learned skills yet. Iris proposes one when five of your notes are about the same kind of work.",
+  "learnedSkills.loadError":
+    "FreeDuet could not load your learned skills. Reload the page.",
+  "learnedSkills.setting": "Let me approve a skill that did not pass",
+  "learnedSkills.warningLead": "The check said no, and you can still say yes.",
+  "learnedSkills.warningAria": "Warning",
+  "learnedSkills.warningWrong":
+    "A skill that did not pass may hold steps that your notes do not support, or that they contradict.",
+  "learnedSkills.warningRead":
+    "Read every step and every quote before you approve one.",
+  "learnedSkills.warningAccess":
+    "It gives no new tool and no new permission; what asks you now still asks you.",
+  "learnedSkills.understood": "I understand",
+  "learnedSkills.turnOn": "Turn on",
+  "learnedSkills.atTheComputer":
+    "You can change this only at the computer FreeDuet runs on.",
+  "learnedSkills.cannotActivate":
+    "This installation cannot tell you apart from a member's computer, so nothing can be activated here.",
+  "learnedSkills.needsSetting":
+    "This skill did not pass the check. To approve it, first switch on “Let me approve a skill that did not pass”.",
+  "learnedSkills.forMember": "For {name}",
+  "learnedSkills.forTeam": "For the whole team",
+  "learnedSkills.statusWaiting": "Waiting for your answer",
+  "learnedSkills.statusWaitingRevision":
+    "On, and a new version waits for your answer",
+  "learnedSkills.statusOn": "On",
+  "learnedSkills.statusOff": "Off",
+  "learnedSkills.statusClosed": "Not approved",
+  "learnedSkills.oldText": "Approved text",
+  "learnedSkills.newText": "New text",
+  "learnedSkills.whenToUse": "When to use:",
+  "learnedSkills.ifFails": "If a step fails:",
+  "learnedSkills.noQuote": "No exact quote from a note supports this step.",
+  "learnedSkills.evidenceGone": "The evidence note is no longer available.",
+  "learnedSkills.labelGrounded": "The quote supports the step",
+  "learnedSkills.labelHallucinated": "The quote does not support the step",
+  "learnedSkills.labelContradicted": "The notes say otherwise",
+  "learnedSkills.checkedBy": "Checked by: {engine}",
+  "learnedSkills.share": "Steps supported: {grounded} of {total} ({percent}%)",
+  "learnedSkills.score": "Score: {score}",
+  "learnedSkills.scores": "Score: {score}. Before: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Did not pass: the notes contradict a step.",
+  "learnedSkills.reasonNotGrounded":
+    "Did not pass: fewer than 80% of the steps are supported.",
+  "learnedSkills.reasonNoHigherScore":
+    "Did not pass: the new text does not score higher than the old one.",
+  "learnedSkills.reasonNoAnswer": "Not checked: no model answered.",
+  "learnedSkills.reasonBadAnswer":
+    "Not checked: the model's answer could not be read.",
+  "learnedSkills.reasonBaseChanged":
+    "Not checked: the approved text changed, so it has to be checked again.",
+  "learnedSkills.use":
+    "Once approved, these members use this by themselves on matching tasks that Iris hands to them for you. You can also pick it with / in a chat with them. It gives them no new tool and no new permission.",
+  "learnedSkills.commandNote": "Learned skill: {title}",
+  "learnedSkills.checking": "Being checked. This can take a few minutes.",
+  "learnedSkills.approve": "Approve",
+  "learnedSkills.approveAnyway": "Approve anyway",
+  "learnedSkills.refuse": "No",
+  "learnedSkills.recheck": "Check again",
+  "learnedSkills.switchOff": "Switch off",
+  "learnedSkills.switchOn": "Switch on",
+  "learnedSkills.switchOffNote":
+    "Switching it off stops new use. In a conversation where you picked it with /, the member can still read and follow it.",
+  "learnedSkills.rollback": "Go back to this version",
+  "learnedSkills.delete": "Delete",
+  "learnedSkills.deleteTitle": "Delete this skill?",
+  "learnedSkills.deleteBody":
+    "“{title}” is deleted with all its versions and their quotes. This cannot be undone. What stays: the name of its kind of work on the notes it was sorted from, the draft Iris wrote in your conversation with her, with its quotes, and a fingerprint of the kind with the date, so that it is not proposed again right away. Members stop using it. A conversation where it was used can still hold its text. In a conversation where you picked it with /, the member can still read and follow it.",
+  "learnedSkills.history": "Other versions ({count})",
+  "learnedSkills.version": "Version {number}",
+  "learnedSkills.stateProposed": "Waiting",
+  "learnedSkills.stateActive": "Approved",
+  "learnedSkills.stateSuperseded": "Replaced",
+  "learnedSkills.stateRefused": "Refused by you",
+  "learnedSkills.stateNotChecked": "Not checked",
+  "learnedSkills.stateDidNotPass": "Did not pass",
+  "learnedSkills.stateWithdrawn":
+    "Withdrawn: a note it used was deleted or changed",
+  "learnedSkills.errorGone": "This skill is no longer there.",
+  "learnedSkills.errorChanged": "This skill has changed. Read it again.",
+  "learnedSkills.errorStale":
+    "The approved text changed after this version was checked. Nothing was activated: it has to be checked again.",
+  "learnedSkills.errorVerdict":
+    "The check of this version changed after you read it. Nothing was activated: read it again.",
+  "learnedSkills.errorTrail":
+    "The record of this action could not be written, so nothing was changed. Try again.",
+  "learnedSkills.errorSave": "That did not work. Try again.",
+  // D451-learned-skills-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

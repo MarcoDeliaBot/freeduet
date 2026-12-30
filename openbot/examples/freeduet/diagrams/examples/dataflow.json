@@ -1,0 +1,14 @@
+{
+  "type": "dataflow",
+  "title": "Where a contact goes",
+  "summary": "An example with invented parts.",
+  "steps": [
+    { "name": "Contact form", "then": "name and email address" },
+    {
+      "name": "Check",
+      "detail": "An address that cannot exist is refused",
+      "then": "a checked contact"
+    },
+    { "name": "Contact list", "detail": "Kept for one year" }
+  ]
+}

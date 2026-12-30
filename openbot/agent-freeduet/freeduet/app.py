@@ -1,10 +1,11 @@
 """agent-freeduet's HTTP surface: `GET /health` and `POST /` (AG-UI over SSE).
 
 One service serves every team member (D1): OpenBot posts each member's runs to the managed
-endpoint with `x-openbot-agent-token`, and the member is found by id (members.py). The server's own
+endpoint with `x-openbot-agent-token`, and the member is found by id (members.py). Each route but `/health`
+asks for the server's key too (D442). The server's own
 short model calls, `POST /v1/messages`, live in `freeduet/server_calls.py` (stream B; the plan's
 `aux.py`, renamed because `aux` is a reserved file name on Windows). When that module is present it
-is given `run_claude_text` and its `router` is mounted here; it checks `x-api-key` itself.
+is given `run_claude_text` and its `router` is mounted here; it checks `x-api-key` itself, against the same server key.
 """
 
 import asyncio
@@ -21,7 +22,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from . import agui, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, masking, origin, plan_cap, report, team_log, usage_counter
+from . import agui, apply_alone, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, masking, mistakes, origin, plan_cap, report, team_log, usage_counter
 from .claude_engine import ClaudeEngine
 from .engine_adapter import EngineAdapter
 from .engines import claude_choice_for
@@ -29,6 +30,18 @@ from .members import MemberError, load_prompts, resolve_member
 from .segment import SegmentNotes, run_segment
 
 TOKEN_HEADER = "x-openbot-agent-token"
+# D442: the key only the server and this service are given. The names date from D435, which made it for the learning routes.
+SERVER_KEY_HEADER = "x-freeduet-learning-key"
+SERVER_KEY_ENV = "FREEDUET_LEARNING_KEY"
+# D444: one sentence for "no key here" and "none sent", true in both, so a caller learns nothing about which.
+NO_SERVER_KEY = (
+    "FreeDuet is not set up to answer: the server and the engine service do not have the same FREEDUET_LEARNING_KEY. "
+    "Start FreeDuet with bash scripts/start.sh from the openbot folder (on Windows, with its launcher), which makes it. "
+    "If that does not help, check the logs of the server and of the engine service."
+)
+# D444: the most that is read of a turn which is only going to be refused. A real turn can carry 32 MiB of files (the server's
+# MAX_INLINED_BYTES_PER_RUN, channels/attachment-parts.ts), about 43 MiB as base64, besides the conversation's text.
+REFUSED_BODY_MAX = 64 * 1024 * 1024
 SERVER_CALLS_MODULE = "freeduet.server_calls"
 SERVER_CALLS_PREFIX = "/v1/"
 OPEN_PATHS = {"/health"}
@@ -55,6 +68,8 @@ async def lifespan(target: FastAPI):
         log.warning("engine state not started: it is made on first use", exc_info=True)
         target.state.engine_state = None
     target.state.engine_router = _build_router(target)
+    if not _server_key():
+        log.warning("%s is not set: every route but /health refuses. scripts/start.sh and the Windows launcher make it.", SERVER_KEY_ENV)
     try:
         yield
     finally:
@@ -71,12 +86,65 @@ def _token_ok(offered: str) -> bool:
     return bool(expected) and hmac.compare_digest(offered.strip().encode("utf-8"), expected.encode("utf-8"))
 
 
+def _server_key() -> str:
+    return (os.environ.get(SERVER_KEY_ENV) or "").strip()
+
+
+def _server_key_ok(offered: str) -> bool:
+    expected = _server_key()
+    return bool(expected) and hmac.compare_digest(offered.strip().encode("utf-8"), expected.encode("utf-8"))
+
+
+async def _turn_to_refuse(request: Request):
+    """The turn a refused `POST /` holds, or None: too large to read, or not a turn."""
+    declared = request.headers.get("content-length")
+    if declared is not None and not (declared.isascii() and declared.isdigit() and len(declared) <= 12 and int(declared) <= REFUSED_BODY_MAX):
+        return None
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > REFUSED_BODY_MAX:
+            return None
+    try:
+        return agui.parse_run_input(json.loads(body))
+    except (ValueError, RecursionError):  # RecursionError: JSON nested deeper than the parser goes
+        return None
+
+
+async def _refuse_without_a_server_key(request: Request):
+    """No key is configured, or the caller sent none, so nothing runs. A turn from a caller that holds the token is answered
+    with a failed run, so that the person reads what to do in the chat instead of a bare 401."""
+    if _server_key():
+        log.warning("refused %s: no %s header came with it", request.method, SERVER_KEY_HEADER)
+        bare = {"error": "unauthorised"}
+    else:
+        log.warning("refused %s: %s is not set", request.method, SERVER_KEY_ENV)
+        bare = {"error": "unauthorised", "detail": NO_SERVER_KEY}
+    if request.method == "POST" and request.scope["path"] == "/":
+        run = await _turn_to_refuse(request)
+        if run is not None:
+
+            async def refusal():
+                yield agui.run_started(run)
+                yield agui.run_error(NO_SERVER_KEY, "FREEDUET_NO_SERVER_KEY")
+
+            return StreamingResponse(agui.sse(refusal(), agui.KEEPALIVE_SECONDS), media_type="text/event-stream")
+    return JSONResponse(bare, status_code=401)
+
+
 @app.middleware("http")
 async def refuse_without_the_server_token(request: Request, call_next):
-    path = request.url.path
-    # /v1/* belongs to server_calls.py, which checks FREEDUET_LOCAL_KEY itself.
+    # The path the router matches on. `request.url` is built with the Host header, which the caller chooses.
+    path = request.scope["path"]
+    # /v1/* belongs to server_calls.py, which checks the server key itself (as `x-api-key`).
     if path not in OPEN_PATHS and not path.startswith(SERVER_CALLS_PREFIX):
         if not _token_ok(request.headers.get(TOKEN_HEADER) or ""):
+            return JSONResponse({"error": "unauthorised"}, status_code=401)
+        # D442: MANAGED_AGENT_TOKEN is also held by other agent containers on this network, so it is never enough here.
+        offered = (request.headers.get(SERVER_KEY_HEADER) or "").strip()
+        if not _server_key() or (not offered and path == "/"):
+            return await _refuse_without_a_server_key(request)
+        if not _server_key_ok(offered):
             return JSONResponse({"error": "unauthorised"}, status_code=401)
     return await call_next(request)
 
@@ -265,6 +333,61 @@ async def plan_cap_change(request: Request):
     except OSError:
         return JSONResponse({"error": "the setting could not be saved"}, status_code=500, headers={"Cache-Control": "no-store"})
     return JSONResponse(plan_cap.view("claude-code", in_force=getattr(app.state, "engine_router", None) is not None), headers={"Cache-Control": "no-store"})
+
+
+# ── LEARNING FROM MISTAKES (D435) ────────────────────────────────────────────────────────────────
+# Behind the token and the server key like every route here (D442). The server's own routes decide WHO may (the person, at the
+# computer); no member tool reaches this service's HTTP routes.
+def _learning_reply(build) -> JSONResponse:
+    try:
+        return JSONResponse(build(), headers={"Cache-Control": "no-store"})
+    except (OSError, ValueError):
+        return JSONResponse({"error": "the setting could not be read or saved"}, status_code=500, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/learning")
+async def learning_state():
+    now = team_log.now_iso()
+    return _learning_reply(lambda: apply_alone.overview(now=now))
+
+
+@app.get("/learning/candidates")
+async def learning_candidates():
+    return _learning_reply(lambda: apply_alone.candidates(now=team_log.now_iso()))
+
+
+@app.get("/learning/lessons/{lesson}")
+async def learning_lesson(lesson: str):
+    return _learning_reply(lambda: {"lesson": apply_alone.state(lesson)})
+
+
+@app.post("/learning/lessons/{lesson}/reported")
+async def learning_reported(lesson: str):
+    return _learning_reply(lambda: {"reported": apply_alone.mark_reported(lesson, now=team_log.now_iso())})
+
+
+@app.post("/learning/lessons/{lesson}/told")
+async def learning_told(lesson: str):
+    return _learning_reply(lambda: {"told": apply_alone.mark_told(lesson, now=team_log.now_iso())})
+
+
+@app.put("/learning")
+async def learning_change(request: Request):
+    """The body is {"mode": "off"|"propose"|"apply"}; anything else is refused and nothing is written."""
+    value = (await _json_body(request)).get("mode")
+    if value not in mistakes.MODES:
+        return JSONResponse({"error": "mode must be off, propose or apply"}, status_code=400)
+    return _learning_reply(lambda: {"mode": apply_alone.change_mode(value, now=team_log.now_iso())})
+
+
+@app.post("/learning/lessons/{lesson}/apply")
+async def learning_apply(lesson: str):
+    return _learning_reply(lambda: {"applied": apply_alone.apply(lesson, now=team_log.now_iso())})
+
+
+@app.delete("/learning/lessons/{lesson}")
+async def learning_switch_off(lesson: str):
+    return _learning_reply(lambda: {"removed": apply_alone.switch_off(lesson, now=team_log.now_iso())})
 
 
 @app.get("/engines/panel")
@@ -695,9 +818,12 @@ def claude_text_runner(module):
     """The `run_claude_text` handed to server_calls: the person's Claude Code login, locked down
     with no tools at all; a plain failure becomes the module's EngineUnavailable."""
 
-    async def run_claude_text(system: str, prompt: str, model: str | None = None, effort: str | None = None) -> str:
+    async def run_claude_text(
+        system: str, prompt: str, model: str | None = None, effort: str | None = None, timeout: float | None = None
+    ) -> str:
+        longer = {} if timeout is None else {"timeout": timeout}  # D449: the skill check waits longer
         try:
-            return await claude_cli.run_text(system or "", prompt, model, effort=effort)
+            return await claude_cli.run_text(system or "", prompt, model, effort=effort, **longer)
         except claude_cli.TextCallFailed as error:
             raise module.EngineUnavailable(str(error)) from None
 

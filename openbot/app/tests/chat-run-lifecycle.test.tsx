@@ -51,6 +51,13 @@ let onConnect: (call: number) => Response;
 /** The runtime's answer to "which run holds this thread": idle unless a test says otherwise. */
 let onAsk: () => Response;
 let storedMessages: Message[] = [];
+/** The skills the plugins endpoint grants this Bot, and whether that read fails. */
+let grantedSkills: Record<string, unknown>[] = [];
+let pluginsFail = false;
+/** D456: the learned skills of the Bot, how late that list answers, and whether it cannot be reached. */
+let learnedSkills: Record<string, unknown>[] = [];
+let learnedDelayMs = 0;
+let learnedFail = false;
 let inbox: ApprovalInboxData;
 const busyRequestSchema = z.object({ busy: z.boolean(), runId: z.string() });
 type BusyRequest = z.infer<typeof busyRequestSchema>;
@@ -128,8 +135,15 @@ beforeAll(() => {
       );
       if (url.pathname === "/api/agents")
         return NativeResponse.json({ agents: [] });
-      if (url.pathname.startsWith("/api/plugins/for/"))
-        return NativeResponse.json({ skills: [], tools: [] });
+      if (url.pathname.startsWith("/api/freeduet/learned-skills/for/")) {
+        await new Promise((resolve) => setTimeout(resolve, learnedDelayMs));
+        if (learnedFail) throw new TypeError("unreachable");
+        return NativeResponse.json({ skills: learnedSkills });
+      }
+      if (url.pathname.startsWith("/api/plugins/for/")) {
+        if (pluginsFail) return new NativeResponse(null, { status: 500 });
+        return NativeResponse.json({ skills: grantedSkills, tools: [] });
+      }
       if (url.pathname === "/api/approvals") return NativeResponse.json(inbox);
       if (url.pathname.endsWith("/info"))
         return NativeResponse.json({
@@ -220,6 +234,11 @@ function reset({
 } = {}) {
   runRequests = [];
   connectCalls = 0;
+  grantedSkills = [];
+  pluginsFail = false;
+  learnedSkills = [];
+  learnedDelayMs = 0;
+  learnedFail = false;
   storedMessages = stored;
   inbox = emptyInbox;
   busyRequests = [];
@@ -908,6 +927,179 @@ test("a reload mid-run draws the stored transcript at once, keeps Stop past the 
     1,
   );
   expect(runRequests).toHaveLength(0);
+}, 15_000);
+
+/** A granted skill as the plugins endpoint lists it: the chip's id is its slug. */
+function skill(slug: string, instructions: string): Record<string, unknown> {
+  return {
+    id: `skill-${slug}`,
+    slug,
+    title: slug,
+    summary: `${slug} summary`,
+    instructions,
+    origin: "test",
+    ownerUserId: null,
+    installedBy: null,
+    grantedTo: [BOT],
+  };
+}
+
+/** The skill instructions a run carried, in order, and whether the person's words came after them. */
+function instructionsBeforeWords(input: RunAgentInput, words: string) {
+  const instructions = input.messages.flatMap((message) =>
+    message.role === "system" ? [message.content] : [],
+  );
+  const wordsAt = input.messages.findIndex(
+    (message) => message.role === "user" && message.content === words,
+  );
+  const lastInstruction = input.messages.findLastIndex(
+    (message) => message.role === "system",
+  );
+  return { instructions, wordsAfter: wordsAt > lastInstruction };
+}
+
+test("a skill chosen for a first message reaches its first send as an instruction, ahead of the words", async () => {
+  const channel = freshChannel();
+  reset();
+  grantedSkills = [skill("alpha", "Use the alpha method.")];
+  stashFirstMessage(channel.id, "Book the kiln for Friday.", false, ["alpha"]);
+  render(tree(channel));
+  await waitFor(() => expect(runRequests).toHaveLength(1));
+  expect(
+    instructionsBeforeWords(runRequests[0]!, "Book the kiln for Friday."),
+  ).toEqual({ instructions: ["Use the alpha method."], wordsAfter: true });
+}, 15_000);
+
+test("two skills chosen for a first message reach its send in the order they were chosen", async () => {
+  const channel = freshChannel();
+  reset();
+  grantedSkills = [skill("alpha", "Alpha text."), skill("beta", "Beta text.")];
+  stashFirstMessage(channel.id, "Book the kiln for Friday.", false, [
+    "beta",
+    "alpha",
+  ]);
+  render(tree(channel));
+  await waitFor(() => expect(runRequests).toHaveLength(1));
+  expect(
+    instructionsBeforeWords(runRequests[0]!, "Book the kiln for Friday."),
+  ).toEqual({ instructions: ["Beta text.", "Alpha text."], wordsAfter: true });
+}, 15_000);
+
+test("guard: a first message with no skill chosen is sent with no instruction, as before", async () => {
+  const channel = freshChannel();
+  reset();
+  grantedSkills = [skill("alpha", "Use the alpha method.")];
+  stashFirstMessage(channel.id, "Book the kiln for Friday.");
+  render(tree(channel));
+  await waitFor(() => expect(runRequests).toHaveLength(1));
+  expect(
+    instructionsBeforeWords(runRequests[0]!, "Book the kiln for Friday."),
+  ).toEqual({ instructions: [], wordsAfter: true });
+}, 15_000);
+
+test("a chosen skill that no longer exists is dropped, and the first message still goes", async () => {
+  const channel = freshChannel();
+  reset();
+  grantedSkills = [skill("alpha", "Use the alpha method.")];
+  stashFirstMessage(channel.id, "Book the kiln for Friday.", false, [
+    "revoked",
+    "alpha",
+  ]);
+  render(tree(channel));
+  await waitFor(() => expect(runRequests).toHaveLength(1));
+  expect(
+    instructionsBeforeWords(runRequests[0]!, "Book the kiln for Friday."),
+  ).toEqual({ instructions: ["Use the alpha method."], wordsAfter: true });
+}, 15_000);
+
+test("when the skills cannot be loaded, the first message still goes and the person is told the skill was not applied", async () => {
+  const channel = freshChannel();
+  reset();
+  pluginsFail = true;
+  stashFirstMessage(channel.id, "Book the kiln for Friday.", false, ["alpha"]);
+  const view = render(tree(channel));
+  // The app retries a failed read once, about a second later, before the send can go on.
+  await waitFor(() => expect(runRequests).toHaveLength(1), { timeout: 5000 });
+  expect(
+    instructionsBeforeWords(runRequests[0]!, "Book the kiln for Friday."),
+  ).toEqual({ instructions: [], wordsAfter: true });
+  expect(
+    await view.findByText("Couldn't load your skills. Reload the page."),
+  ).toBeTruthy();
+}, 15_000);
+
+const LEARNED = {
+  slug: "learned-kiln-1a2b3c4d",
+  title: "Kiln",
+  summary: "When the kiln is booked",
+  instructions: "1. Ask for the day.",
+};
+
+test("a learned skill chosen for a first message reaches it, though its list answers last", async () => {
+  const channel = freshChannel();
+  reset();
+  grantedSkills = [skill("alpha", "Use the alpha method.")];
+  learnedSkills = [LEARNED];
+  learnedDelayMs = 300;
+  stashFirstMessage(channel.id, "Book the kiln for Friday.", false, [
+    LEARNED.slug,
+  ]);
+  render(tree(channel));
+  await waitFor(() => expect(runRequests).toHaveLength(1), { timeout: 5000 });
+  expect(
+    instructionsBeforeWords(runRequests[0]!, "Book the kiln for Friday."),
+  ).toEqual({ instructions: ["1. Ask for the day."], wordsAfter: true });
+}, 15_000);
+
+test("when the learned skills cannot be reached, the first message still goes and the person is told", async () => {
+  const channel = freshChannel();
+  reset();
+  learnedFail = true;
+  stashFirstMessage(channel.id, "Book the kiln for Friday.", false, [
+    LEARNED.slug,
+  ]);
+  const view = render(tree(channel));
+  await waitFor(() => expect(runRequests).toHaveLength(1), { timeout: 5000 });
+  expect(
+    await view.findByText("Couldn't load your skills. Reload the page."),
+  ).toBeTruthy();
+}, 15_000);
+
+test("no warning when the chosen skill arrived and only the learned list cannot be reached", async () => {
+  const channel = freshChannel();
+  reset();
+  grantedSkills = [skill("alpha", "Use the alpha method.")];
+  learnedFail = true;
+  stashFirstMessage(channel.id, "Plan the week.", false, ["alpha"]);
+  const view = render(tree(channel));
+  await waitFor(() => expect(runRequests).toHaveLength(1), { timeout: 5000 });
+  expect(instructionsBeforeWords(runRequests[0]!, "Plan the week.")).toEqual({
+    instructions: ["Use the alpha method."],
+    wordsAfter: true,
+  });
+  expect(
+    view.queryByText("Couldn't load your skills. Reload the page."),
+  ).toBeNull();
+}, 15_000);
+
+test("a first message with a chosen skill is sent once, across StrictMode and a remount", async () => {
+  const channel = freshChannel();
+  reset();
+  grantedSkills = [skill("alpha", "Use the alpha method.")];
+  stashFirstMessage(channel.id, "Book the kiln for Friday.", false, ["alpha"]);
+  const first = render(<StrictMode>{tree(channel)}</StrictMode>);
+  await waitFor(() => expect(runRequests).toHaveLength(1));
+  await first.findByText("Reply 1");
+  first.unmount();
+
+  stashFirstMessage(channel.id, "Book the kiln for Friday.", false, ["alpha"]);
+  render(<StrictMode>{tree(channel)}</StrictMode>);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 2500)));
+  expect(runRequests).toHaveLength(1);
+  expect(
+    instructionsBeforeWords(runRequests[0]!, "Book the kiln for Friday.")
+      .instructions,
+  ).toEqual(["Use the alpha method."]);
 }, 15_000);
 
 test("a channel's creating message is sent once, across StrictMode and a remount", async () => {

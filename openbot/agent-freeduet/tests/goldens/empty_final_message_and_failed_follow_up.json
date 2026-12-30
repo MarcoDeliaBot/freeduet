@@ -53,9 +53,9 @@
     "<segment>/mcp.json",
     "--append-system-prompt",
     {
-     "sha256": "98ca6e56286c41d122de6cfdb68d7416844780ac984ed6dd8277ae2e08f262cb",
-     "bytes": 939,
-     "head": "You are Basil, the test chef.\n\nYou are Basil.\n\nHow this session works. Your only tools are the ones "
+     "sha256": "f7095d74e3196b33143d9a586cdcb1987036520c40e20f3b5769d87670250c2c",
+     "bytes": 1385,
+     "head": "You are Basil, the test chef.\n\nYou are Basil.\n\nHow you work, on every job. Before you say done or wo"
     }
    ],
    "cwd": "<segment>/work",
@@ -130,9 +130,9 @@
     "dontAsk",
     "--append-system-prompt",
     {
-     "sha256": "98ca6e56286c41d122de6cfdb68d7416844780ac984ed6dd8277ae2e08f262cb",
-     "bytes": 939,
-     "head": "You are Basil, the test chef.\n\nYou are Basil.\n\nHow this session works. Your only tools are the ones "
+     "sha256": "f7095d74e3196b33143d9a586cdcb1987036520c40e20f3b5769d87670250c2c",
+     "bytes": 1385,
+     "head": "You are Basil, the test chef.\n\nYou are Basil.\n\nHow you work, on every job. Before you say done or wo"
     }
    ],
    "cwd": "<segment>/work",
@@ -221,7 +221,7 @@
      "computer_click",
      "note_mistake"
     ],
-    "sha256": "efa09dadc4a826ec67d3078474ae14b4f1581cfb69b8876ae9a0bbb9fe65bdcd"
+    "sha256": "be7c216e77b32a5afa3ad094534c8b1da9f8962e16b80c0badf5046890841a9b"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

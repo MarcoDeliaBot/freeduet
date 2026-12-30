@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   integer,
@@ -5,6 +6,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { jsonb } from "./json";
 
@@ -94,5 +96,14 @@ export const workItems = pgTable(
     primaryKey({ columns: [table.kind, table.key] }),
     // The claim's own query: due, unclaimed or expired, not yet finished, oldest first.
     index("work_items_claimable_idx").on(table.kind, table.runAt),
+    // D458: one open passed-on question in a conversation (`freeduet/passed-question.ts`).
+    uniqueIndex("work_items_passed_question_open_idx")
+      .on(
+        sql`(${table.payload} ->> 'actorId')`,
+        sql`(${table.payload} ->> 'threadId')`,
+      )
+      .where(
+        sql`${table.kind} = 'person.question' and ${table.finishedAt} is null and ${table.payload} ->> 'passedOn' = 'true'`,
+      ),
   ],
 );

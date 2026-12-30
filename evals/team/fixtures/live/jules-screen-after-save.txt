@@ -1,0 +1,8 @@
+The page after you pressed "Save" on the traveller details form (your own snapshot):
+
+Traveller details
+First name: Anna
+Last name: Rossi
+Passport number: (empty)
+[Save]
+Message in red above the form: "Not saved. Passport number is required."

@@ -1105,7 +1105,8 @@ skills:
       a re-encode so that size, frame rate and audio match, never by copying streams from clips with
       different settings. Cuts and short fades only, no effect the person did not ask for. With a
       script and no footage, use the person's own images or plain title cards, each held as long as
-      its line takes to read or speak, and never invent footage. Write the result as a new file and
+      its line takes to read or speak, and never invent footage. The first frame already moves: no
+      still opening card. Write the result as a new file and
       read it back with ffprobe: report its real length against the plan.
     tools: []
 
@@ -22225,13 +22226,40 @@ skills:
 
       Stage 3, assembly on the beat. Build the composition from the scene table. Rules proven on a real film: every scene change falls on a beat of the grid; one element stays on screen across each scene change (carry it: it moves or grows into the next scene), and a change where nothing survives (a hard cut, a dissolve) is only for a fast montage or the end card; the old block fades while the new content arrives, so two texts never overlap; load fonts from the project folder and wait for them before the first frame. Render a silent picture first. Check: ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of default=nw=1:nk=1 file.mp4 equals fps x seconds (do not use csv=p=0, it prints a trailing comma). A render that stopped halfway still looks like a success, so count the frames.
 
-      Stage 4, stills from the timeline. Do not check only the settled frames. List the time of each scene change from the timeline, take a still at the middle of each transition and at each settled time (ffmpeg -ss <t> -i file.mp4 -frames:v 1 still.png), and look for overlapping text, a clipped edge, an empty frame, an element that jumped. Fix and render again. Put a contact sheet together (ffmpeg with the tile filter) for the next stage.
+      Stage 4, stills from the timeline. When /opt/video-check is there, read /opt/video-check/RULES.md and run node /opt/video-check/video-check.cjs text <composition.html> --size 16:9 (or 9:16) before the MP4 render: it must say PASS, and it needs GSAP and the fonts kept beside the page. Do not check only the settled frames. List the time of each scene change from the timeline, take a still at the middle of each transition and at each settled time (ffmpeg -ss <t> -i file.mp4 -frames:v 1 still.png), and look for overlapping text, a clipped edge, an empty frame, an element that jumped. Fix and render again. Put a contact sheet together (ffmpeg with the tile filter) for the next stage.
 
-      Stage 5, the mix. Music under the voice, lowered while the voice speaks (sidechaincompress), then loudnorm to minus 14 LUFS integrated with the true peak at most minus 1 dBFS (for example loudnorm=I=-14:TP=-1.5:LRA=9 in a first pass, then measure the result with the ebur128 filter with peak=true). Accept an integrated loudness within 1.5 LU of minus 14 and a true peak at or below minus 1.0. Join picture and sound only when the frame count is right, with the audio cut to the picture length. If there is a voice, read it back: when a speech recognition tool is already in your computer, run it on the finished mix and compare the words with the script, because a voice that the music covers does not come out in the text. If none is there, say so, offer the mix with offer_file and ask the person to listen; never say you heard it.
+      Stage 5, the mix. Music under the voice, lowered while the voice speaks (sidechaincompress), then loudnorm to minus 14 LUFS integrated with the true peak at most minus 1 dBFS (for example loudnorm=I=-14:TP=-1.5:LRA=9 in a first pass, then measure the result with the ebur128 filter with peak=true). Accept an integrated loudness within 1 LU of minus 14 and a true peak at or below minus 1.0. When /opt/video-check is there, node /opt/video-check/video-check.cjs level <in> <out> does the two passes and measures the result. Join picture and sound only when the frame count is right, with the audio cut to the picture length. If there is a voice, read it back: when a speech recognition tool is already in your computer, run it on the finished mix and compare the words with the script, because a voice that the music covers does not come out in the text. If none is there, say so, offer the mix with offer_file and ask the person to listen; never say you heard it.
 
-      Stage 6, the final check and the written review. Read with ffprobe, never from memory: frame count equal to fps x seconds, the duration of the picture and of the sound within 0.1 s of each other, width, height and fps as agreed, loudness and true peak from stage 5. Then look at the contact sheet and the last frame. If you cannot see an image, offer the sheet and ask the person to look, and write the review as not seen by you. Write review.md only after the final file exists: the date, the numbers, what you looked at, what you fixed, what is left, and what you could not check. A render that ended is not a pass. Three failed fixes of the same check: stop and report what you tried and what still fails.
+      Stage 6, the final check and the written review. Read with ffprobe, never from memory: frame count equal to fps x seconds, the duration of the picture and of the sound within 0.1 s of each other, width, height and fps as agreed, loudness and true peak from stage 5, and, when /opt/video-check is there, its motion check (the first frame already moves: no still opening card). Then look at the contact sheet and the last frame. If you cannot see an image, offer the sheet and ask the person to look, and write the review as not seen by you. Write review.md only after the final file exists: the date, the numbers, what you looked at, what you fixed, what is left, and what you could not check. A render that ended is not a pass. Three failed fixes of the same check: stop and report what you tried and what still fails.
 
       Report as your own rules say, with the numbers. Label anything an AI made. Offer out/final.mp4 with offer_file.
+    tools: []
+
+
+  # D445. Written by us for Cam: the look and the motion of every video about FreeDuet itself. No third-party text
+  # or code. Another brand keeps its own look.
+
+  - slug: freeduet-style
+    title: FreeDuet video style
+    summary: "The house style for a video about FreeDuet: very large graphics, one violet, slow motion, flash, sounds."
+    instructions: |-
+      The house style of every new video about FreeDuet: its app, its team, its site, its releases. Short or long, whatever draws it. It sets the look, the motion and the sound; /motion-video and /film-in-code keep their stages and checks. A video for the person's own brand, or for a client, keeps that brand's colours and look: do not use this style there unless the person asks for it. A FreeDuet video that is already out is not made again. This style decides the ground and the colours, so the advice in /antialgorithm-when-stuck against a cream ground does not apply to a FreeDuet video.
+
+      1. Size, the part that counts most. The numbers here are for 1080 by 1920; scale them for another size. Fill the frame: cards 940 to 960 pixels wide, content between y 176 and y 1262, captions between y 1300 and y 1390. One idea a scene. The key word is huge, 230 to 350 pixels, in a violet pill. Card text 58 to 112 pixels, numbers 200 to 400. No text under 40 pixels, except file names inside a diagram.
+
+      2. Colours. Ground #FAF9F5 with a soft violet halo behind the cards (rgba(140,105,255,.40) at its centre, fading to nothing). One violet for what matters: #6C43F5, with #D6CDFB and #E7E2F8 as its pale tints. Text #121214, second text #66637C. Cards are white, with a 3 pixel border #E0D9FC, corners of 44 to 60 pixels and a violet shadow (0 6px 14px rgba(96,66,200,.10), 0 26px 60px rgba(96,66,200,.22)). Another product in a comparison: orange #D9782F, a second one blue #4A78D8. Error red #EF3B5B; green #1FA463 only for a confirmation; highlighter #F0CC78. When one thing is chosen, the rest of the scene fades to an opacity between .34 and .45. Type: Inter, weights 400 to 900, and a monospaced face for file names and code, both kept beside the page.
+
+      3. Motion, slow and fluid. An entrance takes 0.6 to 0.9 seconds, never 0.3, on a damped spring or a long ease-out, with no hard bounce. Each piece comes in a little blurred (8 to 14 pixels) and sharpens. A scene that leaves comes closer (scale 1.07 to 1.09) and fades in 0.34 seconds; the next goes from 0.90 to 1 in about 0.9 seconds, then grows slowly to 1.03 while it is on screen. A cursor travels for 0.6 to 0.85 seconds on a slight curve, and a click presses to 0.84 and comes back softly. Never animate a colour from transparent: start from the same colour with an alpha of 0. A short video is 60 frames a second. The first frame already moves.
+
+      4. Real actions and diagrams. Show the thing being done: the cursor clicks, a word is selected and typed again letter by letter, a key goes down and turns violet. A diagram builds itself: the boxes one at a time, then thin lines, then the same lines light up in violet.
+
+      5. The flash. At every scene change: a sunset tint (violet, pink, orange), a yellow sun and a horizontal ray. It rises in 0.3 seconds, covers the cut and is gone 0.5 seconds later. It is one soft flash for each change: never more than three in any second, so a viewer who is sensitive to flashing light is safe.
+
+      6. Sound. One sound for each movement, made by code in your computer, so no rights are needed: a soft whoosh with a low hit for the flash, and keys, click, paper, pop, line, rise, confirm and error. Lower them under the voice. No music in a short video; low music in a long one, under your rule on rights. Final loudness between minus 16 and minus 14 LUFS: aim at minus 14.5, which also passes the check of /motion-video.
+
+      7. Captions. One to three words at a time, on the voice: white capitals, Inter 800, 46 to 52 pixels, on a dark label #3B3A3D. A number stays with its unit. With no voice there are no captions.
+
+      Check before you offer the file, and report what you saw. (1) A contact sheet at two frames a second: large text, nothing cut off, no empty screen. (2) A flash covers every scene change, and every movement has its sound. (3) The loudness, measured. (4) Every number on screen is one the person gave you, one you measured or one with its source. Text and pictures are FreeDuet's own: never take the words, drawings, faces or marks of a video you studied.
     tools: []
 
 
@@ -23728,4 +23756,18 @@ skills:
       [Video](https://playwright.dev/docs/videos) ·
       [Locators](https://playwright.dev/docs/locators) ·
       [Browser contexts](https://playwright.dev/docs/browser-contexts)
+    tools: []
+  # D439: ours, written for FreeDuet. The tool and its notes are in the computer image at /opt/diagrams.
+  - slug: diagram
+    title: A clear diagram
+    summary: An architecture, flow, sequence, data flow or timeline as one file that opens on its own.
+    instructions: |
+      Written for FreeDuet. Make one diagram, or a few, that answer the person's question, each as one HTML file.
+      When /opt/diagrams is there, read /opt/diagrams/README.md and follow it: write the facts to a small JSON
+      file, run `node /opt/diagrams/diagram.cjs make out/<name>.json out/<name>.html`, and offer the HTML with
+      offer_file only when the check says PASS at both widths.
+      When /opt/diagrams is not there, write one self-contained HTML file yourself (no script, no outside address,
+      light background, text of at least 14 px, one column on a phone), offer it, and say it was not checked.
+      Use only what you read or were told, mark what you guessed, and say in one line what the diagram leaves out.
+      Your own rules and your answer format stay as they are.
     tools: []

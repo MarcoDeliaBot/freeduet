@@ -13,6 +13,7 @@ import {
   evaluateActionPolicy,
   type PolicyContext,
   policyInitiator,
+  policyInitiatorRoot,
 } from "../../computer/policy";
 import { withoutStatement } from "../../db/query-failure";
 import {
@@ -317,6 +318,7 @@ export function callMethods(context: StoreContext) {
          * chat turn arrives with none and reads as a person.
          */
         initiator: policyInitiator(input.initiator),
+        initiatorRoot: policyInitiatorRoot(input.initiator),
       };
 
       const verdict = evaluateActionPolicy(options.policy(), context);

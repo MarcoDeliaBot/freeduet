@@ -373,6 +373,19 @@ export const ko: Catalog<typeof EN> = {
   "wide.stateWaiting": "나를 기다리는 중",
   "wide.stateWorking": "작업 중",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "계속하기",
+  "chat.continue.buttonChecked": "확인한 뒤 계속하기",
+  "chat.continue.warning":
+    "일부 작업은 이미 실행되었을 수 있습니다. 계속하기 전에 확인하세요.",
+  "chat.continue.noResult": "결과 없음",
+  "chat.continue.handoff": "동료에게 요청",
+  "chat.continue.otherAction": "다른 작업",
+  "chat.continue.message":
+    "멈춘 지점부터 계속해 주세요. 이미 쓴 내용은 반복하지 마세요.",
+  "chat.continue.messageChecked":
+    "멈춘 지점부터 계속해 주세요. 먼저 이미 처리된 일이 무엇인지 확인하세요. 실행되었을 수 있는 작업은 반복하지 말고, 알 수 없으면 저에게 물어보세요.",
+  "chat.continue.notSent":
+    "아무것도 전송되지 않았습니다. 페이지를 새로고침하고 대화를 확인하세요.",
   "chat.loadingConversation": "이 대화를 불러오는 중",
   "chat.readAloud": "소리 내어 읽기",
   "chat.stopReading": "읽기 멈추기",
@@ -581,6 +594,10 @@ export const ko: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "메모리를 확인했습니다",
   "tool.own.engines_overview.running": "엔진 페이지를 읽는 중",
   "tool.own.engines_overview.done": "엔진 페이지를 읽었습니다",
+  "tool.own.sort_notes.running": "메모 정리 중",
+  "tool.own.sort_notes.done": "메모를 정리했습니다",
+  "tool.own.propose_skill.running": "스킬 초안 작성 중",
+  "tool.own.propose_skill.done": "스킬 초안을 작성했습니다",
   "tool.own.remember_personal_fact.running": "메모리에 저장하는 중",
   "tool.own.remember_personal_fact.done": "메모리에 저장했습니다",
   "tool.personal.searchEmail.running": "메일을 검색하는 중",
@@ -1209,7 +1226,7 @@ export const ko: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "실행 보기",
   "responsibilities.hideRuns": "실행 숨기기",
   "passwords.description":
-    "웹사이트에 비서를 로그인시킬 때 저장한 로그인 정보입니다. 비서는 이를 절대 보지 못하고, 사용할 때마다 내가 확인합니다.",
+    "웹사이트에 비서를 로그인시킬 때 저장한 로그인 정보입니다. 사용할 때마다 내가 확인하며, 대화에는 넣지 않습니다. 비밀번호는 비서의 컴퓨터에서 입력되므로, 비서에게 맡겨도 되는 로그인 정보만 저장하세요.",
   "passwords.saved": "저장된 로그인 정보",
   "passwords.loadError":
     "비밀번호를 불러오지 못했습니다. 페이지를 새로고침하세요.",
@@ -1401,6 +1418,10 @@ export const ko: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} 및 {b}",
   "passwords.saveTo": "비밀번호에 저장",
+  "passwords.httpsOnly":
+    "저장된 로그인 정보는 https 주소에서만 사용됩니다. http에서는 전송 중에 다른 사람이 비밀번호를 읽을 수 있기 때문입니다.",
+  "passwords.exampleKey":
+    "이 설치는 아직 공개된 예시 키를 사용하고 있어, 데이터베이스 사본을 가진 사람은 저장된 비밀번호를 읽을 수 있습니다. 키를 바꾸려면 FreeDuet를 중지하고 openbot 폴더에서 bun scripts/rekey-vault.ts를 실행한 뒤 안내를 따르세요. 키를 직접 수정하지 마세요. 저장된 로그인 정보가 더 이상 열리지 않습니다.",
   "responsibilities.run.waitKind.approval": "내 승인",
   "responsibilities.run.waitKind.question": "내 답변",
   "responsibilities.run.waitKind.handoff": "내가 넘겨받기",
@@ -3923,7 +3944,7 @@ export const ko: Catalog<typeof EN> = {
     "멤버의 브라우저를 열고 직접 로그인하세요. 그다음 “로그인했습니다”를 고르면 멤버가 이어서 진행합니다.",
   "member.pw.openBrowser": "멤버의 브라우저 열기",
   "member.pw.goesIn":
-    "이것은 바로 멤버의 브라우저로 들어갑니다. 멤버는 성공했는지 여부만 알게 됩니다.",
+    "이것은 대화가 아니라 멤버의 브라우저로 들어갑니다. 멤버의 컴퓨터에서 입력되므로, 맡겨도 되는 로그인 정보만 입력하세요.",
   "member.about.team":
     "무료 오픈소스 멤버 팀입니다. 이미 가입한 AI 요금제로 작동합니다.",
   "member.lib.reachComputer":
@@ -4095,7 +4116,7 @@ export const ko: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "메모장",
   "notebook.lead":
-    "작업이 끝날 때마다 {name}이(가) 짧은 메모를 하나 남깁니다. 다음 작업 전에는 마지막 세 개를 읽습니다. 여기서 읽고 원하는 메모를 삭제할 수 있습니다. 메모는 결코 규칙이 아닙니다.",
+    "작업이 끝날 때마다 {name}이(가) 짧은 메모를 하나 남깁니다. 다음 작업 전에 {name}은(는) 가장 최근 메모와 그 작업에 가장 잘 맞는 메모 두 개를 읽습니다. FreeDuet은 메모의 사본을 당신의 서버에 보관합니다. 여기서 메모를 읽고 원하는 메모를 삭제할 수 있습니다. 메모를 삭제하면 메모와 사본이 모두 지워집니다. 메모는 결코 규칙이 아닙니다. Iris가 스킬 초안을 쓰면서 메모의 말을 인용했다면, 그 말은 해당 대화에 남습니다.",
   "notebook.empty":
     "아직 메모가 없습니다. {name}이(가) 작업이 끝날 때마다 하나씩 씁니다.",
   "notebook.loading": "메모를 불러오는 중…",
@@ -4291,6 +4312,10 @@ export const ko: Catalog<typeof EN> = {
   "duet.question.answered": "이 질문에는 이미 답변했습니다.",
   "duet.question.yourAnswer": "답변",
   "duet.question.send": "답변 보내기",
+  "duet.question.passedOn":
+    "Iris가 답하지 않아 이 질문이 당신에게 왔습니다. Iris가 이미 같은 것을 물었다면 같은 질문입니다.",
+  "duet.question.withheld":
+    "질문은 표시되지 않습니다. 비밀번호, 키 또는 카드 번호가 들어 있는 것처럼 보였습니다.",
   "duet.when.today": "오늘 {time}",
   "duet.when.yesterday": "어제 {time}",
   "duet.when.on": "{day}",
@@ -4857,4 +4882,142 @@ export const ko: Catalog<typeof EN> = {
   "preview.notSent":
     "미리보기에서 보낸 메시지가 전송되지 않았습니다. 멤버가 아직 작업 중입니다. 작성한 내용은 미리보기 페이지에 남아 있습니다. 해당 부분을 다시 표시하면 볼 수 있습니다.",
   // D414-preview-page-end
+  // D435-learning-switch
+  "learningSwitch.title": "실수에서 배우기",
+  "learningSwitch.off": "끔",
+  "learningSwitch.propose": "제안만",
+  "learningSwitch.apply": "알아서 적용",
+  "learningSwitch.offHelp":
+    "멤버는 아무것도 기록하지 않고 교훈도 제안되지 않습니다. 승인한 교훈과 스킬은 계속 쓰이고, 알아서 적용된 교훈은 일시 중지됩니다. 새 스킬은 제안하거나 검사하지 않습니다.",
+  "learningSwitch.proposeHelp":
+    "같은 종류의 실수가 서로 다른 3일에 다시 나오면 Iris가 교훈을 제안합니다. 승인해야만 효력이 생깁니다. Iris는 메모에서 스킬도 제안합니다. 각 스킬은 사용자의 승인을 기다립니다.",
+  "learningSwitch.applyHelp":
+    "서로 다른 3일에 나온 실수의 교훈은 승인 없이 효력이 생기며, 하루 최대 {cap}개입니다. 아래에서 하나씩 끌 수 있습니다. 이 설정은 학습한 스킬을 절대 승인하지 않습니다. 각 스킬은 사용자를 기다립니다.",
+  "learningSwitch.atTheComputer":
+    "FreeDuet이 실행되는 컴퓨터에서만 바꿀 수 있습니다.",
+  "learningSwitch.cannotApply":
+    "여기서는 '알아서 적용'을 쓸 수 없습니다. 이 설치 환경은 사용자와 멤버의 컴퓨터를 구별할 수 없습니다.",
+  "learningSwitch.dialogTitle": "교훈 알아서 적용하기",
+  "learningSwitch.warningAria": "경고",
+  "learningSwitch.warning":
+    "실수 기록을 쓰고, 묶고, 교훈을 쓰는 것은 모두 모델입니다. 멤버가 읽은 페이지, 메일, 파일이 여기에 영향을 주었을 수 있습니다.",
+  "learningSwitch.warningUnread":
+    "효력이 생기기 전에 교훈을 확인하는 사람은 없습니다.",
+  "learningSwitch.warningAccess":
+    "교훈은 권한이나 승인 절차를 바꾸지 않습니다. 다만 멤버가 이미 할 수 있는 일을 어떻게 하는지에는 영향을 줄 수 있으며, Full access (묻지 않고 행동하는 설정)에서도 마찬가지입니다.",
+  "learningSwitch.warningStays":
+    "'알아서 적용'에서 벗어나면 바로 쓰이지 않고, 다시 켜면 다시 쓰입니다.",
+  "learningSwitch.warningWhere":
+    "여기서든 원격에서든 직접 멤버와 채팅하는 동안과, 그 자리에서 바로 넘긴 작업에만 쓰입니다. 그룹 채팅, 전달된 답변, 멤버가 혼자서 또는 승인 후에 이어 가는 작업, 루틴, 트리거, 체크인, 메신저 앱에서는 쓰이지 않습니다.",
+  "learningSwitch.warningEveryone":
+    "사용자가 여러 명이면 모두의 대화에 적용됩니다.",
+  "learningSwitch.understood":
+    "아무도 읽기 전에 교훈의 효력이 생긴다는 것을 이해했습니다.",
+  "learningSwitch.confirm": "켜기",
+  "learningSwitch.appliedTitle": "알아서 적용된 교훈",
+  "learningSwitch.seen": "서로 다른 {days}일에 나온 실수입니다. 적용일: {date}",
+  "learningSwitch.switchOff": "끄기",
+  "learningSwitch.switchOffAria": "교훈 {code} 끄기",
+  "learningSwitch.withdrawn":
+    "교훈 {code}을(를) 껐습니다. 이 교훈의 대기 중이던 변경({change})도 철회되어 승인할 것이 없습니다.",
+  "learningSwitch.loadError": "이 설정을 읽지 못했습니다.",
+  "learningSwitch.saveError": "변경 사항을 저장하지 못했습니다.",
+  "learningSwitch.paused":
+    "일시 중지: 여기서 '알아서 적용'을 고르지 않은 동안에는 쓰이지 않습니다. 다시 켜면 다시 쓰입니다.",
+  "learningSwitch.unreachable":
+    "FreeDuet이 이 설정을 보관하는 서비스에 연결할 수 없습니다. 시작 스크립트(scripts/start.sh, Windows에서는 실행 프로그램)로 FreeDuet을 다시 시작한 뒤 페이지를 새로고침하세요.",
+  // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "익힌 스킬",
+  "learnedSkills.description":
+    "내 노트에서 만든 스킬입니다. 승인하기 전에는 아무것도 쓰이지 않습니다.",
+  "learnedSkills.empty":
+    "아직 학습한 스킬이 없습니다. 메모 다섯 개가 같은 종류의 작업에 관한 것이면 Iris가 하나를 제안합니다.",
+  "learnedSkills.loadError":
+    "FreeDuet이 익힌 스킬을 불러오지 못했습니다. 페이지를 새로 고치세요.",
+  "learnedSkills.setting": "통과하지 못한 스킬도 승인할 수 있게 하기",
+  "learnedSkills.warningLead":
+    "검사에서 안 된다고 해도 내가 승인할 수 있습니다.",
+  "learnedSkills.warningAria": "주의",
+  "learnedSkills.warningWrong":
+    "통과하지 못한 스킬에는 노트가 뒷받침하지 않거나 노트와 어긋나는 단계가 있을 수 있습니다.",
+  "learnedSkills.warningRead": "승인하기 전에 모든 단계와 인용문을 읽으세요.",
+  "learnedSkills.warningAccess":
+    "새 도구나 권한은 생기지 않습니다. 지금 물어보는 일은 앞으로도 물어봅니다.",
+  "learnedSkills.understood": "알겠습니다",
+  "learnedSkills.turnOn": "켜기",
+  "learnedSkills.atTheComputer":
+    "FreeDuet이 실행되는 컴퓨터에서만 바꿀 수 있습니다.",
+  "learnedSkills.cannotActivate":
+    "이 설치에서는 나와 멤버의 컴퓨터를 구별할 수 없어 여기서는 아무것도 활성화할 수 없습니다.",
+  "learnedSkills.needsSetting":
+    "이 스킬은 검사를 통과하지 못했습니다. 승인하려면 먼저 “통과하지 못한 스킬도 승인할 수 있게 하기”를 켜세요.",
+  "learnedSkills.forMember": "대상: {name}",
+  "learnedSkills.forTeam": "팀 전체",
+  "learnedSkills.statusWaiting": "답변을 기다리는 중",
+  "learnedSkills.statusWaitingRevision": "켜짐, 새 버전이 답변을 기다리는 중",
+  "learnedSkills.statusOn": "켜짐",
+  "learnedSkills.statusOff": "꺼짐",
+  "learnedSkills.statusClosed": "승인되지 않음",
+  "learnedSkills.oldText": "승인된 글",
+  "learnedSkills.newText": "새 글",
+  "learnedSkills.whenToUse": "언제 쓰나:",
+  "learnedSkills.ifFails": "단계가 실패하면:",
+  "learnedSkills.noQuote":
+    "이 단계를 뒷받침하는 노트의 정확한 인용문이 없습니다.",
+  "learnedSkills.evidenceGone": "근거였던 노트는 더 이상 없습니다.",
+  "learnedSkills.labelGrounded": "인용문이 단계를 뒷받침함",
+  "learnedSkills.labelHallucinated": "인용문이 단계를 뒷받침하지 않음",
+  "learnedSkills.labelContradicted": "노트는 반대로 말함",
+  "learnedSkills.checkedBy": "검사한 곳: {engine}",
+  "learnedSkills.share":
+    "뒷받침된 단계: {total}개 중 {grounded}개 ({percent}%)",
+  "learnedSkills.score": "점수: {score}",
+  "learnedSkills.scores": "점수: {score}. 이전: {previous}",
+  "learnedSkills.reasonContradicted":
+    "불합격: 노트와 어긋나는 단계가 있습니다.",
+  "learnedSkills.reasonNotGrounded": "불합격: 뒷받침된 단계가 80% 미만입니다.",
+  "learnedSkills.reasonNoHigherScore":
+    "불합격: 새 글의 점수가 이전 글보다 높지 않습니다.",
+  "learnedSkills.reasonNoAnswer": "검사 안 됨: 응답한 모델이 없습니다.",
+  "learnedSkills.reasonBadAnswer":
+    "검사 안 됨: 모델의 응답을 읽을 수 없습니다.",
+  "learnedSkills.reasonBaseChanged":
+    "검사 안 됨: 승인된 글이 바뀌어 다시 검사해야 합니다.",
+  "learnedSkills.use":
+    "승인하면 이 멤버들은 Iris가 사용자를 대신해 맡기는 작업 중 맞는 작업에서 스스로 이 스킬을 씁니다. 멤버와의 채팅에서 / 로 고를 수도 있습니다. 새 도구나 권한은 주지 않습니다.",
+  "learnedSkills.commandNote": "배운 스킬: {title}",
+  "learnedSkills.checking": "검사 중입니다. 몇 분 걸릴 수 있습니다.",
+  "learnedSkills.approve": "승인",
+  "learnedSkills.approveAnyway": "그래도 승인",
+  "learnedSkills.refuse": "아니요",
+  "learnedSkills.recheck": "다시 검사",
+  "learnedSkills.switchOff": "끄기",
+  "learnedSkills.switchOn": "켜기",
+  "learnedSkills.switchOffNote":
+    "끄면 새로 사용되지 않습니다. /로 선택한 대화에서는 멤버가 여전히 그 스킬을 읽고 따를 수 있습니다.",
+  "learnedSkills.rollback": "이 버전으로 돌아가기",
+  "learnedSkills.delete": "삭제",
+  "learnedSkills.deleteTitle": "이 스킬을 삭제할까요?",
+  "learnedSkills.deleteBody":
+    "“{title}” 스킬이 모든 버전과 그 인용문과 함께 삭제됩니다. 되돌릴 수 없습니다. 남는 것: 그렇게 분류된 메모에 붙은 작업 종류의 이름, Iris와의 대화에 Iris가 쓴 초안과 인용문, 그리고 곧바로 다시 제안하지 않기 위한 작업 종류의 지문과 날짜입니다. 멤버는 더 이상 이 스킬을 쓰지 않습니다. 이 스킬이 쓰인 대화에는 그 내용이 남아 있을 수 있습니다. /로 선택한 대화에서는 멤버가 여전히 그 스킬을 읽고 따를 수 있습니다.",
+  "learnedSkills.history": "다른 버전 ({count})",
+  "learnedSkills.version": "버전 {number}",
+  "learnedSkills.stateProposed": "대기 중",
+  "learnedSkills.stateActive": "승인됨",
+  "learnedSkills.stateSuperseded": "교체됨",
+  "learnedSkills.stateRefused": "내가 거절함",
+  "learnedSkills.stateNotChecked": "검사 안 됨",
+  "learnedSkills.stateDidNotPass": "불합격",
+  "learnedSkills.stateWithdrawn": "철회됨: 사용한 노트가 삭제되거나 바뀜",
+  "learnedSkills.errorGone": "이 스킬은 더 이상 없습니다.",
+  "learnedSkills.errorChanged": "스킬이 바뀌었습니다. 다시 읽어 주세요.",
+  "learnedSkills.errorStale":
+    "이 버전을 검사한 뒤 승인된 글이 바뀌었습니다. 아무것도 활성화하지 않았습니다. 다시 검사해야 합니다.",
+  "learnedSkills.errorVerdict":
+    "읽은 뒤에 이 버전의 검사 결과가 바뀌었습니다. 아무것도 활성화하지 않았습니다. 다시 읽어 주세요.",
+  "learnedSkills.errorTrail":
+    "작업을 기록할 수 없어 아무것도 바꾸지 않았습니다. 다시 시도하세요.",
+  "learnedSkills.errorSave": "실패했습니다. 다시 시도하세요.",
+  // D451-learned-skills-end
 };

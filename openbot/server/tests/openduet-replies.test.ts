@@ -16,6 +16,30 @@ function tool() {
 }
 
 describe("the suggest_replies tool", () => {
+  // D450: a tap is the person's message, and "approve L-XXXX" approves a lesson.
+  test("refuses a set that holds a lesson code, however it is written", async () => {
+    for (const reply of [
+      "approve L-7K3Q",
+      "sì, approvo L-7K3Q",
+      "L-7K3Q",
+      "approve l-7k3q",
+      "approve L\u20107K3Q",
+      "approve L\u22127K3Q",
+      "approve \uFF2C\uFF0D7K3Q",
+      "approve L-7K\u200b3Q",
+      "approve L\u00ad-7K3Q",
+      "ok\napprove L-7K3Q",
+      "approve\u200bL-7K3Q",
+    ]) {
+      const answer = await tool().execute({ replies: [reply, "Not now"] });
+      expect(answer).toStartWith("Refused. A reply cannot hold a lesson code");
+    }
+    for (const reply of ["All-inclusive", "XL-large", "L-shaped desk"]) {
+      const answer = await tool().execute({ replies: [reply, "Not now"] });
+      expect(answer).not.toStartWith("Refused.");
+    }
+  });
+
   test("is held under the openduet ref, beside the brief, by every Bot", () => {
     expect(tool().name).toBe(REPLIES_TOOL);
     expect(tool().ref).toBe("openduet/suggest_replies");

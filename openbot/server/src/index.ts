@@ -4,13 +4,22 @@ import "./telemetry";
 import "./freeduet/telemetry-off";
 // FreeDuet: before anything reads the model environment (docs/UPSTREAM_TOUCHES.md).
 import "./freeduet/plan-token";
+import {
+  learningMode,
+  applyFlaggedLessons,
+  createLessonNotice,
+} from "./freeduet/mistake-lessons";
 // FreeDuet: the team's hub grants and each person's conversations (docs/UPSTREAM_TOUCHES.md).
 import { applyAutomaticGrants } from "./freeduet/automatic-grants";
 import { applyIrisRoutines } from "./freeduet/iris-routines";
 import { createTeamDashboardSources } from "./freeduet/team-dashboard-sources";
 import { applyFreeDuetPackage, isFreeDuetPackage } from "./freeduet/hub-grants";
 import { selfHostBannerOptions } from "./freeduet/no-promotions";
-import { pinModelBaseToRouter } from "./freeduet/model-base";
+import {
+  pinModelBaseToRouter,
+  useServerKeyAtRouter,
+} from "./freeduet/model-base";
+import { cleanedCompleter } from "./freeduet/outside-text-model";
 import { withFreeDuetTeam } from "./freeduet/person-team";
 import {
   personLanguageReaderFor,
@@ -47,6 +56,7 @@ import {
   type RunAssertion,
   readApprovedRunAssertion,
   readRunAssertion,
+  withoutWatched,
 } from "./agents/callback-token";
 import { canUseComputer } from "./agents/computer-access";
 import { wireCoordination } from "./agents/coordination-wiring";
@@ -57,6 +67,11 @@ import { createContinuation } from "./agents/handoff-continue";
 import { createForwardHopCheck, createHopRelay } from "./agents/handoff-resume";
 import { createHandoffRunner, type HandoffWork } from "./agents/handoff-runner";
 import { startHandoffDelivery } from "./agents/handoff-wiring";
+import { createPassedQuestions } from "./freeduet/passed-question";
+import {
+  closeDeadRelays,
+  createRelayLostNotice,
+} from "./freeduet/relay-lost-notice";
 import { createStuckNotices } from "./freeduet/stuck-notice";
 import {
   createEngineChoices,
@@ -80,6 +95,10 @@ import { enginesOverviewTools } from "./freeduet/engines-overview-tool";
 import { boundedFetcher, publicMarketSource } from "./freeduet/dax-market";
 import { memberFileTools } from "./freeduet/member-files";
 import { pageCheckTools } from "./freeduet/page-check";
+import { createSkillCheckCompleter } from "./freeduet/learned-skills/check";
+import { createSkillDays } from "./freeduet/learned-skills/day";
+import { createLearnedSkills } from "./freeduet/learned-skills/store";
+import { createNoteIndex } from "./freeduet/notebook";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
 import { relayComputerTools } from "./freeduet/relay-computer";
 import {
@@ -775,6 +794,8 @@ const runtimeModel = runtimeModelForEnvironment(tenantPackage.model);
 // FreeDuet: with the router on, the server's Anthropic calls go to agent-freeduet, whatever is exported (freeduet/model-base.ts).
 if (isFreeDuetPackage(tenantPackage) && runtimeModel.provider === "anthropic")
   pinModelBaseToRouter(process.env);
+// FreeDuet (D442): whatever the package, calls whose base is the router present the server's key.
+useServerKeyAtRouter(process.env);
 
 /**
  * Pass one of tool selection: which skills a message needs, on the deployment's own model.
@@ -1668,7 +1689,8 @@ const openDuetTools = createOpenDuetTools({
   pages: openDuetPages,
   startTask: openDuetStartTask,
   callTool: (input) => pluginStore.callTool(input),
-  complete: chooseSkills,
+  // FreeDuet (D443): the brief sorts mail with this call, without hidden characters.
+  complete: cleanedCompleter(chooseSkills, runtimeModel.provider),
   model: runtimeModel.defaultModel,
   directChannel: openDuetDirectChannel,
   personLanguage: config.personLanguage,
@@ -1915,12 +1937,15 @@ const signRunForActor =
     initiator: AuditInitiator = PERSON_INITIATOR,
     // How deep in a Bot-to-Bot chain a headless turn already is; see createGroupConversations.
     depth?: number,
+    // D435: the person's own live chat request (createRequestAgents). No headless turn passes it.
+    watched?: true,
   ) =>
   (
     botId: string,
     runId: string,
     threadId?: string,
     previousAssertion?: unknown,
+    resumed?: boolean,
   ) => {
     const previous = readRunAssertion(
       previousAssertion,
@@ -1931,7 +1956,8 @@ const signRunForActor =
         throw new Error(
           "The delegated run identity does not match this Bot and owner.",
         );
-      return previousAssertion as string;
+      const signed = previousAssertion as string;
+      return resumed ? withoutWatched(signed, config.keyEncryptionKey) : signed;
     }
     return mintRunAssertion(
       {
@@ -1941,6 +1967,7 @@ const signRunForActor =
         threadId,
         initiator,
         ...(depth ? { depth } : {}),
+        ...(watched && !resumed ? { watched: Date.now() } : {}),
       },
       config.keyEncryptionKey,
     );
@@ -2114,6 +2141,18 @@ const routineRunner = createRoutineRunner({
  * is talking to.
  */
 const runActivity = createActivityStore(database);
+// D451/D454: the person's learned skills, one store for their routes and for Iris's day note.
+const learnedSkillStore = createLearnedSkills(
+  database,
+  createSkillCheckCompleter({ managedAgent: config.managedAgent }),
+);
+const skillDays = createSkillDays({
+  database,
+  store: learnedSkillStore,
+  encryptionKey: config.keyEncryptionKey,
+  mode: () => learningMode({ managedAgent: config.managedAgent }),
+  audit: auditSink(bootAuditStore),
+});
 const baseAgentResolver = createActorAgentResolver({
   loadAgents: loadAgentsForActor,
   model: runtimeModel,
@@ -2149,6 +2188,8 @@ const baseAgentResolver = createActorAgentResolver({
   // And the language this person chose for the team, over the deployment's (8.10.3).
   loadPersonLanguageForActor: (ownerUserId) =>
     personLanguageReaderFor(database, ownerUserId),
+  // D454: Iris's day note and her two tools for learned skills.
+  loadSkillDayForActor: skillDays.for,
   // D185: the hand-offs this conversation has open, from the hop queue, for Iris's run.
   loadOpenHandoffsForActor: (ownerUserId) =>
     openHandoffsReaderFor(
@@ -2799,8 +2840,57 @@ const personResponseSweep = repeatAfterEach(
  */
 let workOfferedListener: WorkOfferedListener | undefined;
 
+// D458: a colleague's `ask_iris` question, read by Iris's relay and passed to the person when she does not answer.
+const passedQuestions = createPassedQuestions({
+  database,
+  auditStore: bootAuditStore,
+  source: sourceForCoordinationRun,
+  ownsBot: async (actorId, botId) => {
+    const profile = await agentProfileStore.get(await actorFor(actorId), botId);
+    return (
+      profile !== null &&
+      (!profile.ownerUserId || profile.ownerUserId === actorId)
+    );
+  },
+  announce: async ({
+    actorId,
+    channelId,
+    agentId,
+    threadId,
+    key,
+    text,
+    answerInApp,
+  }) => {
+    await channelStore.recordActivity(
+      await actorFor(actorId),
+      channelId,
+      { text, agentId, at: new Date() },
+      { id: `question:${key}` },
+    );
+    await deliveryNotifications(
+      { ownerUserId: actorId, channelId, agentId, threadId },
+      {
+        id: key,
+        text: `${text}\n${answerInApp}`,
+        kind: "question",
+        requestId: key,
+      },
+    );
+  },
+  announceLine: {
+    announce: async (input) => {
+      await channelStore.recordActivity(
+        await actorFor(input.actorId),
+        input.channelId,
+        { text: input.text, agentId: input.agentId, at: new Date() },
+      );
+    },
+  },
+});
+
 if (config.handoff.maxDepth > 0 && config.handoff.maxPerRun > 0) {
   workOfferedListener = await startHandoffDelivery({
+    questions: passedQuestions,
     config,
     database,
     bootAuditStore,
@@ -2874,6 +2964,31 @@ const stuckNotices = createStuckNotices({
     attention: runActivity.attention,
   },
 });
+/*
+ * D459: a relay whose process died during its last attempt is closed with D453's line. D458: a colleague's
+ * question that no relay will carry is passed to the person, and one left for seven days is closed.
+ */
+const deadRelayLost = createRelayLostNotice(database, {
+  announce: async (input) => {
+    await channelStore.recordActivity(
+      await actorFor(input.actorId),
+      input.channelId,
+      { text: input.text, agentId: input.agentId, at: new Date() },
+    );
+  },
+});
+repeatAfterEach(async () => {
+  try {
+    await closeDeadRelays(database, deadRelayLost);
+    await passedQuestions.tick();
+  } catch (error) {
+    console.warn(
+      "[handoff] dead relays or questions could not be dealt with:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+}, 30_000);
+
 repeatAfterEach(async () => {
   try {
     const report = await stuckNotices.check();
@@ -2888,6 +3003,28 @@ repeatAfterEach(async () => {
   } catch (error) {
     console.warn(
       "[stuck-notice] a pass could not run:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+}, 30_000);
+
+/*
+ * D435: a lesson agent-freeduet flagged under the person's "apply alone" setting gets its audit line here, and
+ * only then is activated (`freeduet/mistake-lessons.ts`). With the setting off (the default) there is none.
+ */
+// With Intelligence on there is no conversation of ours to write in, so the lesson is only recorded and listed.
+const lessonNotice =
+  threadBackend.mode === "local" ? createLessonNotice(database) : undefined;
+const lessonSweep = repeatAfterEach(async () => {
+  try {
+    await applyFlaggedLessons({
+      reach: { managedAgent: config.managedAgent },
+      audit: auditSink(bootAuditStore),
+      notify: lessonNotice,
+    });
+  } catch (error) {
+    console.warn(
+      "[lessons] a pass could not run:",
       error instanceof Error ? error.message : error,
     );
   }
@@ -3228,6 +3365,12 @@ const app = createApp(
     handoffFiles: handoffFileStore,
     handoffAnswers: handoffAnswerStore,
     savedMessages: createSavedMessageStore(database),
+    noteIndex: createNoteIndex(database),
+    // D451: the person's learned skills. The completer is asked only when they press "check again".
+    learnedSkills: {
+      database,
+      store: learnedSkillStore,
+    },
     teamDashboard: createTeamDashboardSources(database),
     takeBackControl: {
       lifecycle: takeBackLifecycle,
@@ -3322,6 +3465,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     responsibilitySweep.stop();
     wakeUpSweep.stop();
     wakeUpReaper.stop();
+    lessonSweep.stop();
     memorySweep.stop();
     proactiveSweep.stop();
     approvalSweep.stop();

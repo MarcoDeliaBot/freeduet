@@ -192,6 +192,13 @@ function codePointLabel(character: string): string {
   return `U+${code.toString(16).toUpperCase().padStart(4, "0")}`;
 }
 
+/** D458: `text` with every card-shaped number that passes the Luhn check replaced. */
+export function hideCardNumbers(text: string): string {
+  return text.replace(CARD_SHAPED, (run) =>
+    luhnValid(run.replace(/[ -]/g, "")) ? "[hidden]" : run,
+  );
+}
+
 function luhnValid(digits: string): boolean {
   let sum = 0;
   let double = false;

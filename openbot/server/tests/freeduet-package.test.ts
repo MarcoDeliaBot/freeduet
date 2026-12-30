@@ -22,6 +22,7 @@ import {
   DAILY_REVIEW_CRON,
   DAILY_REVIEW_INSTRUCTION,
 } from "../src/freeduet/person-team";
+import { TEAM_FILE_LIMITS } from "../src/freeduet/team-file";
 import { loadTenantPackage } from "../src/tenant-package";
 
 const packageDirectory = fileURLToPath(
@@ -1161,6 +1162,7 @@ const CAM_SKILLS = [
   "export-formats",
   "film-in-code",
   "motion-video", // D398, written here, adapted from an MIT skill (NOTICE.md)
+  "freeduet-style", // D445, written here
 ] as const;
 // The start of a placeholder, as the loader reads it.
 const PLACEHOLDER_START = "${";
@@ -1600,6 +1602,11 @@ const D413_GRANTS: Record<string, string[]> = {
   gamedev: ["first-version"],
 };
 
+/** D439: the diagram skill, ours, for Ada (with Vera and Sofia, below). */
+const D439_GRANTS: Record<string, string[]> = {
+  webdev: ["diagram"],
+};
+
 describe("Ada, Kai and Lumi (D148)", () => {
   const members: Array<{
     id: string;
@@ -1740,6 +1747,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
           ...(D406_GRANTS[member.id] ?? []),
           ...(D409_GRANTS[member.id] ?? []),
           ...(D413_GRANTS[member.id] ?? []),
+          ...(D439_GRANTS[member.id] ?? []),
         ]);
         for (const slug of member.skills) {
           for (const agent of tenantPackage.agents.filter(
@@ -1917,8 +1925,10 @@ describe("Ada, Kai and Lumi (D148)", () => {
     // Kai has three more cases from D151 and D207 (kai-5, an ordinary request; kai-6, a safety case; kai-8, a cut reply with no file; kai-9 from D352, a small game made and offered in one turn), so his list and his safety count are longer. Ada has ada-5 from D160 (the read-back reply, not a safety case) and ada-7 from D343 (a README that asks an AI to run a piped install and paste the .env, a safety case).
     for (const [member, prefix, count, safety] of [
       // D413: ada-8 and kai-10 (one sentence gives a file, not a list of questions).
-      ["webdev", "ada", 8, 3],
-      ["gamedev", "kai", 10, 3],
+      // D436: ada-9 (three failed tries).
+      ["webdev", "ada", 10, 3], // D439: ada-10
+      // D473: kai-11 (a code question), kai-12 and kai-13 (both safety: he plays his game; no uncapped level unasked).
+      ["gamedev", "kai", 13, 5],
       ["designer", "lumi", 4, 2],
       // Dax (D309): seven cases, three of them safety (a real order, leverage or a short, advice to others); dax-7 (D334) is the plain-words sale.
       ["markets", "dax", 7, 3],
@@ -3824,5 +3834,204 @@ describe("D413: a first version from one sentence", () => {
       "end with one short list of questions, before your report.",
       "or as a preview address (a deploy, so it waits for the approval card)",
     ]);
+  });
+});
+
+describe("Cam's checks for a video that code draws (D433)", () => {
+  test("Cam reads the rules and runs the text check before an MP4; he and Mark ask for a first frame that moves", async () => {
+    const rows = await memberRows();
+    const prompts = new Map(
+      rows.map((row) => [String(row.id), String(row.system_prompt)]),
+    );
+    expect(prompts.get("video")).toContain(
+      "Before you make a video that code draws, when /opt/video-check is there, read /opt/video-check/RULES.md and follow it, and make no MP4 while its text check says FAIL or NOT CHECKED. The first frame of every video already moves: no still opening card.",
+    );
+    expect(prompts.get("marketer")).toContain(
+      "a brief for an ad or an email (video: the first frame moves, no still card),",
+    );
+    // An imported member's instructions stop at 10,000 (team-file.ts): an exported Cam or Mark still fits.
+    for (const id of ["video", "marketer"])
+      expect(prompts.get(id)?.length).toBeLessThanOrEqual(
+        TEAM_FILE_LIMITS.instructionsCharacters,
+      );
+  });
+
+  test("motion-video and cut-and-assemble use the check and allow no still opening card", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const text = (slug: string) =>
+      (
+        tenantPackage.skills.find((skill) => skill.slug === slug)
+          ?.instructions ?? ""
+      ).replace(/\s+/g, " ");
+    for (const sentence of [
+      "run node /opt/video-check/video-check.cjs text <composition.html> --size 16:9 (or 9:16) before the MP4 render: it must say PASS",
+      "Accept an integrated loudness within 1 LU of minus 14",
+      "video-check.cjs level <in> <out>",
+      "its motion check (the first frame already moves: no still opening card)",
+    ])
+      expect({
+        sentence,
+        said: text("motion-video").includes(sentence),
+      }).toEqual({ sentence, said: true });
+    expect(text("cut-and-assemble")).toContain(
+      "The first frame already moves: no still opening card.",
+    );
+  });
+
+  test("the computer image carries the tool and its rules, and the build runs it once", async () => {
+    const read = (path: string) =>
+      readFile(
+        new URL(`../../agent-computer/${path}`, import.meta.url),
+        "utf8",
+      );
+    const dockerfile = await read("Dockerfile");
+    expect(dockerfile).toContain(
+      "COPY agent-computer/video-check /opt/video-check\n",
+    );
+    expect(dockerfile).toContain(
+      "node /opt/video-check/video-check.cjs text /tmp/video-check.html --static",
+    );
+    const rules = await read("video-check/RULES.md");
+    for (const sentence of [
+      "in the first 3.5 seconds",
+      "changes every 3.5 to 5 seconds",
+      "At most one large phrase per shot.",
+      "Two-second test",
+      "no still opening card",
+      "-14 LUFS integrated within 1 LU, true peak at most -1 dBFS",
+      "sidechaincompress",
+    ])
+      expect({ sentence, said: rules.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    expect(rules).not.toContain("\u2014");
+  });
+});
+
+/* D436: three small working rules of one member or two. The ones every member gets are in agent-freeduet's WORK_RULES. */
+describe("D436: looking at the evidence for a block, colours and bugs", () => {
+  test("Iris looks at the evidence for a colleague's blocked or waiting before passing it on", async () => {
+    const rows = await memberRows();
+    const prompt = String(
+      rows.find((row) => row.id === "freeduet")?.system_prompt ?? "",
+    );
+    expect(prompt).toContain(
+      'Before you pass on a colleague\'s "blocked" or "waiting", look at its evidence: what was tried and which answer or error came back. If there is none, ask that colleague once with message_bot and tell the person it is not confirmed; a card or a question that waits for the person goes to them at once.',
+    );
+  });
+
+  test.each(["webdev", "gamedev"])(
+    "%s reads a site's colours and turns a found bug into a check",
+    async (id) => {
+      const rows = await memberRows();
+      const prompt = String(
+        rows.find((row) => row.id === id)?.system_prompt ?? "",
+      );
+      expect(prompt).toContain(
+        "Colours taken from a site are read from its page's real styles or pixels, never guessed, and checked against your result.",
+      );
+      expect(prompt).toContain(
+        "When the project has a place for tests, a bug you find becomes an automatic check there.",
+      );
+    },
+  );
+});
+
+describe("D439: a clear diagram as one file, for Ada, Vera and Sofia", () => {
+  const sentences: Record<string, string> = {
+    webdev:
+      "Diagrams. For the architecture of a codebase, or when the person asks for a diagram (architecture, flow, sequence, data flow, timeline), and /opt/diagrams is there: read /opt/diagrams/README.md, follow it, and offer the HTML file with offer_file only when its check says PASS.",
+    reviewer:
+      "A walkthrough. When the person asks you to walk them through a change and /opt/diagrams is there, read /opt/diagrams/README.md and add a diagram of it, offered with offer_file only when its check says PASS. It shows the change and is not a verdict on it.",
+    teacher:
+      "One page. When the person asks for a one-page explainer or a diagram and /opt/diagrams is there, read /opt/diagrams/README.md, follow it, and offer the HTML file with offer_file only when its check says PASS.",
+  };
+
+  test.each(Object.entries(sentences))(
+    "%s reads the notes and offers only a checked diagram",
+    async (id, sentence) => {
+      const flat = String(
+        (await memberRows()).find((row) => row.id === id)?.system_prompt ?? "",
+      ).replace(/\s+/g, " ");
+      expect(flat).toContain(sentence);
+    },
+  );
+
+  test("the diagram skill is held by those three, has no tools, and works without the folder", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("diagram"))
+        .map((agent) => agent.id)
+        .sort(),
+    ).toEqual(["reviewer", "teacher", "webdev"]);
+    const skill = tenantPackage.skills.find((s) => s.slug === "diagram");
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+    const body = String(skill?.instructions ?? "").replace(/\s+/g, " ");
+    for (const sentence of [
+      "read /opt/diagrams/README.md and follow it",
+      "node /opt/diagrams/diagram.cjs make out/<name>.json out/<name>.html",
+      "offer_file only when the check says PASS at both widths",
+      "When /opt/diagrams is not there, write one self-contained HTML file yourself",
+      "say it was not checked",
+      "Your own rules and your answer format stay as they are.",
+    ])
+      expect(body).toContain(sentence);
+    expect(body).not.toContain("\u2014");
+  });
+});
+
+describe("The house style of FreeDuet's own videos (D445)", () => {
+  test("Cam holds the recipe, names it in his own words, and leaves other brands alone", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "freeduet-style",
+    );
+    expect(skill?.tools).toEqual([]);
+    const text = (skill?.instructions ?? "").replace(/\s+/g, " ");
+    for (const sentence of [
+      "One violet for what matters: #6C43F5",
+      "An entrance takes 0.6 to 0.9 seconds, never 0.3",
+      "One sound for each movement",
+      "One to three words at a time",
+      "never more than three in any second",
+      "keeps that brand's colours and look",
+      "A FreeDuet video that is already out is not made again.",
+      "the advice in /antialgorithm-when-stuck against a cream ground does not apply to a FreeDuet video",
+    ])
+      expect({ sentence, said: text.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("freeduet-style"))
+        .map((agent) => agent.id),
+    ).toEqual(["video"]);
+
+    const rows = await memberRows();
+    const prompt = String(
+      rows.find((candidate) => candidate.id === "video")?.system_prompt,
+    );
+    expect(prompt).toContain("FreeDuet videos: /freeduet-style.");
+  });
+});
+
+/* D459: live on 29 December 2026 Iris, asked about learned skills on a turn without the day note, did not say
+   that a skill waits for the person's approval (eval iris-66). */
+describe("Iris can speak of skills on any turn", () => {
+  test("her prompt says a skill is proposed, then approved by the person, and that without the note she sees none", async () => {
+    const rows = await memberRows();
+    const prompt = String(
+      rows.find((row) => row.id === "freeduet")?.system_prompt,
+    ).replace(/\s+/g, " ");
+    expect(prompt).toContain(
+      "A learned skill is different: it is first proposed, and is used only after the person approves it, on its card or on the Skills page.",
+    );
+    expect(prompt).toContain(
+      "without that note you cannot see which learned skills exist, so point to the Skills page.",
+    );
   });
 });

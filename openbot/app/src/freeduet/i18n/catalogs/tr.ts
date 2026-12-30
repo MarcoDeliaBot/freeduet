@@ -359,6 +359,19 @@ export const tr: Catalog<typeof EN> = {
   "wide.stateWaiting": "Seni bekliyor",
   "wide.stateWorking": "Üzerinde çalışıyor",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Devam et",
+  "chat.continue.buttonChecked": "Kontrol et, sonra devam et",
+  "chat.continue.warning":
+    "Bazı işlemler zaten yapılmış olabilir. Devam etmeden önce kontrol edin.",
+  "chat.continue.noResult": "sonuç yok",
+  "chat.continue.handoff": "Bir iş arkadaşına sormak",
+  "chat.continue.otherAction": "Başka bir işlem",
+  "chat.continue.message":
+    "Kaldığın yerden devam et. Daha önce yazdıklarını tekrarlama.",
+  "chat.continue.messageChecked":
+    "Kaldığın yerden devam et. Önce nelerin yapıldığını kontrol et. Yapılmış olabilecek bir işlemi tekrarlama; emin olamıyorsan bana sor.",
+  "chat.continue.notSent":
+    "Hiçbir şey gönderilmedi. Sayfayı yenileyip konuşmayı kontrol edin.",
   "chat.loadingConversation": "Bu konuşma yükleniyor",
   "chat.readAloud": "Sesli oku",
   "chat.stopReading": "Okumayı durdur",
@@ -571,6 +584,10 @@ export const tr: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Hafıza kontrol edildi",
   "tool.own.engines_overview.running": "Motorlar sayfasını okuyorum",
   "tool.own.engines_overview.done": "Motorlar sayfasını okudum",
+  "tool.own.sort_notes.running": "Notlar düzenleniyor",
+  "tool.own.sort_notes.done": "Notlar düzenlendi",
+  "tool.own.propose_skill.running": "Beceri taslağı hazırlanıyor",
+  "tool.own.propose_skill.done": "Beceri taslağı hazırlandı",
   "tool.own.remember_personal_fact.running": "Hafızaya kaydediyorum",
   "tool.own.remember_personal_fact.done": "Hafızaya kaydedildi",
   "tool.personal.searchEmail.running": "E-postanda arıyor",
@@ -1198,7 +1215,7 @@ export const tr: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Çalıştırmaları gör",
   "responsibilities.hideRuns": "Çalıştırmaları gizle",
   "passwords.description":
-    "Bir asistanı bir web sitesinde oturum açtırırken kaydettiğin girişler. Asistanlar bunları asla görmez ve her kullanımı sen onaylarsın.",
+    "Bir asistanı bir web sitesinde oturum açtırırken kaydettiğin girişler. Her kullanımı sen onaylarsın ve bunlar konuşmalara eklenmez. Parola asistanın bilgisayarında yazılır; yalnızca ona emanet etmeye razı olduğun girişleri kaydet.",
   "passwords.saved": "Kayıtlı girişler",
   "passwords.loadError": "Parolaların yüklenemedi. Sayfayı yenile.",
   "passwords.off":
@@ -1392,6 +1409,10 @@ export const tr: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} ve {b}",
   "passwords.saveTo": "Parolalara Kaydet",
+  "passwords.httpsOnly":
+    "Kayıtlı girişler yalnızca https adreslerinde kullanılır, çünkü http ile parolayı yol üzerindeki başkaları okuyabilir.",
+  "passwords.exampleKey":
+    "Bu kurulum hâlâ herkese açık örnek anahtarı kullanıyor: veritabanının bir kopyasına sahip olan herkes kayıtlı bir parolayı okuyabilir. Anahtarı değiştirmek için FreeDuet'i durdur, openbot klasöründe bun scripts/rekey-vault.ts komutunu çalıştır ve adımlarını izle. Anahtarı elle değiştirme: kayıtlı girişler artık açılmaz.",
   "responsibilities.run.waitKind.approval": "Onayını",
   "responsibilities.run.waitKind.question": "Yanıtını",
   "responsibilities.run.waitKind.handoff": "Devralmanı",
@@ -3928,7 +3949,7 @@ export const tr: Catalog<typeof EN> = {
     "Asistanın tarayıcısını aç ve kendin giriş yap. Sonra “Giriş yaptım” seç; asistan devam eder.",
   "member.pw.openBrowser": "Asistanın tarayıcısını aç",
   "member.pw.goesIn":
-    "Bu doğrudan asistanın tarayıcısına gider. Asistan yalnızca işe yarayıp yaramadığını öğrenir.",
+    "Bu, konuşmaya değil asistanın tarayıcısına gider. Asistanın bilgisayarında yazılır; yalnızca ona emanet etmeye razı olduğun bir girişi gir.",
   "member.about.team":
     "Ücretsiz, açık kaynaklı bir asistan ekibi. Zaten sahip olduğun yapay zekâ planlarıyla çalışır.",
   "member.lib.reachComputer":
@@ -4105,7 +4126,7 @@ export const tr: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Not defteri",
   "notebook.lead":
-    "Her bitmiş işten sonra {name} kısa bir not bırakır. Bir sonraki işten önce {name} son üç notu okur. Notları burada okuyabilir ve istediğini silebilirsin. Bir not asla kural değildir.",
+    "Her bitmiş işten sonra {name} kısa bir not bırakır. Bir sonraki işten önce {name} en yeni notu ve işe en çok uyan iki notu okur. FreeDuet notların bir kopyasını sunucunda saklar. Notları burada okuyabilir ve istediğini silebilirsin. Bir notu silmek hem notu hem de kopyasını kaldırır. Bir not asla kural değildir. Iris bir beceri taslağı hazırlarken bir nottan söz alıntıladıysa, o sözler o konuşmada kalır.",
   "notebook.empty":
     "Henüz not yok. {name} her bitmiş işten sonra bir tane yazar.",
   "notebook.loading": "Notlar yükleniyor…",
@@ -4299,6 +4320,10 @@ export const tr: Catalog<typeof EN> = {
   "duet.question.answered": "Bu soru yanıtlandı.",
   "duet.question.yourAnswer": "Yanıtın",
   "duet.question.send": "Yanıtı gönder",
+  "duet.question.passedOn":
+    "Iris bunu yanıtlamadı, bu yüzden soru sana geliyor. Iris aynı şeyi zaten sorduysa bu aynı sorudur.",
+  "duet.question.withheld":
+    "Soru gösterilmiyor: bir parola, anahtar veya kart numarası içeriyor gibi görünüyordu.",
   "duet.when.today": "bugün {time}",
   "duet.when.yesterday": "dün {time}",
   "duet.when.on": "{day}",
@@ -4866,4 +4891,147 @@ export const tr: Catalog<typeof EN> = {
   "preview.notSent":
     "Önizlemeden gönderdiğin mesaj iletilmedi: üye hâlâ meşgul. Yazdıkların, önizleme sayfasında kalır; görmek için bölümü yeniden işaretle.",
   // D414-preview-page-end
+  // D435-learning-switch
+  "learningSwitch.title": "Hatalardan öğrenme",
+  "learningSwitch.off": "Kapalı",
+  "learningSwitch.propose": "Yalnızca öneri",
+  "learningSwitch.apply": "Kendiliğinden uygula",
+  "learningSwitch.offHelp":
+    "Üyeler hiçbir şey not etmez ve ders önerilmez. Onayladığın dersler ve beceriler kullanılmaya devam eder; kendiliğinden uygulananlar duraklatılır. Hiçbir yeni beceri önerilmez veya denetlenmez.",
+  "learningSwitch.proposeHelp":
+    "Aynı tür hata 3 farklı günde yinelenince Iris bir ders önerir. Ders yalnızca sen onaylayınca geçerli olur. Iris notlarınızdan beceriler de önerir; her biri onayınızı bekler.",
+  "learningSwitch.applyHelp":
+    "3 farklı günde görülen bir hatanın dersi, onayın olmadan geçerli olur; günde en fazla {cap}. Aşağıdan her birini kapatabilirsin. Bu, öğrenilmiş bir beceriyi asla onaylamaz: her biri sizi bekler.",
+  "learningSwitch.atTheComputer":
+    "Bunu yalnızca FreeDuet'in çalıştığı bilgisayardan değiştirebilirsin.",
+  "learningSwitch.cannotApply":
+    "“Kendiliğinden uygula” burada kullanılamıyor: bu kurulum seni bir üyenin bilgisayarından ayırt edemiyor.",
+  "learningSwitch.dialogTitle": "Dersleri kendiliğinden uygula",
+  "learningSwitch.warningAria": "Uyarı",
+  "learningSwitch.warning":
+    "Hata notlarını bir model yazar, gruplar ve dersi kaleme alır. Bir üyenin okuduğu sayfa, e-posta ya da dosya bunları etkilemiş olabilir.",
+  "learningSwitch.warningUnread":
+    "Bir ders geçerli olmadan önce onu kimse denetlemez.",
+  "learningSwitch.warningAccess":
+    "Ders hiçbir izni ve onayı değiştirmez. Yine de üyenin zaten yapabildiği şeylerle ne yaptığını yönlendirebilir; Full access (sormadan hareket etme) açıkken de.",
+  "learningSwitch.warningStays":
+    "“Kendiliğinden uygula” seçeneğinden çıkar çıkmaz kullanılmaz olurlar; yeniden açarsan tekrar kullanılırlar.",
+  "learningSwitch.warningWhere":
+    "Yalnızca sen bir üyeyle burada ya da uzaktan sohbet ederken ve o anda devredilen işte kullanılırlar. Grup sohbetlerinde, aktarılan yanıtlarda, üyenin tek başına ya da bir onaydan sonra sürdürdüğü işlerde, rutinlerde, tetikleyicilerde, check-in'lerde ve mesajlaşma uygulamalarında kullanılmazlar.",
+  "learningSwitch.warningEveryone":
+    "Birden çok kullanıcı varsa herkesin konuşmalarında geçerlidir.",
+  "learningSwitch.understood":
+    "Derslerin, kimse okumadan geçerli olacağını anlıyorum.",
+  "learningSwitch.confirm": "Aç",
+  "learningSwitch.appliedTitle": "Kendiliğinden uygulananlar",
+  "learningSwitch.seen":
+    "Hata {days} farklı günde görüldü. Uygulanma tarihi: {date}.",
+  "learningSwitch.switchOff": "Kapat",
+  "learningSwitch.switchOffAria": "{code} dersini kapat",
+  "learningSwitch.withdrawn":
+    "{code} dersi kapatıldı. Onu bekleyen değişiklik ({change}) de geri çekildi: onaylanacak bir şey kalmadı.",
+  "learningSwitch.loadError": "Bu ayar okunamadı.",
+  "learningSwitch.saveError": "Değişiklik kaydedilemedi.",
+  "learningSwitch.paused":
+    "Duraklatıldı: burada “Kendiliğinden uygula” seçili değilken kullanılmaz. Yeniden açarsan tekrar kullanılır.",
+  "learningSwitch.unreachable":
+    "FreeDuet bu ayarı saklayan hizmete ulaşamıyor. FreeDuet'i başlatma betiğiyle (scripts/start.sh, Windows'ta başlatıcı) yeniden başlat, sonra sayfayı yenile.",
+  // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Öğrenilen beceriler",
+  "learnedSkills.description":
+    "Notlarından çıkan beceriler. Sen onaylamadan hiçbiri kullanılmaz.",
+  "learnedSkills.empty":
+    "Henüz öğrenilmiş beceri yok. Notlarınızdan beşi aynı tür işle ilgili olduğunda Iris bir tane önerir.",
+  "learnedSkills.loadError":
+    "FreeDuet öğrenilen becerileri yükleyemedi. Sayfayı yenile.",
+  "learnedSkills.setting": "Kontrolden geçmeyen bir beceriyi onaylayabileyim",
+  "learnedSkills.warningLead":
+    "Kontrol hayır dedi, sen yine de evet diyebilirsin.",
+  "learnedSkills.warningAria": "Uyarı",
+  "learnedSkills.warningWrong":
+    "Kontrolden geçmeyen bir beceride notlarının doğrulamadığı ya da tersini söylediği adımlar olabilir.",
+  "learnedSkills.warningRead":
+    "Onaylamadan önce her adımı ve her alıntıyı oku.",
+  "learnedSkills.warningAccess":
+    "Yeni araç ya da izin vermez; şu anda sana sorulan şeyler yine sorulur.",
+  "learnedSkills.understood": "Anladım",
+  "learnedSkills.turnOn": "Aç",
+  "learnedSkills.atTheComputer":
+    "Bunu yalnızca FreeDuet'in çalıştığı bilgisayardan değiştirebilirsin.",
+  "learnedSkills.cannotActivate":
+    "Bu kurulum seni bir üyenin bilgisayarından ayıramıyor, bu yüzden burada hiçbir şey etkinleştirilemez.",
+  "learnedSkills.needsSetting":
+    "Bu beceri kontrolden geçmedi. Onaylamak için önce “Kontrolden geçmeyen bir beceriyi onaylayabileyim” ayarını aç.",
+  "learnedSkills.forMember": "{name} için",
+  "learnedSkills.forTeam": "Tüm ekip için",
+  "learnedSkills.statusWaiting": "Yanıtını bekliyor",
+  "learnedSkills.statusWaitingRevision":
+    "Açık, yeni bir sürüm de yanıtını bekliyor",
+  "learnedSkills.statusOn": "Açık",
+  "learnedSkills.statusOff": "Kapalı",
+  "learnedSkills.statusClosed": "Onaylanmadı",
+  "learnedSkills.oldText": "Onaylı metin",
+  "learnedSkills.newText": "Yeni metin",
+  "learnedSkills.whenToUse": "Ne zaman kullanılır:",
+  "learnedSkills.ifFails": "Bir adım başarısız olursa:",
+  "learnedSkills.noQuote":
+    "Hiçbir nottan birebir alıntı bu adımı doğrulamıyor.",
+  "learnedSkills.evidenceGone": "Kanıt olan not artık yok.",
+  "learnedSkills.labelGrounded": "Alıntı adımı doğruluyor",
+  "learnedSkills.labelHallucinated": "Alıntı adımı doğrulamıyor",
+  "learnedSkills.labelContradicted": "Notlar tersini söylüyor",
+  "learnedSkills.checkedBy": "Kontrol eden: {engine}",
+  "learnedSkills.share": "Doğrulanan adımlar: {grounded}/{total} (%{percent})",
+  "learnedSkills.score": "Puan: {score}",
+  "learnedSkills.scores": "Puan: {score}. Önceki: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Geçmedi: notlar bir adımın tersini söylüyor.",
+  "learnedSkills.reasonNotGrounded":
+    "Geçmedi: adımların %80'inden azı doğrulandı.",
+  "learnedSkills.reasonNoHigherScore":
+    "Geçmedi: yeni metnin puanı eskisinden yüksek değil.",
+  "learnedSkills.reasonNoAnswer":
+    "Kontrol edilmedi: hiçbir model yanıt vermedi.",
+  "learnedSkills.reasonBadAnswer":
+    "Kontrol edilmedi: modelin yanıtı okunamadı.",
+  "learnedSkills.reasonBaseChanged":
+    "Kontrol edilmedi: onaylı metin değişti, yeniden kontrol edilmesi gerekiyor.",
+  "learnedSkills.use":
+    "Onaylanınca bu üyeler, Iris'in senin için onlara verdiği uygun işlerde onu kendileri kullanır. Onlarla bir sohbette / ile de seçebilirsin. Onlara yeni araç ya da izin vermez.",
+  "learnedSkills.commandNote": "Öğrenilen beceri: {title}",
+  "learnedSkills.checking": "Kontrol ediliyor. Birkaç dakika sürebilir.",
+  "learnedSkills.approve": "Onayla",
+  "learnedSkills.approveAnyway": "Yine de onayla",
+  "learnedSkills.refuse": "Hayır",
+  "learnedSkills.recheck": "Yeniden kontrol et",
+  "learnedSkills.switchOff": "Kapat",
+  "learnedSkills.switchOn": "Aç",
+  "learnedSkills.switchOffNote":
+    "Kapatmak yeni kullanımı durdurur. / ile seçtiğin bir sohbette üye onu hâlâ okuyup izleyebilir.",
+  "learnedSkills.rollback": "Bu sürüme dön",
+  "learnedSkills.delete": "Sil",
+  "learnedSkills.deleteTitle": "Bu beceri silinsin mi?",
+  "learnedSkills.deleteBody":
+    "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz. Geriye kalanlar: bu türe ayrılan notlardaki iş türünün adı, Iris'in seninle konuşmasında yazdığı taslak ve alıntıları ile hemen yeniden önermemek için iş türünün bir parmak izi ve tarih. Üyeler onu kullanmayı bırakır. Kullanıldığı bir konuşmada metni yine de bulunabilir. / ile seçtiğin bir sohbette üye onu hâlâ okuyup izleyebilir.",
+  "learnedSkills.history": "Diğer sürümler ({count})",
+  "learnedSkills.version": "Sürüm {number}",
+  "learnedSkills.stateProposed": "Bekliyor",
+  "learnedSkills.stateActive": "Onaylandı",
+  "learnedSkills.stateSuperseded": "Yerine yenisi geldi",
+  "learnedSkills.stateRefused": "Sen reddettin",
+  "learnedSkills.stateNotChecked": "Kontrol edilmedi",
+  "learnedSkills.stateDidNotPass": "Geçmedi",
+  "learnedSkills.stateWithdrawn":
+    "Geri çekildi: kullandığı bir not silindi ya da değişti",
+  "learnedSkills.errorGone": "Bu beceri artık yok.",
+  "learnedSkills.errorChanged": "Bu beceri değişti. Yeniden oku.",
+  "learnedSkills.errorStale":
+    "Bu sürüm kontrol edildikten sonra onaylı metin değişti. Hiçbir şey etkinleştirilmedi: yeniden kontrol edilmeli.",
+  "learnedSkills.errorVerdict":
+    "Sen okuduktan sonra bu sürümün kontrolü değişti. Hiçbir şey etkinleştirilmedi: yeniden oku.",
+  "learnedSkills.errorTrail":
+    "İşlem kaydedilemedi, bu yüzden hiçbir şey değişmedi. Yeniden dene.",
+  "learnedSkills.errorSave": "Olmadı. Yeniden dene.",
+  // D451-learned-skills-end
 };

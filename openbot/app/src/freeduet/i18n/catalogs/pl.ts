@@ -399,6 +399,19 @@ export const pl: Catalog<typeof EN> = {
   "wide.stateWaiting": "Czeka na Ciebie",
   "wide.stateWorking": "Pracuje nad tym",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Kontynuuj",
+  "chat.continue.buttonChecked": "Sprawdź i kontynuuj",
+  "chat.continue.warning":
+    "Niektóre działania mogły już zostać wykonane. Sprawdź to przed kontynuowaniem.",
+  "chat.continue.noResult": "brak wyniku",
+  "chat.continue.handoff": "Pytanie do współpracownika",
+  "chat.continue.otherAction": "Inne działanie",
+  "chat.continue.message":
+    "Kontynuuj od miejsca, w którym skończyłeś. Nie powtarzaj tego, co już napisałeś.",
+  "chat.continue.messageChecked":
+    "Kontynuuj od miejsca, w którym skończyłeś. Najpierw sprawdź, co już zostało zrobione. Nie powtarzaj działania, które mogło już zostać wykonane; jeśli nie da się tego ustalić, zapytaj mnie.",
+  "chat.continue.notSent":
+    "Nic nie zostało wysłane. Odśwież stronę i sprawdź rozmowę.",
   "chat.loadingConversation": "Wczytywanie tej rozmowy",
   "chat.readAloud": "Przeczytaj na głos",
   "chat.stopReading": "Zatrzymaj czytanie",
@@ -624,6 +637,10 @@ export const pl: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Sprawdzono pamięć",
   "tool.own.engines_overview.running": "Czytam stronę Silniki",
   "tool.own.engines_overview.done": "Przeczytałem stronę Silniki",
+  "tool.own.sort_notes.running": "Porządkowanie notatek",
+  "tool.own.sort_notes.done": "Uporządkowano notatki",
+  "tool.own.propose_skill.running": "Przygotowywanie umiejętności",
+  "tool.own.propose_skill.done": "Przygotowano umiejętność",
   "tool.own.remember_personal_fact.running": "Zapisuję w pamięci",
   "tool.own.remember_personal_fact.done": "Zapisano w pamięci",
   "tool.personal.searchEmail.running": "Przeszukuję pocztę",
@@ -1310,7 +1327,7 @@ export const pl: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Pokaż uruchomienia",
   "responsibilities.hideRuns": "Ukryj uruchomienia",
   "passwords.description":
-    "Dane logowania zapisane przy logowaniu asystenta do strony. Asystenci nigdy ich nie widzą, a każde użycie potwierdzasz.",
+    "Dane logowania zapisane przy logowaniu asystenta do strony. Potwierdzasz każde użycie i nie trafiają one do rozmów. Hasło jest wpisywane na komputerze asystenta, więc zapisuj tylko te dane, które chcesz mu powierzyć.",
   "passwords.saved": "Zapisane dane logowania",
   "passwords.loadError": "Nie udało się wczytać Twoich haseł. Odśwież stronę.",
   "passwords.off":
@@ -1519,6 +1536,10 @@ export const pl: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} i {b}",
   "passwords.saveTo": "Zapisz w Hasłach",
+  "passwords.httpsOnly":
+    "Zapisane dane logowania są używane tylko na adresach https, ponieważ przez http inni po drodze mogą odczytać hasło.",
+  "passwords.exampleKey":
+    "Ta instalacja nadal używa publicznego przykładowego klucza: każdy, kto ma kopię jej bazy danych, mógłby odczytać zapisane hasło. Aby go zmienić, zatrzymaj FreeDuet, uruchom bun scripts/rekey-vault.ts w folderze openbot i wykonaj podane kroki. Nie zmieniaj klucza ręcznie: zapisane dane logowania przestałyby się otwierać.",
   "responsibilities.run.waitKind.approval": "Twoje zatwierdzenie",
   "responsibilities.run.waitKind.question": "Twoją odpowiedź",
   "responsibilities.run.waitKind.handoff": "Twoje przejęcie sprawy",
@@ -4172,7 +4193,7 @@ export const pl: Catalog<typeof EN> = {
     "Otwórz przeglądarkę asystenta i zaloguj się samodzielnie. Potem wybierz „I've signed in” i asystent działa dalej.",
   "member.pw.openBrowser": "Otwórz przeglądarkę asystenta",
   "member.pw.goesIn":
-    "To trafia prosto do przeglądarki asystenta. Asystent dowiaduje się tylko, czy się udało.",
+    "To trafia do przeglądarki asystenta, a nie do rozmowy. Jest wpisywane na komputerze asystenta, więc podaj tylko takie dane, które chcesz mu powierzyć.",
   "member.about.team":
     "Darmowy zespół asystentów o otwartym kodzie. Działa na planach AI, które już masz.",
   "member.lib.reachComputer":
@@ -4365,7 +4386,7 @@ export const pl: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Notatnik",
   "notebook.lead":
-    "Po zakończeniu każdego zadania {name} zapisuje jedną krótką notatkę. Przed następnym zadaniem {name} czyta trzy ostatnie. Tutaj możesz je przeczytać i usunąć dowolną z nich. Notatka nigdy nie jest zasadą.",
+    "Po zakończeniu każdego zadania {name} zapisuje jedną krótką notatkę. Przed następnym zadaniem {name} czyta najnowszą notatkę i dwie najlepiej pasujące do zadania. FreeDuet przechowuje kopię notatek na twoim serwerze. Tutaj możesz przeczytać notatki i usunąć dowolną z nich. Usunięcie notatki kasuje zarówno ją, jak i jej kopię. Notatka nigdy nie jest zasadą. Jeśli Iris zacytowała słowa z notatki, przygotowując umiejętność, te słowa zostają w tamtej rozmowie.",
   "notebook.empty":
     "Na razie brak notatek. {name} pisze jedną po każdym zakończonym zadaniu.",
   "notebook.loading": "Wczytywanie notatek…",
@@ -4570,6 +4591,10 @@ export const pl: Catalog<typeof EN> = {
   "duet.question.answered": "Na to pytanie już odpowiedziano.",
   "duet.question.yourAnswer": "Twoja odpowiedź",
   "duet.question.send": "Wyślij odpowiedź",
+  "duet.question.passedOn":
+    "Iris na to nie odpowiedziała, więc pytanie trafia do ciebie. Jeśli Iris już o to pytała, to to samo pytanie.",
+  "duet.question.withheld":
+    "Pytanie nie jest wyświetlane: wyglądało na to, że zawiera hasło, klucz lub numer karty.",
   "duet.when.today": "dzisiaj o {time}",
   "duet.when.yesterday": "wczoraj o {time}",
   "duet.when.on": "dnia {day}",
@@ -5145,4 +5170,151 @@ export const pl: Catalog<typeof EN> = {
   "preview.notSent":
     "Wiadomość z podglądu nie została wysłana: członek zespołu jest nadal zajęty. Twoje słowa zostaną na stronie podglądu; zaznacz element jeszcze raz, aby je zobaczyć.",
   // D414-preview-page-end
+  // D435-learning-switch
+  "learningSwitch.title": "Nauka na błędach",
+  "learningSwitch.off": "Wyłączone",
+  "learningSwitch.propose": "Tylko propozycje",
+  "learningSwitch.apply": "Stosuj samo",
+  "learningSwitch.offHelp":
+    "Asystenci niczego nie notują i żadna lekcja nie jest proponowana. Zatwierdzone lekcje i umiejętności nadal działają; te zastosowane samoczynnie są wstrzymane. Żadna nowa umiejętność nie jest proponowana ani sprawdzana.",
+  "learningSwitch.proposeHelp":
+    "Gdy ten sam rodzaj błędu wraca w 3 różne dni, Iris proponuje lekcję. Działa dopiero po Twoim zatwierdzeniu. Iris proponuje też umiejętności na podstawie Twoich notatek; każda czeka na Twoją zgodę.",
+  "learningSwitch.applyHelp":
+    "Lekcja z błędu widzianego w 3 różne dni działa bez Twojego zatwierdzenia, najwyżej {cap} dziennie. Poniżej możesz wyłączyć każdą osobno. To nigdy nie zatwierdza wyuczonej umiejętności: każda czeka na Ciebie.",
+  "learningSwitch.atTheComputer":
+    "Możesz to zmienić tylko na komputerze, na którym działa FreeDuet.",
+  "learningSwitch.cannotApply":
+    "„Stosuj samo” nie jest tu dostępne: ta instalacja nie potrafi odróżnić Cię od komputera asystenta.",
+  "learningSwitch.dialogTitle": "Stosowanie lekcji bez zatwierdzania",
+  "learningSwitch.warningAria": "Ostrzeżenie",
+  "learningSwitch.warning":
+    "Notatki o błędach pisze model, on też je grupuje i układa lekcję. Mogła na nie wpłynąć strona, e-mail albo plik, który przeczytał asystent.",
+  "learningSwitch.warningUnread":
+    "Nikt nie sprawdza lekcji, zanim zacznie działać.",
+  "learningSwitch.warningAccess":
+    "Lekcja nie zmienia żadnych uprawnień ani zatwierdzeń. Może jednak wpływać na to, co asystent robi w ramach tego, co już mu wolno, także przy Full access (działanie bez pytania).",
+  "learningSwitch.warningStays":
+    "Przestają działać, gdy tylko wyjdziesz z trybu „Stosuj samo”, i wracają po ponownym włączeniu.",
+  "learningSwitch.warningWhere":
+    "Działają tylko wtedy, gdy samodzielnie rozmawiasz z asystentem, tutaj lub zdalnie, oraz w pracy przekazanej od razu w tej rozmowie. Nie w czatach grupowych, przekazanych odpowiedziach, pracy, którą asystent prowadzi sam lub po zatwierdzeniu, rutynach, wyzwalaczach, check-inach ani komunikatorach.",
+  "learningSwitch.warningEveryone":
+    "Przy większej liczbie użytkowników działają w rozmowach wszystkich.",
+  "learningSwitch.understood":
+    "Rozumiem, że lekcje zaczną działać, zanim ktokolwiek je przeczyta.",
+  "learningSwitch.confirm": "Włącz",
+  "learningSwitch.appliedTitle": "Zastosowane samoczynnie",
+  "learningSwitch.seen":
+    "Błąd widziany w {days} różne dni. Zastosowano {date}.",
+  "learningSwitch.switchOff": "Wyłącz",
+  "learningSwitch.switchOffAria": "Wyłącz lekcję {code}",
+  "learningSwitch.withdrawn":
+    "Lekcja {code} jest wyłączona. Czekająca na nią zmiana ({change}) też została wycofana: nie ma już nic do zatwierdzenia.",
+  "learningSwitch.loadError": "Nie udało się odczytać tego ustawienia.",
+  "learningSwitch.saveError": "Nie udało się zapisać zmiany.",
+  "learningSwitch.paused":
+    "Wstrzymana: nie działa, dopóki nie jest tu wybrane „Stosuj samo”. Zacznie znowu działać po ponownym włączeniu.",
+  "learningSwitch.unreachable":
+    "FreeDuet nie może połączyć się z usługą, która przechowuje to ustawienie. Uruchom FreeDuet ponownie skryptem startowym (scripts/start.sh, a w Windows programem uruchamiającym) i odśwież stronę.",
+  // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Wyuczone skille",
+  "learnedSkills.description":
+    "Skille powstałe z twoich notatek. Nic nie działa, dopóki tego nie zatwierdzisz.",
+  "learnedSkills.empty":
+    "Nie ma jeszcze wyuczonych umiejętności. Iris proponuje ją, gdy pięć Twoich notatek dotyczy tego samego rodzaju pracy.",
+  "learnedSkills.loadError":
+    "FreeDuet nie mógł wczytać wyuczonych skilli. Odśwież stronę.",
+  "learnedSkills.setting":
+    "Pozwól mi zatwierdzić skill, który nie przeszedł kontroli",
+  "learnedSkills.warningLead":
+    "Kontrola powiedziała nie, a ty i tak możesz powiedzieć tak.",
+  "learnedSkills.warningAria": "Uwaga",
+  "learnedSkills.warningWrong":
+    "Skill, który nie przeszedł, może mieć kroki, których twoje notatki nie potwierdzają albo którym przeczą.",
+  "learnedSkills.warningRead":
+    "Przeczytaj każdy krok i każdy cytat, zanim zatwierdzisz.",
+  "learnedSkills.warningAccess":
+    "Nie daje nowych narzędzi ani uprawnień; o co teraz jesteś pytany, o to nadal będziesz pytany.",
+  "learnedSkills.understood": "Rozumiem",
+  "learnedSkills.turnOn": "Włącz",
+  "learnedSkills.atTheComputer":
+    "To można zmienić tylko na komputerze, na którym działa FreeDuet.",
+  "learnedSkills.cannotActivate":
+    "Ta instalacja nie potrafi odróżnić cię od komputera członka zespołu, więc nic nie można tu aktywować.",
+  "learnedSkills.needsSetting":
+    "Ten skill nie przeszedł kontroli. Aby go zatwierdzić, najpierw włącz „Pozwól mi zatwierdzić skill, który nie przeszedł kontroli”.",
+  "learnedSkills.forMember": "Dla: {name}",
+  "learnedSkills.forTeam": "Dla całego zespołu",
+  "learnedSkills.statusWaiting": "Czeka na twoją odpowiedź",
+  "learnedSkills.statusWaitingRevision":
+    "Włączony, a nowa wersja czeka na twoją odpowiedź",
+  "learnedSkills.statusOn": "Włączony",
+  "learnedSkills.statusOff": "Wyłączony",
+  "learnedSkills.statusClosed": "Niezatwierdzony",
+  "learnedSkills.oldText": "Zatwierdzony tekst",
+  "learnedSkills.newText": "Nowy tekst",
+  "learnedSkills.whenToUse": "Kiedy używać:",
+  "learnedSkills.ifFails": "Gdy któryś krok się nie uda:",
+  "learnedSkills.noQuote":
+    "Żaden dokładny cytat z notatki nie potwierdza tego kroku.",
+  "learnedSkills.evidenceGone":
+    "Notatka, która była dowodem, nie jest już dostępna.",
+  "learnedSkills.labelGrounded": "Cytat potwierdza krok",
+  "learnedSkills.labelHallucinated": "Cytat nie potwierdza kroku",
+  "learnedSkills.labelContradicted": "Notatki mówią co innego",
+  "learnedSkills.checkedBy": "Sprawdził: {engine}",
+  "learnedSkills.share":
+    "Potwierdzone kroki: {grounded} z {total} ({percent}%)",
+  "learnedSkills.score": "Ocena: {score}",
+  "learnedSkills.scores": "Ocena: {score}. Wcześniej: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Nie przeszedł: notatki przeczą jednemu z kroków.",
+  "learnedSkills.reasonNotGrounded":
+    "Nie przeszedł: potwierdzonych jest mniej niż 80% kroków.",
+  "learnedSkills.reasonNoHigherScore":
+    "Nie przeszedł: nowy tekst nie ma wyższej oceny niż stary.",
+  "learnedSkills.reasonNoAnswer":
+    "Niesprawdzony: żaden model nie odpowiedział.",
+  "learnedSkills.reasonBadAnswer":
+    "Niesprawdzony: nie dało się odczytać odpowiedzi modelu.",
+  "learnedSkills.reasonBaseChanged":
+    "Niesprawdzony: zatwierdzony tekst się zmienił, więc trzeba sprawdzić jeszcze raz.",
+  "learnedSkills.use":
+    "Po zatwierdzeniu ci członkowie sami używają go przy pasujących zadaniach, które Iris przekazuje im w Twoim imieniu. Możesz też wybrać go przez / na czacie z nimi. Nie daje im nowych narzędzi ani uprawnień.",
+  "learnedSkills.commandNote": "Wyuczona umiejętność: {title}",
+  "learnedSkills.checking": "Trwa sprawdzanie. Może to potrwać kilka minut.",
+  "learnedSkills.approve": "Zatwierdź",
+  "learnedSkills.approveAnyway": "Zatwierdź mimo to",
+  "learnedSkills.refuse": "Nie",
+  "learnedSkills.recheck": "Sprawdź ponownie",
+  "learnedSkills.switchOff": "Wyłącz",
+  "learnedSkills.switchOn": "Włącz",
+  "learnedSkills.switchOffNote":
+    "Wyłączenie kończy nowe użycia. W rozmowie, w której wybrano ją przez /, członek zespołu nadal może ją przeczytać i stosować.",
+  "learnedSkills.rollback": "Wróć do tej wersji",
+  "learnedSkills.delete": "Usuń",
+  "learnedSkills.deleteTitle": "Usunąć ten skill?",
+  "learnedSkills.deleteBody":
+    "„{title}” zostanie usunięty razem ze wszystkimi wersjami i ich cytatami. Tego nie da się cofnąć. Zostają: nazwa rodzaju pracy na notatkach tak posortowanych, szkic, który Iris napisała w rozmowie z tobą, z cytatami, oraz skrót rodzaju pracy z datą, aby nie proponować jej od razu ponownie. Członkowie przestają go używać. Rozmowa, w której był użyty, może nadal zawierać jego treść. W rozmowie, w której wybrano ją przez /, członek zespołu nadal może ją przeczytać i stosować.",
+  "learnedSkills.history": "Inne wersje ({count})",
+  "learnedSkills.version": "Wersja {number}",
+  "learnedSkills.stateProposed": "Czeka",
+  "learnedSkills.stateActive": "Zatwierdzona",
+  "learnedSkills.stateSuperseded": "Zastąpiona",
+  "learnedSkills.stateRefused": "Odrzucona przez ciebie",
+  "learnedSkills.stateNotChecked": "Niesprawdzona",
+  "learnedSkills.stateDidNotPass": "Nie przeszła",
+  "learnedSkills.stateWithdrawn":
+    "Wycofana: użyta notatka została usunięta lub zmieniona",
+  "learnedSkills.errorGone": "Tego skilla już nie ma.",
+  "learnedSkills.errorChanged":
+    "Ten skill się zmienił. Przeczytaj go jeszcze raz.",
+  "learnedSkills.errorStale":
+    "Zatwierdzony tekst zmienił się po sprawdzeniu tej wersji. Nic nie zostało aktywowane: trzeba sprawdzić jeszcze raz.",
+  "learnedSkills.errorVerdict":
+    "Kontrola tej wersji zmieniła się po tym, jak ją przeczytałeś. Nic nie zostało aktywowane: przeczytaj jeszcze raz.",
+  "learnedSkills.errorTrail":
+    "Nie udało się zapisać tej czynności, więc nic się nie zmieniło. Spróbuj ponownie.",
+  "learnedSkills.errorSave": "Nie udało się. Spróbuj ponownie.",
+  // D451-learned-skills-end
 };

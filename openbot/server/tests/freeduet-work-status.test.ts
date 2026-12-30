@@ -177,7 +177,11 @@ describe("states with a fake clock", () => {
 });
 
 describe("GET /api/freeduet/work-status", () => {
-  const app = (signedIn: boolean, rows: HopRow[] = [hop()]) => {
+  const app = (
+    signedIn: boolean,
+    rows: HopRow[] = [hop()],
+    relays?: () => Promise<string[]>,
+  ) => {
     const root = new Hono();
     root.route(
       "/api/freeduet/work-status",
@@ -190,6 +194,7 @@ describe("GET /api/freeduet/work-status", () => {
         {
           hops: async () => rows,
           attention: async () => [],
+          ...(relays ? { relays } : {}),
         },
         createWorkNotes(() => NOW),
         () => NOW,
@@ -217,7 +222,12 @@ describe("GET /api/freeduet/work-status", () => {
     };
     const body = envelope["work-status"];
     expect(Object.keys(envelope)).toEqual(["work-status"]);
-    expect(Object.keys(body).sort()).toEqual(["at", "handoffs", "members"]);
+    expect(Object.keys(body).sort()).toEqual([
+      "at",
+      "handoffs",
+      "members",
+      "relaying",
+    ]);
     expect(Object.keys(body.handoffs[0] ?? {}).sort()).toEqual([
       "fromBotId",
       "id",
@@ -233,6 +243,27 @@ describe("GET /api/freeduet/work-status", () => {
       "toName",
     ]);
     expect(JSON.stringify(body)).not.toMatch(/actorId|p1"/);
+  });
+
+  test("answers still to be said are named, and unread is null, never an empty list (D457)", async () => {
+    const relaying = async (relays?: () => Promise<string[]>) => {
+      const response = await app(true, [hop()], relays).request(
+        "/api/freeduet/work-status",
+      );
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as {
+        "work-status": { relaying: string[] | null };
+      };
+      return body["work-status"].relaying;
+    };
+    expect(await relaying(async () => ["thread-1"])).toEqual(["thread-1"]);
+    expect(await relaying(async () => [])).toEqual([]);
+    expect(await relaying()).toBeNull();
+    expect(
+      await relaying(async () => {
+        throw new Error("no database");
+      }),
+    ).toBeNull();
   });
 
   test("it answers GET only", async () => {

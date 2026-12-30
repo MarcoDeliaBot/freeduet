@@ -8,6 +8,14 @@ import { newId } from "../new-id";
 const UNANSWERED =
   "This call produced no result: the surface was interrupted before it could answer. Do not assume it succeeded.";
 
+/** D457: whether a result is the repair's own "no result", which says nothing was done or not. */
+export function isUnansweredResult(message: {
+  role: string;
+  content?: unknown;
+}): boolean {
+  return message.role === "tool" && message.content === UNANSWERED;
+}
+
 /** A tool result message, which AG-UI models as its own role. */
 type ToolResult = { role: "tool"; toolCallId: string };
 

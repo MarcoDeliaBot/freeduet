@@ -32,6 +32,7 @@ import {
   droppedBrief,
   NOTEBOOK_NOTE,
   type NotebookGateway,
+  type NoteIndex,
   notesBrief,
   noteTool,
   REVIEW_NOTE,
@@ -97,7 +98,15 @@ export type ThreadRunner = {
   stop?: (input: { threadId: string; runId: string }) => Promise<unknown>;
 };
 
-export function createHandoffDelivery(options: {
+/**
+ * D267 and D446: a notebook is the computer's file calls AND the server's copy of the notes. A caller that gives the
+ * first says what the second is (`null`: none), so the composition cannot lose it without the type checker.
+ */
+export type NotebookParts =
+  | { notebookFiles: NotebookGateway; noteIndex: NoteIndex | null }
+  | { notebookFiles?: undefined; noteIndex?: undefined };
+
+type HandoffDeliveryOptions = {
   /**
    * The addressed Bot, built for the person whose conversation this is.
    *
@@ -250,17 +259,31 @@ export function createHandoffDelivery(options: {
    * again when a task is tried again. Absent, the board is in memory only, as before.
    */
   whiteboardFiles?: CheckpointGateway;
-  /**
-   * D267: the computer's file calls, for the member's notebook: the last three notes are put in the brief of a task the
-   * person started, and the tool `write_note` keeps this task's note. Absent, no hop has a notebook.
+  /*
+   * D267: `notebookFiles` and `noteIndex` are in `NotebookParts`, above. With the files, three notes of the member are
+   * put in the brief of a task the person started, and the tool `write_note` keeps this task's note. Without them, no
+   * hop has a notebook.
    */
-  notebookFiles?: NotebookGateway;
   /**
    * D269: clears finished whiteboard files of this member's computer once a day, in the background, when a hop starts on it
    * (`freeduet/whiteboard-prune.ts`). Absent, nothing is cleared.
    */
   whiteboardPruner?: BoardPruner;
-}): HandoffDelivery {
+  /**
+   * D455: the block of an approved learned skill that fits this hop, or null (`freeduet/learned-skills/use.ts`, which
+   * holds the rules of when). Asked with the conversation's lock held, just before the run. Absent, no hop gets one.
+   */
+  learnedSkillFor?: (work: HandoffWork) => Promise<string | null>;
+  /**
+   * D458: `ask_iris` for a FORWARD hop, or null when this hop may not ask (`freeduet/passed-question.ts`, which holds
+   * the rules of who). Absent, no hop gets it.
+   */
+  askIris?: (work: HandoffWork, hopKey: string) => Promise<HeadlessTool | null>;
+};
+
+export function createHandoffDelivery(
+  options: HandoffDeliveryOptions & NotebookParts,
+): HandoffDelivery {
   const {
     admission,
     agentFor,
@@ -281,14 +304,14 @@ export function createHandoffDelivery(options: {
   } = options;
   const boards = options.whiteboards;
   const notebook = options.notebookFiles
-    ? createNotebook(options.notebookFiles)
+    ? createNotebook(options.notebookFiles, options.noteIndex ?? undefined)
     : undefined;
   const boardFiles = options.whiteboardFiles
     ? createBoardFiles(options.whiteboardFiles)
     : undefined;
 
   return {
-    async deliver({ work, message, shown, assertion }) {
+    async deliver({ work, message, shown, assertion, key }) {
       /*
        * Admitted before anything else, as every headless turn is: refused if the person paused the
        * Bot while this hop waited, or if "Use Bots" or the model allowlist refuse it, before the Bot
@@ -517,6 +540,11 @@ export function createHandoffDelivery(options: {
          * are the row's own and the model names none of them (`freeduet/whiteboard.ts`). It is closed in the
          * `finally` below, after which it refuses every write.
          */
+        // D458: the colleague's one question to Iris, for a forward hop that may have it.
+        if (lightsAskingChannel && key) {
+          const ask = await options.askIris?.(work, key);
+          if (ask) computer.push(ask);
+        }
         let runMessage = message;
         if (lightsAskingChannel && boards) {
           const who = {
@@ -549,7 +577,8 @@ export function createHandoffDelivery(options: {
           }
           /*
            * D267, THE NOTEBOOK. Only for a task the person started themselves (a routine, a check-in, a trigger or a memory
-           * run neither reads nor writes a note). The last three notes of this member go into the brief as outside data
+           * run neither reads nor writes a note). Three notes of this member (D446: the newest and the two that best match
+           * the task, else the last three) go into the brief as outside data
            * (D205) after the server's own fixed paragraph, and the tool keeps this task's note. A note grants nothing.
            */
           if (
@@ -557,7 +586,7 @@ export function createHandoffDelivery(options: {
             (work.initiator === undefined || work.initiator.kind === "person")
           ) {
             const actor = hopActor(work);
-            const recent = await notebook.recent(who, actor);
+            const recent = await notebook.recent(who, actor, work.task);
             const brief = notesBrief(recent);
             runMessage = `${runMessage}\n\n${NOTEBOOK_NOTE}${brief ? `\n\n${brief}` : ""}`;
             computer.push(
@@ -620,6 +649,10 @@ export function createHandoffDelivery(options: {
         }
 
         const runId = held.runId;
+
+        // D455: picked now and not earlier, so a skill switched off while the task waited is not used.
+        const skill = await options.learnedSkillFor?.(work);
+        if (skill) runMessage = `${runMessage}\n\n${skill}`;
 
         /*
          * THE CONVERSATION GOES ON THE AGENT, NOT IN THE RUN.
@@ -815,6 +848,7 @@ export function createHandoffDelivery(options: {
             `${name} has not finished: it stopped on ${waiting === 1 ? "a card" : `${waiting} cards`} that only the person can decide. The card is in this conversation, under your hand-off line, and also in Tasks (Needs input). Nothing it was waiting on has been done. If the person allows it, ${name} carries on from there and its result comes back to you; if they refuse, you are told that too. Tell the person the card is waiting for their yes right here under your hand-off, and do not hand the same job over again while it is open.`,
           ].join("\n\n"),
           answerShown,
+          stoppedOnCard: true,
           ...collected,
         };
       }

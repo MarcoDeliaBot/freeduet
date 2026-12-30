@@ -178,6 +178,45 @@ const TEXT = {
     en: "{name} has shown no sign of life for {minutes} min. You can open the mirror (Watch) to see what {name} is doing, ask Iris to check on {name}, or wait a little longer.",
     it: "{name} non dà segni di vita da {minutes} min. Puoi aprire lo specchio (Guarda) per vedere cosa sta facendo {name}, chiedere a Iris di controllare {name}, oppure aspettare ancora un po'.",
   },
+  /*
+   * D453: a colleague's answer, or the news that it did not come, could not be worked on and nothing will
+   * try again (`relay-lost-notice.ts`). Names only: `{colleague}` was asked, `{asker}` asked.
+   */
+  "relay.lost": {
+    en: "{colleague}'s answer arrived, but {asker} could not work on it. Ask {asker} again.",
+    it: "La risposta di {colleague} è arrivata, ma {asker} non è riuscito a lavorarci. Chiedi di nuovo a {asker}.",
+  },
+  "relay.lostShown": {
+    en: "{colleague}'s answer arrived, but {asker} could not work on it. You can read {colleague}'s words under the hand-off line, or ask {asker} again.",
+    it: "La risposta di {colleague} è arrivata, ma {asker} non è riuscito a lavorarci. Puoi leggere le parole di {colleague} sotto la riga del passaggio, oppure chiedere di nuovo a {asker}.",
+  },
+  "relay.lostCard": {
+    en: "{colleague} stopped on a card that only you can decide, and {asker} could not work on the news. If the card is still waiting, it is in Tasks (Needs input): do not ask for the same job again while it is open.",
+    it: "{colleague} si è fermato su una scheda che solo tu puoi decidere, e {asker} non è riuscito a lavorare sulla notizia. Se la scheda è ancora in attesa, la trovi in Attività (Serve il tuo intervento): non chiedere di nuovo lo stesso lavoro finché è aperta.",
+  },
+  "relay.lostMayHaveActed": {
+    en: "{asker} may already have taken a next step, so check before asking to repeat it.",
+    it: "{asker} potrebbe avere già fatto un passo successivo: controlla prima di far ripetere.",
+  },
+  "relay.noNotice": {
+    en: "{colleague} did not come back with an answer, and {asker} could not tell you more. Ask {asker} again.",
+    it: "{colleague} non ha portato una risposta, e {asker} non è riuscito a dirti di più. Chiedi di nuovo a {asker}.",
+  },
+  /** D458: a passed-on question nobody answered for 7 days (`passed-question.ts`). Names only. */
+  "question.closed": {
+    en: "{colleague}'s question to you was closed after 7 days with no answer. Ask {asker} again if you still want that work.",
+    it: "La domanda di {colleague} per te è stata chiusa dopo 7 giorni senza risposta. Chiedi di nuovo a {asker} se vuoi ancora quel lavoro.",
+  },
+  /** D458: added where a passed-on question reaches a linked app or a phone. */
+  "question.answerInApp": {
+    en: "Answer it in FreeDuet: a reply here is not taken as the answer.",
+    it: "Rispondi in FreeDuet: un messaggio scritto qui non vale come risposta.",
+  },
+  /** D435: a lesson took effect without the person's approval (`mistake-lessons.ts`). Never the lesson's text. */
+  "lesson.appliedAlone": {
+    en: "FreeDuet applied a lesson for {name} on its own ({code}), because the same kind of mistake came back on {days} different days. Nobody read it first. Read it or switch it off in Settings, under Learning from mistakes.",
+    it: "FreeDuet ha applicato da sé una lezione per {name} ({code}), perché lo stesso tipo di errore è tornato in {days} giorni diversi. Nessuno l'ha letta prima. Puoi leggerla o spegnerla in Impostazioni, alla voce Imparare dagli errori.",
+  },
 } as const;
 
 export type PersonTextKey = keyof typeof TEXT;

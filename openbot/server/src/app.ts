@@ -95,7 +95,11 @@ import { mountDesktopConnectionFailure } from "./desktop-connection-failure";
 import { createTranscriptionProvider } from "./dictation/provider";
 import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
+import { cleanedAnswer } from "./freeduet/outside-text-served";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
+import { createLearnedSkillRoutes } from "./freeduet/learned-skills/routes";
+import type { LearnedSkills } from "./freeduet/learned-skills/store";
+import { createLearningSettingRoutes } from "./freeduet/mistake-lessons";
 import { createUpdatesRoutes } from "./freeduet/updates-routes";
 import { readTtsSetting } from "./freeduet/tts";
 import { createLocalTtsRoutes } from "./freeduet/tts-routes";
@@ -128,7 +132,7 @@ import { createTeamDashboardRoutes } from "./freeduet/team-dashboard-routes";
 import type { TeamSources } from "./freeduet/team-dashboard";
 import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
 import { createBoardFiles } from "./freeduet/whiteboard-checkpoint";
-import { createNotebook } from "./freeduet/notebook";
+import { createNotebook, type NoteIndex } from "./freeduet/notebook";
 import { createNotebookRoutes } from "./freeduet/notebook-routes";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
@@ -513,6 +517,15 @@ export function createApp(
     handoffAnswers?: Pick<HandoffAnswerStore, "list">;
     /** D262: the person's starred messages, "Salvati". Absent: no route. */
     savedMessages?: Pick<SavedMessageStore, "save" | "list" | "remove">;
+    /**
+     * D446: the server's copy of the notebook notes, for the list and the deletes. Required (`null`: the files only),
+     * so the composition cannot lose it without the type checker.
+     */
+    noteIndex: NoteIndex | null;
+    /**
+     * D451: the person's learned skills, for their own routes (`/api/freeduet/learned-skills`). Absent: no routes.
+     */
+    learnedSkills?: { database: Database; store: LearnedSkills };
     /** D191: the Team dashboard's reads of this person's own rows (hand-offs, approvals). Absent: no route. */
     teamDashboard?: TeamSources;
     /** D227: "Take back control", the signed-in person's own stop of every member's work. Absent: no route. */
@@ -843,6 +856,30 @@ export function createApp(
       auditStore ? auditSink(auditStore) : undefined,
     ),
   );
+  // D435: how members learn from mistakes (off, proposals only, apply alone) and the lessons applied alone.
+  app.route(
+    "/api/freeduet/learning",
+    createLearningSettingRoutes({
+      requireUser,
+      reach: { managedAgent: config.managedAgent },
+      pairing: pairingGate,
+      audit: auditStore ? auditSink(auditStore) : undefined,
+      // Single-user mode with no installation secret cannot tell the person from a member's computer (D62).
+      singleUserWithoutSecret: config.singleUser && !person.install,
+    }),
+  );
+  // D451: the person's own routes over their learned skills. The only way one becomes active.
+  if (coworker?.learnedSkills)
+    app.route(
+      "/api/freeduet/learned-skills",
+      createLearnedSkillRoutes({
+        ...coworker.learnedSkills,
+        requireUser,
+        pairing: pairingGate,
+        audit: auditStore ? auditSink(auditStore) : undefined,
+        singleUserWithoutSecret: config.singleUser && !person.install,
+      }),
+    );
   // D383: the Claude plan sign-in flow (start, finish, cancel), before the status route so "claude" is not read as a provider path.
   app.route(
     "/api/freeduet/connections/claude",
@@ -1707,7 +1744,7 @@ export function createApp(
     app.route(
       "/api/freeduet/notebook",
       createNotebookRoutes(
-        createNotebook(computerGateway),
+        createNotebook(computerGateway, coworker?.noteIndex ?? undefined),
         requireUser,
         agentProfileStore ? computerAccessCheck(agentProfileStore) : canUseBot,
       ),
@@ -1774,6 +1811,9 @@ export function createApp(
         config.managedAgent
           ? {
               token: config.managedAgent.token,
+              // FreeDuet (D442).
+              serverKey: config.managedAgent.serverKey,
+              keyEndpoint: config.managedAgent.endpoint,
               endpoints: [
                 config.managedAgent.endpoint,
                 config.managedAgent.alsoRun,
@@ -1940,6 +1980,7 @@ export function createApp(
           hops: coworker.lifecycle.activity.workStatusRows,
           attention: coworker.lifecycle.activity.attention,
           turns: coworker.lifecycle.activity.ownTurns,
+          relays: coworker.lifecycle.activity.relayThreads,
         },
         undefined,
         undefined,
@@ -2235,6 +2276,16 @@ export function createApp(
         return context.json({ error: parsedCall.error }, 400);
       }
 
+      /*
+       * FreeDuet (D443): what goes back is read by the caller's model, so it goes without hidden characters unless
+       * agent-freeduet serves this Bot. Read from the Bot the signed run names, never from the request, and before the
+       * tool runs, so a read that fails leaves nothing done.
+       */
+      const endpoint =
+        (await agentProfileStore?.endpointOfAgent?.(verdict.botId)) ?? null;
+      const answer = (body: { text: string; isError: boolean }) =>
+        context.json(cleanedAnswer(body, endpoint));
+
       try {
         const deploymentResult = await deploymentToolCaller?.({
           name: parsedCall.value.ref,
@@ -2244,10 +2295,10 @@ export function createApp(
           initiator: verdict.initiator,
           run: verdict.run,
         });
-        if (deploymentResult) return context.json(deploymentResult);
+        if (deploymentResult) return answer(deploymentResult);
 
         if (!pluginStore) {
-          return context.json({
+          return answer({
             text: `${REFUSAL_MARKER} That tool is not registered in this deployment.`,
             isError: true,
           });
@@ -2263,7 +2314,7 @@ export function createApp(
         });
         // Worded by the helper the in-process door uses, so a framework Bot's model reads a vendor's
         // error as the vendor's and not as a result. Neither Bot words it on its way through.
-        return context.json({
+        return answer({
           text: vendorAnswer(result),
           isError: result.isError,
         });
@@ -2301,12 +2352,12 @@ export function createApp(
          * outage, or a fault of this deployment's own, as a policy refusing.
          */
         if (error instanceof PluginRefusedError) {
-          return context.json({
+          return answer({
             text: `${REFUSAL_MARKER} ${withoutStatement(error)}`,
             isError: true,
           });
         }
-        return context.json({
+        return answer({
           text:
             error instanceof Error && !isDeploymentFault(error)
               ? `${TOOL_NOT_CALLED}: ${withoutStatement(error)}`

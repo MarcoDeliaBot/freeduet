@@ -20,9 +20,11 @@ and [docs/ARCHITECTURE.md §3](../../docs/ARCHITECTURE.md).
    refuses because the person has to approve it ends the turn with a question to the person.
 3. After every segment the member's work report becomes a checkpoint and one line in the team log.
    Iris also gets four tools of this service (team log and lessons); lessons the person approved are
-   added to that member's prompt on every run.
+   added to that member's prompt on every run, and so are, only with "apply alone" switched on (off by
+   default, `freeduet/apply_alone.py`, D435), the ones applied by the server's rule, under their own heading, and only
+   in a run somebody watches. Every route but `/health` asks for the server's key, `FREEDUET_LEARNING_KEY`: in the `x-freeduet-learning-key` header besides the agent token, and as `x-api-key` on `/v1/messages` (D442).
 4. `POST /v1/messages` answers the server's own text-only calls, with `x-api-key ==
-   FREEDUET_LOCAL_KEY`: auto-review on Claude Code only; titles, routing, tool selection, triage and
+   FREEDUET_LEARNING_KEY` (D442; `FREEDUET_LOCAL_KEY` is refused): auto-review on Claude Code only; titles, routing, tool selection, triage and
    voice summaries on free assistants first, then Claude Code. Nothing metered runs in M1.
 
 ## Files
@@ -43,6 +45,7 @@ and [docs/ARCHITECTURE.md §3](../../docs/ARCHITECTURE.md).
 | `freeduet/tool_notes.py` | The exact reason `message_bot` was not offered on a run (a hand-off at OpenBot's depth limit, or none given), in the member's system text |
 | `freeduet/person_language.py` | `forwardedProps.openbotPersonLanguage` (from `FREEDUET_PERSON_LANGUAGE`, D26) read as a code and a name, and the one run note that tells the member which language the person reads in a turn nobody wrote |
 | `freeduet/team_log.py`, `lessons.py`, `iris_tools.py`, `origin.py`, `locking.py` | The team log, lessons and Iris's tools; who handed a run over; file locks |
+| `freeduet/earlier_messages.py`, `words.py`, `word_forms.py` | `search_earlier_messages` (D463, off by default: `FREEDUET_SEARCH_EARLIER=on`): the ranked, read-only search of the messages a long conversation left out of the turn; the word rules of the server's `words.ts`; word forms, typing slips and a short it/en list (D471) |
 | `freeduet/engines.py`, `server_calls.py`, `assistants.py` | `engines.yaml`, `/v1/messages` and the free OpenAI-compatible engine |
 | `freeduet/compatible_engine.py` | The `anthropic-compatible` engine, off by default: the same locked-down CLI on an Anthropic-compatible address and the person's own key at it (see "A gateway or a local router" below) |
 | `freeduet/ledger.py` | The spend ledger: what an engine that costs money has cost, kept in `engine-ledger.json`, and the verdict on the person's limits. Built and closed: no paid gateway runs in this release (see "The spend ledger and the limits" below) |
@@ -56,7 +59,8 @@ and [docs/ARCHITECTURE.md §3](../../docs/ARCHITECTURE.md).
 |---|---|
 | `handoff/<botId>/<threadId>/` | Checkpoints: immutable JSON history and a readable `HANDOFF.md` |
 | `team-log.jsonl` | One line per segment: time, member, thread, run, outcome, summary, `from_iris`, approvals, `report_guard` (whether the report guard had to ask), and `cannot_guard` when the cannot guard asked again. Rotated at 10 MB |
-| `lessons/<member>.json` | Lessons, pending until the person replies `approve <code>` to Iris (rule in `freeduet/lessons.py`) |
+| `lessons/<member>.json` | Lessons, pending until the person replies `approve <code>` to Iris (rule in `freeduet/lessons.py`), or applied by the rule of `freeduet/apply_alone.py` when the person switched "apply alone" on |
+| `learning.json` | The person's choice for learning from mistakes (`off`, `propose`, the default, or `apply` with `confirmed_at`), written from Settings |
 | `engine-state.json` | Each engine's state (ready, degraded, open, half-open, signed out), limited-until and counters, so a limit survives a restart. No engine text, no account, no key. `FREEDUET_ENGINE_STATE_FILE` moves it (a bare name is a file of this directory). A missing or corrupt file starts clean and is named in `GET /engines` |
 | `engine-ledger.json` | Only when a paid engine is held to the person's limits, which no release so far does: per turn what the engine reported (tokens, and a cost only if it stated one), the totals per UTC day and month. No message, key, path or member. `FREEDUET_ENGINE_LEDGER_FILE` moves it (a bare name is a file of this directory). A damaged file is never read as "nothing spent" (see "The spend ledger and the limits" below) |
 
@@ -136,7 +140,7 @@ computer): a paid one is refused for now. Nothing here is automated, and steps 1
    ```
 
 3. Run `export LOCAL_ROUTER_KEY=...` (your own key at that endpoint), then `docker compose up -d agent-freeduet`, then
-   `curl -s -H "x-openbot-agent-token: <MANAGED_AGENT_TOKEN from .env>" http://127.0.0.1:4230/engines`. Expected: a row
+   `curl -s -H "x-openbot-agent-token: <MANAGED_AGENT_TOKEN from .env>" -H "x-freeduet-learning-key: <FREEDUET_LEARNING_KEY from .env>" http://127.0.0.1:4230/engines`. Expected: a row
    with `"id": "local-free-router"`, `"kind": "anthropic-compatible"` and `"state": "ready"`, and neither the key nor the
    address anywhere in the output (the same command piped to `grep -c "$LOCAL_ROUTER_KEY"` prints `0`).
 4. Send Iris one short message that needs no tool ("Reply with one word."). Expected: an answer, and the usage shows at

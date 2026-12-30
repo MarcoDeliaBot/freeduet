@@ -11,9 +11,9 @@ from freeduet.app import app
 from freeduet.stream_json import StreamParser
 from fake_engines import Fake
 from gateway_support import chain
-from helpers import MANAGED_TOKEN, post_run, run_body, standing, types
+from helpers import SERVER_AUTH, post_run, run_body, standing, types
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Write the plan as a page."}]
 WEEK_END = datetime(2100, 1, 1, tzinfo=UTC).timestamp()
 PAID = {"billing": "metered"}

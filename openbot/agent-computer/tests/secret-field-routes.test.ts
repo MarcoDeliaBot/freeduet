@@ -106,7 +106,7 @@ describe("writes into a page", () => {
       "secret-masking.ts": 2,
       // The model's menu and date entry (D123): refuses a sensitive field before it writes.
       "select-field.ts": 2,
-      "sign-in.ts": 3,
+      "sign-in.ts": 2,
     });
   });
 });

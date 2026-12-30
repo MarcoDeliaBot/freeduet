@@ -23,9 +23,9 @@ from freeduet.claude_engine import ClaudeEngine
 from freeduet.engine_breaker import CORRUPT, MISSING, FileStore
 from freeduet.engine_state import EngineState
 from golden_support import Launches
-from helpers import MANAGED_TOKEN, TOOL_TOKEN, post_run, run_body, standing, tool, types
+from helpers import MANAGED_TOKEN, SERVER_AUTH, TOOL_TOKEN, post_run, run_body, standing, tool, types
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Write the plan as a page."}]
 FIELDS = {
     "id", "label", "kind", "state", "available", "limited_until", "last_failure_kind", "consecutive_failures",

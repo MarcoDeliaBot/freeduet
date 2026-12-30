@@ -8,6 +8,97 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**Saved logins are used on https only, and a sign-in form that posts to another origin is not filled in (D474).**
+A login saved earlier on an http address stays listed and deletable and is not typed; a login can still be typed
+once on such a site. `http://localhost`, `127.0.0.0/8` and `[::1]` count as secure. A site whose login form posts to
+another origin (another subdomain included) was filled in before and now asks you to take over the browser; the bare
+domain and its own `www.` host, both https, count as the same site. The address reported after a sign-in no longer
+carries its query or fragment. With the
+public example `KEY_ENCRYPTION_KEY` the form and the Passwords page warn you; `bun scripts/rekey-vault.ts` changes
+the key and keeps saved logins readable.
+
+**More passwords and keys are now masked before a text leaves the computer (D470).** A setting such as
+`DB_PASSWORD=...` or `api_key: ...`, the password inside a connection string, an `Authorization: Basic` header and
+the body of a private key block were sent as they were. Only the value is hidden, so a model still reads which
+setting it is.
+
+**A member gets where a mail's links go (D468).** After the words of each link a person sees comes its address,
+`Read the guide <https://…>`, with a note when the words name another site. A trigger's `text` filter sees no
+addresses, so no filter needs changing. When the mail reader is busy, every email trigger now asks for the mail
+again instead of starting without its text. Half of an emoji or a zero character from outside is replaced before
+a trigger's event or a chat turn is stored, where it used to lose them, and before the app draws a message.
+
+**A password is now masked when the text that holds it is a JSON string (D469).** A tool result often carries a
+whole file, log or HTTP body as one string, and several ways of writing a password there were not recognised.
+A tool call is given the password with its escapes read for a JSON value, and what is written where a
+backslash may be a letter; text a model reads or writes stays as it was.
+
+**Keys, passwords and card numbers are now masked when terminal colour codes stand inside them (D467).** A
+search that colours its match writes codes around part of a value or of its label, and such a value was not
+recognised. Where a terminal's colours cut a value, a tool call now receives it without them, and the text shown
+again loses the colour of that part. What was masked before stays masked.
+
+**Keys and card numbers right after any terminal control sequence are now masked (D466).** D464 read only
+colour codes. Terminal output has other sequences too, such as the "clear line" that coloured `grep` writes
+after each colour, and a key, a `Bearer` token, a card number or a password label right after one was sent as
+it was. Nothing that was masked before is shown now.
+
+**Keys and card numbers right after an escape or a colour code are now masked (D464, fix).** In a tool result a
+new line is written as a backslash and a letter, and a terminal colour code ends in a letter. That letter hid the
+start of the next word from masking: a key, a `Bearer` token, a card number or a password label there was sent
+as it was. Nothing that was masked before is shown now. The mark for hidden page text also stays whole after a password label.
+
+**A member reads what a page shows; hidden text is set apart (D464).** Before, the text handed to a member
+included what the page did not show: closed menus and `details`, `display:none`, off-screen text. Someone
+could write instructions there that the person looking at the page never sees. That text now comes last,
+under a line that says a person does not see it, with its links. It takes the room the shown text leaves
+free, and at least a fifth of the limit when there is hidden text. It can still be read,
+and it is still outside content. Text in the background's colour or under another element is not detected.
+Needs the computer image rebuilt. Not run live; Firefox and WebKit are tested in CI only.
+
+**A member reads what a mail shows; hidden text is set apart (D465).** Before, text a mail did not draw was
+handed to a member with the rest, and with a plain-text copy the member could read other words than the person
+sees. A mail with HTML is now read from its HTML. Hidden text, and what only the plain copy says, such as the
+addresses of links, come last under a line that says a person does not see them. It does not find every way a
+mail can hide text. Table cells are now set apart by tabs. A very large or involved mail is read in part and
+says so. A mail's HTML is read in a separate process that is stopped when it takes too long. Numbered lists
+keep their numbers and quoted lines start with `> `. An email trigger that filters on `text` now sees the HTML's
+reading (line breaks, list marks, references, hidden text left out), so an exact match written for the old text
+may stop matching. It does not start for a mail that could not be read, and writes a log line; when the reader
+was only busy, it answers 503 so that the delivery is sent again. Not run live.
+
+**A colleague's question can reach you (D458).** A member doing a task Iris handed over can ask one question.
+If Iris does not answer it, it waits for you under "Needs you", and your answer goes back through Iris. Such an
+answer approves nothing: cards are asked as before, Full access included. A question left for 7 days is closed.
+Migration `0091_passed_question_open`. Not yet run live.
+
+**A colleague's question in a routine no longer lets "Act without asking" cover the answer (D458).** When a
+colleague asked you something while working for a routine or a trigger, your answer resumed Iris as the routine
+itself, so a write you had picked for it could go with no card. It now asks.
+
+**A colleague's answer lost by a stopped server is now told (D459).** The conversation gets the same fixed line
+as for any answer that cannot be worked on. The empty block under a failed turn is no longer read aloud as
+"Continue".
+
+**Members read the notes that fit the task, and lessons keep their evidence (D446, D447).** Before a task
+a member reads its newest note and the two that fit the task best, not only the last three. FreeDuet keeps a
+copy of the notes in its database (migration `0088_note_index`); deleting a note removes both. A lesson keeps
+the sentences behind it and the days the mistake came back, and it changes only through a new rule you
+approve. Not yet run live.
+
+**Learning from mistakes has a setting, and lessons can apply alone (D435).** Settings has "Learning from
+mistakes": off, proposals only (the default) or apply alone. Only an administrator can turn on apply alone:
+a lesson for a mistake seen on three different days then takes effect without your approval, two a day at most.
+
+**Hidden characters are taken out of what a model reads, and the service of the members asks for the server's
+key (D440, D442, D443).** Text from pages, mail, files and tools reaches a model without invisible characters.
+Every route of `agent-freeduet` that the server uses now needs `FREEDUET_LEARNING_KEY`, which the start
+scripts write. Not yet run live.
+
+**Cam has a house style for videos about FreeDuet (D445).** A new skill, `/freeduet-style`, and one
+line in his instructions. It applies only to videos about FreeDuet itself: a video for your own brand keeps
+your colours and look. Not yet run live.
+
 **A lost answer is uncertain, and "done" needs evidence (D424, D425, D426).** When a member's computer
 loses the answer to an action that changes something, the member is told it may already have happened and
 looks before trying again; the audit trail says `computer.action_uncertain`. A click, typed entry, choice

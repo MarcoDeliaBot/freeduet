@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "work_items_passed_question_open_idx" ON "work_items" USING btree (("payload" ->> 'actorId'),("payload" ->> 'threadId')) WHERE "work_items"."kind" = 'person.question' and "work_items"."finished_at" is null and "work_items"."payload" ->> 'passedOn' = 'true';

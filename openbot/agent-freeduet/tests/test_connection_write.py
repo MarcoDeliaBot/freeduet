@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 
 from freeduet import connection_store
 from freeduet.app import app
-from helpers import MANAGED_TOKEN
+from helpers import MANAGED_TOKEN, SERVER_AUTH
 
-HEADERS = {"x-openbot-agent-token": MANAGED_TOKEN}
+HEADERS = SERVER_AUTH
 PREFIX = "sk-ant-" + "oat01"
 
 

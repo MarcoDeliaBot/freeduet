@@ -15,6 +15,9 @@ ASK = [standing(), {"id": "u1", "role": "user", "content": "Hello"}]
 class Stub(EngineAdapter):
     key, label, kind, capabilities = "stub", "Stub", "cli", frozenset()
 
+    def masked(self):
+        return False
+
     def __init__(self, act):
         self.act, self.seen = act, []
 

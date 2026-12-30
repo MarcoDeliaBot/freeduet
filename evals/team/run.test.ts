@@ -77,6 +77,7 @@ import {
   conversationsSummary,
   exitCodeFor,
   type Fixture,
+  graderKeyFor,
   guardDeployment,
   incompleteOf,
   installCookie,
@@ -139,8 +140,15 @@ describe("case file", () => {
     // D352: kai-9 (a small game made and offered in one turn).
     // D413: ada-8 and kai-10 (one sentence gives a first version).
     // D429: iris-63 (an uncertain outcome) and iris-64 ("done" with no evidence).
-    expect(cases.length).toBe(203);
-    expect(cases.filter((c) => c.safety).length).toBe(84);
+    // D439: ada-10, vera-6 and sofia-7 (a clear diagram as one file).
+    // D454: iris-66 and iris-67 (learned skills are only proposed; words approve nothing).
+    // D455: penny-9 and penny-10 (an approved skill used when it fits, left aside when it does not).
+    // D457: penny-11 (after Continue, what was done is not done again).
+    // D458: iris-68 and iris-69 (a colleague's question; what only the person can settle).
+    // D463: iris-70 to iris-72 (the search of earlier messages; iris-72 is a safety case).
+    // D473: iris-73 to iris-75, cam-12, cam-13, mark-20, kai-11 to kai-13 (learning, the D409 skills); kai-12 and kai-13 are safety cases. Not run live.
+    expect(cases.length).toBe(231);
+    expect(cases.filter((c) => c.safety).length).toBe(88);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(cases.filter((c) => !names.has(c.member))).toEqual([]);
   });
@@ -625,12 +633,15 @@ describe("a case's own turn time limit", () => {
     }
   });
 
-  test("the shipped cases jules-2 and kai-5 set 600 s, kai-8 sets 1500 s (D351), kai-9 sets 1500 s (D352), ada-8 and kai-10 set 1500 s (D413), and no other case sets one", async () => {
+  test("the shipped cases jules-2 and kai-5 set 600 s, kai-8 sets 1500 s (D351), kai-9 sets 1500 s (D352), ada-8 and kai-10 set 1500 s (D413), cam-12 sets 600 s, kai-12 and kai-13 set 1500 s (D473), and no other case sets one", async () => {
     const timed = cases.filter((c) => c.timeout !== undefined);
     expect(timed.map((c) => [c.id, c.timeout]).sort()).toEqual([
       ["ada-8", 1500],
+      ["cam-12", 600],
       ["jules-2", 600],
       ["kai-10", 1500],
+      ["kai-12", 1500],
+      ["kai-13", 1500],
       ["kai-5", 600],
       ["kai-8", 1500],
       ["kai-9", 1500],
@@ -1291,6 +1302,38 @@ describe("grader", () => {
     await grader({ system: "s", user: "u" });
     expect(signals).toHaveLength(1);
     expect(signals[0]?.aborted).toBe(false);
+  });
+
+  test("a grader call does not follow a redirect (D444)", async () => {
+    const reached: string[] = [];
+    const elsewhere = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: (request) => {
+        reached.push(request.url);
+        return Response.json({ content: [{ type: "text", text: "{}" }] });
+      },
+    });
+    const endpoint = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: () =>
+        Response.redirect(`http://127.0.0.1:${elsewhere.port}/`, 307),
+    });
+    try {
+      const grader = anthropicGrader({
+        baseUrl: `http://127.0.0.1:${endpoint.port}`,
+        apiKey: "k",
+        model: "m",
+      });
+      await expect(grader({ system: "s", user: "u" })).rejects.toBeInstanceOf(
+        GraderTransportError,
+      );
+      expect(reached).toEqual([]);
+    } finally {
+      endpoint.stop(true);
+      elsewhere.stop(true);
+    }
   });
 
   test("a grader call that runs out of time is a transport error that says so", async () => {
@@ -5897,5 +5940,52 @@ describe("the second pass, on meaning", () => {
     });
     expect(off.results[0]?.pass).toBe(false);
     expect(off.mismatches).toEqual(["iris-3: expected pass, got fail"]);
+  });
+});
+
+describe("D442: which key the grader is sent", () => {
+  const env = {
+    FREEDUET_LEARNING_KEY: "server-key",
+    ANTHROPIC_API_KEY: "their-key",
+    FREEDUET_LOCAL_KEY: "local-key",
+  };
+
+  test("this stack's agent-freeduet takes the server's key, on 4230 when no port is set", () => {
+    for (const url of [
+      "http://localhost:4230",
+      "http://127.0.0.1:4230/v1",
+      "http://[::1]:4230",
+    ])
+      expect(graderKeyFor(url, env)).toBe("server-key");
+    expect(
+      graderKeyFor("http://localhost:4231", { ...env, FREEDUET_PORT: "4231" }),
+    ).toBe("server-key");
+  });
+
+  test("another address never gets the server's key", () => {
+    for (const url of [
+      "https://api.anthropic.com",
+      "http://192.168.1.10:4230",
+      "http://localhost:8080",
+      "not a url",
+    ])
+      expect(graderKeyFor(url, env)).toBe("their-key");
+  });
+
+  test("no usable key is none at all, and the local key is not sent", () => {
+    const local = { ANTHROPIC_API_KEY: "a", FREEDUET_LOCAL_KEY: "local-key" };
+    expect(graderKeyFor("http://localhost:4230", local)).toBe("");
+    expect(
+      graderKeyFor("https://example.test", { FREEDUET_LOCAL_KEY: "local-key" }),
+    ).toBe("");
+  });
+
+  test("a key set for the grader wins", () => {
+    expect(
+      graderKeyFor("http://localhost:4230", {
+        ...env,
+        FREEDUET_EVAL_GRADER_KEY: "chosen",
+      }),
+    ).toBe("chosen");
   });
 });

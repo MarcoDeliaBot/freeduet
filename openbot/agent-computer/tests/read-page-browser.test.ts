@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
+import { freePort } from "./free-port";
 
 /**
  * `/read-page` (D127) against the real process and a real Chromium, with the pages served from this
@@ -32,21 +32,6 @@ const SET = [
 ] as const;
 const before: Partial<Record<(typeof SET)[number], string | undefined>> = {};
 const LOAD_TIMEOUT_MS = 3_000;
-
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.on("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      if (!address || typeof address === "string") {
-        reject(new Error("The port probe did not return a TCP address."));
-        return;
-      }
-      probe.close(() => resolve(address.port));
-    });
-  });
-}
 
 const html = (body: string, title = "t", head = "") =>
   new Response(
@@ -172,7 +157,9 @@ describe.skipIf(!asked)("one page of a batch", () => {
     expect(String(result.body.text)).toContain("First page text");
     expect(String(result.body.text)).toContain(`${origin}/two`);
     expect(result.body.truncated).toBe(false);
-  });
+    // The first read also starts the browser, which took over the default 5 s on a slow CI runner. The
+    // read then ran on, and every later test met a busy browser (409).
+  }, 30_000);
 
   test("pages read one after another each give their own text, and the tab ends on the last", async () => {
     const first = await readPage("/one");

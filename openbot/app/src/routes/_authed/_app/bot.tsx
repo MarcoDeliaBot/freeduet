@@ -8,6 +8,7 @@ import { DetailPanel } from "@/components/layout/detail-panel";
 import { SidebarToggleBar } from "@/components/layout/sidebar-toggle";
 import { Button } from "@/components/ui/button";
 import { englishT, useT } from "@/freeduet/i18n/provider";
+import { SAFE_MESSAGE_VIEW } from "@/freeduet/safe-chat-view";
 import { defaultAgentId } from "@/lib/agents/default-agent";
 import {
   type AgentProfile,
@@ -252,6 +253,7 @@ function BotChat({ agentId, name }: { agentId: string; name: string }) {
             <CopilotChat
               agentId={agentId}
               key={`${agentId}:${threadId}`}
+              messageView={SAFE_MESSAGE_VIEW}
               threadId={threadId}
             />
           ) : null}

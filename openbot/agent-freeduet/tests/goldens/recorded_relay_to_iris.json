@@ -58,8 +58,8 @@
     "<segment>/mcp.json",
     "--append-system-prompt",
     {
-     "sha256": "2d296247bc90807b59c9bb4342b5f404653d6f47394d6286781f05fa95f7fe59",
-     "bytes": 3998,
+     "sha256": "dd4d94695d1986d888c15518da4447918b76f8352bb65ef10a5fc7d43834b2ff",
+     "bytes": 4444,
      "head": "You are Iris, Chief of Staff of the test team.\n\nYou are Iris, Chief of Staff.\n\nIris's role descripti"
     }
    ],
@@ -135,8 +135,8 @@
     "dontAsk",
     "--append-system-prompt",
     {
-     "sha256": "2d296247bc90807b59c9bb4342b5f404653d6f47394d6286781f05fa95f7fe59",
-     "bytes": 3998,
+     "sha256": "dd4d94695d1986d888c15518da4447918b76f8352bb65ef10a5fc7d43834b2ff",
+     "bytes": 4444,
      "head": "You are Iris, Chief of Staff of the test team.\n\nYou are Iris, Chief of Staff.\n\nIris's role descripti"
     }
    ],
@@ -236,7 +236,7 @@
      "review_mistakes",
      "team_log"
     ],
-    "sha256": "23ef0128b34b624e6b400384099281b30d38003e4bcdecc78fc64ee14b6cdd9d"
+    "sha256": "5c597b0dd303baafa1276d97be037da0a061ac035cf635b584804d7d12b7241e"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

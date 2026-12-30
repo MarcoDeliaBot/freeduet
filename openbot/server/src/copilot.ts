@@ -53,20 +53,29 @@ import { coordinationRunsInBand } from "./freeduet/coordination";
 import { withEngineChoices } from "./freeduet/engine-choices";
 import { RUNTIME_KEEP_ALIVE_SECONDS } from "./freeduet/keep-alive";
 import type { ThreadClient } from "./freeduet/local-intelligence";
-import { withPersonLanguage } from "./freeduet/person-language";
-import { withPersonTimeZone } from "./freeduet/person-time-zone";
-import {
-  type LoadPersonLanguage,
-  PersonLanguageMiddleware,
-} from "./freeduet/person-language-choice";
-import {
-  type LoadPersonTone,
-  PersonToneMiddleware,
-} from "./freeduet/person-tone";
 import {
   type LoadOpenHandoffs,
   OpenHandoffsMiddleware,
 } from "./freeduet/open-handoffs";
+import {
+  cleanedConfiguration,
+  cleanedRun,
+} from "./freeduet/outside-text-model";
+import {
+  type LoadSkillDay,
+  SkillDayMiddleware,
+} from "./freeduet/learned-skills/day";
+import { servedByFreeDuet } from "./freeduet/outside-text-served";
+import { withPersonLanguage } from "./freeduet/person-language";
+import {
+  type LoadPersonLanguage,
+  PersonLanguageMiddleware,
+} from "./freeduet/person-language-choice";
+import { withPersonTimeZone } from "./freeduet/person-time-zone";
+import {
+  type LoadPersonTone,
+  PersonToneMiddleware,
+} from "./freeduet/person-tone";
 import { observeIntelligenceAuthentication } from "./intelligence-client";
 import { RemoteLearnedSkillsMiddleware } from "./learning/remote";
 import {
@@ -81,7 +90,7 @@ import {
   type LoadPersonalMemory,
   PersonalMemoryMiddleware,
 } from "./memory/tools";
-import { REPLIES_TOOL } from "./openduet/replies";
+import { offersLessonCode, REPLIES_TOOL } from "./openduet/replies";
 import {
   answerReplies,
   endingTurns,
@@ -516,7 +525,8 @@ export function builtInAgentConfiguration(
                 execution?.toolCallId,
                 tools.find((granted) => granted.name === tool.name)?.initiator,
                 () =>
-                  tool.name === REPLIES_TOOL
+                  // D450: a set with a lesson code never takes another copy's answer.
+                  tool.name === REPLIES_TOOL && !offersLessonCode(args)
                     ? answerReplies(execution, () => tool.execute(args))
                     : tool.execute(args),
               );
@@ -601,6 +611,7 @@ export async function buildAgents(
   loadPersonLanguage?: LoadPersonLanguage,
   /** The hand-offs this conversation has open, told to Iris with her run (freeduet/open-handoffs.ts, D185). */
   loadOpenHandoffs?: LoadOpenHandoffs,
+  loadSkillDay?: LoadSkillDay,
 ): Promise<Record<string, AbstractAgent>> {
   let vendors: readonly string[] = [];
   try {
@@ -667,6 +678,15 @@ export async function buildAgents(
           built.use(new PersonLanguageMiddleware(loadPersonLanguage));
         // Always: with no loader it only drops a forged key (D185).
         built.use(new OpenHandoffsMiddleware(agent.id, loadOpenHandoffs));
+        // D454: after every other, so that its tools are the innermost. Only where agent-freeduet writes the note.
+        built.use(
+          new SkillDayMiddleware(
+            agent.id,
+            "endpoint" in agent && servedByFreeDuet(agent.endpoint)
+              ? loadSkillDay
+              : undefined,
+          ),
+        );
         return [agent.id, built];
       }),
     ),
@@ -1046,24 +1066,28 @@ async function buildAgent(
     learnedSkills?: LearnedSkillInvocation,
   ) =>
     new BuiltInAgentWithSaneHistory(
-      builtInAgentConfiguration(
-        agent,
+      // FreeDuet (D443): the model reads the prompt without hidden characters.
+      cleanedConfiguration(
+        builtInAgentConfiguration(
+          agent,
+          model,
+          apiKey,
+          tools,
+          computerGuidance,
+          connectedVendors,
+          standingInstructions,
+          model.plan && input
+            ? new PlanModel(
+                model.plan,
+                agent.id,
+                input,
+                new Set(input.tools.map((tool) => tool.name)),
+                signal,
+              )
+            : undefined,
+          learnedSkills,
+        ),
         model,
-        apiKey,
-        tools,
-        computerGuidance,
-        connectedVendors,
-        standingInstructions,
-        model.plan && input
-          ? new PlanModel(
-              model.plan,
-              agent.id,
-              input,
-              new Set(input.tools.map((tool) => tool.name)),
-              signal,
-            )
-          : undefined,
-        learnedSkills,
       ),
       {
         // The run's own events also tell the reply-chips guard what was written before each call.
@@ -1384,6 +1408,8 @@ function remoteAgentWithStandingRole(
           input.runId,
           input.threadId,
           input.forwardedProps?.openbotRun,
+          // D435: a run resumed after a decision is not a watched one.
+          (input.resume?.length ?? 0) > 0,
         )
       : undefined;
     // Governed vendor/host calls use the actual AG-UI client lifecycle, so approvals capture
@@ -1542,7 +1568,9 @@ function remoteAgentWithStandingRole(
    * straight away. `defer` puts the work on the subscription, which is where the run actually
    * begins, so nothing happens until somebody is listening and a retried run chooses again.
    */
-  return new CloningRemoteAgent(remote, (target) => {
+  // FreeDuet (D443): another harness gets the run without hidden characters; agent-freeduet cleans its own (D440).
+  const outgoing = servedByFreeDuet(agent.endpoint) ? undefined : cleanedRun;
+  const attach = (target: AbstractAgent) => {
     target.use((input, next) => {
       const stream = defer(() =>
         from(
@@ -1572,7 +1600,8 @@ function remoteAgentWithStandingRole(
       target.use(
         new RemoteLearnedSkillsMiddleware(agent.id, acquireLearnedSkills),
       );
-  });
+  };
+  return new CloningRemoteAgent(remote, attach, outgoing);
 }
 
 const RESERVED_MASTRA_CONTEXT_DESCRIPTIONS = new Set([
@@ -1683,6 +1712,7 @@ export async function resolveRuntimeAgents(
   loadPersonTone?: LoadPersonTone,
   loadPersonLanguage?: LoadPersonLanguage,
   loadOpenHandoffs?: LoadOpenHandoffs,
+  loadSkillDay?: LoadSkillDay,
 ): Promise<Record<string, AbstractAgent>> {
   const all = await loadAgents();
   if (all.length === 0) {
@@ -1722,6 +1752,7 @@ export async function resolveRuntimeAgents(
     loadPersonTone,
     loadPersonLanguage,
     loadOpenHandoffs,
+    loadSkillDay,
   );
 }
 
@@ -1742,6 +1773,8 @@ export type SignRun = (
   threadId: string,
   /** A prior signed delegation, verified by the deployment signer before being preserved. */
   previousAssertion?: unknown,
+  /** D435: this run resumes one that stopped for a decision. */
+  resumed?: boolean,
 ) => string;
 
 /** Who is asking. Agent visibility is decided per person, so a run has to know this first. */
@@ -1781,9 +1814,11 @@ export function createRequestAgents(
     const remote = remoteSession
       ? await remoteSession(request, actor.id).catch(() => true)
       : false;
-    return remote
-      ? resolver.resolveAgentsForActor(actor, { initiator: REMOTE_INITIATOR })
-      : resolver.resolveAgentsForActor(actor);
+    // D435: only this path, the person's own live chat request, marks a run as watched.
+    return resolver.resolveAgentsForActor(actor, {
+      ...(remote ? { initiator: REMOTE_INITIATOR } : {}),
+      watched: true,
+    });
   };
 }
 

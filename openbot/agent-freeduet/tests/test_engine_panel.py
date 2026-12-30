@@ -22,10 +22,10 @@ from freeduet import engine_panel as panel
 from freeduet.app import app
 from freeduet.compatible_engine import adapters_from_config
 from freeduet.engines import load_engines
-from helpers import MANAGED_TOKEN
+from helpers import MANAGED_TOKEN, SERVER_AUTH
 
 KEY = "gsk_CANARYkey0123456789abcdef"
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 TEAM = ["freeduet", "inbox", "concierge", "chef"]
 
 
