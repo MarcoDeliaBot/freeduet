@@ -7919,7 +7919,7 @@ say so.
 - a key, secret or token name, when the value has 12 characters or more, letters and digits, and is not words, a path, a dotted name, a placeholder or code; `tokens` and counts never;
 - the password inside an address (`scheme://user:...@host`), an `Authorization: Basic` value that decodes to a name and a password, the body of a private key block (the first and last line stay), the password of a `.netrc` line, and the value of a command's `--password`, `--token` or `--secret` option.
 
-A value that runs past the quote closing its string, with only commas or brackets after that quote, is not taken (a plain path that ends in a backslash did this); the backslash itself can then stay visible. The same look is made in copies without escaping (D469) and without terminal sequences (D467). It only adds: what was hidden before is hidden still. A longer password name that is a JSON member is read to its own quote, and a tool is given its value as section 400 says.
+A value that runs past the quote closing its string (a plain path that ends in a backslash did this) is cut before that quote; the quote, and a backslash before it, then stay visible, with any comma or bracket that was taken after them. The same look is made in copies without escaping (D469) and without terminal sequences (D467). It only adds: what was hidden before is hidden still. A longer password name that is a JSON member is read to its own quote, and a tool is given its value as section 400 says.
 
 **Not built.** A one-letter password option (`-p`): of 216 different values it matched, those sampled were ports, paths and project names.
 
@@ -7935,7 +7935,7 @@ A value that runs past the quote closing its string, with only commas or bracket
 
 The false ones are a PowerShell expression, a command's name, the name of a connection and a word in a comment.
 
-**Checked.** 1,060,000 random strings against the masker of section 400: nothing it hid is shown but backslashes that write a quote, every text without control sequences came back byte for byte, and no JSON was broken that it kept valid in those strings (rare exceptions can exist, as section 400 says). 100,000 random JSON documents: no failure. The count of work on doubled texts (section 400) covers these names and forms too; 400,000 hostile characters of the shapes tried take 0.3 s at most here. These are random checks, not a proof.
+**Checked.** 1,060,000 random strings against the masker of section 400: nothing it hid is shown but backslashes, quotes, the commas and brackets after a string's closing quote, and values of one or two characters; every text without control sequences came back byte for byte, and no JSON was broken that it kept valid in those strings (rare exceptions can exist, as section 400 says). 100,000 random JSON documents: no failure. The count of work on doubled texts (section 400) covers these names and forms too; 400,000 hostile characters of the shapes tried take 0.3 s at most here. These are random checks, not a proof.
 
 **Limit.** It reads patterns. A secret under a name it does not know, or written like ordinary words or code, is not caught.
 

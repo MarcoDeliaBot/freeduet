@@ -540,37 +540,44 @@ def _escaping(text: str, start: int, value: str, is_json: Callable[[], bool]) ->
 _CLOSERS = frozenset(",;}]) \t\r\n")
 
 
-def _last_before_closers(text: str, start: int, end: int) -> str:
-    """The last character of ``start:end`` once the commas, brackets and line breaks (written ones too) at its end are left off."""
-    while end > start:
-        if text[end - 1] in _CLOSERS:
-            end -= 1
-        elif text[end - 1] in "nrt" and end - 2 >= start and text[end - 2] == "\\":
-            end -= 2
-            while end > start and text[end - 1] == "\\":
-                end -= 1
-        else:
-            return text[end - 1]
-    return ""
-
-
-def _closes_its_string(text: str, start: int, end: int) -> bool:
-    """Whether ``start:end``, a value right after a double quote, runs past the end of the string that quote opened: it holds a
-    quote with fewer backslashes than the opening one (or with as many, after a whole number of written backslashes), or it ends
-    in a quote (commas and brackets after it aside) and the next one after it has fewer. A value that only stops where the text was cut short is one."""
+def _end_in_its_string(text: str, start: int, end: int) -> int | None:
+    """Where ``start:end``, a value right after a double quote, ends so that it stays in the string that quote opened. None when
+    it cannot be one: it holds a quote with fewer backslashes than the opening one (or with as many, after a whole number of
+    written backslashes), or it ends in a quote and the next one after it has fewer. When only commas, brackets and line breaks
+    follow that quote in the value, the value ran past a plain ``"C:\\keys\\"``: it is cut before the quote, and the rest
+    stays hidden. A value that only stops where the text was cut short is one."""
     if start == 0 or text[start - 1] != '"':
-        return False
+        return end
     opening = _backslashes_before(text, start - 1)
     at = text.find('"', start, end)
     while at >= 0:
         count = _backslashes_before(text, at)
         if count < opening or count % (2 * (opening + 1)) == opening:
-            return True
+            return None
         at = text.find('"', at + 1, end)
     after = end
     while text.startswith("\\", after):
         after += 1
-    return _last_before_closers(text, start, end) == '"' and text.startswith('"', after) and _backslashes_before(text, after) < opening
+    if not (text.startswith('"', after) and _backslashes_before(text, after) < opening):
+        return end
+    last = end
+    while last > start:
+        if text[last - 1] in _CLOSERS:
+            last -= 1
+        elif text[last - 1] in "nrt" and last - 2 >= start and text[last - 2] == "\\":
+            last -= 2
+            while last > start and text[last - 1] == "\\":
+                last -= 1
+        else:
+            break
+    if last <= start or text[last - 1] != '"':
+        return end
+    if last == end:
+        return None
+    last -= 1
+    while last > start and text[last - 1] == "\\":
+        last -= 1
+    return last if last - start >= 3 else None
 
 
 def _passwords_in(copy: str) -> list[tuple[int, int, str, bool]]:
@@ -638,11 +645,10 @@ def _nested_passwords(text: str, is_json: Callable[[], bool]) -> dict[tuple[int,
     those in ``text`` itself that are JSON members or have a double quote inside their quotes. A span that would take the quote that
     closes its string is not one."""
     members = set(_member_passwords(text))
-    found = {
-        (start, end): _what_it_means(text[start:end], True) if (start, end) in members else None
-        for start, end in [*members, *((a, b) for a, b in _quoted_passwords(text) if _ESCAPED_QUOTE in text[a:b])]
-        if not _closes_its_string(text, start, end)
-    }
+    found = {}
+    for start, end in [*members, *((a, b) for a, b in _quoted_passwords(text) if _ESCAPED_QUOTE in text[a:b])]:
+        if (kept := _end_in_its_string(text, start, end)) is not None:
+            found[start, kept] = _what_it_means(text[start:end], True) if kept == end and (start, end) in members else None
     if _ESCAPED_QUOTE not in text:
         return found
     levels: list[tuple[list[int], list[tuple[int, int]]]] = []
@@ -658,8 +664,12 @@ def _nested_passwords(text: str, is_json: Callable[[], bool]) -> dict[tuple[int,
         for start, end, meant, member in _passwords_in(copy):
             for at_level, stood_level in reversed(levels):
                 start, end = _source_span(start, end, at_level, stood_level)
-            if _closes_its_string(text, start, end):
+            kept = _end_in_its_string(text, start, end)
+            if kept is None:
                 continue  # one level more than the text has was taken out
+            if kept != end:
+                end, member = kept, False
+                meant = text[start:end]
             # The fewest levels that find it say what it means.
             found.setdefault((start, end), meant if member or whole else None)
     return found

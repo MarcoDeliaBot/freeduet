@@ -19,8 +19,8 @@ from freeduet import masking
 #: These are given a whole text and a place in it, and look only around that place (or ask their question once).
 NEAR = frozenset(
     {
-        "_backslashes_before", "_escaping", "_closes_its_string", "_password_value", "_meant_in", "_apart", "_escaped_password",
-        "_source_span", "_name_before", "_last_before_closers",
+        "_backslashes_before", "_escaping", "_end_in_its_string", "_password_value", "_meant_in", "_apart", "_escaped_password",
+        "_source_span", "_name_before",
     }
 )
 
