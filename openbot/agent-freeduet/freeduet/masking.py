@@ -491,6 +491,23 @@ def _member_passwords(text: str) -> list[tuple[int, int]]:
     ]
 
 
+def _once(question: Callable[[], bool]) -> Callable[[], bool]:
+    """``question``, asked at most once: it reads a whole text, and there may be a value for every few characters of it."""
+    answer: list[bool] = []
+
+    def ask() -> bool:
+        if not answer:
+            answer.append(question())
+        return answer[0]
+
+    return ask
+
+
+#: What stands right before the value of a JSON member: there a backslash before a quote is an escape.
+_MEMBER_OPENER = re.compile(r"(?i)(?:password|passwd|pwd|passphrase)\\{0,16}\"[ \t\r\n]{0,16}:[ \t\r\n]{0,16}\\{0,16}\"\Z")
+_MEMBER_OPENER_WINDOW = 80
+
+
 def _backslashes_before(text: str, at: int) -> int:
     start = at
     while start > 0 and text[start - 1] == "\\":
@@ -505,6 +522,8 @@ def _escaping(text: str, start: int, value: str, is_json: Callable[[], bool]) ->
     escapes = _quote_escapes(value)
     end = start + len(value)
     if escapes == 1 and start > 0 and text[start - 1] == '"' and not _backslashes_before(text, start - 1):
+        if _MEMBER_OPENER.search(text, max(0, start - _MEMBER_OPENER_WINDOW), start):
+            return escapes
         if text[end + 1 : end + 2] in _AFTER_STRING and not is_json():
             return 0
     return escapes
@@ -530,16 +549,11 @@ def _closes_its_string(text: str, start: int, end: int) -> bool:
 
 
 def _passwords_in(copy: str) -> list[tuple[int, int, str, bool]]:
-    """``(start, end, meant, quoted)`` of each password in a copy made by :func:`_unescaped`: ``meant`` is the password itself, which for
-    a quoted string is what its own escapes say."""
+    """``(start, end, meant, member)`` of each password in a copy made by :func:`_unescaped`. ``meant`` is the password itself: for
+    a JSON member, or a quoted value in a copy that is JSON, what its own escapes say; else what is written, where a backslash may
+    well be a letter, as in ``$password = "C:\\temp"``."""
     found: list[tuple[int, int]] = []
-    whole: list[bool] = []
-
-    def is_json() -> bool:
-        if not whole:
-            whole.append(_is_json(copy))
-        return whole[0]
-
+    is_json = _once(lambda: _is_json(copy))
     for match in _PASSWORD.finditer(copy):
         value = _password_value(match.group(2), copy, match.end(2))
         if value is not None:
@@ -547,17 +561,17 @@ def _passwords_in(copy: str) -> list[tuple[int, int, str, bool]]:
                 value = value[: len(value) - _escaping(copy, match.start(2), value, is_json)]
             if value:
                 found.append((match.start(2), match.start(2) + len(value)))
-    found += _quoted_passwords(copy) + _member_passwords(copy)
+    members = _member_passwords(copy)
+    found += _quoted_passwords(copy) + members
     found += [(start, end) for start, end, _ in _found_after_escapes(copy, passwords_only=True)]
     if sequences := _sequences(copy):
         found += [(start, end) for start, end, kind in _found_without(copy, sequences) if kind == "PASSWORD"]
     out = []
+    certain = set(members)
     for start, end in dict.fromkeys(found):
         quoted = start > 0 and copy[start - 1] == '"' and copy.startswith('"', end)
-        value = copy[start:end]
-        # An odd backslash before the closing quote: what wrote this string does not escape, so there is nothing to read.
-        literal = quoted and _quote_escapes(value) == 1 and not _backslashes_before(copy, start - 1) and not is_json()
-        out.append((start, end, _what_it_means(value, quoted and not literal), quoted))
+        member = (start, end) in certain
+        out.append((start, end, _what_it_means(copy[start:end], member or (quoted and is_json())), member))
     return out
 
 
@@ -588,13 +602,14 @@ def _is_json(text: str) -> bool:
     return True
 
 
-def _nested_passwords(text: str) -> dict[tuple[int, int], str | None]:
+def _nested_passwords(text: str, is_json: Callable[[], bool]) -> dict[tuple[int, int], str | None]:
     """``{(start, end): meant or None}`` in ``text`` of the passwords found with one, two or three levels of escaping taken out, and of
     those in ``text`` itself that are JSON members or have a double quote inside their quotes. A span that would take the quote that
     closes its string is not one."""
+    members = set(_member_passwords(text))
     found = {
-        (start, end): _what_it_means(text[start:end], True)
-        for start, end in _member_passwords(text) + [(a, b) for a, b in _quoted_passwords(text) if _ESCAPED_QUOTE in text[a:b]]
+        (start, end): _what_it_means(text[start:end], True) if (start, end) in members else None
+        for start, end in [*members, *((a, b) for a, b in _quoted_passwords(text) if _ESCAPED_QUOTE in text[a:b])]
         if not _closes_its_string(text, start, end)
     }
     if _ESCAPED_QUOTE not in text:
@@ -602,20 +617,20 @@ def _nested_passwords(text: str) -> dict[tuple[int, int], str | None]:
     levels: list[tuple[list[int], list[tuple[int, int]]]] = []
     # Outside quotes, a backslash is an escape for certain only where the whole text is JSON: a password found there in any
     # other text is what is written.
-    whole = _ESCAPED_QUOTE in text and _is_json(text)
+    whole = is_json()
     copy = text
     while len(levels) < _NESTED_LEVELS and _ESCAPED_QUOTE in copy:
         copy, at, stood = _unescaped(copy)
         levels.append((at, stood))
         if not _PASSWORD_WORD.search(copy) and not _PASSWORD_WORD.search(_SEQUENCE.sub("", copy)):
             continue  # no label here, whole or cut in two: nothing to look for
-        for start, end, meant, quoted in _passwords_in(copy):
+        for start, end, meant, member in _passwords_in(copy):
             for at_level, stood_level in reversed(levels):
                 start, end = _source_span(start, end, at_level, stood_level)
             if _closes_its_string(text, start, end):
                 continue  # one level more than the text has was taken out
             # The fewest levels that find it say what it means.
-            found.setdefault((start, end), meant if quoted or whole else None)
+            found.setdefault((start, end), meant if member or whole else None)
     return found
 
 
@@ -630,6 +645,8 @@ def _meant_in(
     written tab or line break with a value (and, after a line break, the next word): the password is then the part without."""
     if not inside:
         return None
+    if (start, start + len(value)) in inside:  # a password may well begin with a written "\n"
+        return inside[start, start + len(value)]
     lead = _WRITTEN_SPACE.match(value)
     first = start + (lead.end() if lead else 0)
     if (first, start + len(value)) in inside:
@@ -721,7 +738,8 @@ class Masker:
         members = bool(_member_passwords(text))
         if not escaped and not sequences and not nested and not members:
             return self._mask_words(text)
-        inside = _nested_passwords(text) if nested or members else {}
+        is_json = _once(lambda: _is_json(text))  # D469: asked once, whatever the number of values
+        inside = _nested_passwords(text, is_json) if nested or members else {}
         colours = [(start, end) for start, end, colour, _ in sequences if colour]
         starts = [start for start, _ in colours]
         begins = dict(inside)  # where a password of the copies starts -> where it ends
@@ -736,7 +754,7 @@ class Masker:
                 nested
                 and not after
                 and text.startswith('"', end)
-                and 0 < (escapes := _escaping(text, start + len(before), value, lambda: _is_json(text))) < len(value)
+                and 0 < (escapes := _escaping(text, start + len(before), value, is_json)) < len(value)
             ):
                 value, after = value[:-escapes], value[-escapes:]  # D469: the string stays closed as it was
             meant = None if before or cut else _meant_in(text, start, value, inside, begins)
@@ -986,7 +1004,16 @@ class Masker:
                 and text[start - 1] == '"'
                 and _backslashes_before(text, start - 1) == count
             )
-            for _ in range((count + 1).bit_length() if between else 0):
+            if not between:
+                return meant
+            levels = (count + 1).bit_length()
+            # Where the value was read between such quotes, the file's own way of writing it is given, so that an edit matches.
+            forms = [self._by_placeholder[match.group(0)]]
+            while len(forms) <= _NESTED_LEVELS + 1 and _what_it_means(forms[-1], False) != meant:
+                forms.append(_ONE_ESCAPE.sub(_meant, forms[-1]))
+            if _what_it_means(forms[-1], False) == meant and levels < len(forms):
+                return forms[-1 - levels]
+            for _ in range(levels):
                 meant = _json_inner(meant)
             return meant
 
@@ -1107,7 +1134,7 @@ class SseRestorer:
         #: A character cut in two by the network is completed by the next piece, never turned into U+FFFD.
         self._decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         self._hold: dict[int, tuple[str, str, str]] = {}  # index -> (held text, delta type, field)
-        self._arguments: dict[int, str] = {}  # D469: a tool call's arguments, kept whole when a value needs it
+        self._arguments: dict[int, list[str]] = {}  # D469: a tool call's arguments, kept whole when a value needs it
 
     def feed(self, data: bytes) -> bytes:
         self._buffer += self._decoder.decode(data)
@@ -1134,7 +1161,7 @@ class SseRestorer:
 
     def _whole_arguments(self, index: int) -> str:
         """The kept arguments of one tool call, restored as a whole (D469), as one delta; "" when none were kept."""
-        text = self._arguments.pop(index, "")
+        text = "".join(self._arguments.pop(index, ()))
         if not text:
             return ""
         text = self._masker.restore_arguments(text)
@@ -1169,7 +1196,7 @@ class SseRestorer:
             delta = data["delta"]
             field = {"text_delta": "text", "input_json_delta": "partial_json"}.get(delta.get("type"))
             if field == "partial_json" and self._masker._meant and isinstance(delta.get(field), str):
-                self._arguments[index] = self._arguments.get(index, "") + delta[field]
+                self._arguments.setdefault(index, []).append(delta[field])
                 return ""
             if field is not None and isinstance(delta.get(field), str):
                 joined = self._hold.pop(index, ("", "", ""))[0] + delta[field]
