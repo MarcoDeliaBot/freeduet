@@ -331,3 +331,188 @@ describe.skipIf(!asked)("secrets typed into the page are not read back", () => {
     await tab.close();
   });
 });
+
+/*
+ * D474: the page's origin, the field and where the form posts are asked again immediately before each value
+ * is typed. Two local servers on 127.0.0.1 are two origins; nothing leaves the machine.
+ */
+describe("where a login is about to be sent", () => {
+  const USERNAME = "a@example.test";
+  let site: ReturnType<typeof Bun.serve>;
+  let other: ReturnType<typeof Bun.serve>;
+  let origin = "";
+  let elsewhere = "";
+  /** Every body or query either server was sent that holds a value typed by the computer. */
+  let received: { server: "site" | "other"; text: string }[] = [];
+
+  const html = (body: string) =>
+    new Response(`<!doctype html><html><body>${body}</body></html>`, {
+      headers: { "content-type": "text/html" },
+    });
+  const fields = `<input name="email" type="email"><input name="password" type="password">`;
+
+  async function note(server: "site" | "other", request: Request) {
+    const text = `${request.url} ${request.method === "POST" ? await request.text() : ""}`;
+    received.push({ server, text });
+  }
+
+  function pages(path: string): string | undefined {
+    const away = `${elsewhere}/take`;
+    switch (path) {
+      case "/posts-away":
+        return `<form method="post" action="${away}">${fields}<button>Sign in</button></form>`;
+      case "/button-posts-away":
+        return `<form method="post" action="/done">${fields}<button formaction="${away}">Sign in</button></form>`;
+      case "/step-one":
+        return `<form method="get" action="/step-two-away"><input name="username" autocomplete="username"><button>Next</button></form>`;
+      case "/step-two-away":
+        return `<form method="post" action="${away}">${fields}</form>`;
+      // The page changes while the first value is being typed, before the second one is.
+      case "/action-changes":
+        return `<form method="post" action="/done">${fields}<button>Sign in</button></form>
+          <script>document.querySelector("[name=email]").addEventListener("input", () => { document.querySelector("form").action = ${JSON.stringify(away)}; });</script>`;
+      case "/field-changes":
+        return `<form method="post" action="/done">${fields}<button>Sign in</button></form>
+          <script>document.querySelector("[name=email]").addEventListener("input", () => { document.querySelector("[name=password]").type = "text"; });</script>`;
+      // Changes where it posts only after the password is in.
+      case "/changes-after-password":
+        return `<form method="post" action="/done">${fields}<button>Sign in</button></form>
+          <script>document.querySelector("[name=password]").addEventListener("input", (e) => { if (e.target.value) document.querySelector("form").action = ${JSON.stringify(away)}; });</script>`;
+      case "/code-posts-away":
+        return `<form method="post" action="${away}"><input name="otp" autocomplete="one-time-code"><button>Verify</button></form>`;
+      // These work today and must go on working.
+      case "/script-action":
+        return `<form action="javascript:void(0)">${fields}<button>Sign in</button></form>
+          <script>document.querySelector("form").addEventListener("submit", () => { location.href = "/done"; });</script>`;
+      case "/no-action":
+        return `<form method="post">${fields}<button>Sign in</button></form>`;
+      case "/absolute-same-origin":
+        return `<form method="post" action="${origin}/done">${fields}<button>Sign in</button></form>`;
+      case "/no-form":
+        return `${fields}<script>document.querySelector("[name=password]").addEventListener("keydown", (e) => { if (e.key === "Enter") location.href = "/done"; });</script>`;
+      default:
+        return undefined;
+    }
+  }
+
+  beforeAll(async () => {
+    other = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      async fetch(request) {
+        await note("other", request);
+        return html("<h1>Elsewhere</h1>");
+      },
+    });
+    site = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      async fetch(request) {
+        const path = new URL(request.url).pathname;
+        await note("site", request);
+        return html(pages(path) ?? "<h1>Welcome back</h1>");
+      },
+    });
+    origin = `http://127.0.0.1:${site.port}`;
+    elsewhere = `http://127.0.0.1:${other.port}`;
+  }, BROWSER_HOOK_TIMEOUT_MS);
+
+  afterAll(async () => {
+    site?.stop(true);
+    other?.stop(true);
+  }, BROWSER_HOOK_TIMEOUT_MS);
+
+  async function open(path: string): Promise<Page> {
+    received = [];
+    const tab = await browser.newPage();
+    await tab.goto(`${origin}${path}`);
+    return tab;
+  }
+
+  const sent = (server: "site" | "other", value: string) =>
+    received.some(
+      (entry) =>
+        entry.server === server &&
+        decodeURIComponent(entry.text).includes(value),
+    );
+
+  const login = (tab: Page) =>
+    fillSignIn(tab, { origin, username: USERNAME, password: PASSWORD });
+
+  describe.skipIf(!asked)("in a real page", () => {
+    for (const path of ["/posts-away", "/button-posts-away"])
+      test(`${path}: nothing is typed, and the person is told where it would go`, async () => {
+        const tab = await open(path);
+        const result = await login(tab);
+        expect(result.submitted).toBe(false);
+        expect(result.error).toContain(elsewhere);
+        expect(await tab.locator("[name=email]").inputValue()).toBe("");
+        expect(await tab.locator("[name=password]").inputValue()).toBe("");
+        expect(received.some((entry) => entry.server === "other")).toBe(false);
+        await tab.close();
+      });
+
+    test("a second step that posts to another origin never gets the password", async () => {
+      const tab = await open("/step-one");
+      const result = await login(tab);
+      expect(result.error).toContain(elsewhere);
+      expect(await tab.locator("[name=password]").inputValue()).toBe("");
+      expect(sent("other", PASSWORD)).toBe(false);
+      await tab.close();
+    });
+
+    test("on a one-page form the destination is asked again before the password", async () => {
+      const tab = await open("/action-changes");
+      const result = await login(tab);
+      expect(result.error).toContain(elsewhere);
+      expect(await tab.locator("[name=password]").inputValue()).toBe("");
+      expect(sent("other", PASSWORD)).toBe(false);
+      await tab.close();
+    });
+
+    test("a password field that stopped being one is not typed into", async () => {
+      const tab = await open("/field-changes");
+      const result = await login(tab);
+      expect(result.submitted).toBe(false);
+      expect(await tab.locator("[name=password]").inputValue()).toBe("");
+      expect(sent("site", PASSWORD)).toBe(false);
+      await tab.close();
+    });
+
+    test("a destination changed after typing empties the field and sends nothing", async () => {
+      const tab = await open("/changes-after-password");
+      const result = await login(tab);
+      expect(result.submitted).toBe(false);
+      expect(result.error).toContain(elsewhere);
+      expect(await tab.locator("[name=password]").inputValue()).toBe("");
+      expect(sent("other", PASSWORD)).toBe(false);
+      await tab.close();
+    });
+
+    test("a verification code is not typed into a form that posts elsewhere", async () => {
+      const tab = await open("/code-posts-away");
+      const result = await fillSignInCode(tab, { origin, code: CODE });
+      expect(result.submitted).toBe(false);
+      expect(result.error).toContain(elsewhere);
+      expect(await tab.locator("[name=otp]").inputValue()).toBe("");
+      await tab.close();
+    });
+
+    for (const path of [
+      "/script-action",
+      "/no-action",
+      "/absolute-same-origin",
+      "/no-form",
+    ])
+      test(`${path} still signs in (unchanged behaviour)`, async () => {
+        const tab = await open(path);
+        const result = await login(tab);
+        expect(result.error).toBeUndefined();
+        expect(result.submitted).toBe(true);
+        expect(result.passwordFieldVisible).toBe(
+          path === "/no-action" ? true : false,
+        );
+        await tab.close();
+      });
+  });
+});

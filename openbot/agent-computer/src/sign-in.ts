@@ -11,6 +11,10 @@
  * stops, the person is asked for the code the site just sent, and `fillSignInCode` types it into the
  * page that is still waiting for it.
  *
+ * Before EACH value is typed, the field itself is asked again which origin its page is on, whether it is
+ * still the field it was, and where its form posts (D474). The value goes into that very element, so a page
+ * that moved on in between gets nothing. A form that posts to another origin is not filled in.
+ *
  * Three refusals, before anything is typed:
  *  - the page must be on the exact origin the person was asked to sign in to, so a login cannot be
  *    carried to a page that redirected somewhere else (or that the Bot navigated to afterwards);
@@ -21,7 +25,7 @@
  * Every failure is one of this module's own sentences. A Playwright error can quote the call it was
  * making, and this call's arguments are a password.
  */
-import type { Locator, Page } from "playwright";
+import type { ElementHandle, Locator, Page } from "playwright";
 import { markElementSecret, SECRET_ATTRIBUTE } from "./secret-masking";
 
 export type SignInFillInput = {
@@ -241,9 +245,110 @@ async function passwordVisible(page: Page) {
   );
 }
 
-async function typeSecret(field: Locator, value: string) {
+type FieldKind = "username" | "password" | "code";
+
+/**
+ * What a marked field is right now. Runs in the page, self-contained.
+ *
+ * `sendsTo` is the origin the field's form would post to, by the button that will be clicked. It is null when
+ * the browser posts nowhere: no form, a `dialog` form, or a `javascript:` action that a script handles.
+ */
+function inspectLoginField(element: Element, kind: FieldKind) {
+  const input = element as HTMLInputElement;
+  const box = input.getBoundingClientRect();
+  const style = getComputedStyle(input);
+  const types = {
+    username: ["text", "email", "tel"],
+    password: ["password"],
+    code: ["text", "tel", "number", "password"],
+  }[kind];
+  const usable =
+    input.isConnected &&
+    types.includes(input.type) &&
+    box.width > 0 &&
+    box.height > 0 &&
+    style.visibility !== "hidden" &&
+    style.display !== "none" &&
+    !input.disabled &&
+    !input.readOnly;
+  let sendsTo: string | null = null;
+  const form = input.form;
+  if (form) {
+    const button = form.querySelector(
+      "button:not([type=button]):not([type=reset]), input[type=submit]",
+    );
+    const method =
+      button?.getAttribute("formmethod") ?? form.getAttribute("method");
+    if (method?.toLowerCase() !== "dialog") {
+      const action = (
+        button?.getAttribute("formaction") ?? form.getAttribute("action")
+      )?.trim();
+      // An empty action posts to the page itself, whatever its <base> says.
+      const target = action
+        ? new URL(action, document.baseURI)
+        : new URL(document.URL);
+      if (target.protocol !== "javascript:")
+        sendsTo = target.origin === "null" ? target.protocol : target.origin;
+    }
+  }
+  return { origin: location.origin, usable, sendsTo };
+}
+
+/** Why a value must not go into this field, or undefined. This module's own sentences. */
+function refusalFor(
+  state: ReturnType<typeof inspectLoginField>,
+  origin: string,
+): string | undefined {
+  if (state.origin !== origin)
+    return `The page moved to ${state.origin === "null" ? "another page" : state.origin}, so nothing more was typed. Take over the browser to finish signing in there.`;
+  if (state.sendsTo !== null && state.sendsTo !== origin)
+    return `The form on this page sends what is typed to ${state.sendsTo}, not to ${origin}, so it was not filled in. If you trust that address, take over the browser and sign in yourself.`;
+  if (!state.usable)
+    return "The sign-in field changed before it could be filled in, so it was left empty. Try again.";
+}
+
+/**
+ * Type one value into one marked field, asking about it immediately before. The handle is bound to the
+ * document that was asked, so a page that navigates in between takes the field with it and gets nothing.
+ */
+async function typeChecked(
+  page: Page,
+  kind: FieldKind,
+  origin: string,
+  value: string,
+): Promise<{ field: ElementHandle<Element> } | { refusal: string }> {
+  const field = (await page
+    .locator(`[${LOGIN_ATTRIBUTE}="${kind}"]`)
+    .elementHandle({
+      timeout: STEP_TIMEOUT_MS,
+    })) as ElementHandle<Element>;
+  const refusal = refusalFor(
+    await field.evaluate(inspectLoginField, kind),
+    origin,
+  );
+  if (refusal) return { refusal };
   await field.fill(value, { timeout: STEP_TIMEOUT_MS });
-  await field.evaluate(markElementSecret, SECRET_ATTRIBUTE);
+  if (kind !== "username")
+    await field.evaluate(markElementSecret, SECRET_ATTRIBUTE);
+  return { field };
+}
+
+/**
+ * The same question once more, just before the form is sent: a page can change where it posts while it is
+ * being typed into. A field that can no longer be asked (the page sent itself already) is not a refusal.
+ */
+async function refusalBeforeSending(
+  field: ElementHandle<Element>,
+  kind: FieldKind,
+  origin: string,
+): Promise<string | undefined> {
+  const state = await field
+    .evaluate(inspectLoginField, kind)
+    .catch(() => undefined);
+  if (!state || (state.sendsTo === null && state.origin === origin)) return;
+  const refusal = refusalFor({ ...state, usable: true }, origin);
+  if (refusal) await field.fill("", { timeout: 1_000 }).catch(() => undefined);
+  return refusal;
 }
 
 export async function fillSignIn(
@@ -261,20 +366,38 @@ export async function fillSignIn(
     return answer(
       `The Bot's browser is not on ${input.origin}. Ask it to open that site's sign-in page and try again.`,
     );
+  // Whether a first step has already gone, so a later refusal still retires the page's old refs.
+  let gone = false;
   try {
     let found = await page.evaluate(markLoginFields, LOGIN_ATTRIBUTE);
     if (!found.password && !found.username)
       return answer("There is no sign-in form on the page the Bot has open.");
     const usernameField = page.locator(`[${LOGIN_ATTRIBUTE}="username"]`);
-    if (found.username && input.username)
-      await usernameField.fill(input.username, { timeout: STEP_TIMEOUT_MS });
+    if (found.username && input.username) {
+      const typed = await typeChecked(
+        page,
+        "username",
+        input.origin,
+        input.username,
+      );
+      if ("refusal" in typed) return answer(typed.refusal);
+    }
     if (!found.password) {
       // Two steps: username first, then the site shows the password field.
       if (!input.username)
         return answer(
           "This site asks for a username first. Enter one and try again.",
         );
+      const sending = await refusalBeforeSending(
+        (await usernameField.elementHandle({
+          timeout: STEP_TIMEOUT_MS,
+        })) as ElementHandle<Element>,
+        "username",
+        input.origin,
+      );
+      if (sending) return answer(sending);
       await submitFrom(page, usernameField);
+      gone = true;
       await page
         .locator("input[type=password]:visible")
         .first()
@@ -293,7 +416,19 @@ export async function fillSignIn(
         );
     }
     const passwordField = page.locator(`[${LOGIN_ATTRIBUTE}="password"]`);
-    await typeSecret(passwordField, input.password);
+    const typed = await typeChecked(
+      page,
+      "password",
+      input.origin,
+      input.password,
+    );
+    if ("refusal" in typed) return answer(typed.refusal, gone);
+    const sending = await refusalBeforeSending(
+      typed.field,
+      "password",
+      input.origin,
+    );
+    if (sending) return answer(sending, gone);
     await submitFrom(page, passwordField);
     await settle(page);
     // A password field still showing is a refused login; the server says so. Only past that is a
@@ -347,7 +482,14 @@ export async function fillSignInCode(
     if (!(await page.evaluate(markCodeField, LOGIN_ATTRIBUTE)))
       return answer("The site is not asking for a verification code any more.");
     const codeField = page.locator(`[${LOGIN_ATTRIBUTE}="code"]`);
-    await typeSecret(codeField, input.code);
+    const typed = await typeChecked(page, "code", input.origin, input.code);
+    if ("refusal" in typed) return answer(typed.refusal);
+    const sending = await refusalBeforeSending(
+      typed.field,
+      "code",
+      input.origin,
+    );
+    if (sending) return answer(sending);
     await submitFrom(page, codeField);
     await settle(page);
     const codeFieldVisible =
