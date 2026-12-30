@@ -19496,6 +19496,7 @@ skills:
   - slug: ig-viral
     title: Instagram swipe file
     summary: "Rank the reels working in a niche, name the hook formula each one used, and build a swipe file to shoot from."
+    only_when_picked: true
     instructions: |-
       # ig-viral
 
