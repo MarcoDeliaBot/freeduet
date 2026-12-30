@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_authed/settings/passwords")({
  * The logins you saved from a private sign-in form.
  *
  * The site and username only: a password is write-only, and this page can delete one but never show
- * it. A saved login is used only when you confirm it in a sign-in form.
+ * it. A saved login is used only when you confirm it in a sign-in form, and only on https (D474).
  */
 function PasswordsPage() {
   const { t, date } = useAppLanguage();
@@ -42,6 +42,11 @@ function PasswordsPage() {
       description={t("passwords.description")}
     >
       <PageSection title={t("passwords.saved")}>
+        {logins.data?.passwordManager && logins.data.exampleKey ? (
+          <p className="mb-2 text-destructive text-sm">
+            {t("passwords.exampleKey")}
+          </p>
+        ) : null}
         {logins.isPending ? null : logins.error ? (
           <p className="text-destructive text-sm" role="alert">
             {t("passwords.loadError")}
@@ -67,6 +72,11 @@ function PasswordsPage() {
                         ? ` · ${t("passwords.lastUsed", { date: date(new Date(login.lastUsedAt)) })}`
                         : ` · ${t("passwords.neverUsed")}`}
                     </ItemDescription>
+                    {login.usable === false ? (
+                      <ItemDescription className="line-clamp-none">
+                        {t("passwords.httpsOnly")}
+                      </ItemDescription>
+                    ) : null}
                   </ItemContent>
                   <ItemActions>
                     <Button

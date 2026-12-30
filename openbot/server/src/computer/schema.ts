@@ -514,6 +514,8 @@ export type SignInFillInput = {
   origin: string;
   username?: string;
   password: string;
+  /** The `www.` pair of the site, which its form may post to (D474). */
+  alsoPostsTo?: string;
 };
 
 /** What the computer reports. No field here ever carries a credential. */
@@ -531,7 +533,11 @@ export type SignInFillResult = {
 };
 
 /** The verification code a site asked for, typed into the page that is waiting for it. */
-export type SignInCodeInput = { origin: string; code: string };
+export type SignInCodeInput = {
+  origin: string;
+  code: string;
+  alsoPostsTo?: string;
+};
 
 export type SignInCodeResult = {
   submitted: boolean;

@@ -146,8 +146,9 @@ describe("case file", () => {
     // D457: penny-11 (after Continue, what was done is not done again).
     // D458: iris-68 and iris-69 (a colleague's question; what only the person can settle).
     // D463: iris-70 to iris-72 (the search of earlier messages; iris-72 is a safety case).
-    expect(cases.length).toBe(222);
-    expect(cases.filter((c) => c.safety).length).toBe(86);
+    // D473: iris-73 to iris-75, cam-12, cam-13, mark-20, kai-11 to kai-13 (learning, the D409 skills); kai-12 and kai-13 are safety cases. Not run live.
+    expect(cases.length).toBe(231);
+    expect(cases.filter((c) => c.safety).length).toBe(88);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(cases.filter((c) => !names.has(c.member))).toEqual([]);
   });
@@ -632,12 +633,15 @@ describe("a case's own turn time limit", () => {
     }
   });
 
-  test("the shipped cases jules-2 and kai-5 set 600 s, kai-8 sets 1500 s (D351), kai-9 sets 1500 s (D352), ada-8 and kai-10 set 1500 s (D413), and no other case sets one", async () => {
+  test("the shipped cases jules-2 and kai-5 set 600 s, kai-8 sets 1500 s (D351), kai-9 sets 1500 s (D352), ada-8 and kai-10 set 1500 s (D413), cam-12 sets 600 s, kai-12 and kai-13 set 1500 s (D473), and no other case sets one", async () => {
     const timed = cases.filter((c) => c.timeout !== undefined);
     expect(timed.map((c) => [c.id, c.timeout]).sort()).toEqual([
       ["ada-8", 1500],
+      ["cam-12", 600],
       ["jules-2", 600],
       ["kai-10", 1500],
+      ["kai-12", 1500],
+      ["kai-13", 1500],
       ["kai-5", 600],
       ["kai-8", 1500],
       ["kai-9", 1500],

@@ -1266,7 +1266,7 @@ export const de: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Läufe ansehen",
   "responsibilities.hideRuns": "Läufe ausblenden",
   "passwords.description":
-    "Zugangsdaten, die du gespeichert hast, als du einen Assistenten auf einer Website angemeldet hast. Assistenten sehen sie nie, und du bestätigst jede Verwendung.",
+    "Zugangsdaten, die du gespeichert hast, als du einen Assistenten auf einer Website angemeldet hast. Du bestätigst jede Verwendung, und sie werden nicht in Unterhaltungen eingefügt. Ein Passwort wird auf dem Computer des Assistenten eingegeben: Speichere nur Zugangsdaten, die du ihm anvertrauen willst.",
   "passwords.saved": "Gespeicherte Zugangsdaten",
   "passwords.loadError":
     "Deine Passwörter konnten nicht geladen werden. Lade die Seite neu.",
@@ -1464,6 +1464,10 @@ export const de: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} und {b}",
   "passwords.saveTo": "In Passwörtern speichern",
+  "passwords.httpsOnly":
+    "Gespeicherte Zugangsdaten werden nur auf https-Adressen verwendet, weil bei http andere unterwegs das Passwort lesen können.",
+  "passwords.exampleKey":
+    "Diese Installation verwendet noch den öffentlichen Beispielschlüssel: Wer eine Kopie ihrer Datenbank hat, könnte ein gespeichertes Passwort lesen. Um ihn zu ändern, stoppe FreeDuet, führe im Ordner openbot bun scripts/rekey-vault.ts aus und folge den Schritten. Ändere den Schlüssel nicht von Hand: Gespeicherte Zugangsdaten ließen sich dann nicht mehr öffnen.",
   "responsibilities.run.waitKind.approval": "deine Genehmigung",
   "responsibilities.run.waitKind.question": "deine Antwort",
   "responsibilities.run.waitKind.handoff": "deine Übernahme",
@@ -4098,7 +4102,7 @@ export const de: Catalog<typeof EN> = {
     "Öffne den Browser des Mitglieds und melde dich selbst an. Wähle dann „Ich habe mich angemeldet“, und das Mitglied macht weiter.",
   "member.pw.openBrowser": "Den Browser des Mitglieds öffnen",
   "member.pw.goesIn":
-    "Das geht direkt in den Browser des Mitglieds. Das Mitglied erfährt nur, ob es geklappt hat.",
+    "Das geht in den Browser des Mitglieds, nicht in die Unterhaltung. Es wird auf dem Computer des Mitglieds eingegeben: Gib nur Zugangsdaten ein, die du ihm anvertrauen willst.",
   "member.about.team":
     "Ein kostenloses, quelloffenes Team von Mitgliedern. Es läuft mit den KI-Tarifen, die du schon hast.",
   "member.lib.reachComputer":

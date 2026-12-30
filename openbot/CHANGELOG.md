@@ -8,6 +8,15 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**Saved logins are used on https only, and a sign-in form that posts to another origin is not filled in (D474).**
+A login saved earlier on an http address stays listed and deletable and is not typed; a login can still be typed
+once on such a site. `http://localhost`, `127.0.0.0/8` and `[::1]` count as secure. A site whose login form posts to
+another origin (another subdomain included) was filled in before and now asks you to take over the browser; the bare
+domain and its own `www.` host, both https, count as the same site. The address reported after a sign-in no longer
+carries its query or fragment. With the
+public example `KEY_ENCRYPTION_KEY` the form and the Passwords page warn you; `bun scripts/rekey-vault.ts` changes
+the key and keeps saved logins readable.
+
 **More passwords and keys are now masked before a text leaves the computer (D470).** A setting such as
 `DB_PASSWORD=...` or `api_key: ...`, the password inside a connection string, an `Authorization: Basic` header and
 the body of a private key block were sent as they were. Only the value is hidden, so a model still reads which

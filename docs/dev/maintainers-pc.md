@@ -38,3 +38,5 @@ Moved out of `CLAUDE.md`. Read it before updating or restarting the stack on the
 - Two listeners can take `198.19.255.1:11435` at WSL boot: the eval stack's `ollama-bridge` (host network, restarted by Docker) and the
   maintainer's own relay service. Whichever starts first holds the port; the other stays idle or retries. Both send Ollama its own Host
   (D390), so either serves members and the eval grader. Check which one answers with `ss -ltnp | grep 11435`.
+- Before restarting after a pull, run `bun install --frozen-lockfile` in `openbot/`: the server and the worker run outside Docker, so a
+  new package is not installed by rebuilding the images (30 December 2026: the server did not start, two packages were missing).
