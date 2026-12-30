@@ -260,15 +260,30 @@ export function parseArguments(argv: string[]): Parsed {
 // Looking at the world: the server, the database address, the helper programs
 // ---------------------------------------------------------------------------------------------------
 
+/** How the server is asked, for a test to stand in for the network. */
+type Asking = { request?: typeof httpRequest; deadlineMs?: number };
+
 /**
  * Whether this FreeDuet server answers on `port`: the question scripts/start.sh asks
  * (`identifies_as_openbot`). A field of the server's own payload, because any single-page app on a
  * default port answers 200 to the same path. Over `node:http`, which never goes through a proxy.
+ *
+ * The whole question has a deadline on a timer of its own: the request's `timeout` counts only once there is
+ * a connection, and under WSL a connect to a port nothing listens on can stay open for about two minutes
+ * (D474). No answer in time means no server here; the look at the database's connections is the second guard.
  */
-function answersAsServer(host: string, port: number): Promise<boolean> {
+function answersAsServer(
+  host: string,
+  port: number,
+  { request = httpRequest, deadlineMs = 3000 }: Asking,
+): Promise<boolean> {
   return new Promise((resolve) => {
-    const asked = httpRequest(
-      { host, port, path: "/api/capabilities", method: "GET", timeout: 3000 },
+    const done = (answer: boolean) => {
+      clearTimeout(deadline);
+      resolve(answer);
+    };
+    const asked = request(
+      { host, port, path: "/api/capabilities", method: "GET" },
       (response) => {
         let body = "";
         response.setEncoding("utf8");
@@ -276,27 +291,30 @@ function answersAsServer(host: string, port: number): Promise<boolean> {
           if (body.length < 65536) body += chunk;
         });
         response.on("end", () =>
-          resolve(
+          done(
             (response.statusCode ?? 0) >= 200 &&
               (response.statusCode ?? 0) < 300 &&
               body.includes('"durableHistory"'),
           ),
         );
-        response.on("error", () => resolve(false));
+        response.on("error", () => done(false));
       },
     );
-    asked.on("timeout", () => {
+    const deadline = setTimeout(() => {
       asked.destroy();
-      resolve(false);
-    });
-    asked.on("error", () => resolve(false));
+      done(false);
+    }, deadlineMs);
+    asked.on("error", () => done(false));
     asked.end();
   });
 }
 
-export async function serverIsUp(port: number): Promise<boolean> {
+export async function serverIsUp(
+  port: number,
+  asking: Asking = {},
+): Promise<boolean> {
   for (const host of ["127.0.0.1", "::1"])
-    if (await answersAsServer(host, port)) return true;
+    if (await answersAsServer(host, port, asking)) return true;
   return false;
 }
 

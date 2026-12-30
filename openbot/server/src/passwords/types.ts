@@ -6,6 +6,7 @@
  * never an AG-UI event, never an audit payload and never a log line. The model is told only whether
  * the sign-in worked.
  */
+import { getDomain } from "tldts";
 
 export type SignInStatus =
   | "pending"
@@ -176,4 +177,20 @@ export function isSecureOrigin(origin: string): boolean {
     hostname === "[::1]" ||
     /^127\.\d+\.\d+\.\d+$/.test(hostname)
   );
+}
+
+/**
+ * The other of a bare https domain and its own `www.` host: `example.com` and `www.example.com`, same port.
+ * A sign-in form on one may post to the other (D474). The bare host must be a domain somebody registered
+ * (`tldts`, private suffixes included), so `www.` in front of a shared suffix is no pair of it, and no other
+ * name under a domain is.
+ */
+export function wwwTwin(origin: string): string | undefined {
+  const url = new URL(origin);
+  if (url.protocol !== "https:") return;
+  const host = url.hostname;
+  const bare = host.startsWith("www.") ? host.slice(4) : host;
+  if (getDomain(bare, { allowPrivateDomains: true }) !== bare) return;
+  url.hostname = bare === host ? `www.${host}` : bare;
+  return url.origin;
 }

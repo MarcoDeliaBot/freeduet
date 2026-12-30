@@ -14,6 +14,7 @@ import {
   type SignInRequestRecord,
   type SignInRequestView,
   type SignInStatus,
+  wwwTwin,
 } from "./types";
 
 /**
@@ -86,6 +87,12 @@ const FINAL: readonly SignInStatus[] = [
   "expired",
 ];
 
+/** What the computer is told about the site's `www.` pair, when it has one. */
+function pairFor(origin: string) {
+  const twin = wwwTwin(origin);
+  return twin ? { alsoPostsTo: twin } : {};
+}
+
 export function isFinalSignIn(status: SignInStatus) {
   return FINAL.includes(status);
 }
@@ -125,8 +132,40 @@ const METHOD_WORDS: Record<SignInMethod, string> = {
 function scrub(text: string, secrets: (string | undefined)[]): string {
   let out = text;
   for (const secret of secrets)
-    if (secret && secret.length >= 3) out = out.split(secret).join("[hidden]");
+    if (secret && secret.length >= 3)
+      for (const form of writtenForms(secret))
+        out = out.split(form).join("[hidden]");
   return out.slice(0, 500);
+}
+
+/** A value as it may stand in text: as typed, and percent-encoded as an address or a form writes it. */
+function writtenForms(secret: string): string[] {
+  const value = secret.toWellFormed();
+  const encoded = [
+    encodeURIComponent(value),
+    encodeURI(value),
+    new URLSearchParams({ v: value }).toString().slice(2),
+  ];
+  const lower = encoded.map((form) =>
+    form.replace(/%[0-9A-F]{2}/g, (hex) => hex.toLowerCase()),
+  );
+  // Longest first, so a shorter form never leaves the tail of a longer one behind.
+  return [...new Set([secret, ...encoded, ...lower])].sort(
+    (a, b) => b.length - a.length,
+  );
+}
+
+/**
+ * The address the computer reports, without query, fragment or user name. Done here too, because a
+ * computer not yet rebuilt still sends the whole address (D474).
+ */
+function pageAddress(url: string): string {
+  try {
+    const { protocol, host, pathname } = new URL(url);
+    return host ? `${protocol}//${host}${pathname}` : "";
+  } catch {
+    return "";
+  }
 }
 
 export function createSignInService(deps: SignInServiceDependencies) {
@@ -319,6 +358,7 @@ export function createSignInService(deps: SignInServiceDependencies) {
       result = await gateway.signInCode(claimed.botId, {
         origin: claimed.origin,
         code,
+        ...pairFor(claimed.origin),
       });
       if (result.error) failure = scrub(result.error, [code]);
       else if (!result.submitted)
@@ -355,7 +395,9 @@ export function createSignInService(deps: SignInServiceDependencies) {
       });
       throw new SignInRefusedError(failure, reopened ? 409 : 400);
     }
-    const page = result?.url ? scrub(result.url, [code]) : undefined;
+    const page = result?.url
+      ? scrub(pageAddress(result.url), [code])
+      : undefined;
     const done = await store.transition(owner, id, ["filling"], {
       status: "signed_in",
       fillingUntil: null,
@@ -427,6 +469,7 @@ export function createSignInService(deps: SignInServiceDependencies) {
         origin: claimed.origin,
         ...(credential.username ? { username: credential.username } : {}),
         password: credential.password,
+        ...pairFor(claimed.origin),
       });
       if (result.error) failure = scrub(result.error, secrets);
       else if (!result.submitted)
@@ -442,7 +485,9 @@ export function createSignInService(deps: SignInServiceDependencies) {
         secrets,
       );
     }
-    const page = result?.url ? scrub(result.url, secrets) : undefined;
+    const page = result?.url
+      ? scrub(pageAddress(result.url), secrets)
+      : undefined;
     if (failure) {
       // Back to pending, so the person can correct a mistyped password. The Bot keeps waiting.
       const reopened = await store.transition(owner, id, ["filling"], {

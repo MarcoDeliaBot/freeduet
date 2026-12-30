@@ -388,6 +388,10 @@ describe("where a login is about to be sent", () => {
         return `<form method="post">${fields}<button>Sign in</button></form>`;
       case "/absolute-same-origin":
         return `<form method="post" action="${origin}/done">${fields}<button>Sign in</button></form>`;
+      case "/get-form":
+        return `<form method="get" action="/got">${fields}<button>Sign in</button></form>`;
+      case "/get-code":
+        return `<form method="get" action="/got#seen"><input name="otp" autocomplete="one-time-code"><button>Verify</button></form>`;
       case "/no-form":
         return `${fields}<script>document.querySelector("[name=password]").addEventListener("keydown", (e) => { if (e.key === "Enter") location.href = "/done"; });</script>`;
       default:
@@ -513,6 +517,131 @@ describe("where a login is about to be sent", () => {
           path === "/no-action" ? true : false,
         );
         await tab.close();
+      });
+
+    test("what a form puts in the address never comes back from the computer", async () => {
+      const secret = "p@ss word&1/x";
+      const tab = await open("/get-form");
+      const result = await fillSignIn(tab, {
+        origin,
+        username: USERNAME,
+        password: secret,
+      });
+      expect(result.submitted).toBe(true);
+      // The site did get it in its query: that is the case being guarded.
+      expect(tab.url()).toContain("password=");
+      expect(result.url).toBe(`${origin}/got`);
+      await tab.close();
+
+      const code = await open("/get-code");
+      const finished = await fillSignInCode(code, { origin, code: CODE });
+      expect(finished.url).toBe(`${origin}/got`);
+      await code.close();
+    });
+
+    /** Two https hosts made up inside the browser: every request is answered here, none leaves. */
+    async function between(from: string, to: string) {
+      const posted: string[] = [];
+      const tab = await browser.newPage();
+      await tab.route("**/*", async (route) => {
+        const request = route.request();
+        if (request.method() === "POST")
+          posted.push(`${request.url()} ${request.postData()}`);
+        await route.fulfill({
+          contentType: "text/html",
+          body: request.url().endsWith("/login")
+            ? `<form method="post" action="${to}/done">${fields}<button>Sign in</button></form>`
+            : "<h1>Welcome back</h1>",
+        });
+      });
+      await tab.goto(`${from}/login`);
+      const result = await fillSignIn(tab, {
+        origin: from,
+        username: USERNAME,
+        password: PASSWORD,
+        alsoPostsTo: to,
+      });
+      await tab.close();
+      return { result, posted };
+    }
+
+    for (const [from, to] of [
+      ["https://example.test", "https://www.example.test"],
+      ["https://www.example.test", "https://example.test"],
+    ] as const)
+      test(`a form on ${from} posting to ${to} is filled in`, async () => {
+        const { result, posted } = await between(from, to);
+        expect(result.error).toBeUndefined();
+        expect(result.submitted).toBe(true);
+        expect(posted).toHaveLength(1);
+      });
+
+    for (const [from, to] of [
+      ["https://example.test", "https://login.example.test"],
+      ["https://example.test", "https://wwwexample.test"],
+      ["https://example.test", "http://www.example.test"],
+      ["https://example.test", "https://www.example.test:8443"],
+    ] as const)
+      test(`a form on ${from} posting to ${to} is not, whatever it was told`, async () => {
+        const { result, posted } = await between(from, to);
+        expect(result.submitted).toBe(false);
+        expect(result.error).toContain("take over the browser");
+        expect(posted).toEqual([]);
+      });
+
+    /** A page whose form has this action, served at a made-up https host: no request leaves the browser. */
+    async function withAction(action: string) {
+      const host = "https://example.test";
+      const tab = await browser.newPage();
+      await tab.route("**/*", (route) =>
+        route.fulfill({ contentType: "text/html", body: "<h1>ok</h1>" }),
+      );
+      await tab.goto(`${host}/login`);
+      // Set as an attribute, so the spelling reaches the computer as written. The script keeps the page.
+      await tab.setContent(`<form>${fields}<button>Sign in</button></form>`);
+      await tab.evaluate((value) => {
+        const form = document.querySelector("form") as HTMLFormElement;
+        form.setAttribute("action", value);
+        form.addEventListener("submit", (event) => event.preventDefault());
+      }, action);
+      const result = await fillSignIn(tab, {
+        origin: host,
+        username: USERNAME,
+        password: PASSWORD,
+      });
+      const typed = await tab.locator("[name=password]").inputValue();
+      await tab.close();
+      return { result, typed };
+    }
+
+    for (const [action, scheme] of [
+      ["data:text/html,taken", "data:"],
+      ["DaTa:text/html,taken", "data:"],
+      ["  data:text/html,taken  ", "data:"],
+      ["vbscript:msgbox(1)", "vbscript:"],
+      [" VBScript:msgbox(1)", "vbscript:"],
+      ["blob:https://example.test/1234", "blob:"],
+      ["BLOB:https://example.test/1234", "blob:"],
+      ["about:blank", "about:"],
+      ["\tAbout:blank", "about:"],
+      ["mailto:someone@example.test", "mailto:"],
+    ] as const)
+      test(`a form whose action is ${JSON.stringify(action)} is not filled in`, async () => {
+        const { result, typed } = await withAction(action);
+        expect(result.submitted).toBe(false);
+        expect(result.error).toContain(`"${scheme}" address`);
+        expect(typed).toBe("");
+      });
+
+    for (const action of [
+      "javascript:void(0)",
+      "  JaVaScRiPt:void(0)",
+      "HTTPS://EXAMPLE.TEST/session",
+    ])
+      test(`a form whose action is ${JSON.stringify(action)} is filled in (unchanged behaviour)`, async () => {
+        const { result, typed } = await withAction(action);
+        expect(result.error).toBeUndefined();
+        expect(typed).toBe(PASSWORD);
       });
   });
 });
