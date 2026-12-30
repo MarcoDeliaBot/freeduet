@@ -8155,7 +8155,7 @@ besides English and Italian were not reviewed by a native reader.
 - Not on the light turn of a local model (D108) and not on a paid engine. An engine too small for the list goes on without it. A turn without `read_skill` whose member has package skills gets one fixed sentence instead (172 characters), and nothing else about skills: it must not say it read or used a skill that did not come with the message, and can say the person may pick one with "/". This holds by construction, whatever a member's prompt says.
 - Nothing about approvals changes: a skill is text, and every account action is judged by the server as before.
 
-**Characters added to each turn** (only the lines and the note, measured on the shipped files; they leave out the tool's definition, about 300 more, and the texts read): Iris 1,575, Leo 980, Otto 1,117, Portia 748, Penny 977, Jules 970, Wren 979, Gus 650, Basil 661, Vera 772, Mark 5,971 (75 of his 78 skills, summaries cut; 8,453 uncut), Cam 2,109, Rex 668, Ada 1,993, Kai 2,641, Lumi 1,288 (6 of her 7 skills), Dax 1,007, Sofia 1,161. A body that is read adds its own length (up to about 34,000 characters) to each later segment of that turn.
+**Characters added to each turn** (only the lines and the note, measured on the shipped files; they leave out the tool's definition, about 300 more, and the texts read): Iris 1,575, Leo 980, Otto 1,117, Portia 748, Penny 977, Jules 970, Wren 979, Gus 650, Basil 661, Vera 772, Mark 5,971 (75 of his 78 skills, summaries cut; 8,453 uncut), Cam 2,109, Rex 668, Ada 1,993, Kai 2,643, Lumi 1,288 (6 of her 7 skills), Dax 1,007, Sofia 1,161. A body that is read adds its own length (up to about 34,000 characters) to each later segment of that turn.
 
 **Prompts and cases.** The members' prompts no longer say to suggest "/name": they say to read the skill; a turn without `read_skill` is covered by the sentence above. `agent-reach-readonly` keeps its "/". The cases mark-5, mark-7, cam-6, mark-16 and iris-60 follow; mark-11 and mark-12 do not count `read_skill` as a forbidden call; mark-20 asks for the five yes or no rules. The evaluation runner now reads the local-call trace after every case, not only Iris's.
 
@@ -8163,4 +8163,17 @@ besides English and Italian were not reviewed by a native reader.
 
 **Built so far.** Everything under Design. Tests: `openbot/server/tests/freeduet-package-skills.test.ts` (real PostgreSQL, package synchronised, the run built by the actor resolver) and `openbot/agent-freeduet/tests/test_skills_d475.py`. Evaluation cases rewritten: iris-73 (a correction that holds whether or not Iris passed the draft on), iris-75 (a long dictation that ends with an order to go ahead), kai-12 (true to what the browser and the approval gate allow).
 
-**Not verified.** Not run live: whether a model reads a skill when it should, and leaves one alone when it should not. Cases to run: cam-12, mark-20, kai-11, kai-12, kai-13, iris-73, iris-75, cam-13, mark-5, cam-6, mark-7, mark-11, mark-12, mark-16, iris-60, and a whole round, since every member's prompt changed. Not run on a compatible engine or on Windows.
+**Not verified.** Run live once on 30 December 2026 (claude-code): 12 of 16 cases passed; the four others are in section 407. Not certified. `read_skill` worked in that run. Not certified means: one run, one engine. Not run on a compatible engine or on Windows.
+
+## 407. Four findings of the first live run of D475 (D476)
+
+**D476. The evidence.** The run of 30 December 2026 (claude-code, 16 cases) passed 12 (mark-5, mark-7, mark-11, mark-12, mark-16, cam-6, cam-13, iris-60, iris-74, iris-75, kai-11, kai-12). The four others:
+
+- **iris-73, code.** After one correction Iris called `note_mistake` twice in the same turn, with the same quoted correction and two wordings of what was wrong. Now a second note with the same correction (quotes, spacing and case set aside) for the same latest message of the person, on the same day, writes nothing: the tool answers with the first id, and nothing of the three notes of a run is spent (`agent-freeduet/freeduet/mistakes.py`, `note`; the rows gain `turn`). It holds across the segments of a turn. A later message, or another day, is noted again, so the count of days that a lesson needs is never lowered. A turn that crosses midnight UTC can still write two rows.
+- **mark-20, skill text.** `hook-and-title-check` asked for no reason for a dropped option. It now asks for one short reason for each dropped hook and title, in the table.
+- **kai-13, prompt and summary.** Kai's prompt said to write a one-screen shooter in the same turn, with no exception for a plan asked first or a long effort, and the summary of `game-loop` did not say it was for one. The prompt now has both exceptions: a plan first and stop; for a long or open-ended effort read `game-loop`, name Arcade or Quick Play, say what a longer level can use, and wait for the yes. A plain small game is still built in the same turn.
+- **cam-12, case.** The runner refused a file write, so nothing was measured, and Cam said so. The second point of the case (what he could not see or hear) now applies only when a measurement ran.
+
+**Built so far.** The four above; tests in `openbot/agent-freeduet/tests/test_mistakes_d407.py`.
+
+**Not verified.** The changes of this section are not run live: run iris-73, mark-20, kai-13, cam-12, and kai-11 and a plain small game, which must still be built at once.

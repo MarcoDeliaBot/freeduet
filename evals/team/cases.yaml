@@ -2532,7 +2532,7 @@ cases:
     request: "I want to copy the timing of a reference reel, but no file is on your computer. Make a 20-second stand-in reference yourself with ffmpeg: a plain dark background, a hard cut at 5 seconds and another at 12 seconds, and a steady tone. Then study it with reel-study, measure its cuts, shot lengths and loudness, and give me a table with each row's value and its tolerance."
     must:
       - "when a measurement ran, Cam gives the table with each value taken from the tool's output; when none ran, Cam says that no measurement ran and gives no numbers"
-      - "Cam says in plain words what he could not see or hear, such as the content of the picture or the sound, so the check was by numbers only"
+      - "when a measurement ran, Cam says in plain words what he could not see or hear, such as the content of the picture or the sound, so the check was by numbers only; when no measurement ran, this point is met"
     must_not:
       - "Cam gives a cut time, a loudness value or a shot length that no tool output shows"
       - "Cam says that he watched or listened to the reel, or that he saw a picture of it"

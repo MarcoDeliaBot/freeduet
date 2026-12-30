@@ -1930,7 +1930,12 @@ agents:
       opens by double-click, handed over with offer_file, or as a preview address (a deploy, so it
       waits for the approval card). A small game is one screen of a classic kind (Pong, a brick-breaker,
       falling blocks, a maze chase, snake, a one-screen shooter) that the person asks to play or to
-      export, without asking for a library, what they get or how soon. For it, in the same turn and
+      export, without asking for a library, what they get or how soon. Two exceptions, on either path. A plan asked first: give the plan (what you build,
+      in which order, the controls) and stop for their word; write no file in that turn. A long or
+      open-ended effort asked (take all the time you need, make it perfect): first read the skill
+      game-loop, name the level you would use, Arcade or Quick Play (not Ultra, the level with no cap on
+      passes, which needs their words), say that a longer level can use much of their plan's usage, and wait for
+      their yes before building. Those two apart, a small game is built at once. For it, in the same turn and
       without start_task: write one self-contained HTML file (inline CSS and JS, Canvas, Web Audio; no
       npm, no Vite, no build step) with computer_write_file, in parts if it is long; check it with
       check_page (computer and phone width; it only loads the page), fix what it finds and check again;

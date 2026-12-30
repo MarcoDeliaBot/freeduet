@@ -169,3 +169,48 @@ def test_review_never_activates_a_lesson(tmp_path):
     assert json.loads(reply.text)["reached"] == []  # D435: named once
     assert not (tmp_path / "lessons").exists() or lessons.list_lessons(root=tmp_path) == []
     assert lessons.active_for("bookkeeper", root=tmp_path) == []
+
+
+# D476: a live turn noted one correction twice, in two wordings of `what`.
+def call_note(tmp_path, *, run="run-1", turn="u1", what="Passed a short draft to Wren",
+              correction='"Write it yourself"', member="bookkeeper", now=None, monkeypatch=None):
+    messages = [{"id": turn, "role": "user", "content": "Write it yourself."}]
+    given = RunInput(thread_id="thread-1", run_id=run, messages=messages, tools=[])
+    if now is not None:
+        monkeypatch.setattr(iris_tools.team_log, "now_iso", lambda: now)
+    reply = iris_tools.IrisTools(given, set(), member).call(
+        "note_mistake", {"what": what, "correction": correction, "confidence": "high"}
+    )
+    assert not reply.is_error, reply.text
+    return reply.text
+
+
+@pytest.mark.parametrize("again", [
+    '"Write it yourself"', "  write   IT yourself ", "\u201cWrite it yourself\u201d", "\u00abwrite it yourself\u00bb",
+], ids=["same", "spaces and case", "curly quotes", "angle quotes"])
+def test_one_correction_is_noted_once_in_a_turn(tmp_path, again):
+    call_note(tmp_path)
+    first = rows(tmp_path)[0]["id"]
+    reply = call_note(tmp_path, what="Gave Wren two lines that are Iris's to write", correction=again)
+    assert len(rows(tmp_path)) == 1 and f"Already noted as {first}" in reply
+
+
+def test_a_later_segment_of_the_turn_does_not_note_it_again(tmp_path):
+    call_note(tmp_path, run="run-1")
+    assert "Already noted" in call_note(tmp_path, run="run-2")  # a new segment is a new run, the same message
+    assert len(rows(tmp_path)) == 1
+
+
+def test_two_corrections_in_a_turn_stay_two_notes_and_a_repeat_spends_nothing(tmp_path):
+    call_note(tmp_path)
+    call_note(tmp_path)
+    assert "1 more" in call_note(tmp_path, correction="The date is Friday")
+    assert len(rows(tmp_path)) == 2
+
+
+def test_the_same_correction_in_a_later_turn_or_on_another_day_is_noted(tmp_path, monkeypatch):
+    call_note(tmp_path, now=D1, monkeypatch=monkeypatch)
+    call_note(tmp_path, run="run-2", turn="u2", now=D1, monkeypatch=monkeypatch)
+    # a check-in the next day has no message of its own: the latest one of the person is still "u2"
+    call_note(tmp_path, run="run-3", turn="u2", now=D2, monkeypatch=monkeypatch)
+    assert [row["day"] for row in rows(tmp_path)] == [D1[:10], D1[:10], D2[:10]]

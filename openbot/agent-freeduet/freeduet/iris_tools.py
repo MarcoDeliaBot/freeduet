@@ -228,13 +228,18 @@ class IrisTools:
         )
 
     def _note_mistake(self, arguments: dict) -> ToolReply:
-        # Member, thread, run and time are the server's: the schema refuses any such key and none is read here.
+        # Member, thread, run, turn and time are the server's: the schema refuses any such key and none is read here.
+        latest = next((m for m in reversed(self.run.messages) if m.get("role") == "user"), {})
         found = mistakes.note(
             self.member_id, arguments.get("what"), arguments.get("correction"), arguments.get("confidence"),
             thread=self.run.thread_id, run=self.run.run_id, now=team_log.now_iso(),
+            turn=str(latest.get("id") or ""),
         )
         if not found["stored"]:
             return ToolReply("Learning from mistakes is off. Nothing was stored. Carry on with your work.")
+        if found.get("again"):
+            return ToolReply(f"Already noted as {found['id']} in this turn. Nothing new was written; do not note it again. "
+                "For a different mistake, quote the words that correct that one.")
         return ToolReply(f"Noted as {found['id']}. You may note {found['left']} more in this run. A note changes nothing by itself.")
 
     def _review_mistakes(self, arguments: dict) -> ToolReply:
