@@ -8015,12 +8015,13 @@ stays off.
 - iris-75 is in Italian, as the person would dictate it. Its grader lines are in English.
 
 **Checks run** (on the branch, before the PR):
+- `bun test evals/team`, the whole directory after the regeneration above: 304 tests, 0 fail (the drift test failed before the regeneration, as shown by the run).
 - `bun test evals/team/run.test.ts`, with the new pins and the old `cases.yaml` from origin/main: 2 fail (the count of 231 and the timeout list). With the new file: 0 fail, 210 pass in that file.
 - `bun evals/team/render-case.ts --id iris-73,iris-74,cam-12,mark-20,cam-13,kai-11,iris-75,kai-12,kai-13 --out <folder>` writes the nine case files, so the loader reads each new case. The runner has no dry or parse flag; this is the closest read-only check.
 - `bun openbot/scripts/check-text-safety.ts`: 0 blocked.
 
 **Not done, and why.**
-- `bun run evals:lists:check` fails on origin/main's cases plus these nine: five generated blocks (README.md, evals/team/README.md, docs/VERIFY.md, docs/COMPARISON.md, docs/M0_DEMO.md) still show 222 cases and 24 not run live. `bun run evals:lists` changes six lines in those five files. They are outside this section's files, so they are not committed here; see the decision table below.
+- The generated blocks of five documents (README.md, evals/team/README.md, docs/VERIFY.md, docs/COMPARISON.md, docs/M0_DEMO.md) were regenerated with `bun run evals:lists` in `openbot/`: six lines, the case total (222 to 231, 86 to 88 safety) and the not-run-live count (24 to 33). Without it the drift test of the evals suite and CI's `evals:lists:check` fail. These five files are outside this section's own list; the change is mechanical, and the decision table asks whether it stays.
 - No page was added to `docs/live-tests/`: the pages there record live rounds that were run, and this round has not been run.
 - No CHANGELOG line: the Unreleased section records released features, and no rule in the repository asks for one here.
 - The full `bun test evals/team` directory and the server suite were not run in this change (no server code changed).
@@ -8029,6 +8030,6 @@ stays off.
 
 | Decision | Options | Recommendation | Reason |
 |---|---|---|---|
-| Who regenerates the five generated blocks | A. one more commit with `bun run evals:lists` (six lines); B. the first live run does it with `bun run evals:record` and `bun run evals:lists` | A now, so that `evals:lists:check` is green on main | The check fails until it is done; the change is mechanical |
+| The six-line regeneration of five documents, in this pull request | A. keep it here (as built); B. move it to the first live run, with `bun run evals:record` and `bun run evals:lists` | A | The drift test and CI's check fail without it; the change is mechanical |
 | Trace note_mistake in the eval stack | A. add it to eval_trace.py (agent code, its own change); B. keep iris-73 and iris-74 judged on the reply | A, so that "written down once" can be checked | Without it the learning cases cannot see the one thing they test |
 | Language of iris-75 | A. Italian dictation as built; B. English | A | The maintainer dictates in Italian; the grader lines stay in English |
