@@ -3,7 +3,7 @@
 WHAT. Before a request goes to an engine that is not on this computer, five kinds of value in it are replaced with stable
 placeholders (``[[FD_EMAIL_1_a7f3c2d1]]``: a kind, a number and a tag that only this turn knows): API keys and tokens (known prefixes: ``sk-``, ``sk-ant-``, ``ghp_`` and its kin,
 ``github_pat_``, ``xox?-``, ``AIza``, ``AKIA``/``ASIA``, ``Bearer`` tokens, JWTs), passwords in the obvious ``password: x`` /
-``password=x`` / ``"password": "x"`` forms, email addresses, and payment card numbers (13 to 19 digits that pass the Luhn check).
+``password=x`` / ``"password": "x"`` forms, what a label or a form tells (``masking_labels.py``, D470), email addresses, and payment card numbers (13 to 19 digits that pass the Luhn check).
 The same value gets the same placeholder for as long as one :class:`Masker` lives, which is one turn at the loopback hop
 (``system_role_proxy.py``) or one light call (``assistants.py``). The engine's reply is read on its way back and every
 placeholder in it, in text and in a tool call's arguments, is put back before the Claude Code CLI (and so before any tool, card
@@ -46,7 +46,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from . import checkpoints
+from . import checkpoints, masking_labels
 
 #: The file the Settings switch writes: ``{"enabled": false}`` in the data directory. Absent or unreadable means ON.
 SETTING_FILE = "masking.json"
@@ -354,6 +354,8 @@ def _found_without(text: str, sequences: list[tuple[int, int, bool, bool]]) -> l
 
     look = Masker()
     found = look._spans_of(copy, look._mask_words(copy)) + _found_after_escapes(copy)
+    # D470: what a label or a form tells has no second look after a sequence, so all of it counts.
+    told = [(place(start), place(end - 1) + 1, kind) for start, end, kind in masking_labels.found(copy)]
 
     def is_cut(start: int, end: int) -> bool:
         lead = _LEAD_IN.search(copy, max(0, start - _LEAD_IN_WINDOW), start)
@@ -367,7 +369,7 @@ def _found_without(text: str, sequences: list[tuple[int, int, bool, bool]]) -> l
             at += 1
         return at < len(cuts) and cuts[at] < end
 
-    return [(place(start), place(end - 1) + 1, kind) for start, end, kind in found if is_cut(start, end)]
+    return [(place(start), place(end - 1) + 1, kind) for start, end, kind in found if is_cut(start, end)] + told
 
 
 def _apart(
@@ -480,8 +482,9 @@ _AFTER_STRING = frozenset({"", '"', ",", "}", "]", ")", ";", " ", "\t", "\r", "\
 
 
 def _member_passwords(text: str) -> list[tuple[int, int]]:
-    """``(start, end)`` of each password of a JSON member."""
-    return [
+    """``(start, end)`` of each password of a JSON member, those under a longer password name (D470) included."""
+    longer = [(start, end) for start, end in masking_labels.members(text) if not _sequences(text[start:end])]
+    return longer + [
         match.span(1)
         for match in _MEMBER_PASSWORD.finditer(text)
         if len(match.group(1)) >= 3
@@ -504,8 +507,12 @@ def _once(question: Callable[[], bool]) -> Callable[[], bool]:
 
 
 #: What stands right before the value of a JSON member: there a backslash before a quote is an escape.
-_MEMBER_OPENER = re.compile(r"(?i)(?:password|passwd|pwd|passphrase)\\{0,16}\"[ \t\r\n]{0,16}:[ \t\r\n]{0,16}\\{0,16}\"\Z")
+_MEMBER_OPENER = re.compile(r"(?i)(?:password|passwd|pwd|passphrase|_pass)(?:[_-]?(?:confirmation|confirm|repeat|2))?\\{0,16}\"[ \t\r\n]{0,16}:[ \t\r\n]{0,16}\\{0,16}\"\Z")
 _MEMBER_OPENER_WINDOW = 80
+
+
+#: A JSON member's key and colon, right before the quote that opens its value (the backslashes of that quote included).
+_AFTER_KEY = re.compile(r"\"[ \t\r\n]{0,16}:[ \t\r\n]{0,16}\\{0,16}\Z")
 
 
 def _backslashes_before(text: str, at: int) -> int:
@@ -529,23 +536,48 @@ def _escaping(text: str, start: int, value: str, is_json: Callable[[], bool]) ->
     return escapes
 
 
-def _closes_its_string(text: str, start: int, end: int) -> bool:
-    """Whether ``start:end``, a value right after a double quote, runs past the end of the string that quote opened: it holds a
-    quote with fewer backslashes than the opening one (or with as many, after a whole number of written backslashes), or it ends
-    in a quote and the next one after it has fewer. A value that only stops where the text was cut short is one."""
+#: What may follow a string on its line, and so be taken with a value that ran past its quote.
+_CLOSERS = frozenset(",;}]) \t\r\n")
+
+
+def _end_in_its_string(text: str, start: int, end: int) -> int | None:
+    """Where ``start:end``, a value right after a double quote, ends so that it stays in the string that quote opened. None when
+    it cannot be one: it holds a quote with fewer backslashes than the opening one (or with as many, after a whole number of
+    written backslashes), or it ends in a quote and the next one after it has fewer. When only commas, brackets and line breaks
+    follow that quote in the value, the value ran past a plain ``"C:\\keys\\"``: it is cut before the quote, and the rest
+    stays hidden. A value that only stops where the text was cut short is one."""
     if start == 0 or text[start - 1] != '"':
-        return False
+        return end
     opening = _backslashes_before(text, start - 1)
     at = text.find('"', start, end)
     while at >= 0:
         count = _backslashes_before(text, at)
         if count < opening or count % (2 * (opening + 1)) == opening:
-            return True
+            return None
         at = text.find('"', at + 1, end)
     after = end
     while text.startswith("\\", after):
         after += 1
-    return text.startswith('"', end - 1) and text.startswith('"', after) and _backslashes_before(text, after) < opening
+    if not (text.startswith('"', after) and _backslashes_before(text, after) < opening):
+        return end
+    last = end
+    while last > start:
+        if text[last - 1] in _CLOSERS:
+            last -= 1
+        elif text[last - 1] in "nrt" and last - 2 >= start and text[last - 2] == "\\":
+            last -= 2
+            while last > start and text[last - 1] == "\\":
+                last -= 1
+        else:
+            break
+    if last <= start or text[last - 1] != '"':
+        return end
+    if last == end:
+        return None
+    last -= 1
+    while last > start and text[last - 1] == "\\":
+        last -= 1
+    return last if last - start >= 3 else None
 
 
 def _passwords_in(copy: str) -> list[tuple[int, int, str, bool]]:
@@ -563,6 +595,12 @@ def _passwords_in(copy: str) -> list[tuple[int, int, str, bool]]:
                 found.append((match.start(2), match.start(2) + len(value)))
     members = _member_passwords(copy)
     found += _quoted_passwords(copy) + members
+    # D470. A value whose opening quote is still escaped here belongs to a deeper level: that one says what it means.
+    found += [
+        (start, end)
+        for start, end, kind in masking_labels.found(copy)
+        if kind == "PASSWORD" and not (copy[max(0, start - 2) : start] in ('\\"', "\\'"))
+    ]
     found += [(start, end) for start, end, _ in _found_after_escapes(copy, passwords_only=True)]
     if sequences := _sequences(copy):
         found += [(start, end) for start, end, kind in _found_without(copy, sequences) if kind == "PASSWORD"]
@@ -607,11 +645,10 @@ def _nested_passwords(text: str, is_json: Callable[[], bool]) -> dict[tuple[int,
     those in ``text`` itself that are JSON members or have a double quote inside their quotes. A span that would take the quote that
     closes its string is not one."""
     members = set(_member_passwords(text))
-    found = {
-        (start, end): _what_it_means(text[start:end], True) if (start, end) in members else None
-        for start, end in [*members, *((a, b) for a, b in _quoted_passwords(text) if _ESCAPED_QUOTE in text[a:b])]
-        if not _closes_its_string(text, start, end)
-    }
+    found = {}
+    for start, end in [*members, *((a, b) for a, b in _quoted_passwords(text) if _ESCAPED_QUOTE in text[a:b])]:
+        if (kept := _end_in_its_string(text, start, end)) is not None:
+            found[start, kept] = _what_it_means(text[start:end], True) if kept == end and (start, end) in members else None
     if _ESCAPED_QUOTE not in text:
         return found
     levels: list[tuple[list[int], list[tuple[int, int]]]] = []
@@ -627,8 +664,12 @@ def _nested_passwords(text: str, is_json: Callable[[], bool]) -> dict[tuple[int,
         for start, end, meant, member in _passwords_in(copy):
             for at_level, stood_level in reversed(levels):
                 start, end = _source_span(start, end, at_level, stood_level)
-            if _closes_its_string(text, start, end):
+            kept = _end_in_its_string(text, start, end)
+            if kept is None:
                 continue  # one level more than the text has was taken out
+            if kept != end:
+                end, member = kept, False
+                meant = text[start:end]
             # The fewest levels that find it say what it means.
             found.setdefault((start, end), meant if member or whole else None)
     return found
@@ -736,7 +777,8 @@ class Masker:
         escaped = _found_after_escapes(text)
         nested = _ESCAPED_QUOTE in text
         members = bool(_member_passwords(text))
-        if not escaped and not sequences and not nested and not members:
+        told = masking_labels.found(text)  # D470
+        if not escaped and not sequences and not nested and not members and not told:
             return self._mask_words(text)
         is_json = _once(lambda: _is_json(text))  # D469: asked once, whatever the number of values
         inside = _nested_passwords(text, is_json) if nested or members else {}
@@ -744,7 +786,7 @@ class Masker:
         starts = [start for start, _ in colours]
         begins = dict(inside)  # where a password of the copies starts -> where it ends
         out, done = [], 0
-        for start, end, kind, cut in self._merged_spans(text, escaped, sequences, colours, starts, list(inside)):
+        for start, end, kind, cut in self._merged_spans(text, escaped, sequences, colours, starts, list(inside), told):
             before, value, after = _apart(text, start, end, colours, starts, cut=cut)
             if cut and after and text.startswith(('"', "'"), end):  # in JSON the backslashes before a quote are its escape
                 bare = value.rstrip("\\")
@@ -770,13 +812,14 @@ class Masker:
         colours: list[tuple[int, int]],
         starts: list[int],
         nested: list[tuple[int, int]],
+        told: list[tuple[int, int, str]],
     ) -> list[tuple[int, int, str, bool]]:
         """``(start, end, kind, cut)`` of what to hide in ``text``, in order.
 
         First what is found in the text as it is, and after escapes and sequences (D464, D466): all of it is hidden, and nothing
         below takes any of it away. The look at the copy without sequences (D467) only adds: a span of it that the first ones do
         not cover is a value they could not read (``cut``), and is made one with those it overlaps. The passwords of
-        ``nested`` (D469) are added the same way, and no code is taken out for them."""
+        ``nested`` (D469) are added the same way, and no code is taken out for them; so are those of ``told`` (D470)."""
 
         def merge(spans: list[tuple[int, int, str, bool]]) -> list[tuple[int, int, str, bool]]:
             merged: list[tuple[int, int, str, bool]] = []
@@ -816,7 +859,7 @@ class Masker:
             return only_codes(start, end) or (backslashes and _quote_escapes(text[start:end]) == end - start)
 
         found = merge([(start, end, kind, False) for start, end, kind in spans if not nothing(start, end, kind)])
-        if not sequences and not nested:
+        if not sequences and not nested and not told:
             return found
         firsts = [start for start, _, _, _ in found]
 
@@ -826,6 +869,7 @@ class Masker:
 
         added = [(start, end, kind, True) for start, end, kind in (_found_without(text, sequences) if sequences else []) if not covered(start, end)]
         added += [(start, end, "PASSWORD", False) for start, end in nested if not covered(start, end) and not nothing(start, end, "PASSWORD")]
+        added += [(start, end, kind, False) for start, end, kind in told if not covered(start, end)]
         if not added:
             return found
         return merge(found + added)  # a span that ends inside a code is dealt with by :func:`_apart`
@@ -984,7 +1028,9 @@ class Masker:
 
     def _for_tool(self, text: str) -> str:
         """One string for a tool (D469). A password that stood escaped is given as it really is, except between two double quotes
-        with the same backslashes (none, one, three...), where it is written as a string of that depth writes it."""
+        with the same backslashes (none, one, three...), where it is written as a string of that depth writes it. The file's own
+        way of writing it (``\\u00e9``, ``\\/``) is given only where those quotes are the value of a JSON member: elsewhere,
+        as in ``-p"..."``, it is the password itself that is meant."""
         if not self._meant or "[[FD_" not in text:
             return self.restore_text(text)
 
@@ -1011,7 +1057,8 @@ class Masker:
             forms = [self._by_placeholder[match.group(0)]]
             while len(forms) <= _NESTED_LEVELS + 1 and _what_it_means(forms[-1], False) != meant:
                 forms.append(_ONE_ESCAPE.sub(_meant, forms[-1]))
-            if _what_it_means(forms[-1], False) == meant and levels < len(forms):
+            member = _AFTER_KEY.search(text, max(0, start - 1 - _MEMBER_OPENER_WINDOW), start - 1)
+            if member and _what_it_means(forms[-1], False) == meant and levels < len(forms):
                 return forms[-1 - levels]
             for _ in range(levels):
                 meant = _json_inner(meant)

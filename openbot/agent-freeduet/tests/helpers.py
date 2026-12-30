@@ -1,6 +1,7 @@
 """Builders and readers shared by the tests. Every value is invented."""
 
 import json
+import re
 
 MANAGED_TOKEN = "test-managed-token"
 TOOL_TOKEN = "test-agent-tool-token"
@@ -69,3 +70,9 @@ def post_run(client, body, token=MANAGED_TOKEN):
 
 def types(events):
     return [event["type"] for event in events]
+
+
+def without_tags(text: str) -> str:
+    """``text`` with the random tag of every masking placeholder replaced, so that a test which says a value is gone is not
+    answered by the tag, which is hex and may spell "abc" (masking, D400)."""
+    return re.sub(r"(\[\[FD_[A-Z]+_\d+_)[0-9a-f]+(\]\])", r"\1#\2", text)

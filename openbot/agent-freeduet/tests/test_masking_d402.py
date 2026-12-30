@@ -19,7 +19,7 @@ from freeduet.claude_engine import ClaudeEngine
 from freeduet.engine_adapter import EngineAdapter, Finished, Outcome, ProbeResult
 from freeduet.members import resolve_member
 from freeduet.stream_json import MessageStart, Refused, TextDelta, ToolUse
-from helpers import SETTLE_NEVER, post_run, run_body, standing, tool, types
+from helpers import SETTLE_NEVER, post_run, run_body, standing, tool, types, without_tags
 
 EMAIL = "anna.rossi@example.com"
 KEY = "sk" + "-ant-" + "Ab3dE6gH9jK2mN5pQ8sT1vW4"
@@ -86,7 +86,7 @@ def test_a_tool_result_from_the_bridge_is_masked_before_the_cli_reads_it(client,
     fake_cli.plan([{"tool": {"name": "lookup", "input": {"message": f"call {EMAIL} with {KEY}"}}}, {"text": "Done."}])
     events, _ = post_run(client, run_body(ask("Look it up."), tools=[tool("lookup", {"message": {"type": "string"}})], deployment=["lookup"]))
     result = fake_cli.run(0)["results"][0]["text"]
-    assert EMAIL not in result and KEY not in result
+    assert EMAIL not in without_tags(result) and KEY not in without_tags(result)
     assert "[[FD_EMAIL_" in result and "[[FD_KEY_" in result
     assert "RUN_FINISHED" in types(events)
 

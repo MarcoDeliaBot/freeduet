@@ -19,14 +19,19 @@ from freeduet import masking
 #: These are given a whole text and a place in it, and look only around that place (or ask their question once).
 NEAR = frozenset(
     {
-        "_backslashes_before", "_escaping", "_closes_its_string", "_password_value", "_meant_in", "_apart", "_escaped_password",
-        "_source_span",
+        "_backslashes_before", "_escaping", "_end_in_its_string", "_password_value", "_meant_in", "_apart", "_escaped_password",
+        "_source_span", "_name_before",
     }
 )
 
 LABELS = ['"password": "', 'password="', "password='", "password: ", '\\"password\\": \\"', 'password=\\"', "Bearer ", "\\npassword="]
-VALUES = ["abc", 'abc\\"', "abc\\\\", 'abc" y', 'abc",', 'abc")', "ab\\n", "ab;c", "a\x1b[mbcd", "\\u00e9ab", "C:\\keys\\"]
-ENDS = ['" ', '", ', '"}', '\\" ', "\n", "\\n"]
+#: The names and forms of D470.
+LABELS += [
+    "DB_PASSWORD=", 'DB_PASSWORD="', '"db_password": "', '\\"dbPassword\\": \\"', "api_key: ", '"api_key": "', "--token ", "--password ",
+    "://u:", "Authorization: Basic ", "machine h login u password ", "-----BEGIN " + "PRIVATE KEY-----\n",
+]
+VALUES = ["abc", 'abc\\"', "abc\\\\", 'abc" y', 'abc",', 'abc")', "ab\\n", "ab;c", "a\x1b[mbcd", "\\u00e9ab", "C:\\keys\\", "zk9Qw2mLp7Xc4v", "A" * 40]
+ENDS = ['" ', '", ', '"}', '\\" ', "\n", "\\n", "@h "]
 
 
 def _counted(monkeypatch) -> list[int]:
@@ -39,8 +44,7 @@ def _counted(monkeypatch) -> list[int]:
 
         return counting
 
-    modules = [masking] + ([masking.masking_labels] if hasattr(masking, "masking_labels") else [])
-    for module in modules:
+    for module in (masking, masking.masking_labels):
         for name, function in list(vars(module).items()):
             if inspect.isfunction(function) and function.__module__ == module.__name__ and name not in NEAR:
                 monkeypatch.setattr(module, name, wrap(function))

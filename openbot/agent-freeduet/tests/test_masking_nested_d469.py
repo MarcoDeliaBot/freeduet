@@ -11,6 +11,7 @@ import time
 
 import pytest
 
+from helpers import without_tags
 from freeduet.masking import Masker
 
 PASSWORD = "Zq9X" + "k7Vw"
@@ -46,7 +47,7 @@ def test_every_form_is_hidden_at_every_depth_and_the_text_around_it_stays(form, 
     text = wrapped(form.format(l=label, p=PASSWORD), depth)
     masker = Masker()
     masked = masker.mask_text(text)
-    assert PASSWORD not in masked, masked
+    assert PASSWORD not in without_tags(masked), masked
     [placeholder] = masker._by_placeholder
     expected = form.format(l=label, p=placeholder)
     if depth and ":\t" in form:
@@ -121,7 +122,7 @@ def test_a_bearer_token_between_the_marks_of_a_word_diff_is_hidden(depth):
         text = wrapped(line, depth)
         masker = Masker()
         masked = masker.mask_text(text)
-        assert old not in masked and new not in masked, masked
+        assert old not in without_tags(masked) and new not in without_tags(masked), masked
         assert masker.restore_text(masked) == text
 
 
@@ -172,7 +173,7 @@ def test_a_value_beside_a_colour_code_leaves_the_json_around_it_valid(value, cod
             assert json.loads(unwrapped(masked, depth - 1))["n"] == 1, masked
             assert masker.restore_text(masked) == text
             if value.startswith("Zq9"):  # the others read as code where nothing is glued to them, and are left as such
-                assert value not in masked, masked
+                assert value not in without_tags(masked), masked
 
 
 def _only_placeholder(masked: str) -> str:
