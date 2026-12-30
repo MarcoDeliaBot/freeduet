@@ -144,13 +144,19 @@ function scrub(text: string, secrets: (string | undefined)[]): string {
  */
 function writtenForms(secret: string): string[] {
   const value = secret.toWellFormed();
+  // What the URL parser makes of it in a path: it encodes a space, `?` and `#`, and leaves `|`, `[`, `]` and
+  // `%`. Set as the whole path, so no part of the value is read as a query and dropped.
+  const address = new URL("http://x/");
+  address.pathname = value;
   const once = [
     value,
     encodeURIComponent(value),
     encodeURI(value),
     new URLSearchParams({ v: value }).toString().slice(2),
-    // What the URL parser makes of it in a path: it encodes a space and leaves `|`, `[`, `]` and `%`.
-    new URL(`http://x/${value}`).pathname.slice(1),
+    // A dot segment would shorten the path to a part of the value.
+    ...(/(^|[/\\])(\.|%2e){1,2}([/\\]|$)/i.test(value)
+      ? []
+      : [address.pathname.slice(value.startsWith("/") ? 0 : 1)]),
   ];
   const encoded = [...once, ...once.map((form) => encodeURIComponent(form))];
   const lower = encoded.map((form) =>

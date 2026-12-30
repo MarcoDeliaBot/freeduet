@@ -412,6 +412,11 @@ describe("where a login is about to be sent", () => {
           <script>document.querySelector("[name=password]").addEventListener("input", (e) => {
             if (e.target.value) window.getComputedStyle = () => { throw new Error("broken"); };
           });</script>`;
+      case "/lands/hash":
+      case "/lands/page":
+      case "/lands/tab":
+      case "/lands/user":
+        return `<form method="post" action="${path.replace("lands", "redirect")}">${fields}<button>Sign in</button></form>`;
       case "/no-form":
         return `${fields}<script>document.querySelector("[name=password]").addEventListener("keydown", (e) => { if (e.key === "Enter") location.href = "/done"; });</script>`;
       default:
@@ -434,6 +439,17 @@ describe("where a login is about to be sent", () => {
       async fetch(request) {
         const path = new URL(request.url).pathname;
         await note("site", request);
+        // A form's POST answered with a redirect to an ordinary address.
+        const landing = (
+          {
+            "/redirect/hash": "/#/",
+            "/redirect/page": "/?p=1",
+            "/redirect/tab": "/home?tab=a",
+            "/redirect/user": "/welcome?user=owner1@example.test",
+          } as Record<string, string>
+        )[path];
+        if (request.method === "POST" && landing)
+          return Response.redirect(`${origin}${landing}`, 303);
         return html(pages(path) ?? "<h1>Welcome back</h1>");
       },
     });
@@ -533,9 +549,7 @@ describe("where a login is about to be sent", () => {
         const result = await login(tab);
         expect(result.error).toBeUndefined();
         expect(result.submitted).toBe(true);
-        expect(result.passwordFieldVisible).toBe(
-          path === "/no-action" ? true : false,
-        );
+        expect(result.passwordFieldVisible).toBe(path === "/no-action");
         await tab.close();
       });
 
@@ -725,14 +739,80 @@ describe("where a login is about to be sent", () => {
       await tab.close();
     });
 
-    test("every answer of the computer passes through that cut", () => {
+    /** Sign in on a page whose POST redirects, so the address it lands on is the site's own choice. */
+    async function landedOn(path: string, username = USERNAME) {
+      const tab = await open(path);
+      await fillSignIn(tab, { origin, username, password: PASSWORD });
+      const url = tab.url();
+      await tab.close();
+      return url;
+    }
+    const unchanged = (value: unknown) => {
+      const body = JSON.stringify(value);
+      expect(withoutTypedAddresses(body)).toBe(body);
+    };
+
+    test("an ordinary address a POST redirects to is not remembered", async () => {
+      expect(await landedOn("/lands/hash")).toBe(`${origin}/#/`);
+      unchanged({ url: "https://docs.example.org/#/guide/install" });
+      unchanged({ content: "router: /#/admin\n" });
+      unchanged({ url: `${origin}/#/` });
+
+      expect(await landedOn("/lands/page")).toBe(`${origin}/?p=1`);
+      unchanged({ url: "https://news.example.org/?p=1234" });
+      unchanged({ text: "GET /?p=17&x=2" });
+      unchanged({ url: `${origin}/?p=1` });
+
+      expect(await landedOn("/lands/tab")).toBe(`${origin}/home?tab=a`);
+      unchanged({ url: `${origin}/home?tab=all` });
+      unchanged({ url: `${origin}/home?tab=a` });
+    });
+
+    test("an address that does hold a typed value is cut only whole", async () => {
+      expect(await landedOn("/lands/user", "owner1@example.test")).toBe(
+        `${origin}/welcome?user=owner1@example.test`,
+      );
+      unchanged({ url: `${origin}/welcome?user=owner1@example.tests` });
+      unchanged({ url: `${origin}/welcome?user=owner1@example.test&x=2` });
+      unchanged({
+        url: "https://docs.example.org/welcome?user=owner1@example.test",
+      });
+      unchanged({ text: "see/welcome?user=owner1@example.test" });
+      const cut = (value: string) =>
+        JSON.parse(withoutTypedAddresses(JSON.stringify(value))) as string;
+      expect(cut(`${origin}/welcome?user=owner1@example.test`)).toBe(
+        `${origin}/welcome`,
+      );
+      expect(cut(`at ${origin}/welcome?user=owner1@example.test\nnext`)).toBe(
+        `at ${origin}/welcome\nnext`,
+      );
+      expect(cut('<a href="/welcome?user=owner1@example.test">')).toBe(
+        '<a href="/welcome">',
+      );
+      expect(cut("/welcome?user=owner1@example.test ")).toBe("/welcome ");
+    });
+
+    test("every answer about a page passes through that cut, and a file's or a command's own words do not", () => {
       const index = readFileSync(
         join(import.meta.dir, "../src/index.ts"),
         "utf8",
       );
-      const json = index.slice(index.indexOf("function json(body"));
-      expect(json.slice(0, json.indexOf("\n}\n"))).toContain(
+      const part = (from: string, to: string) =>
+        index.slice(
+          index.indexOf(from),
+          index.indexOf(to, index.indexOf(from)),
+        );
+      expect(part("function json(body", "\n}\n")).toContain(
         "withoutTypedAddresses(",
+      );
+      expect(part("function verbatim(body", "\n}\n")).not.toContain(
+        "withoutTypedAddresses",
+      );
+      expect(
+        part('url.pathname === "/files/read"', "fileStatus(error)"),
+      ).toContain("return verbatim(await workspace.read(");
+      expect(part('url.pathname === "/exec"', "shell.run")).toContain(
+        "return verbatim(",
       );
     });
   });

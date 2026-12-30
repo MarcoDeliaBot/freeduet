@@ -93,14 +93,37 @@ export function pageAddress(url: string): string {
 const typedAddresses = new Map<string, string>();
 const MAX_TYPED_ADDRESSES = 200;
 
+/** Whether a query or fragment, decoded, holds one of the values. */
+function holdsTyped(url: string, values: string[]): boolean {
+  const { search, hash } = new URL(url);
+  const raw = `${search}\n${hash}`;
+  const decode = (text: string) =>
+    text.replace(/(%[0-9a-f]{2})+/gi, (run) => {
+      try {
+        return decodeURIComponent(run);
+      } catch {
+        return run;
+      }
+    });
+  // A form writes a space as `+`; a script may leave a `+` that is itself.
+  const readings = [decode(raw), decode(raw.replace(/\+/g, " "))].map((text) =>
+    text.toLowerCase(),
+  );
+  return values.some(
+    (value) =>
+      value.length >= 3 &&
+      readings.some((text) => text.includes(value.toLowerCase())),
+  );
+}
+
 /**
- * Remember the address a sign-in just sent the page to, when it has a query or a fragment: a form sent by GET
- * writes the typed values there, and later snapshots and actions report the page's address (D474).
+ * Remember the address a sign-in just sent the page to, only when its query or fragment holds a value typed in
+ * this sign-in: a form sent by GET writes them there, and later snapshots and actions report the page's
+ * address (D474). Any other address is left alone.
  */
-function rememberTypedAddress(url: string): void {
-  if (!originOfUrl(url)) return;
+function rememberTypedAddress(url: string, typed: string[]): void {
+  if (!originOfUrl(url) || !holdsTyped(url, typed)) return;
   const { pathname, search, hash } = new URL(url);
-  if (!search && !hash) return;
   typedAddresses.set(url, pageAddress(url));
   // The same address as a link on its own page may write it.
   typedAddresses.set(`${pathname}${search}${hash}`, pathname);
@@ -110,14 +133,26 @@ function rememberTypedAddress(url: string): void {
   }
 }
 
-/** An answer of the computer, as JSON text, with every remembered address cut to its path. */
+/**
+ * An answer of the computer about a page, as JSON text, with every remembered address cut to its path. Only the
+ * whole address is replaced: it ends at the end of the string, a quote, a space, `<`, `>` or a backslash, and
+ * the relative form also starts at one of those, so it is never taken out of the middle of another address.
+ */
 export function withoutTypedAddresses(body: string): string {
   const inJson = (value: string) => JSON.stringify(value).slice(1, -1);
+  const literal = (value: string) =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   let out = body;
   for (const [full, cut] of [...typedAddresses].sort(
     ([a], [b]) => b.length - a.length,
-  ))
-    out = out.split(inJson(full)).join(inJson(cut));
+  )) {
+    // In JSON text a new line or a tab before the address reads as a backslash and a letter.
+    const before = full.startsWith("/") ? "(?<=^|[\"'\\s<>]|\\\\[nrt])" : "";
+    out = out.replace(
+      new RegExp(`${before}${literal(inJson(full))}(?=$|["'\\s<>\\\\])`, "g"),
+      () => inJson(cut),
+    );
+  }
   return out;
 }
 
@@ -526,7 +561,7 @@ export async function fillSignIn(
         .first()
         .waitFor({ timeout: STEP_TIMEOUT_MS })
         .catch(() => undefined);
-      rememberTypedAddress(page.url());
+      rememberTypedAddress(page.url(), [input.username ?? ""]);
       if (originOfUrl(page.url()) !== input.origin)
         return answer(
           `The sign-in moved to ${originOfUrl(page.url()) || "another page"}. Take over the browser to finish signing in there.`,
@@ -571,7 +606,8 @@ export async function fillSignIn(
   } catch {
     return answer("The login could not be typed into the page.");
   } finally {
-    if (sent) rememberTypedAddress(page.url());
+    if (sent)
+      rememberTypedAddress(page.url(), [input.username ?? "", input.password]);
   }
 }
 
@@ -620,6 +656,6 @@ export async function fillSignInCode(
   } catch {
     return answer("The verification code could not be typed into the page.");
   } finally {
-    if (sent) rememberTypedAddress(page.url());
+    if (sent) rememberTypedAddress(page.url(), [input.code]);
   }
 }

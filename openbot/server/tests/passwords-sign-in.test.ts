@@ -534,6 +534,26 @@ describe("what comes back and where a form may post (D474)", () => {
       );
     });
 
+  for (const [secret, shown] of [
+    ["The?9zzz", "The%3F9zzz"],
+    ["pass#word1", "pass%23word1"],
+  ] as const)
+    test(`${secret} hides itself, not the words it begins with`, async () => {
+      const { service } = setup({
+        fill: { url: `https://example.com/The/pass/${shown}` },
+      });
+      const request = await service.request({
+        ownerUserId: "owner",
+        botId: "bot",
+        site: "https://example.com",
+        actor,
+      });
+      const view = await service.submit("owner", request.id, actor, {
+        password: secret,
+      });
+      expect(view.outcome).toContain("https://example.com/The/pass/[hidden].");
+    });
+
   test("a user name a site writes in lower case is hidden too", async () => {
     const { service } = setup({
       fill: { url: "https://example.com/u/alice.smith" },

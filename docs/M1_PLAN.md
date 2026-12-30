@@ -8065,10 +8065,12 @@ switch is decided. No approval changes, and nothing here lets a login be used wi
 - **The address that comes back.** After a sign-in the computer returns the page's address with no query, fragment
   or user name (`pageAddress`); the server cuts it again, for a computer not yet rebuilt, and also hides the typed
   values in their percent-encoded forms (also of a path, and encoded twice) and a user name in lower case before
-  anything is stored. The address a sign-in sent the page to, when it has a query or fragment, is remembered in the
-  computer's memory and cut in every later answer of the computer (`withoutTypedAddresses`, applied where the
-  computer writes its JSON). Limits: an address the page reaches later by itself, and a value a page writes into its
-  own text, are not cut; the memory does not outlive the computer's process.
+  anything is stored. The address a sign-in sent the page to is remembered, in the computer's
+  memory, only when its decoded query or fragment holds a value typed in that sign-in. It is then cut from later
+  answers about pages, only as a whole address (with its own origin, or relative), never inside a longer one, and
+  never in what a file read or a command returns (`withoutTypedAddresses`). Limits: an address the page reaches
+  later by itself, a value a site writes into its own text or encodes in its own way, and a value shorter than
+  three characters are not cut; the memory does not outlive the computer's process.
 - **The published example key.** Saving is **not refused**, because an installation may already hold logins under that
   key. The private form, before saving, and the Passwords page say what it means and what to do
   (`bun scripts/rekey-vault.ts`, [design/vault-rekey.md](design/vault-rekey.md)). Refusing to save under that key is
