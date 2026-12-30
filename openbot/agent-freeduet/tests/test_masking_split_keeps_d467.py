@@ -57,7 +57,7 @@ def test_what_was_hidden_before_a_colour_code_stays_hidden(value, escape):
     text = f"password={escape}[31m{value}{escape}[0m"
     masker = Masker()
     masked = masker.mask_text(text)
-    assert value not in masked, masked
+    assert value not in masked.replace(masker._tag, ""), masked  # the random tag may spell "ab"
     assert masker.restore_text(masked) == text
 
 

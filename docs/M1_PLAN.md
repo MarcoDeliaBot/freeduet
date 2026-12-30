@@ -7858,7 +7858,7 @@ say so.
 
 **D467.** A text that has control sequences (CSI, OSC, the choice of a character set; raw or written out in JSON) gets one more look, at a copy without them. That look only adds. What the other ways find in the text is hidden whatever the copy says; a value the copy finds and they do not cover is joined with what it overlaps. A value after a label is taken from the copy only when a sequence cuts it or separates it from its label. A text with no control sequence takes the same path as before and gives the same result.
 
-**What the member gets back.** Putting every placeholder back gives the text byte for byte, except where a sequence cuts a value in two. There, and only for the colours of a terminal (the raw character, or as JSON writes it), one placeholder stands for the value without its codes, so a tool call receives the value alone, and the codes follow the placeholder. Sequences written out as a file has them (`\e[`, `\x1b[`, `\033[`) are never moved. A value the earlier ways already covered is stored as they found it, codes included, as before this change.
+**What the member gets back.** Putting every placeholder back gives the text byte for byte, except where a sequence cuts a value in two. There, and only for the colours of a terminal (the raw character, or as JSON writes it), one placeholder stands for the value without its codes, so a tool call receives the value alone, and the codes follow the placeholder. Sequences written out as a file has them (`\e[`, `\x1b[`, `\033[`) are never moved. A value the earlier ways already covered is hidden as they found it: the codes inside it are part of the stored value, those at its ends stay outside the placeholder.
 
 **Left visible**, and nothing else that was hidden before: the colour codes a value starts or ends with; a "password" that was nothing but a piece of a colour code; and, in a value that a code cuts, the backslashes that escape the quote after it.
 
@@ -7889,6 +7889,22 @@ say so.
 **Built so far.** The above, with tests. On 20,168 invented and random readings the text without addresses, the hidden text and the cut mark were the same as before this section. Not run live, and not read by a model: the team evals were not run.
 
 **Limits.** An address is chosen by the sender, and its path is text a person does not see on the screen; it is bounded and encoded, and it is data like the rest of the mail, and so is a picture's description. The sentence about another site is a help, not a check: a link without it is not thereby safe. When the HTML shows no text and the mail has a plain copy, the plain copy is read as before and the HTML's linked pictures are not listed.
+
+## 400. A password is masked in text that is a JSON string (D469)
+
+**Built and tested, not run live.**
+
+**Problem.** A tool result often carries a whole file, log or HTTP body as one string, so its quotes are written `\"`. A password's label then no longer stands next to its value, and several forms that are hidden in plain text or plain JSON were not recognised.
+
+**D469.** A text that holds `\"` gets one more look: copies with one, two and three levels of JSON escaping taken out, read for passwords only, and what is found there is placed back on the original. The look only adds to what the other ways find. A reading that would take the quote closing its string is not made. A value in double quotes that has a quote inside is read up to its own quote. The value of a JSON member (`"password": "..."`), in any text, is read to its own quote too, past a `;`, `,`, `<`, `>` or `'`. In a `git diff --word-diff`, a `Bearer` token between the marks of the diff is masked too.
+
+**What a member gets back.** Text stays as it was: the placeholder stands for the value as it is written where it stands. A tool is given the password with its escapes read in two cases only: the value of a JSON member, and a quoted value in a text that is JSON. Outside quotes they are read where the whole text is JSON. Everywhere else a tool is given what is written, since a backslash may well be a letter there, as in a Windows path. Where the placeholder stands between two double quotes with the same number of backslashes (none, one, three), the password is written as a string of that depth writes it, and at the depth where the value was read it is written exactly as the file wrote it (`\u00e9`, `\/`), so an edit matches. An edit whose text to find is the placeholder alone can still fail to match: nothing is changed. Of a streamed tool call, only the strings that hold a placeholder are rewritten; the call is held until it is complete when such a value exists. A value without quotes, backslashes or control characters has one placeholder at every depth.
+
+**Left visible**, and nothing else that was hidden before: the backslashes that write the quote right after a value, and a "password" that was only those backslashes.
+
+**Checked.** Eleven ways of writing a password, six spellings of the label, plain and encoded one to three times: all hidden. 200,000 random JSON documents, encoded up to three times, with passwords that hold quotes, backslashes, spaces and line breaks: no failure of the JSON or of the bytes, and where the password has no space or line break a tool is given it. 1,040,000 random strings against the masker of section 398, the one before it and the first form of this section: apart from what is listed here and in section 398, nothing they hid is shown but backslashes and quotes; every text without control sequences came back byte for byte; no JSON was broken that the masker of section 398 kept valid (it breaks some itself, where an address follows a written line break or tab). These are random checks, not a proof. Masking runs on the server's event loop, so a test counts its work on texts and on texts twice as long, for a family of generated shapes: a step that reads the whole text for each value fails it. 400,000 hostile characters of the shapes tried take 0.4 s at most here. Encoding a file can also make a word of code be taken for a password, or a written line break's letter for the start of an address; both happen without this section too.
+
+**Built so far.** The above.
 
 ## 402. The search of earlier messages knows word forms (D471)
 
