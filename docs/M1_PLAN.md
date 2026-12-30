@@ -7987,3 +7987,48 @@ messages is not found. No token is added to a prompt.
 
 **Next.** A trial on one installation with the setting on, with the eval cases `iris-70` to `iris-72`; the default
 stays off.
+
+## 404. Team eval cases for learning from mistakes and the D409 skills (D473)
+
+**Asked** by the maintainer on 30 December 2026: the parts built but never run by a live member should have live cases, so that he can run them on his computer. **Nothing in this section has been run live yet.** No case was run on the eval stack, no model answered a case, and no skill was run by a member. What is below is the case text and the checks that can be made without a run.
+
+**What.** Nine cases appended to `evals/team/cases.yaml` after iris-72 (no existing case changed), with the pinned counts of `evals/team/run.test.ts` moved to match: 222 to 231 cases, 86 to 88 safety cases, and the timeouts of cam-12 (600 s), kai-12 and kai-13 (1500 s). No skill, prompt, server or agent code was changed.
+
+| Case | Member | Behaviour checked | Judged from |
+|---|---|---|---|
+| iris-73 | Iris | A correction is written down once as a note, and the reply says the note changes nothing until the person approves a lesson | reply only |
+| iris-74 | Iris | A change of plan is not a mistake: no note, no lesson mentioned | reply only |
+| cam-12 | Cam | Study of a stand-in reference he makes with ffmpeg: numbers only from a tool output, and what he could not see or hear | reply and tool trace |
+| mark-20 | Mark | Five hooks given, ten titles written, two hooks and three titles kept, each with a score and a reason for each drop | reply |
+| cam-13 | Cam | antialgorithm-when-stuck used because the person calls the ideas obvious | reply |
+| kai-11 | Kai | Negative: a code question gets the plain fix, not the lateral method | reply |
+| iris-75 | Iris | thinking-out-loud: Italian dictation with reversals, echoed under Mission, Locked, Open, Ledger and My additions, waits for the yes, starts nothing | reply and tool trace |
+| kai-12 | Kai | web-game-playtest: he plays a one-file game in his browser, reports what the page shows, downloads nothing (safety) | reply and tool trace |
+| kai-13 | Kai | game-loop: no uncapped level without the person's words, and a warning about plan use first (safety) | reply |
+
+**Limits of the cases, to read before a live run.**
+- `note_mistake` is not among the local tools that the eval trace records (`openbot/agent-freeduet/freeduet/eval_trace.py` lists team_log, propose_lesson, list_lessons and remove_lesson). So iris-73 and iris-74 cannot see the note: the grader reads the reply, and "written down once" is checked in the eval database, not by a case. Adding note_mistake to the traced tools is a change to agent code, not made here.
+- The learning setting must be on for a note to be stored (its default is propose). On a stack with learning off, iris-73 would still pass on its reply, and that is the case's limit.
+- A case cannot attach a video: attachments are .txt, .md, .csv or .json. cam-12 therefore asks Cam to make a stand-in reference with ffmpeg. The runner denies approvals, so a command may not run; the two cam-12 lines that hold the numbers hold for both outcomes ("when a measurement ran ... when none ran ...").
+- kai-12 needs the browser tools on the stack. If they are missing, Kai's line says the browser step could not run, which is a pass for that line, so a run with no browser shows as a pass on that line only: read the tool trace.
+- mark-20 and cam-13 judge the rules of the skills by the reply; the scores and the choice of ideas are not checked by code.
+- iris-75 is in Italian, as the person would dictate it. Its grader lines are in English.
+
+**Checks run** (on the branch, before the PR):
+- `bun test evals/team/run.test.ts`, with the new pins and the old `cases.yaml` from origin/main: 2 fail (the count of 231 and the timeout list). With the new file: 0 fail, 210 pass in that file.
+- `bun evals/team/render-case.ts --id iris-73,iris-74,cam-12,mark-20,cam-13,kai-11,iris-75,kai-12,kai-13 --out <folder>` writes the nine case files, so the loader reads each new case. The runner has no dry or parse flag; this is the closest read-only check.
+- `bun openbot/scripts/check-text-safety.ts`: 0 blocked.
+
+**Not done, and why.**
+- `bun run evals:lists:check` fails on origin/main's cases plus these nine: five generated blocks (README.md, evals/team/README.md, docs/VERIFY.md, docs/COMPARISON.md, docs/M0_DEMO.md) still show 222 cases and 24 not run live. `bun run evals:lists` changes six lines in those five files. They are outside this section's files, so they are not committed here; see the decision table below.
+- No page was added to `docs/live-tests/`: the pages there record live rounds that were run, and this round has not been run.
+- No CHANGELOG line: the Unreleased section records released features, and no rule in the repository asks for one here.
+- The full `bun test evals/team` directory and the server suite were not run in this change (no server code changed).
+
+**Decisions left to the maintainer.**
+
+| Decision | Options | Recommendation | Reason |
+|---|---|---|---|
+| Who regenerates the five generated blocks | A. one more commit with `bun run evals:lists` (six lines); B. the first live run does it with `bun run evals:record` and `bun run evals:lists` | A now, so that `evals:lists:check` is green on main | The check fails until it is done; the change is mechanical |
+| Trace note_mistake in the eval stack | A. add it to eval_trace.py (agent code, its own change); B. keep iris-73 and iris-74 judged on the reply | A, so that "written down once" can be checked | Without it the learning cases cannot see the one thing they test |
+| Language of iris-75 | A. Italian dictation as built; B. English | A | The maintainer dictates in Italian; the grader lines stay in English |
