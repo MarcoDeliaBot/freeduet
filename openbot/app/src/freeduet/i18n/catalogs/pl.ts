@@ -1327,7 +1327,7 @@ export const pl: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Pokaż uruchomienia",
   "responsibilities.hideRuns": "Ukryj uruchomienia",
   "passwords.description":
-    "Dane logowania zapisane przy logowaniu asystenta do strony. Asystenci nigdy ich nie widzą, a każde użycie potwierdzasz.",
+    "Dane logowania zapisane przy logowaniu asystenta do strony. Potwierdzasz każde użycie i nie trafiają one do rozmów. Hasło jest wpisywane na komputerze asystenta, więc zapisuj tylko te dane, które chcesz mu powierzyć.",
   "passwords.saved": "Zapisane dane logowania",
   "passwords.loadError": "Nie udało się wczytać Twoich haseł. Odśwież stronę.",
   "passwords.off":
@@ -1536,6 +1536,10 @@ export const pl: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} i {b}",
   "passwords.saveTo": "Zapisz w Hasłach",
+  "passwords.httpsOnly":
+    "Zapisane dane logowania są używane tylko na adresach https, ponieważ przez http inni po drodze mogą odczytać hasło.",
+  "passwords.exampleKey":
+    "Ta instalacja nadal używa publicznego przykładowego klucza: każdy, kto ma kopię jej bazy danych, mógłby odczytać zapisane hasło. Aby go zmienić, zatrzymaj FreeDuet, uruchom bun scripts/rekey-vault.ts w folderze openbot i wykonaj podane kroki. Nie zmieniaj klucza ręcznie: zapisane dane logowania przestałyby się otwierać.",
   "responsibilities.run.waitKind.approval": "Twoje zatwierdzenie",
   "responsibilities.run.waitKind.question": "Twoją odpowiedź",
   "responsibilities.run.waitKind.handoff": "Twoje przejęcie sprawy",
@@ -4189,7 +4193,7 @@ export const pl: Catalog<typeof EN> = {
     "Otwórz przeglądarkę asystenta i zaloguj się samodzielnie. Potem wybierz „I've signed in” i asystent działa dalej.",
   "member.pw.openBrowser": "Otwórz przeglądarkę asystenta",
   "member.pw.goesIn":
-    "To trafia prosto do przeglądarki asystenta. Asystent dowiaduje się tylko, czy się udało.",
+    "To trafia do przeglądarki asystenta, a nie do rozmowy. Jest wpisywane na komputerze asystenta, więc podaj tylko takie dane, które chcesz mu powierzyć.",
   "member.about.team":
     "Darmowy zespół asystentów o otwartym kodzie. Działa na planach AI, które już masz.",
   "member.lib.reachComputer":

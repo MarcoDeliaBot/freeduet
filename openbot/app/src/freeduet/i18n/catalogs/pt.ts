@@ -1289,7 +1289,7 @@ export const pt: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Ver execuções",
   "responsibilities.hideRuns": "Ocultar execuções",
   "passwords.description":
-    "Logins que você salvou ao conectar um assistente a um site. Os assistentes nunca os veem, e você confirma cada uso.",
+    "Logins que você salvou ao conectar um assistente a um site. Você confirma cada uso, e eles não são colocados nas conversas. A senha é digitada no computador do assistente: salve apenas logins que você aceita confiar a ele.",
   "passwords.saved": "Logins salvos",
   "passwords.loadError":
     "Não foi possível carregar suas senhas. Recarregue a página.",
@@ -1494,6 +1494,10 @@ export const pt: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} e {b}",
   "passwords.saveTo": "Salvar em Senhas",
+  "passwords.httpsOnly":
+    "Logins salvos só são usados em endereços https, porque com http outras pessoas podem ler a senha no caminho.",
+  "passwords.exampleKey":
+    "Esta instalação ainda usa a chave de exemplo pública: quem tiver uma cópia do banco de dados dela poderia ler uma senha salva. Para trocá-la, pare o FreeDuet, execute bun scripts/rekey-vault.ts na pasta openbot e siga os passos. Não altere a chave à mão: os logins salvos deixariam de abrir.",
   "responsibilities.run.waitKind.approval": "sua aprovação",
   "responsibilities.run.waitKind.question": "sua resposta",
   "responsibilities.run.waitKind.handoff": "você assumir",
@@ -4120,7 +4124,7 @@ export const pt: Catalog<typeof EN> = {
     "Abra o navegador do membro e entre você mesmo. Depois escolha «Já entrei» e o membro continua.",
   "member.pw.openBrowser": "Abrir o navegador do membro",
   "member.pw.goesIn":
-    "Isto vai direto para o navegador do membro. O membro só fica sabendo se deu certo.",
+    "Isto vai para o navegador do membro, não para a conversa. É digitado no computador do membro: informe apenas um login que você aceita confiar a ele.",
   "member.about.team":
     "Uma equipe de membros gratuita e de código aberto. Ela roda nos planos de IA que você já tem.",
   "member.lib.reachComputer":

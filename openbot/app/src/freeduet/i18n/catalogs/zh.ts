@@ -1129,7 +1129,7 @@ export const zh: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "查看运行记录",
   "responsibilities.hideRuns": "隐藏运行记录",
   "passwords.description":
-    "你在让助理登录网站时保存的登录信息。助理永远看不到它们，每次使用都由你确认。",
+    "你在让助理登录网站时保存的登录信息。每次使用都由你确认，它们不会被放进对话。密码会在助理的电脑上输入，因此只保存你愿意托付给它的登录信息。",
   "passwords.saved": "已保存的登录信息",
   "passwords.loadError": "无法加载你的密码。请刷新页面。",
   "passwords.off":
@@ -1314,6 +1314,10 @@ export const zh: Catalog<typeof EN> = {
   },
   "access.req.and": "{a}和{b}",
   "passwords.saveTo": "保存到密码",
+  "passwords.httpsOnly":
+    "已保存的登录信息只用于 https 地址，因为通过 http 传输时，途中的其他人可以读到密码。",
+  "passwords.exampleKey":
+    "此安装仍在使用公开的示例密钥，拿到其数据库副本的任何人都可能读出已保存的密码。要更换密钥，请停止 FreeDuet，在 openbot 文件夹中运行 bun scripts/rekey-vault.ts 并按步骤操作。不要手动修改密钥，否则已保存的登录信息将无法打开。",
   "responsibilities.run.waitKind.approval": "你的批准",
   "responsibilities.run.waitKind.question": "你的回答",
   "responsibilities.run.waitKind.handoff": "你接手",
@@ -3649,7 +3653,8 @@ export const zh: Catalog<typeof EN> = {
   "member.pw.byHand":
     "打开助理的浏览器，自己登录。然后选择“我已登录”，助理就会继续。",
   "member.pw.openBrowser": "打开助理的浏览器",
-  "member.pw.goesIn": "这会直接进入助理的浏览器。助理只会知道是否成功。",
+  "member.pw.goesIn":
+    "内容会进入助理的浏览器，而不会进入对话。它是在助理的电脑上输入的，因此只填写你愿意托付给它的登录信息。",
   "member.about.team":
     "一支免费、开源的助理团队。它可以用你已有的 AI 套餐运行。",
   "member.lib.reachComputer": "无法连接到助理的电脑。请重试。",

@@ -1242,7 +1242,7 @@ export const it: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Mostra le esecuzioni",
   "responsibilities.hideRuns": "Nascondi le esecuzioni",
   "passwords.description":
-    "Gli accessi che hai salvato quando hai fatto entrare un membro in un sito. I membri non li vedono mai, e confermi tu ogni uso.",
+    "Gli accessi che hai salvato quando hai fatto entrare un membro in un sito. Confermi tu ogni uso, e non vengono inseriti nelle conversazioni. La password viene digitata sul computer del membro: salva solo accessi che sei disposto ad affidargli.",
   "passwords.saved": "Accessi salvati",
   "passwords.loadError":
     "Non sono riuscito a caricare le tue password. Ricarica la pagina.",
@@ -1441,6 +1441,10 @@ export const it: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} e {b}",
   "passwords.saveTo": "Salva in Password",
+  "passwords.httpsOnly":
+    "Gli accessi salvati si usano solo su indirizzi https, perché con http la password può essere letta lungo il percorso.",
+  "passwords.exampleKey":
+    "Questa installazione usa ancora la chiave di esempio pubblica: chi ha una copia del suo database potrebbe leggere una password salvata. Per cambiarla, ferma FreeDuet, esegui bun scripts/rekey-vault.ts nella cartella openbot e segui i passaggi. Non modificare la chiave a mano: gli accessi salvati non si aprirebbero più.",
   "responsibilities.run.waitKind.approval": "della tua approvazione",
   "responsibilities.run.waitKind.question": "della tua risposta",
   "responsibilities.run.waitKind.handoff": "del tuo intervento",
@@ -4044,7 +4048,7 @@ export const it: Catalog<typeof EN> = {
     "Apri il browser del membro e accedi tu. Poi scegli Ho effettuato l'accesso e il membro prosegue.",
   "member.pw.openBrowser": "Apri il browser del membro",
   "member.pw.goesIn":
-    "Questo va direttamente nel browser del membro. Il membro viene solo a sapere se ha funzionato.",
+    "Questo va nel browser del membro, non nella conversazione. Viene digitato sul computer del membro: inserisci solo un accesso che sei disposto ad affidargli.",
   "member.about.team":
     "Un team gratuito e open source di membri. Funziona con i piani di IA che hai già.",
   "member.lib.reachComputer":

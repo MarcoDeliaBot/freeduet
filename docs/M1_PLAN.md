@@ -8032,3 +8032,61 @@ stays off.
 |---|---|---|---|
 | The six-line regeneration of five documents, in this pull request | A. keep it here (as built); B. move it to the first live run, with `bun run evals:record` and `bun run evals:lists` | A | The drift test and CI's check fail without it; the change is mechanical |
 | Language of iris-75 | A. Italian dictation as built; B. English | A | The maintainer dictates in Italian; the grader lines stay in English |
+
+## 405. The private sign-in is stricter (D474)
+
+**Why.** The study of switch 3 (section 403) found that today's sign-in flow can be made stricter whichever way that
+switch is decided. No approval changes, and nothing here lets a login be used without the person's press.
+
+**D474.**
+
+- **https for saved logins.** A login is saved, and a saved one typed, only where the site is https, or this computer
+  itself (`localhost`, 127.0.0.0/8, `[::1]`), where nothing crosses a network: the exception is for test pages a
+  member serves to itself (`isSecureOrigin`, `server/src/passwords/types.ts`). One saved earlier on another http
+  address stays in Settings, Passwords, with the reason, can be deleted, and is not opened or typed
+  (`server/src/passwords/service.ts`). A login typed once, without saving, still goes in on an http site.
+- **Asked again before each value.** `agent-computer/src/sign-in.ts` (`inspectLoginField`, `typeChecked`,
+  `refusalBeforeSending`): immediately before the user name, the password and a verification code, and once more
+  before the form is sent, the field itself says which origin its page is on, whether it is still a visible field of
+  the expected kind, and where its form posts (the clicked button's `formaction` included). The value goes into that
+  very element. A form that posts to another origin is not filled in, and the person is told to take over. Of the
+  schemes an action may have, `http` and `https` are compared by origin, `javascript:` is left to the page's own
+  script, and every other one is refused by name. One
+  exception: the bare domain and its own `www.` host, both https on the same port. The server says which pair it is
+  (`wwwTwin`, with `tldts`, private suffixes included), and the computer checks the shape again. No other name
+  under the domain is a pair. Unchanged: forms with no action or a script's action, pages with no form, two steps
+  on one origin, and a separate identity host when the member asks to sign in to that host.
+- **Two refusals that follow from the rule, and are easy to miss.** A form whose `action` names another origin is
+  refused even when the page's own script handles the submit and the browser would send nothing there. An `http` page
+  whose form posts to `https` on the same host is refused too: the two are different origins.
+- **A field locked for a moment** (disabled or read-only while the page works on the user name) is waited for, then
+  asked about. After the typing, a second question that fails for any reason other than a page that moved or a field
+  that is gone stops the send, and the field is cleared.
+- **The address that comes back.** After a sign-in the computer returns the page's address with no query, fragment
+  or user name (`pageAddress`); the server cuts it again, for a computer not yet rebuilt, and also hides the typed
+  values in their percent-encoded forms (also of a path, and encoded twice) and a user name in lower case before
+  anything is stored. The address a sign-in sent the page to is remembered, in the computer's
+  memory, only when its decoded query or fragment holds a value typed in that sign-in. It is then cut from later
+  answers about pages, only as a whole address (with its own origin, or relative), never inside a longer one, and
+  never in what a file read or a command returns (`withoutTypedAddresses`). Limits: an address the page reaches
+  later by itself, a value a site writes into its own text or encodes in its own way, and a value shorter than
+  three characters are not cut; the memory does not outlive the computer's process.
+- **The published example key.** Saving is **not refused**, because an installation may already hold logins under that
+  key. The private form, before saving, and the Passwords page say what it means and what to do
+  (`bun scripts/rekey-vault.ts`, [design/vault-rekey.md](design/vault-rekey.md)). Refusing to save under that key is
+  the maintainer's decision: one condition in the service. A production start already refuses the key (upstream).
+- **The key change command.** Its question "is the server running?" has a deadline of 3 seconds on a timer
+  (`answersAsServer`, `server/src/freeduet/vault-rekey-command.ts`): under WSL a connect with nothing listening
+  could stay open for about two minutes. No answer means no server, as before, and the look at the database's
+  connections is still the second guard.
+- **Wording.** `passwords.description` and `member.pw.goesIn`, in the twelve languages, no longer say that a member
+  never sees a password or learns only whether it worked.
+
+**Built so far.** All of the above. Tests: `agent-computer/tests/sign-in.test.ts` ("where a login is about to be
+sent", real Chromium), `server/tests/passwords-sign-in.test.ts` ("a saved login is https only" and "what comes back
+and where a form may post"), `app/tests/sign-in-https-and-key.test.tsx`,
+`server/tests/vault-rekey-server-question.test.ts`. **Not verified:** not run live, and not tried on a real site's
+sign-in page. A site whose login form posts to another origin (a subdomain other than the `www.` pair counts) was
+filled in before and now is not. A two-step form whose first step lands on the other of the pair still asks you to
+take over, as before. Sign-in fields inside frames are not supported, as before. The new texts in the ten languages
+besides English and Italian were not reviewed by a native reader.

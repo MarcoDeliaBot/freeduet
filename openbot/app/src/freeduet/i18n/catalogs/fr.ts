@@ -1302,7 +1302,7 @@ export const fr: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Voir les exécutions",
   "responsibilities.hideRuns": "Masquer les exécutions",
   "passwords.description":
-    "Identifiants que tu as enregistrés quand tu connectes un membre à un site web. Les membres ne les voient jamais, et tu confirmes chaque utilisation.",
+    "Identifiants que tu as enregistrés en connectant un membre à un site web. Tu confirmes chaque utilisation, et ils ne sont pas placés dans les conversations. Le mot de passe est saisi sur l'ordinateur du membre : n'enregistre que des identifiants que tu acceptes de lui confier.",
   "passwords.saved": "Identifiants enregistrés",
   "passwords.loadError":
     "Impossible de charger tes mots de passe. Recharge la page.",
@@ -1507,6 +1507,10 @@ export const fr: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} et {b}",
   "passwords.saveTo": "Enregistrer dans Mots de passe",
+  "passwords.httpsOnly":
+    "Les identifiants enregistrés ne sont utilisés que sur des adresses https, car avec http d'autres peuvent lire le mot de passe en chemin.",
+  "passwords.exampleKey":
+    "Cette installation utilise encore la clé d'exemple publique : quiconque a une copie de sa base de données pourrait lire un mot de passe enregistré. Pour la changer, arrête FreeDuet, lance bun scripts/rekey-vault.ts dans le dossier openbot et suis ses étapes. Ne modifie pas la clé à la main : les identifiants enregistrés ne s'ouvriraient plus.",
   "responsibilities.run.waitKind.approval": "ton approbation",
   "responsibilities.run.waitKind.question": "ta réponse",
   "responsibilities.run.waitKind.handoff": "ta prise de relais",
@@ -4142,7 +4146,7 @@ export const fr: Catalog<typeof EN> = {
     "Ouvre le navigateur du membre et connecte-toi toi-même. Choisis ensuite Je me suis connecté et le membre continue.",
   "member.pw.openBrowser": "Ouvrir le navigateur du membre",
   "member.pw.goesIn":
-    "Cela va directement dans le navigateur du membre. Le membre apprend seulement si cela a fonctionné.",
+    "Cela va dans le navigateur du membre, pas dans la conversation. La saisie se fait sur l'ordinateur du membre : n'entre que des identifiants que tu acceptes de lui confier.",
   "member.about.team":
     "Une équipe gratuite et open source de membres. Elle fonctionne avec les offres d'IA que tu as déjà.",
   "member.lib.reachComputer":

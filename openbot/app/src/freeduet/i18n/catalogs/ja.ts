@@ -1255,7 +1255,7 @@ export const ja: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "実行を表示",
   "responsibilities.hideRuns": "実行を隠す",
   "passwords.description":
-    "ウェブサイトにアシスタントをログインさせたときに保存したログイン情報です。アシスタントには見えず、使うたびにあなたが確認します。",
+    "ウェブサイトにアシスタントをログインさせたときに保存したログイン情報です。使うたびにあなたが確認し、会話には入れられません。パスワードはアシスタントのコンピューターで入力されるため、そのアシスタントに任せてもよいログイン情報だけを保存してください。",
   "passwords.saved": "保存済みのログイン情報",
   "passwords.loadError":
     "パスワードを読み込めませんでした。ページを再読み込みしてください。",
@@ -1449,6 +1449,10 @@ export const ja: Catalog<typeof EN> = {
   },
   "access.req.and": "{a}と{b}",
   "passwords.saveTo": "パスワードに保存",
+  "passwords.httpsOnly":
+    "保存済みのログイン情報はhttpsのアドレスでのみ使われます。httpでは通信の途中でパスワードを読まれる可能性があるためです。",
+  "passwords.exampleKey":
+    "このインストールはまだ公開されているサンプルキーを使っています。データベースのコピーを持つ人は、保存されたパスワードを読める可能性があります。キーを変更するには、FreeDuetを停止し、openbotフォルダーで bun scripts/rekey-vault.ts を実行して手順に従ってください。キーを手で書き換えないでください。保存済みのログイン情報が開けなくなります。",
   "responsibilities.run.waitKind.approval": "あなたの承認",
   "responsibilities.run.waitKind.question": "あなたの回答",
   "responsibilities.run.waitKind.handoff": "あなたの引き継ぎ",
@@ -4039,7 +4043,7 @@ export const ja: Catalog<typeof EN> = {
     "メンバーのブラウザーを開いて、ご自身でログインしてください。その後「ログインしました」を選ぶと、メンバーは続けます。",
   "member.pw.openBrowser": "メンバーのブラウザーを開く",
   "member.pw.goesIn":
-    "これは、メンバーのブラウザーに直接入力されます。メンバーが知るのは、うまくいったかどうかだけです。",
+    "これは会話ではなく、メンバーのブラウザーに送られます。メンバーのコンピューターで入力されるため、任せてもよいログイン情報だけを入力してください。",
   "member.about.team":
     "無料でオープンソースのメンバーのチームです。お持ちのAIプランで動きます。",
   "member.lib.reachComputer":
