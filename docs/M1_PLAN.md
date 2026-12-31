@@ -8726,6 +8726,28 @@ of this change yet.
 
 **Not verified.** Not run live. The tests call the link and the thread store directly and do not run a real hand-off during a deletion. The line was heard by a test's tap, not by a real exporter. An independent review is needed (stored data).
 
+## 419. A hand-off permission a person removed stays removed (D488)
+
+**D488. Why.** `seedHubGrants` (`openbot/server/src/freeduet/hub-grants.ts`, D14) runs at every start and writes every hub grant the package wants, under the mark `freeduet-package`. It could not tell a grant that was never written from one a person had removed. So a hand-off permission switched off on a member's page was back after the next start, with nothing said, and with the package's mark, which pre-approves hand-offs along it (D21). `docs/TEAM.md` described the return; it is changed now. A permission a person takes away must not come back by itself.
+
+**Decision.** (1) Removing a Bot-to-Bot grant leaves a row in the new table `removed_handoff_grants` (who holds it, the target, who removed it, when), written in the transaction that deletes the grant. (2) The seed does not write a pair that has a row, and it deletes a grant with the package's mark that stands for such a pair (the start of a build from before this change wrote it, or a second server that was seeding). A grant with any other mark is never deleted by the seed. (3) Granting the pair again deletes the row, in the transaction that writes the grant. The removal of a grant a person had made by hand is recorded too, or removing a restored pair would bring the package's grant back. (4) What the seed removes itself (a member that left the package) is not a person's removal and is not recorded. (5) No new audit line: the store already writes `configuration.changed` with `plugin_revoked` and `plugin_granted` (`plugins/plugin-store/grants.ts`, `revoke` and `grant`), and a start writes nothing, whether it skips a pair or deletes its own row for one.
+
+**Unchanged.** Who may: `DELETE` and `POST /api/plugins/grants` of kind `bot` need a signed-in administrator, as before (`plugins/route-groups/grants.ts`, not edited). A pair a person grants again carries that person's mark, not the package's, so as before this change a hand-off along it is not pre-approved: it meets the approval gate (D21). The restart leaves that row alone.
+
+**What changes for the person.** A switch turned off with this version on a member's page, under the members it can ask for help, stays off after a restart and after a later update. Turning it on brings the permission back. The screen already showed a removed grant as off, so no screen changed. A switch between Iris and a member that was turned off with an older version is on again after the update to this one: the person checks those switches once after updating, and turns them off again.
+
+**Limits.**
+- A hub grant removed with a build from before this change has no record, so it cannot be told from one that was never there. Either a start of that build already wrote it back, or the first start of this build does when the package still names both members, with the package's mark. It is on after the update and stays on until it is switched off again. Nothing reads old audit lines to find such removals.
+- A restored hub pair does not get its pre-approval back: there is no way to give a grant the package's mark again from the app.
+- The record is kept when a member leaves the package, so a removed pair is still removed if the member returns.
+- A build from before this change does not read the table: going back to one writes the removed grants again at its start, and they are on while that build runs. The first start after updating again deletes them (decision 2).
+- The seed runs before its own server takes requests. With a second server on the same database, a removal made while the other one is seeding could be written over: the grant is then on until the next start of either server, which deletes it (decision 2). That set-up has no test of its own.
+- As before, a member a person has hidden is listed on that page only while its grant is on, so restoring it needs the member unhidden first (read in `app/src/lib/agents/handoff-roster.ts`).
+
+**Built so far.** The above: `db/schema/hub-grants.ts`, migration `0094_removed_handoff_grants`, `freeduet/hub-grants.ts` and `plugins/plugin-store/grants.ts`; `removed_by` is listed with the other "who did it" columns for the move from single-user to sign-in (`freeduet/adopt/registry.ts`, and section 2.2 of `docs/design/single-user-to-sign-in.md`). Test `server/tests/freeduet-hub-removal.integration.test.ts` on PostgreSQL: the removal and the restore through the real routes, the seed as at a start, and a `message_bot` call through the coordination tools. Seven of its first eight cases failed before the change. Three cases were added after the independent review: restoring one pair keeps another removal of the same member, a grant with the package's mark beside a removal is deleted at the next start, and a grant with a person's mark beside a removal is not. Each fails with its protection undone.
+
+**Not verified.** Not run live, and no start of the whole server was made with a removed grant. The page was not opened in a browser.
+
 ## 421. Automatic backups, and a restore that was tried (D490)
 
 **D490. Why.** D92 asked for automatic backups on a visible schedule, kept on the person's computer, and a restore written and tried from an empty machine; D199 asked for a copy on a second disk too. Until now only the update copied the data first, and going back was part of the update.
