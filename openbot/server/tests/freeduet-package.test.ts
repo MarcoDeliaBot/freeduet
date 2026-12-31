@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { DEFAULT_WORKSPACE_LIMITS } from "../../agent-computer/src/workspace";
 import { OFFER_FILE_TOOL } from "../../shared/member-file";
+import { tooLongToReview } from "../src/approvals/policy";
 import {
   DAILY_REVIEW_CRON,
   DAILY_REVIEW_INSTRUCTION,
@@ -3549,6 +3550,52 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
       .sort();
   }
 
+  // D485: a command or script write longer than the reviewer reads is a card each time (D357).
+  test("nothing reel-study tells the member to run or write is too long for the reviewer", async () => {
+    const text =
+      (await written()).find((candidate) => candidate.slug === "reel-study")
+        ?.instructions ?? "";
+    const blocks = [...text.matchAll(/```(\w*)\n([\s\S]*?)```/g)];
+    const commands = [
+      ...blocks
+        .filter(([, language]) => language === "bash")
+        .flatMap(([, , body]) => (body ?? "").trim().split("\n")),
+      ...[...text.matchAll(/`((?:ffmpeg|python3) [^`\n]+)`/g)].map(
+        ([, command]) => command ?? "",
+      ),
+    ];
+    expect(
+      commands.filter((command) =>
+        command.includes("/opt/reel-study/reel_measure.py"),
+      ),
+    ).toHaveLength(3);
+    const actions = [
+      ...commands.map((command) => ({
+        toolRef: "computer_run_command",
+        args: { command },
+      })),
+      // A block in another language is a file the member would write.
+      ...blocks
+        .filter(([, language]) => language !== "bash")
+        .map(([, , contents]) => ({
+          toolRef: "computer_write_file",
+          args: { path: "reel_measure.py", contents },
+        })),
+    ];
+    for (const action of actions) {
+      const candidate = {
+        ...action,
+        effect: "write",
+        scope: "computer",
+        target: "",
+      } as unknown as Parameters<typeof tooLongToReview>[0];
+      expect({ args: action.args, long: tooLongToReview(candidate) }).toEqual({
+        args: action.args,
+        long: false,
+      });
+    }
+  });
+
   test("reel-study and hook-and-title-check are text only, held by Cam and Mark alone, and say what they never do", async () => {
     const tenantPackage = await loadWith(MODES.remote);
     for (const slug of ["reel-study", "hook-and-title-check"]) {
@@ -3574,7 +3621,11 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
     for (const sentence of [
       "You never download a video and never open a link to fetch one;",
       "Nothing from the reference goes into what you make",
-      "python3 -I reel_measure.py measure",
+      "python3 -I /opt/reel-study/reel_measure.py measure",
+      "python3 -I /opt/reel-study/reel_measure.py compare",
+      "You do not write it, copy it or change it.",
+      "say so in plain words, measure nothing, give no numbers, and do not write the script yourself.",
+      "none measured, planned, expected or worked out",
       "Do not say that a cut is done while the compare says NOT DONE.",
       "the person may skip any of them",
       "Save the look as `style.md` in the project only after a thumbs up.",
@@ -3583,7 +3634,20 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
         sentence,
         said: true,
       });
+    // The script is not in the skill's text (D485): it is a file of the computer image.
+    for (const word of ["def measure", "def compare", "```python"])
+      expect({ word, found: reel.includes(word) }).toEqual({
+        word,
+        found: false,
+      });
     // The script is standard library only, and it refuses a stale measurement.
+    const script = await readFile(
+      new URL(
+        "../../examples/freeduet/reel-study/reel_measure.py",
+        import.meta.url,
+      ),
+      "utf8",
+    );
     for (const word of [
       "import numpy",
       "import cv2",
@@ -3591,7 +3655,7 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
       "def compare",
       "STALE",
     ])
-      expect({ word, found: reel.includes(word) }).toEqual({
+      expect({ word, found: script.includes(word) }).toEqual({
         word,
         found:
           word !== "pip install" &&
