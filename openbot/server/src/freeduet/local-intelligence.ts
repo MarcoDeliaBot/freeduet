@@ -19,6 +19,7 @@ import type { CopilotKitIntelligence } from "@copilotkit/runtime/v2";
 import { THREAD_LOCK_TTL_SECONDS } from "@openbot/toolkit/copilotkit/thread-lock";
 import type { LocalThreadStore, StoredThread } from "./threads/contract";
 import {
+  ForgottenThreadError,
   ThreadLockDeniedError,
   ThreadOwnershipError,
   UnknownThreadError,
@@ -58,7 +59,10 @@ export function isThreadLockDenied(error: unknown): boolean {
 
 /** Whether an error means there is no such thread for the runner: the store's `UnknownThreadError`. */
 export function isUnknownThread(error: unknown): boolean {
-  return error instanceof UnknownThreadError;
+  // D491: the run's lock refuses a thread deleted for good, also one that still has a row.
+  return (
+    error instanceof UnknownThreadError || error instanceof ForgottenThreadError
+  );
 }
 
 const missing = (threadId: string) =>

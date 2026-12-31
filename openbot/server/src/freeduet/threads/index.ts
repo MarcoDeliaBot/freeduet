@@ -12,14 +12,21 @@ import {
   ThreadLockDeniedError,
   UnknownThreadError,
 } from "./pg-runner";
-import { createLocalThreadStore, ThreadOwnershipError } from "./store";
+import {
+  createLocalThreadStore,
+  ForgottenThreadError,
+  ThreadOwnershipError,
+  ThreadStartTimeoutError,
+} from "./store";
 
 export {
   applyFreeDuetThreadMigrations,
   createLocalThreadStore,
   createPgAgentRunner,
+  ForgottenThreadError,
   ThreadLockDeniedError,
   ThreadOwnershipError,
+  ThreadStartTimeoutError,
   UnknownThreadError,
 };
 

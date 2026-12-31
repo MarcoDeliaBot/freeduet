@@ -23,6 +23,14 @@ export class AskingThreadForgottenError extends Error {
   }
 }
 
+/**
+ * D491: taken by the first creation of a thread (`threads/store.ts`), the way a link takes it: as a statement of
+ * its own, while the transaction holds nothing else.
+ */
+export async function shareHopLinks(tx: Pick<Database, "execute">) {
+  await tx.execute(sql`select pg_advisory_xact_lock_shared(${LINKS_LOCK})`);
+}
+
 /** For a deletion: waits for the links being written, and holds new ones back until `tx` ends. */
 export async function holdHopLinks(tx: Pick<Database, "execute">) {
   await tx.execute(sql`select pg_advisory_xact_lock(${LINKS_LOCK})`);
