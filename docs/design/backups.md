@@ -76,7 +76,7 @@ You need git, Docker with Compose, curl and bun, and your backup folder.
 7. Sign in again to your subscription accounts, on the Connect page or with `cd openbot && docker compose exec -it agent-freeduet claude`.
 8. `bash openbot/scripts/install-backup.sh`, to have daily backups again.
 
-The restore checks the backup first: the sha256 of each file, and `pg_restore --list` in a throwaway container. When that fails, the database and the settings are not touched. It then starts postgres alone, restores the database, the database user's password, `.env`, and the engine settings. Putting the engine settings back builds the `agent-freeduet` image, which needs the network.
+The restore checks the backup first: the sha256 of each file, and `pg_restore --list` in a throwaway container. When that fails, the database and the settings are not touched. It then starts postgres alone, restores the database, the database user's password, `.env`, and the engine settings. Putting the engine settings back builds the `agent-freeduet` image, which needs the network. When the service is not running, the settings are written, or saved before a replace, through a container of that service: it has the service's volumes mounted, the sign-in volume among them, and only the named files are read or written.
 
 ## Restore over data
 
