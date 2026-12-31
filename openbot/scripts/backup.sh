@@ -297,7 +297,9 @@ is_our_folder() {
   [ -d "$1" ] && [ ! -L "$1" ] || return 1
   [ -f "$1/$MARKER" ] && [ ! -L "$1/$MARKER" ] || return 1
   grep -Fx "repository=$REPO_ROOT" "$1/$MARKER" >/dev/null || return 1
-  grep -Fx "env_file=$ENV_NAME" "$1/$MARKER" >/dev/null
+  grep -Fx "env_file=$ENV_NAME" "$1/$MARKER" >/dev/null || return 1
+  # Two computers with the same paths can share a second disk or a network folder.
+  grep -Fx "computer=$(uname -n)" "$1/$MARKER" >/dev/null
 }
 
 # The complete backups of this installation in $1, oldest first (their names are UTC times).
@@ -371,7 +373,7 @@ new_partial() {
     return 1
   fi
   chmod 700 "$PARTIAL" 2>/dev/null
-  ( umask 077; printf 'repository=%s\nenv_file=%s\n' "$REPO_ROOT" "$ENV_NAME" > "$PARTIAL/$MARKER" )
+  ( umask 077; printf 'repository=%s\nenv_file=%s\ncomputer=%s\n' "$REPO_ROOT" "$ENV_NAME" "$(uname -n)" > "$PARTIAL/$MARKER" )
 }
 
 drop_partial() {
@@ -391,7 +393,7 @@ in_agent() {
   if [ "$how" = exec ]; then
     compose exec -T agent-freeduet sh -c "$script" sh "$@"
   else
-    compose run --rm --no-deps -T --entrypoint sh agent-freeduet -c "$script" sh "$@"
+    COMPOSE_PROGRESS=quiet compose run --rm --no-deps -T --entrypoint sh agent-freeduet -c "$script" sh "$@"
   fi
 }
 
@@ -405,10 +407,11 @@ holds_plan_token() { grep -E 'sk-ant-o(at|rt)' "$1" >/dev/null 2>&1; }
 copy_engines() {
   local into="$1/engines" how="$2" name answer paths=() copied=0 bad=0
   ENGINES_STATE=not-read
-  if [ "$how" = none ]; then
-    ENGINES_STATE=none
-    return 0
-  fi
+  case "$how" in
+    exec|run) ;;
+    none) ENGINES_STATE=none; return 0 ;;
+    *) return 0 ;;
+  esac
   for name in $ENGINE_FILES; do paths+=("$DATA_DIR/$name"); done
   answer="$(in_agent "$how" "$PROBE" "${paths[@]}" </dev/null 2>/dev/null | tr -d '\r')" || return 0
   [ "$(printf '%s\n' "$answer" | tail -1)" = end ] || return 0
@@ -454,15 +457,16 @@ engines_how_now() {
 # One backup, and checking one
 # ---------------------------------------------------------------------------------------------------
 
-# The `.env` copy: byte for byte, except a line that holds a Claude plan token.
+# The `.env` copy: byte for byte, except a line that holds a Claude plan token. It copies SETTINGS_FILE, which
+# is `.env` except when restore.sh saves what is there in a folder that has no `.env` yet.
 copy_env() {
   local pattern='^[[:space:]]*(export[[:space:]]+)?CLAUDE_CODE_OAUTH_TOKEN=.|sk-ant-o(at|rt)'
-  if grep -E "$pattern" "$ENV_FILE" >/dev/null 2>&1; then
-    ( umask 077; grep -vE "$pattern" "$ENV_FILE" > "$1" )
+  if grep -E "$pattern" "$SETTINGS_FILE" >/dev/null 2>&1; then
+    ( umask 077; grep -vE "$pattern" "$SETTINGS_FILE" > "$1" )
     [ -f "$1" ] || return 1
     say "  settings: a line of $ENV_NAME holds a Claude plan token; it was left out of the copy"
   else
-    ( umask 077; cp "$ENV_FILE" "$1" ) && cmp -s "$ENV_FILE" "$1"
+    ( umask 077; cp "$SETTINGS_FILE" "$1" ) && cmp -s "$SETTINGS_FILE" "$1"
   fi
 }
 
@@ -545,7 +549,7 @@ make_backup() {
       printf 'fingerprint=%s\n' "$fingerprint"
       printf 'engines=%s\n' "$ENGINES_STATE"
       while IFS= read -r file; do
-        [ -f "$PARTIAL/$file" ] && printf 'file=%s %s %s\n' "$file" "$(size_of "$PARTIAL/$file")" "$(sha256_of "$PARTIAL/$file")"
+        if [ -f "$PARTIAL/$file" ]; then printf 'file=%s %s %s\n' "$file" "$(size_of "$PARTIAL/$file")" "$(sha256_of "$PARTIAL/$file")"; fi
       done < <(backup_file_names)
     } > "$PARTIAL/record.txt"
   ); then
