@@ -36,6 +36,8 @@
 | [Shubhamsaboo/awesome-llm-apps](https://github.com/Shubhamsaboo/awesome-llm-apps) (skill `thinking-out-loud`) | Apache-2.0 (its LICENSE; the skill's frontmatter says Apache-2.0, author Shubham Saboo) | The skill `thinking-out-loud` (D409), granted to Iris only: the body of `agent_skills/thinking-out-loud/SKILL.md` at commit 103bd4e, unchanged, in `openbot/examples/freeduet/skills.yaml` behind one FreeDuet note with the source, the commit and the licence. Not carried: its `references/` folder (the echo template is in the body). |
 | [rebelytics/one-skill-to-rule-them-all](https://github.com/rebelytics/one-skill-to-rule-them-all) (task-observer), by Eoghan Henn / rebelytics.com | CC BY 4.0 | Ideas only (D407), commit bd8c798: one stored note per observed mistake, and "a mistake that comes back needs a structural fix, not a louder sentence". FreeDuet's text and code are its own; nothing is copied. |
 | [yetone/magpie](https://github.com/yetone/magpie) | MIT, Copyright (c) 2026 yetone ([permission notice](#mit-permission-notice)) | Idea only (D407), commit 757c20d, its `LESSONS.md`: a lesson counted by the days it was seen, promoted after three. No code or text is copied. |
+| [hindsightai/hindsight](https://github.com/hindsightai/hindsight) | MIT | Ideas only (D446, D447), its `hindsight-docs/docs/developer/observations.mdx` and `retrieval.md`: a belief keeps its evidence with exact quotes and a count and is refined, not overwritten; recall picks what fits the question. FreeDuet uses a keyword score of its own, and a rule changes only with the person's approval. Text and code are its own; nothing is copied. |
+| [modelscope/ultron](https://github.com/modelscope/ultron) | Apache-2.0 | Ideas only (D449, D454, D455), its `docs/en/Components/SkillHub.md`, "Skill self-evolution": a skill from five similar memories and a revision at three new ones, a second model that labels each step, and a score a new version must beat. FreeDuet has its own text and code: Iris names the kinds, the server counts and checks the quotes, and only the person activates. Nothing is copied. |
 | [lobehub/lobehub](https://github.com/lobehub/lobehub) | LobeHub Community License | Ideas only (D407), commit d09b0fa: an agent declares what it learned (a few times per task, with evidence), a later review applies only safe changes and proposes the rest. Its licence does not allow copying its code into FreeDuet, and none is copied. |
 
 ## MIT permission notice
@@ -74,6 +76,16 @@ Installed from npm and used as they are, not copied into this repository. The fi
 | `rrule-temporal` 2.2.8, `temporal-polyfill` 1.0.8, `temporal-utils` 1.0.4 | as listed | MIT | Pulled in by node-ical: recurrence rules and time zones |
 | `temporal-spec` | 1.0.1 | Apache-2.0 | Pulled in by `rrule-temporal` and `temporal-polyfill`: types |
 | `@types/nodemailer` | 8.0.2 | MIT | Development only: type declarations |
+
+## Libraries added to the server to read a mail's HTML (D465)
+
+Installed from npm and used as they are, not copied into this repository. Both were already in `openbot/bun.lock` through the app.
+
+| Library | Version | License | What it does here |
+|---|---|---|---|
+| [parse5](https://github.com/inikulin/parse5) | 8.1.1 | MIT, © 2013-2019 Ivan Nikulin | Parses a mail's HTML as a browser would |
+| [entities](https://github.com/fb55/entities) | 9.0.0 | BSD-2-Clause, © Felix Böhm | Pulled in by parse5: character references |
+| [tldts](https://github.com/remusao/tldts) and tldts-core | 7.4.11 | MIT, © 2017 Thomas Parisot, 2018 Rémi Berson | The public list of names under which others register, to compare a link's words with its address |
 
 ## Python libraries in the member's computer image, for office files (D58)
 

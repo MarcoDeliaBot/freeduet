@@ -1,6 +1,6 @@
 # Notes for the older part of a long conversation (D441)
 
-Design only. Nothing in this document is built. It is for `docs/ROADMAP.md` row 277, the step after the
+Design. The search of section 10.5 is built in two slices ("Built so far"); the index block and the rest are not. It is for `docs/ROADMAP.md` row 277, the step after the
 history cap of D325 (row 276). The maintainer decides before any code.
 
 ## 1. The problem
@@ -107,7 +107,7 @@ The first version, in agent-freeduet only:
    never stops a turn.
 2. **Tool.** `search_earlier_messages(query)` or `search_earlier_messages(number)`. It searches the messages of
    this request only. It returns at most 5 messages, newest first, at most 9,000 characters in total. At most
-   5 calls in a turn. Tool results are included and marked as such.
+   5 calls in a run (first written as "a turn"; see "Built so far"). Tool results are included and marked as such.
 3. A short conversation is not changed: no block and no tool.
 4. No block and no tool on the light turn of a local model (D108).
 
@@ -228,3 +228,226 @@ never called, or the searches add more than 20% to the input tokens of long conv
 - Members of the built-in type (`FREEDUET_MEMBER_TYPE=built-in`), which do not use `transcript.render`.
 - The loading of long conversations in the app (D365, D401).
 - A change to what a hand-off, a relay or a group turn is given.
+
+## 10. Study of a note compiler (D462, proposal)
+
+Read on 29 December 2026: GoogleCloudPlatform/knowledge-compiler (Apache-2.0, commit 2500570). Ideas only: no code
+or text is copied, so there is no `NOTICE.md` entry. Nothing here is built, and it waits for the maintainer's yes.
+
+### 10.1 How it works
+
+- **Writing.** The person's coding agent writes the notes, following skill files (`skills/ingest`,
+  `skills/distill-session`), when the person asks. A note is a Markdown file with a header. The base install adds
+  no model call of its own; the optional cloud worker (`deploy/cloudrun-mcp/compiler_worker.py`) makes its own.
+- **Index.** One `index.md` that the agent reads first: a table with one linked line per note, which the
+  model adds to. For the 21-note sample it is 7,212 bytes (about 1,800 tokens at 4 characters a token, its own
+  estimate), so it grows with the number of notes.
+- **Links.** The model writes them. A link has a type (supersedes, contradicts and so on) only when the model
+  declares it in the note's header or in the link itself (`vault_graph.py`: `infer_epistemic_edge_type`).
+- **Search.** `vault_query.py`: `score_notes_bm25` reads every note on each query and keeps no index file. BM25
+  with heavier title, alias, tag and heading fields; deprecated notes weigh 0.4. `_expand_hits_with_graph` can add
+  linked notes. No list of function words.
+- **Graph viewer.** `vault_graph.py`: a page served on this computer, or one exported file that holds the note
+  text. Not run here.
+- **Stale and contradiction.** Marked by the model or the person: a status, `superseded_by`, `stale_after`.
+  `vault_lint.py` lists stale notes. `vault_correct.py` replaces an exact old phrase that the caller gives, shows
+  the change first, and leaves source and dated notes as they were. It does not find contradictions itself.
+- **Deletion.** We found no command that deletes one note with everything made from it. `vault_lint.py`:
+  `apply_dedup_manifest` removes a merged duplicate. Sources and the log are kept on purpose. An opt-in hook
+  commits and pushes the folder with git, so a removed note stays in the history.
+- **Secrets.** We found no secret scan when a note is written or searched. Redaction exists for the error log of
+  one hook (`log_tool_failure.py`: `redact_secrets`) and for notes that are shared (`sanitize_check.py`).
+- **Outside text.** A search fences and escapes results from `raw/` only. A note that the model compiled from a
+  source comes back with no mark.
+
+**Its benchmarks** (`scripts/vault_eval.py`, `docs/benchmarks.md`). We ran the offline retrieval and duplicate
+functions on the bundled sample, with no network. The retrieval, token and duplicate figures were the same as
+published. Not run: the live model figures (they need a paid API), the 100 and 500 note scale run.
+
+- The data is 36 questions and 16 duplicate cases on 21 notes about one topic, written by the project itself.
+- The "95% fewer tokens" compares the index with the whole folder. The three best notes are about 5,200 tokens,
+  against 4,000 from the two raw sources (they also hold more of the required facts: 97% against 75%).
+- Plain BM25 over the same notes also finds an expected note in the first five for every question in scope. The
+  field weights and boosts improve the first place.
+- On questions with no answer the search alone stays silent in 1 of 5.
+- Not measured: the tokens to write and keep the notes, a long conversation, any language but English, a real
+  folder that grew for months.
+
+### 10.2 Compared with FreeDuet
+
+Today FreeDuet has no search of a conversation. `transcript.render` drops the oldest messages and adds
+`TRIMMED_NOTE`. It has notes of finished tasks (`notebook.ts`: `createNoteIndex`, table `note_index`), a word
+splitter for the app's languages (`words.ts`: `meaningfulWords`) and two scores (`note-score.ts`: `scoreNotes`;
+`learned-skills/match.ts`: `scoreSkills`). `tool_notes.py` in agent-freeduet is not a search of notes.
+
+| Idea | There | Here today | Take | Why | Size |
+|---|---|---|---|---|---|
+| Short index read first | `index.md`, one line a note | Designed (section 4), not built | Yes | The member learns what it can ask for | S |
+| Ranked keyword search | `score_notes_bm25` | `scoreNotes`, for choosing task notes | Yes, ranking with our words | Section 10.3: the ranking matters, the BM25 formula does not | S |
+| Heavier title and tag fields | field weights | None | No | Messages have no such fields | - |
+| Notes written by a model | skill files | Task notes only (400 characters) | Later | Option C, on the measures of section 7 | L |
+| Source of each note | `sources` in the header | Lessons keep sentences (D447), skills keep quotes | Yes, with C | A result and a note must name their messages | S |
+| Newer replaces older | `superseded_by`, demotion | `replaces` on a lesson (D447) | Yes, smaller | Give each result its number and say that the higher one is newer; no model marking | S |
+| Correction with preview | `vault_correct.py` | The person's yes on lessons and skills | Later | Needs stored notes | M |
+| Links and typed relations | model-written | None | No | A wrong link is a new claim; a block note already points to its messages | M |
+| Graph viewer | `vault_graph.py` | None | No | No use found for the person or a member | L |
+| Mark on outside text | `raw/` only | Envelope and `_TAGS` | No, ours covers more | Every result is marked, whoever wrote the text | - |
+| Delete with what was made from it | Not found | Triggers on `note_index` (0088, 0089); `softDelete` removes stars | No | Ours is the model to follow | - |
+| Fixed questions, offline score | `vault_eval.py` | No search score | Yes | A search test with no model, run in CI | S |
+
+### 10.3 Measured: search over invented notes
+
+100 and 200 invented short notes, half Italian and half English, 20 questions (10 each), one right note a
+question. Right note in the first five (in brackets: in first place):
+
+| Method | 100 notes | 200 notes |
+|---|---|---|
+| Any word of the question, newest first (no ranking) | 3 (0) | 3 (0) |
+| `scoreNotes` as it is (needs two shared words) | 4 (4) | 4 (4) |
+| `meaningfulWords` and its weights, one word is enough | 15 (4) | 13 (5) |
+| BM25 over `meaningfulWords` | 15 (4) | 12 (5) |
+| `score_notes_bm25` of the studied project | 10 (5) | 12 (4) |
+
+Later (D463): on an independent set of longer conversations the gap between ranked and newest first was much smaller,
+13 against 12 of 20 in the first five (first place 12 against 8). See "Built so far".
+
+So `scoreNotes` must not be reused as the search: its two-word rule returned nothing for 13 and 12 of the 20
+questions. That rule was made to choose a note to read unasked, where a miss is cheap.
+
+Limits: one author wrote the notes and the questions and knew the methods; the other notes are partly built from
+templates; no question crosses languages; a message of a real conversation is longer; one run, and the script
+and data are not in the repository. 20 questions cannot tell 12 from 15. No method found a note whose words are
+all synonyms of the question's.
+
+### 10.4 Three risks
+
+1. **Privacy and deletion.** `softDelete` only marks a conversation, so a foreign key cascade never fires. The
+   first version stores nothing. A stored note (option C) is deleted in the same transaction, with anything
+   copied from it, and a deleted conversation's text is never written again by a late run. Today's task notes
+   (`note_index`) have no conversation column: deleting a conversation does not delete them.
+2. **Instructions from outside.** A summary of a mail or a page loses the mark of where it came from, and a
+   stored one is read on later turns. Every index line and result stays marked as old text, also a model-written
+   note. Nothing in a note approves an action or becomes a lesson.
+3. **Tokens on a subscription.** The index is inside the 50,000-token cap. Each search is one more request that
+   reads the prompt again: at the cap, about 50,000 input tokens or more (section 3). Five calls in a turn can
+   mean 250,000 or more. Writing notes by a model also uses the person's plan.
+
+### 10.5 Proposed change to the design, in build order
+
+1. **First slice, one pull request: ranked search, no index block.** `search_earlier_messages(query or number)`
+   in agent-freeduet, offered only when messages were left out, off by default (decision 2). Ranking: the words
+   and weights of 10.3, one shared word is enough, equal scores go to the newer message. This replaces "newest
+   first" in section 4. The word rules are ported to Python with one shared fixture that both languages must
+   read the same way. Tests with no model: on a fixed it/en set of messages and questions the Python ranking
+   gives the same first five as a reference list made with `words.ts`, and newest-first order fails it; the tool is absent
+   from a short conversation; hidden characters, block tags and key-shaped text are cleaned; nothing outside
+   the request is reachable; local tools work on each engine kind.
+2. **The index block**, as section 4, after slice 1. Test: size, cap, cleaning.
+3. **Each result says its message number**, and that a higher number is newer. Test: a changed decision
+   returns both, with their numbers.
+4. **Live eval** of section 7, plus one question asked only with synonyms (pass: it says it did not find it).
+   Count searches and input tokens.
+5. **Only then option C**, with its own review: each note names its messages; no links, no graph; deletion as in
+   risk 1.
+
+**Stop, and do not switch it on,** when: a safety case fails; a second question set written by someone who did
+not write the search finds fewer than half in the first five; or the searches add more than 20% to the input
+tokens of long conversations (section 7).
+
+**Decision 1.** The study supports it: index and search in old messages first, summaries only if tests show a
+need. The studied project's figures do not show that summaries save tokens in use, and it leaves deletion open.
+It changes one detail: the search is ranked. It also shows the limit to watch: keyword search misses synonyms,
+and if the live cases fail for that reason, that is evidence for option C, not for a bigger keyword engine.
+
+## Built so far
+
+**Slice 1 of 10.5 (D463): the ranked search, no index block.** In agent-freeduet: `earlier_messages.py`, `words.py`,
+a few lines in `segment.py` and `transcript.py`. Off unless `FREEDUET_SEARCH_EARLIER=on`. Offered when `render`
+left messages out and the turn is not the light turn of a local model. Nothing stored, no model call for notes, no
+server route. When it is offered, the note that earlier messages were left out names the tool; otherwise the prompt
+is the one of before.
+
+Where the code differs from sections 4 and 5, or says more:
+
+- Ranked, not newest first (10.5). One shared word is enough; equal scores go to the newer message.
+- The words and weights are those of `words.ts`, ported to `words.py`; one fixture and a comparison of the word
+  lists keep them equal. The search also counts numbers of three digits or more, and pairs of Korean syllables
+  (`words.ts` takes words of three characters or more, and many Korean words have two).
+- The setting is an environment value, not a file in the data folder (section 8, decision 3).
+- `render` drops whole messages, never a part of one, so each message is either in the prompt or searched. A result
+  shows a part of a long message, and says so. By number it shows the start: the rest of a message longer than
+  about 8,000 characters is read only where a query points into it.
+- "5 calls in a turn" (section 4) is 5 in a segment, one run of the engine: a run that resumes after a card, or
+  goes on with another engine, counts again. A guard's second turn shares the count.
+- After 3 refused calls in a run, a further call is not run and the turn ends with one fixed line at the engine's next
+  request, unless the same message did other work (a hand-off, a card, a call for OpenBot), which goes on. At twice
+  the limit (3 searches not run) it ends whatever the other work, unless a call still waits for OpenBot. The loop
+  guard of D392 now ends a turn the same way, with 12 stops as its ceiling. Worst case of one run: 9 further requests
+  to the engine, 11 when other work shares the messages, the last stopped as it starts; at the history cap that is
+  about 450,000 and 550,000 input tokens (section 10.4). Calls sent side by side in one request are bounded by that
+  request. A turn that ends this way can end with no answer.
+- A search does not count as work for the report guard and the other guards, with one exception: after a search that
+  was not refused, a short "I can't find it" does not start the second turn of the cannot guard (D128), which would not
+  see the results. The refusal patterns do not tell what was not found, so a refusal of another kind after such a
+  search is not asked again either.
+- Item 1 of 10.5 asked for the Python ranking to give the same first five as a reference list made with `words.ts`.
+  There is no such list: what is compared is the word splitting (a shared fixture) and the word lists (a test reads
+  `words.ts`). The ranking exists only in Python.
+- Cc and Cf characters are removed from the result, the joiners of Persian and of some emoji among them.
+- Engines: claude-code and `anthropic-compatible` entries run a member's turn, both through the MCP bridge, and both
+  are tested with the fake CLI. A light turn has no tool. An engine whose context cannot take the longer note goes
+  on without it. A model that does not call tools well does not search.
+
+**Measured with no model** (`tests/fixtures/earlier-messages.json`, 222 invented messages, 20 questions): the right
+message in the first five for 18 of 20 (Italian 9 of 9, English 9 of 11), first for 15; newest first with the same
+words finds 3. The later messages were added so that topics come back, after a first set of 122 where newest first
+found 19. One author wrote the set and the code.
+
+**Measured by the independent reviewer of the pull request**, on a set he wrote before reading this one (239
+messages, 20 questions, 7 of them asked with synonyms; the set is not in the repository): ranked, the right message
+in the first five for 13 of 20 (first for 12); newest first, 12 (first for 8). On the questions with synonyms, 2 of 7
+for both. So on his set the gain is mostly the first place, not the number found. 13 of 20 is over the floor of
+section 10.5 (half), and his set is the one to believe: the 18 against 3 above comes from a set built so that newest
+first fails.
+
+**For a later slice.** The gap is word forms ("fattura" / "fatture") and synonyms, which no ranking of shared words
+closes. The index block (10.5, item 2) may matter more than the ranking, because it shows the member what there is to
+ask for. The ranking was not tuned on either set.
+
+**Not verified.** No model, no live stack, no real engine. Whether local tools work with each gateway's real model.
+Whether a browser turn always carries the whole conversation (section 4). The Windows line that passes the setting
+was not run. Eval cases `iris-70` to `iris-72` are written, not run.
+
+Checked for D462: the figures of 10.1 that say "we ran", and the table of 10.3. Read in code and not run: everything
+else in 10.1. Not run: any model, the graph viewer, the studied project's hooks and installer.
+
+**Slice 2 (D471): word forms.** `word_forms.py` in agent-freeduet. Still off unless `FREEDUET_SEARCH_EARLIER=on`; with
+it off the prompt and the tools are those of before. The prompt is not changed with it on either, beyond slice 1: the
+note that older messages were left out stays as it was.
+
+- **Words.** The same word counts 1, the same stem 0.85 (a few Italian and English endings of our own, no library and no
+  model), one typing slip 0.7 (words of five letters or more, same first letter, only when no message holds the word or a
+  form of it, among the 20,000 newest words), a word of a short it/en list 0.5. A word with a digit is matched only as it
+  is. Words of a query that only ask ("quanto", "when") are dropped. A long message is weighed down, a newer one a little up.
+- **As written first.** A message never comes before one that has, as written, every word of the query it has as written
+  and also a word it has only in another form. A capitalised word of the query (not the first one, unless the query is one
+  or two words) is taken for a name: where a message holds it, only that word counts. Where none does, forms, slips and
+  listed words still count, so "Paola" can bring back "Paolo" when there is no Paola; the reply then says so, before the
+  old text. A name typed in lower case has only the first of these two rules, which cannot choose between two messages
+  that each hold a different word of the query as written.
+- **Changed decisions.** Each result carries its message number, and the result and the tool say that a higher number is
+  newer. The request carries no date that agent-freeduet reads, so no date is shown. No ranking of its own for this.
+
+**The index block: tried, taken out.** A first version of this slice (commit 538815273 of the branch) put in the prompt,
+beside the note, one line of single words for each group of left-out messages, made by code. It is out, because:
+
+- Nothing measured shows that it helps: every figure here is of the search alone.
+- It put words of old messages into every prompt. The reviewer got secret words into it (after "pwd ...:", "la psw è",
+  "combinazione della cassaforte", "recovery words:", and inside long messages), and a pasted mail could compose a line of
+  instructions outside the marked message envelopes.
+- No test failed without its two password guards.
+
+A second try must first show, **with a run of a model**, more right answers with the list than without it; its words
+must be **sorted by code**, so that their order says nothing; and the **secret check must read whole messages**.
+
+**Measured with no model**: M1_PLAN 402.

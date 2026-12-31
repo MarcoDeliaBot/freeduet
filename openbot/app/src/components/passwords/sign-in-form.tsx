@@ -216,7 +216,11 @@ export function SignInForm({ requestId }: { requestId: string }) {
           {data.outcome}
         </p>
       ) : null}
-      {data.savedLogins.length > 0 ? (
+      {data.savedLogins.length > 0 && data.secureSite === false ? (
+        <p className="text-muted-foreground text-sm">
+          {t("passwords.httpsOnly")}
+        </p>
+      ) : data.savedLogins.length > 0 ? (
         <PageSection
           title="Use a saved login"
           description={`Pick one to use it for this sign-in to ${data.origin}.`}
@@ -304,7 +308,14 @@ export function SignInForm({ requestId }: { requestId: string }) {
               onChange={(event) => setPassword(event.target.value)}
             />
           </label>
-          {data.passwordManager ? (
+          {data.passwordManager && data.secureSite === false ? (
+            // Said once: the line above already says it when there is a saved login.
+            data.savedLogins.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                {t("passwords.httpsOnly")}
+              </p>
+            ) : null
+          ) : data.passwordManager ? (
             <label
               className="flex items-center gap-2 text-sm"
               htmlFor={`${id}-save`}
@@ -316,6 +327,13 @@ export function SignInForm({ requestId }: { requestId: string }) {
               />
               {t("passwords.saveTo")}
             </label>
+          ) : null}
+          {data.passwordManager &&
+          data.secureSite !== false &&
+          data.exampleKey ? (
+            <p className="text-destructive text-sm">
+              {t("passwords.exampleKey")}
+            </p>
           ) : null}
           {failure ? (
             <p className="text-destructive text-sm" role="alert">

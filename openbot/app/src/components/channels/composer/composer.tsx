@@ -218,6 +218,8 @@ export type ComposerProps = {
    */
   stoppable?: boolean;
   initialValue?: string;
+  /** D457: empty the box if it still holds exactly these words; a new object each time. */
+  dropDraft?: { text: string } | null;
   /**
    * Files a caller's queue left behind, and WHY, reported so they read as a refusal rather than
    * vanishing.
@@ -349,6 +351,7 @@ export function Composer({
   channelId,
   stoppable,
   initialValue,
+  dropDraft,
   droppedAttachments,
   // Nothing parked is the right answer for every caller without a queue, which is most of them.
   queuedAttachmentCount = 0,
@@ -1095,6 +1098,13 @@ export function Composer({
   useEffect(() => {
     onTextChange?.(segmentsToPlainText(value));
   }, [onTextChange, value]);
+  // D457: words put back after a failed send leave again when something else carried them on, unless edited.
+  useEffect(() => {
+    if (!dropDraft) return;
+    setValue((current) =>
+      segmentsToPlainText(current).trim() === dropDraft.text ? [] : current,
+    );
+  }, [dropDraft]);
 
   /**
    * MORE FILES ON THIS STRIP THAN ONE MESSAGE MAY CARRY — a state the screening is supposed to make

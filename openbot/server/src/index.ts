@@ -5,6 +5,7 @@ import "./freeduet/telemetry-off";
 // FreeDuet: before anything reads the model environment (docs/UPSTREAM_TOUCHES.md).
 import "./freeduet/plan-token";
 import {
+  learningMode,
   applyFlaggedLessons,
   createLessonNotice,
 } from "./freeduet/mistake-lessons";
@@ -66,6 +67,11 @@ import { createContinuation } from "./agents/handoff-continue";
 import { createForwardHopCheck, createHopRelay } from "./agents/handoff-resume";
 import { createHandoffRunner, type HandoffWork } from "./agents/handoff-runner";
 import { startHandoffDelivery } from "./agents/handoff-wiring";
+import { createPassedQuestions } from "./freeduet/passed-question";
+import {
+  closeDeadRelays,
+  createRelayLostNotice,
+} from "./freeduet/relay-lost-notice";
 import { createStuckNotices } from "./freeduet/stuck-notice";
 import {
   createEngineChoices,
@@ -89,6 +95,11 @@ import { enginesOverviewTools } from "./freeduet/engines-overview-tool";
 import { boundedFetcher, publicMarketSource } from "./freeduet/dax-market";
 import { memberFileTools } from "./freeduet/member-files";
 import { pageCheckTools } from "./freeduet/page-check";
+import { createSkillCheckCompleter } from "./freeduet/learned-skills/check";
+import { createSkillDays } from "./freeduet/learned-skills/day";
+import { createLearnedSkills } from "./freeduet/learned-skills/store";
+import { packageSkillsReader } from "./freeduet/package-skills";
+import { createNoteIndex } from "./freeduet/notebook";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
 import { relayComputerTools } from "./freeduet/relay-computer";
 import {
@@ -2131,6 +2142,18 @@ const routineRunner = createRoutineRunner({
  * is talking to.
  */
 const runActivity = createActivityStore(database);
+// D451/D454: the person's learned skills, one store for their routes and for Iris's day note.
+const learnedSkillStore = createLearnedSkills(
+  database,
+  createSkillCheckCompleter({ managedAgent: config.managedAgent }),
+);
+const skillDays = createSkillDays({
+  database,
+  store: learnedSkillStore,
+  encryptionKey: config.keyEncryptionKey,
+  mode: () => learningMode({ managedAgent: config.managedAgent }),
+  audit: auditSink(bootAuditStore),
+});
 const baseAgentResolver = createActorAgentResolver({
   loadAgents: loadAgentsForActor,
   model: runtimeModel,
@@ -2166,6 +2189,12 @@ const baseAgentResolver = createActorAgentResolver({
   // And the language this person chose for the team, over the deployment's (8.10.3).
   loadPersonLanguageForActor: (ownerUserId) =>
     personLanguageReaderFor(database, ownerUserId),
+  // D454: Iris's day note and her two tools for learned skills.
+  loadSkillDayForActor: skillDays.for,
+  // D475: a member's own package skills, so that it can read one without the person typing "/".
+  loadPackageSkills: packageSkillsReader(tenantPackage.skills, (botId) =>
+    pluginStore.listForAgent(botId),
+  ),
   // D185: the hand-offs this conversation has open, from the hop queue, for Iris's run.
   loadOpenHandoffsForActor: (ownerUserId) =>
     openHandoffsReaderFor(
@@ -2816,8 +2845,57 @@ const personResponseSweep = repeatAfterEach(
  */
 let workOfferedListener: WorkOfferedListener | undefined;
 
+// D458: a colleague's `ask_iris` question, read by Iris's relay and passed to the person when she does not answer.
+const passedQuestions = createPassedQuestions({
+  database,
+  auditStore: bootAuditStore,
+  source: sourceForCoordinationRun,
+  ownsBot: async (actorId, botId) => {
+    const profile = await agentProfileStore.get(await actorFor(actorId), botId);
+    return (
+      profile !== null &&
+      (!profile.ownerUserId || profile.ownerUserId === actorId)
+    );
+  },
+  announce: async ({
+    actorId,
+    channelId,
+    agentId,
+    threadId,
+    key,
+    text,
+    answerInApp,
+  }) => {
+    await channelStore.recordActivity(
+      await actorFor(actorId),
+      channelId,
+      { text, agentId, at: new Date() },
+      { id: `question:${key}` },
+    );
+    await deliveryNotifications(
+      { ownerUserId: actorId, channelId, agentId, threadId },
+      {
+        id: key,
+        text: `${text}\n${answerInApp}`,
+        kind: "question",
+        requestId: key,
+      },
+    );
+  },
+  announceLine: {
+    announce: async (input) => {
+      await channelStore.recordActivity(
+        await actorFor(input.actorId),
+        input.channelId,
+        { text: input.text, agentId: input.agentId, at: new Date() },
+      );
+    },
+  },
+});
+
 if (config.handoff.maxDepth > 0 && config.handoff.maxPerRun > 0) {
   workOfferedListener = await startHandoffDelivery({
+    questions: passedQuestions,
     config,
     database,
     bootAuditStore,
@@ -2891,6 +2969,31 @@ const stuckNotices = createStuckNotices({
     attention: runActivity.attention,
   },
 });
+/*
+ * D459: a relay whose process died during its last attempt is closed with D453's line. D458: a colleague's
+ * question that no relay will carry is passed to the person, and one left for seven days is closed.
+ */
+const deadRelayLost = createRelayLostNotice(database, {
+  announce: async (input) => {
+    await channelStore.recordActivity(
+      await actorFor(input.actorId),
+      input.channelId,
+      { text: input.text, agentId: input.agentId, at: new Date() },
+    );
+  },
+});
+repeatAfterEach(async () => {
+  try {
+    await closeDeadRelays(database, deadRelayLost);
+    await passedQuestions.tick();
+  } catch (error) {
+    console.warn(
+      "[handoff] dead relays or questions could not be dealt with:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+}, 30_000);
+
 repeatAfterEach(async () => {
   try {
     const report = await stuckNotices.check();
@@ -3267,6 +3370,12 @@ const app = createApp(
     handoffFiles: handoffFileStore,
     handoffAnswers: handoffAnswerStore,
     savedMessages: createSavedMessageStore(database),
+    noteIndex: createNoteIndex(database),
+    // D451: the person's learned skills. The completer is asked only when they press "check again".
+    learnedSkills: {
+      database,
+      store: learnedSkillStore,
+    },
     teamDashboard: createTeamDashboardSources(database),
     takeBackControl: {
       lifecycle: takeBackLifecycle,

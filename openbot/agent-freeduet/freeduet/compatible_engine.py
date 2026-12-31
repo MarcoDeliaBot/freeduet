@@ -107,7 +107,7 @@ from .engines import (
     paid_gateway_refused,
     parse_secret_ref,
 )
-from .failure_classifier import AUTH, LIMIT_KINDS, RATE_LIMIT, UNKNOWN, Failure, classify_failure, is_upstream_rate_limit
+from .failure_classifier import AUTH, LIMIT_KINDS, RATE_LIMIT, TRANSIENT, UNKNOWN, Failure, classify_failure, is_upstream_rate_limit
 from .stream_json import Final, StreamParser
 from .system_role_proxy import SystemRoleProxy
 
@@ -419,11 +419,13 @@ def failure_event(
     if failure.kind in LIMIT_KINDS:
         said = masking.cut(" ".join((reported or stderr).split()), 300)
         limit = EngineLimit(kind=failure.kind, resets_at=failure.retry_at, said=said)
-        return agui.run_error(scrub.text(describe(label, limit)), claude_cli.ENGINE_LIMITED)
+        return agui.run_error(scrub.text(describe(label, limit)), claude_cli.limit_code(failure.kind))
+    # D457: the verdict above is the engine's own; `unavailable_code` adds that nothing in it refuses the request.
+    code = claude_cli.unavailable_code(reported or stderr, parser.api_error_status) if failure.kind == TRANSIENT else None
     if reported:
-        return agui.run_error(scrub.text(f"{label} could not finish this turn: {claude_cli._clip(reported)}"))
-    code = f" (exit code {exit_code})" if exit_code not in (None, 0) else ""
-    return agui.run_error(f"{label} ended without an answer{code}.")
+        return agui.run_error(scrub.text(f"{label} could not finish this turn: {claude_cli._clip(reported)}"), code)
+    exit_said = f" (exit code {exit_code})" if exit_code not in (None, 0) else ""
+    return agui.run_error(f"{label} ended without an answer{exit_said}.", code)
 
 
 async def _answered(host: str, port: int, request: bytes) -> bool:

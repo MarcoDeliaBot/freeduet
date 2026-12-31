@@ -20,6 +20,9 @@
  * THE TRAIL. Every change writes what is asked first and what happened after. An answer that is lost is never
  * taken for a no: the real state is read again, and when it cannot be read nothing more is claimed.
  *
+ * A lesson switched off takes with it a change that waited to replace it (D447): the answer and the audit line
+ * name that change (D450).
+ *
  * NARROWING (to "propose" or "off", or switching one lesson off) goes ahead when its audit line cannot be written,
  * and the failure is logged. Turning "apply" on needs the line first.
  *
@@ -175,11 +178,29 @@ async function stateOf(reach: LearningReach, code: string) {
   };
 }
 
+/** The codes of the waiting changes that the agent withdrew with a lesson (`withdrawn` in its answer). */
+const withdrawnOf = (removed: unknown): string[] => {
+  const list = (removed as { withdrawn?: unknown } | null | undefined)
+    ?.withdrawn;
+  return Array.isArray(list)
+    ? list.filter(
+        (code): code is string => typeof code === "string" && CODE.test(code),
+      )
+    : [];
+};
+
 const lessonsOf = (list: unknown) =>
   (Array.isArray(list) ? list : []).flatMap((row) => lessonOf(row) ?? []);
 
 const modeOf = (value: unknown): LearningMode | null =>
   LEARNING_MODES.find((mode) => mode === value) ?? null;
+
+/** D454: the setting as the server's own code reads it, or null when it cannot be read (router off, no answer). */
+export async function learningMode(
+  reach: LearningReach,
+): Promise<LearningMode | null> {
+  return modeOf((await agent(reach, "GET", "/learning"))?.mode);
+}
 
 /** One audit line. For a change that only narrows, a failure is logged and the change goes ahead. */
 async function record(
@@ -330,7 +351,7 @@ export function createLearningSettingRoutes(options: {
     if (before === undefined) return context.json(unreachable, 502, noStore);
     if (!before?.alone || before.status !== "active") return missing();
     // Switching a lesson off only narrows: a trail that cannot be written does not keep it on.
-    const line = (change: string) =>
+    const line = (change: string, more: Record<string, string> = {}) =>
       record(audit, true, {
         eventType: "configuration.changed",
         targetType: "lesson_learning",
@@ -339,6 +360,7 @@ export function createLearningSettingRoutes(options: {
         payload: {
           change,
           ...(before.hash ? { lessonSha256: before.hash } : {}),
+          ...more,
         },
       });
     await line("lesson_switch_off_requested");
@@ -348,8 +370,18 @@ export function createLearningSettingRoutes(options: {
       if (after) await line("lesson_not_switched_off");
       return context.json(unreachable, 502, noStore);
     }
-    await line("lesson_switched_off");
-    return context.json({ code }, 200, noStore);
+    // D450: a change that waited to replace this lesson is withdrawn with it, and both are told. A lost
+    // answer carries no codes, so then none is named.
+    const withdrawn = withdrawnOf(answer?.removed);
+    await line(
+      "lesson_switched_off",
+      withdrawn.length ? { withdrawn: withdrawn.join(", ") } : {},
+    );
+    return context.json(
+      { code, ...(withdrawn.length ? { withdrawn } : {}) },
+      200,
+      noStore,
+    );
   });
 
   return routes;

@@ -78,11 +78,15 @@ export function LearningSetting() {
     },
   });
   const switchOff = useMutation({
-    mutationFn: (code: string) =>
-      client(`${LEARNING_URL}/lessons/${encodeURIComponent(code)}`, {
-        method: "DELETE",
-        fallback: t("learningSwitch.saveError"),
-      }),
+    mutationFn: async (
+      code: string,
+    ): Promise<{ code: string; withdrawn?: string[] }> =>
+      (
+        await client(`${LEARNING_URL}/lessons/${encodeURIComponent(code)}`, {
+          method: "DELETE",
+          fallback: t("learningSwitch.saveError"),
+        })
+      ).json(),
     onSuccess: refresh,
   });
   const members = useQuery({
@@ -146,6 +150,14 @@ export function LearningSetting() {
             {t("learningSwitch.cannotApply")}
           </p>
         )}
+        {switchOff.data?.withdrawn?.length ? (
+          <p className="text-sm" role="status">
+            {t("learningSwitch.withdrawn", {
+              code: switchOff.data.code,
+              change: switchOff.data.withdrawn.join(", "),
+            })}
+          </p>
+        ) : null}
         {failed && !asking ? (
           <p className="text-destructive text-sm" role="alert">
             {failed.message}

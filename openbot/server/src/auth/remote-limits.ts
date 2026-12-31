@@ -317,6 +317,12 @@ export const LEDGER: readonly LedgerEntry[] = [
   ...refused("engines", "ALL /api/freeduet/engines/*"),
   // D435: how members learn from mistakes, and the lessons applied alone, belong to the person at the computer.
   ...refused("lessons", "ALL /api/freeduet/learning/*"),
+  // D451: a learned skill holds quotes of the person's notes, and only the person at the computer activates one.
+  ...refused(
+    "learned-skills",
+    "ALL /api/freeduet/learned-skills",
+    "ALL /api/freeduet/learned-skills/*",
+  ),
   // D382: the plan sign-in's status and removal belong to the administrator at the computer, like the Engines page.
   ...refused("connections", "ALL /api/freeduet/connections/*"),
   // D379: "Check for updates" is an administrator's button at the computer; a phone session does not press it.

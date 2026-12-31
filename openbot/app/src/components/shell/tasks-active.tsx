@@ -515,7 +515,9 @@ function QuestionLine({
         to="/tasks/questions/$questionId"
       >
         <RowTitle>{t("duet.question.asks", { name: botName })}</RowTitle>
-        <StatusLine status="needs_input">{question.question}</StatusLine>
+        <StatusLine status="needs_input">
+          {question.withheld ? t("duet.question.withheld") : question.question}
+        </StatusLine>
       </Link>
     </div>
   );

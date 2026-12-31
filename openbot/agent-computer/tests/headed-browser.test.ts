@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+import { freePort } from "./free-port";
 
 /**
  * The optional full browser, driven as the container drives it.
@@ -17,21 +18,6 @@ import { join } from "node:path";
 const asked = process.env.OPENBOT_HEADED_BROWSER === "1";
 const TOKEN = "headed-browser-test-token";
 const BOT = "headed-browser";
-
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.on("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      if (!address || typeof address === "string") {
-        reject(new Error("The port probe did not return a TCP address."));
-        return;
-      }
-      probe.close(() => resolve(address.port));
-    });
-  });
-}
 
 let base = "";
 let root = "";

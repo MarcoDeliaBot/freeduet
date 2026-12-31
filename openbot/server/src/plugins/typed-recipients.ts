@@ -1,4 +1,5 @@
 import { isVoiceMessageId } from "@openbot/shared/voice-message";
+import { isPassedAnswer } from "../approvals/questions";
 import type { AuditInitiator } from "../audit";
 import { plainAddress } from "./mail-address";
 
@@ -103,6 +104,8 @@ export function latestTypedText(
   }
   if (!latest || typeof latest.content !== "string") return null;
   if (latest.id?.startsWith(HANDOFF_MESSAGE_ID_PREFIX)) return null;
+  // D458: it quotes a colleague's question, so an address in it was not typed by the person.
+  if (isPassedAnswer(latest.id)) return null;
   // Words that came from the microphone are not written words (D7, D8): the same card a hop gets.
   if (isVoiceMessageId(latest.id)) return null;
   if (latest.content.length > MAX_REQUEST_CHARS) return null;

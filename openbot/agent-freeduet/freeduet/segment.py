@@ -14,6 +14,9 @@ then the call) and carry the CLI's own call id.
   under its own approval gate and POSTs again with the result.
 - Iris's own tools (iris_tools.py: team log and lessons) are answered here and never announced:
   they do not end the segment and never reach OpenBot. Other members are not offered them.
+- `search_earlier_messages` (earlier_messages.py, D463) is answered here in the same way, for any member, when the
+  setting is on and the transcript left older messages out. It is not counted as a call of the turn by the guards,
+  except that the cannot guard does not ask again after it. After three refusals a further call ends the turn.
 - A hand-off (`message_bot`) the callback refused only because its approval had to be asked for
   (OpenBot's approval gate cannot ask from that route) is never answered to the CLI: the segment
   ends, so the CLI can neither retry it nor say it went out, and the person is asked, in the
@@ -84,10 +87,13 @@ from . import (
     mistakes,
     origin,
     open_handoffs,
+    skill_day,
+    skills,
     person_language,
     person_tone,
     cannot_guard,
     delivery_guard,
+    earlier_messages,
     handoff_claim_guard,
     iron_rule,
     loop_guard,
@@ -223,6 +229,23 @@ async def _later(delay: float, inbox: asyncio.Queue, item: tuple) -> None:
     await inbox.put(item)
 
 
+def _render_with_skills(reader, plain_notes: list[str], member: Member, messages, context, lessons_, **arguments):
+    """(the render, its notes) of a turn with the skill list (D475). The texts read earlier in the turn are added only if
+    they fit and push no more of the conversation out than the list alone does; without them the member can read again.
+    Raises ContextTooSmall when even the list does not fit."""
+    short = [*plain_notes, *reader.notes(recalled=False)]
+    base = transcript.render(member, messages, context, lessons_, short, **arguments)
+    full = [*plain_notes, *reader.notes()]
+    if full != short:
+        try:
+            rendered = transcript.render(member, messages, context, lessons_, full, **arguments)
+        except transcript.ContextTooSmall:
+            return base, short
+        if rendered.left_out <= base.left_out:
+            return rendered, full
+    return base, short
+
+
 async def _lessons_for(run: RunInput, member: Member) -> list[str]:
     """Activate what the person approved in this run (Iris's runs only), then the member's active
     lessons for its prompt. A failure is logged and never fails the run."""
@@ -245,10 +268,21 @@ async def _lessons_for(run: RunInput, member: Member) -> list[str]:
         return []
 
 
-async def _review_notes(run: RunInput) -> list[str]:
-    """D407: the daily review note, for Iris's own turns only (never a hop). A failure is logged and never fails the run."""
+async def _approval_notes(run: RunInput, member: Member) -> list[str]:
+    """D450: what Iris is told when the message looks like an approval of a pending lesson and was not taken as
+    one. A failure is logged and never fails the run."""
     try:
-        if origin.is_handoff_run(run.messages, run.assertion):
+        return await asyncio.to_thread(lessons.not_activated, member.id, run.messages, run.assertion)
+    except Exception:  # noqa: BLE001
+        log.warning("lesson approval note not made", exc_info=True)
+        return []
+
+
+async def _review_notes(run: RunInput) -> list[str]:
+    """D407: the daily review note, for Iris, in the person's own live turn only (D455: the rule of D450, so never a
+    hop, a routine, a trigger, a check-in, a task or a group turn). A failure is logged and never fails the run."""
+    try:
+        if origin.own_live_message(run.messages, run.assertion) is None:
             return []
         return await asyncio.to_thread(mistakes.review_note, run.run_id, team_log.now_iso())
     except Exception:  # noqa: BLE001
@@ -296,7 +330,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                       engine: EngineAdapter | None = None, *, announce: bool = True,
                       extra_notes: tuple[str, ...] = (), light: bool = False,
                       context_tokens: int | None = None, claude_choice=None,
-                      history_tokens: int | None = None) -> AsyncIterator[dict]:
+                      history_tokens: int | None = None, metered: bool = False) -> AsyncIterator[dict]:
     """`announce=False` and `extra_notes` are for the engine chain (engine_router.py), which runs this once per
     engine it tries inside one turn: it has already sent RUN_STARTED, and tells the next engine what happened.
     `light` is the light turn of a local model (D108; transcript.py, LIGHT_*): a smaller system text and only the tools of
@@ -311,10 +345,19 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     # The tool notes, then the person's language when the deployment set one (person_language.py).
     if light:
         run = dataclasses.replace(run, tools=[tool for tool in run.tools if tool.get("name") in transcript.LIGHT_TOOLS])
+    # D454: the day note about skills and its two tools, together or not at all.
+    try:
+        run, skill_notes = await asyncio.to_thread(skill_day.apply, run, member.id, light=light, metered=metered)
+    except Exception:  # noqa: BLE001 - a failure costs the note and its tools, never the turn
+        log.warning("skill note not made", exc_info=True)
+        run = dataclasses.replace(run, tools=[tool for tool in run.tools if tool.get("name") not in skill_day.TOOLS])
+        skill_notes = []
     # Written after the light filter, so no note describes a tool this turn does not offer.
     run_notes = [*tool_notes.notes_for(run, member), *person_language.notes_for(run), *person_tone.notes_for(run), *open_handoffs.notes_for(run, member), *team_list.notes_for(member), *extra_notes]
     if member.id == origin.IRIS_ID and not light:
         run_notes.extend(await _review_notes(run))
+    run_notes.extend(skill_notes)  # D454
+    run_notes.extend(await _approval_notes(run, member))  # D450
     if light:
         run_notes.append(transcript.LIGHT_NOTE)
     offered = {tool["name"] for tool in run.tools}
@@ -327,11 +370,47 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     # event is built. D440: the same for an engine whose hop masks. None otherwise, and when the switch is off. The map is cleared
     # in the `finally` below.
     masker = cli_masking.for_engine(engine)
+    search: earlier_messages.EarlierMessages | None = None
+    plain_notes = run_notes  # without the skills: what the report guard's call, which has no tools, is given
     try:
-        rendered = transcript.render(
-            member, run.messages, run.context, active_lessons, run_notes, served=served, light=light, context_tokens=context_tokens,
-            history_tokens=history_tokens, masker=masker,
-        )
+        # D475: the member's skills, one line each and read_skill. On an engine too small for the list the turn goes on
+        # without it.
+        reader = skills.for_turn(run, member.id, offered, light=light, metered=metered)
+        rendered = None
+        if reader is not None:
+            try:
+                rendered, run_notes = _render_with_skills(
+                    reader, plain_notes, member, run.messages, run.context, active_lessons, served=served | reader.names,
+                    light=light, context_tokens=context_tokens, history_tokens=history_tokens, masker=masker,
+                )
+            except transcript.ContextTooSmall:
+                reader = None
+            else:
+                served = served | reader.names
+                local = earlier_messages.Joined(local, reader) if local else reader
+        if rendered is None:
+            if run.skills and skills.NAME not in offered:  # D475: skills it holds and cannot read on this turn
+                run_notes = [*run_notes, skills.NO_READ]
+            rendered = transcript.render(
+                member, run.messages, run.context, active_lessons, run_notes, served=served, light=light,
+                context_tokens=context_tokens, history_tokens=history_tokens, masker=masker,
+            )
+        # D463: the search of what was left out, only when something was, the person switched it on and this is no light turn.
+        if rendered.left_out and not light and earlier_messages.NAME not in offered and earlier_messages.enabled():
+            found = earlier_messages.EarlierMessages(
+                run.messages, rendered.left_out, masker, thread=run.thread_id, run=run.run_id
+            )
+            try:
+                again = transcript.render(
+                    member, run.messages, run.context, active_lessons, run_notes, served=served | found.names, light=light,
+                    context_tokens=context_tokens, history_tokens=history_tokens, masker=masker, searchable=True,
+                )
+            except transcript.ContextTooSmall:
+                pass  # the longer note does not fit this engine: the turn goes on without the search
+            else:
+                rendered, search, served = again, found, served | found.names
+                search.set_left_out(rendered.left_out)
+                local = earlier_messages.Joined(local, search) if local else search
     except masking.MaskingError as error:
         log.warning("masking: a turn was held back (%s); nothing was sent (thread %s, run %s)", error, run.thread_id, run.run_id)
         yield agui.run_error(masking.HELD_BACK)
@@ -376,7 +455,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         """The report lines to add to a turn that ends without a complete one, with the separator to
         put before them, or None (report_guard.py)."""
         if not report_guard.applies(
-            run.messages, story.reply(), story.called, member.id, report_guard.colleague_names()
+            skill_day.without_calls(run.messages), story.reply(), story.called, member.id, report_guard.colleague_names()
         ):
             return None
         present = report.labelled_fields(story.reply())  # D331: report lines the reply already has, wherever they stand
@@ -386,7 +465,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         try:
             hider = masking.Masker() if masking.is_on() else None  # D440: this call goes to Claude Code, whatever the turn's engine
             followup = report_guard.followup_prompt(
-                member, run.messages, run.context, story, active_lessons, run_notes, served, present, masker=hider
+                member, run.messages, run.context, story, active_lessons, plain_notes, served, present, masker=hider
             )
             block = await report_guard.request_report(followup.system, followup.prompt, present=present)
             if block and hider is not None:
@@ -400,7 +479,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         return added
 
     try:
-        holding = iron_rule.could_apply(member.id, run.messages, run.assertion, offered)  # D265: hold the first reply back
+        holding = iron_rule.could_apply(member.id, skill_day.without_calls(run.messages), run.assertion, offered)  # D265: hold the first reply back
     except Exception:  # noqa: BLE001 - the rule never fails a turn
         log.warning("iron rule failed", exc_info=True)
         holding = False
@@ -478,12 +557,17 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                 try:
                     kind, closing, who = "cannot", None, None
                     named = (  # D265: Iris answered a colleague's work herself
-                        iron_rule.applies(member.id, run.messages, story.messages, story.reply(), run.assertion, offered, called=story.called)
+                        iron_rule.applies(member.id, skill_day.without_calls(run.messages), story.messages, story.reply(), run.assertion, offered, called=story.called)
                         if iron_rule.enabled() else None
                     )
                     lacking = undelivered_kind(story) if named is None else None
                     found = (
-                        cannot_guard.applies(run.messages, story.reply(), story.called, run.assertion, offered, member.id)
+                        # D463: after a search that read something, "I can't find it" is an answer, and a second turn would not
+                        # see the results. The refusal patterns do not tell what was not found, so any refusal counts.
+                        cannot_guard.applies(
+                            run.messages, story.reply(), story.called or (search is not None and search.calls > search.refused),
+                            run.assertion, offered, member.id,
+                        )
                         if named is None and lacking is None and cannot_guard.enabled() else None
                     )
                     if named is not None:
@@ -501,11 +585,17 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                             kind, closing, who = "claim", handoff_claim_guard.reminder(*claimed), claimed[1]
                     if closing is None:
                         return False
-                    again = transcript.render(
-                        member, [*run.messages, *story.messages], run.context, active_lessons, run_notes,
-                        closing=closing, served=served, light=light, context_tokens=context_tokens, history_tokens=history_tokens,
-                        masker=masker,
+                    arguments = dict(
+                        closing=closing, served=served, light=light, context_tokens=context_tokens,
+                        history_tokens=history_tokens, masker=masker, searchable=search is not None,
                     )
+                    said = [*run.messages, *story.messages]
+                    if reader is None:
+                        again = transcript.render(member, said, run.context, active_lessons, run_notes, **arguments)
+                    else:  # D475: with the skills the first turn read, which its result is not in the messages
+                        again, _ = _render_with_skills(reader, plain_notes, member, said, run.context, active_lessons, **arguments)
+                    if search is not None:
+                        search.set_left_out(again.left_out)
                     previous = engine_task
                     if previous is not None:  # it has given its result: let it end, never hold the turn for it
                         await asyncio.wait({previous}, timeout=5)
@@ -656,6 +746,11 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
     blocked: list[tuple[dict, str]] = []  # hand-offs that need the person (arguments, refusal)
     refused: list[tuple[str, dict]] = []  # calls the CLI refused and this segment handed over (name, input)
     loops = loop_guard.LoopGuard(run.messages, (run.person_language or ("en",))[0])  # D392
+    # A guard's line that ends the turn at the engine's next request (D392, D463). Not at the refused call: the same message
+    # can hold other work (a hand-off, a card, a call still to come), which must go on. `worked`: this message announced one.
+    stop_line: str | None = None
+    worked = False
+    unsearched = 0  # D463: searches not run, over the limit of refusals
 
     def ask_the_person() -> list[dict]:
         message_id = agui.new_id("msg-")
@@ -705,7 +800,8 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
         return None
 
     def announce(call: ipc.BridgeCall, use: ToolUse | None) -> list[dict]:
-        nonlocal in_flight, handed
+        nonlocal in_flight, handed, worked
+        worked = True
         call_id = use.id if use else agui.new_id("call-")
         parent = text.id_for(use.message_id) if use else text.last
         events = [*text.close(), *agui.tool_call_events(call_id, call.name, call.arguments, parent)]
@@ -728,7 +824,7 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
     while True:
         remaining = deadline - loop.time()
         if remaining <= 0:
-            yield agui.run_error(f"{claude_cli.LABEL} took too long on this turn and was stopped.")
+            yield agui.run_error(f"{claude_cli.LABEL} took too long on this turn and was stopped.", claude_cli.TURN_TIMEOUT)
             return
         try:
             kind, payload = await asyncio.wait_for(inbox.get(), remaining)
@@ -739,6 +835,16 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
             if isinstance(payload, MessageStart):
                 for event in text.close():
                     yield event
+                # The ceiling: twice the limit ends the turn whatever else the message did, so that a stuck call beside other
+                # work cannot go on for ever. The engine starts a message only after every earlier call is answered.
+                over = loops.stopped >= 2 * loop_guard.STOP_LIMIT or unsearched >= earlier_messages.REFUSAL_LIMIT
+                if stop_line is not None and not handed and (over or not worked):
+                    message_id = agui.new_id("msg-")
+                    for event in [agui.text_start(message_id), agui.text_content(message_id, stop_line),
+                                  agui.text_end(message_id), agui.run_finished(run)]:
+                        yield event
+                    return
+                stop_line, worked = None, False
             elif isinstance(payload, TextDelta):
                 if not handed:
                     story.text(payload.message_id, payload.text)
@@ -821,6 +927,25 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
 
         elif kind == "call":
             call: ipc.BridgeCall = payload
+            if call.name == earlier_messages.NAME and call.name in local_names:
+                # D463: reading the conversation again is not work: no guard and no report counts it.
+                if local.exhausted:  # each refusal was one more request to the engine: no further one
+                    call.answer(ipc.ToolReply(earlier_messages.STOPPED, True))
+                    log.warning("search of earlier messages: too many refusals (thread %s, run %s)", run.thread_id, run.run_id)
+                    unsearched += 1
+                    stop_line = earlier_messages.stopped_line((getattr(run, "person_language", None) or ("en",))[0])
+                    continue
+                spawn(_answer_locally(local, call, None, run))
+                continue
+            if call.name == skills.NAME and call.name in local_names:
+                # D475: reading one's own skill is not work: no guard and no report counts it.
+                if local.spent:
+                    call.answer(ipc.ToolReply("Refused. Do not read another skill.", True))
+                    unsearched += 1
+                    stop_line = skills.stopped_line((getattr(run, "person_language", None) or ("en",))[0])
+                    continue
+                spawn(_answer_locally(local, call, None, run))
+                continue
             if call.name in local_names:
                 local_id = agui.new_id("local-")
                 story.call(local_id, call.name, call.arguments)
@@ -835,11 +960,7 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
                 claim(call)  # the CLI's own tool_use line for it is dropped, nothing is announced
                 call.answer(ipc.ToolReply(stop, True))
                 if loops.ends_the_turn:
-                    message_id = agui.new_id("msg-")
-                    for event in [*text.close(), agui.text_start(message_id), agui.text_content(message_id, loops.line(call.name)),
-                                  agui.text_end(message_id), agui.run_finished(run)]:
-                        yield event
-                    return
+                    stop_line = loops.line(call.name)
                 continue
             again = next((entry for entry in refused if entry[0] == call.name and _same(entry[1], call.arguments)), None)
             if again is not None:

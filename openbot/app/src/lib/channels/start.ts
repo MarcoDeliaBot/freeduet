@@ -90,10 +90,15 @@ export function useStartChannel() {
   const createGroup = useMutation(createGroupMutationOptions(queryClient));
   const deleteChannel = useMutation(deleteChannelMutationOptions(queryClient));
 
-  const start = async (agentId: string, text: string, voice: boolean) => {
+  const start = async (
+    agentId: string,
+    text: string,
+    voice: boolean,
+    commandIds: readonly string[] = [],
+  ) => {
     const channel = await createChannel.mutateAsync([agentId]);
     queryClient.setQueryData(channelKeys.detail(channel.id), channel);
-    stashFirstMessage(channel.id, text, voice);
+    stashFirstMessage(channel.id, text, voice, commandIds);
     await navigate({
       params: { channelId: channel.id },
       replace: true,
@@ -137,13 +142,21 @@ export function useStartChannel() {
     /** Two or more Bots: a group, answering in the order given. */
     startGroup,
     start,
-    /** `start`, for a coworker the person chose: the choice is recorded first. */
-    startChosen: (agentId: string, text: string, voice: boolean) =>
+    /**
+     * `start`, for a coworker the person chose: the choice is recorded first. `commandIds` are the
+     * `/` skills chosen with the message, carried to the channel that sends it (ids, not text).
+     */
+    startChosen: (
+      agentId: string,
+      text: string,
+      voice: boolean,
+      commandIds: readonly string[] = [],
+    ) =>
       startWithChosen({
         agentId,
         text,
         record: routeMessage,
-        start: (chosen, first) => start(chosen, first, voice),
+        start: (chosen, first) => start(chosen, first, voice, commandIds),
       }),
   };
 }

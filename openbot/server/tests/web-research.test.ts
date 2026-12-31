@@ -147,6 +147,7 @@ describe("the documented research policy", () => {
           mcp: { server, tool: name, effect: "read" },
           intent: "read_tool",
           initiator: { kind: "routine", id: "scheduled-research" },
+          initiatorRoot: null,
         };
         const denied = evaluateActionPolicy(policy, context);
         expect(denied.allowed).toBe(false);

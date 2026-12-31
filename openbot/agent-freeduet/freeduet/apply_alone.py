@@ -5,7 +5,8 @@ THE RULE, at the moment a lesson is proposed (`mark`):
 - the person switched "apply alone" on already (mistakes.mode, written only by the server's person-only route);
 - the lesson is NEW, created by this call, for one member, never for the whole team;
 - it names a mistake pattern that the server named in THIS run (`review_mistakes`, mistakes.named_in), and it is
-  the first lesson stored for that pattern (lessons.propose keeps the pattern on the first only);
+  the first lesson stored for that pattern (lessons.propose marks a later one `never_alone`), and not a
+  revision of another lesson (D447);
 and, checked again when it is activated (`_allowed`):
 - that member's own notes of this pattern count PATTERN_DAYS or more days by mistakes.timely_days (grouped by the
   review they were first listed in, on that many note days and review days);
@@ -53,6 +54,8 @@ def _allowed(member: str, row: dict, everything: dict[str, list[dict]], root) ->
     """The member's counted days when every part of the rule that can change later holds, else None."""
     pattern, text = row.get("pattern"), row.get("lesson")
     if member == lessons.TEAM or row.get("status") != "pending" or not isinstance(pattern, str):
+        return None
+    if row.get("never_alone") or row.get("replaces"):  # a later lesson of a pattern, or a revision (D447)
         return None
     if not isinstance(text, str) or lessons.has_hidden(text):
         return None

@@ -13,6 +13,9 @@ plays the next plan from $FAKE_CLAUDE_DIR/plans.json, one plan per invocation:
   {"sleep": seconds} / {"stderr": "..."} / {"exit": code}
   {"result": {...}}                       the result line, then exit 0
 
+  {"tools": [{...}, {...}]}               one message with several tool_use blocks, called one after the other;
+    "together": true                      with this, every call is sent before any answer is read, as the real CLI
+                                          may. A tool with "silent": true has no tool_use line.
   {"tool": ..., "real_cli": true}         a call to a name the server did not list is answered the way
                                           the real CLI answers it (cli.js, "No such tool available"): an
                                           error result in the stream, and the bridge never hears of the
@@ -121,7 +124,10 @@ class Turn:
         self.listed: set[str] = set()  # the names the freeduet server's tools/list gave
 
     def save(self) -> None:
-        self.path.write_text(json.dumps(self.record, indent=1))
+        # In one step: the service may kill this process at any moment, and a half-written record is no record.
+        whole = self.path.with_suffix(".writing")
+        whole.write_text(json.dumps(self.record, indent=1))
+        os.replace(whole, self.path)
 
     def message(self, text: str | None = None, tools: list[dict] | None = None) -> list[dict]:
         message_id = f"msg_{uuid.uuid4().hex[:12]}"
@@ -140,9 +146,23 @@ class Turn:
             called_as = tool["name"] if tool.get("plain") else f"mcp__freeduet__{tool['name']}"
             use = {"type": "tool_use", "id": f"toolu_{uuid.uuid4().hex[:12]}", "name": called_as, "input": tool.get("input", {})}
             uses.append(use)
-            out({"type": "assistant", "message": {"id": message_id, "role": "assistant", "content": [use]}, "parent_tool_use_id": None})
+            if not tool.get("silent"):
+                out({"type": "assistant", "message": {"id": message_id, "role": "assistant", "content": [use]}, "parent_tool_use_id": None})
         out({"type": "stream_event", "event": {"type": "message_stop"}, "parent_tool_use_id": None})
         return uses
+
+    def call_together(self, uses: list[dict]) -> None:
+        """Every request first, then the answers, in whatever order they come."""
+        for use in uses:
+            name = use["name"].removeprefix("mcp__freeduet__")
+            self.record.setdefault("calls", []).append({"name": name, "arguments": use["input"]})
+            self.mcp.next_id += 1
+            message = {"jsonrpc": "2.0", "id": self.mcp.next_id, "method": "tools/call", "params": {"name": name, "arguments": use["input"]}}
+            self.mcp.proc.stdin.write((json.dumps(message) + "\n").encode())
+            self.mcp.proc.stdin.flush()
+        self.save()
+        for _ in uses:
+            self.mcp.proc.stdout.readline()  # a call OpenBot runs itself is never answered: this blocks until killed
 
     def call(self, use: dict, real_cli: bool = False, refuse: bool = False) -> None:
         name = use["name"].removeprefix("mcp__freeduet__")
@@ -167,7 +187,14 @@ class Turn:
 
     def step(self, step: dict) -> bool:
         """Play one step; False once the turn has ended."""
-        if "tool" in step:
+        if "tools" in step:
+            uses = self.message(step.get("text"), step["tools"])
+            if step.get("together"):
+                self.call_together(uses)
+            else:
+                for use in uses:
+                    self.call(use)
+        elif "tool" in step:
             for use in self.message(step.get("text"), [step["tool"]]):
                 self.call(use, step.get("real_cli", False), step.get("refuse", False))
         elif "text" in step:
@@ -215,20 +242,24 @@ def probe_call(args: list[str]) -> int | None:
     else:
         return None
     # The next free name, claimed atomically: probes may run side by side.
-    index = 0
+    # The file is whole at every moment, the pid first: a probe killed here must not leave an empty record.
+    index, whole = 0, DIR / f"probe-of-{os.getpid()}.part"
+    whole.write_text(json.dumps({"pid": os.getpid()}))
     while True:
         try:
-            handle = os.open(DIR / f"probe-{index}.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.link(whole, DIR / f"probe-{index}.json")
             break
         except FileExistsError:
             index += 1
+    whole.unlink()
     arrived = stdin_within(1.0)
-    with os.fdopen(handle, "w") as record:
+    with open(whole, "w") as record:
         json.dump({
             "command": which, "argv": args, "pid": os.getpid(), "cwd": os.getcwd(), "cwd_entries": sorted(os.listdir(".")),
             "env": sorted(os.environ), "stdin": arrived,
             **plan_token_facts(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")),
         }, record, indent=1)
+    os.replace(whole, DIR / f"probe-{index}.json")
     plan_file = DIR / "probe.json"
     plan = (json.loads(plan_file.read_text(encoding="utf-8")) if plan_file.exists() else {}).get(which, {})
     if "fixture" in plan:

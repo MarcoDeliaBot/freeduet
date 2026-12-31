@@ -1,6 +1,7 @@
 """Reports, checkpoints, the team log and lessons, end to end through the real bridge and the fake CLI
 (docs/M1_PLAN.md D13, D15, D16; issues #24, #27, #28)."""
 
+import base64
 import json
 import re
 
@@ -110,6 +111,10 @@ def test_a_local_tool_is_answered_here_and_never_ends_the_segment(client, fake_c
     assert [entry["outcome"] for entry in found["entries"]] == ["done"]
 
 
+# The person's own chat request, as the server signs it (D450).
+LIVE = base64.urlsafe_b64encode(json.dumps({"initiator": {"kind": "person"}, "watched": 1798370000000}).encode()).decode() + ".signature"
+
+
 def _propose(client, fake_cli, run_index=0):
     fake_cli.plan(*([[{"text": "x"}]] * run_index), [{"tool": {"name": "propose_lesson", "input": {
         "member": "chef", "lesson": "Ask about allergies before planning meals.",
@@ -130,7 +135,9 @@ def test_propose_then_the_person_approves_and_basil_gets_the_lesson(client, fake
                     {"id": "u2", "role": "user", "content": f"approve {code}"}]
     fake_cli.plan([{"text": "x"}], [{"tool": {"name": "list_lessons", "input": {}}}, {"text": "It is active."}],
                   [{"text": REPORT}], [{"text": "Hi."}])
-    post_run(client, run_body(conversation, bot_id="freeduet", run_id="run-2"))
+    body = run_body(conversation, bot_id="freeduet", run_id="run-2")
+    body["forwardedProps"]["openbotRun"] = LIVE  # D450: only the person's own chat request approves
+    post_run(client, body)
     listed = json.loads(tool_result(fake_cli.run(1), "list_lessons")["text"])
     assert [(row["code"], row["status"]) for row in listed["lessons"]] == [(code, "active")]
 
@@ -154,6 +161,15 @@ def test_the_same_words_from_a_bot_or_a_tool_do_not_approve(client, fake_cli):
                     relay]
     fake_cli.plan([{"text": "x"}], [{"text": "Noted."}])
     post_run(client, run_body(conversation, bot_id="freeduet", run_id="run-2"))
+    assert [row["status"] for row in lessons.list_lessons()] == ["pending"]
+
+
+def test_iris_reads_why_a_line_did_not_approve(client, fake_cli):
+    """D450, through the segment: the sentence reaches the system text of the run it is about."""
+    code = _propose(client, fake_cli)
+    fake_cli.plan([{"text": "x"}], [{"text": "Noted."}])
+    post_run(client, run_body([IRIS, {"id": "u2", "role": "user", "content": f"approve {code}"}], bot_id="freeduet", run_id="run-2"))
+    assert lessons.NOT_ACTIVATED.format(code=code) in system_text(fake_cli.run(1))
     assert [row["status"] for row in lessons.list_lessons()] == ["pending"]
 
 

@@ -40,21 +40,29 @@ export function seedMessage(text: string, id: string): Message {
  * message sent with the one-press "Transcribe and send" on the compose screen is sent by the channel
  * that opens, so the mark has to cross the navigation with the text or the channel would send it as
  * typed. `voice` is true only for that press; everything else is false.
+ *
+ * And the `/` skills chosen with it, as their ids in the order they were chosen. Ids only: the
+ * instruction text is read from the channel's own skill list when the message is sent, so no text of
+ * an instruction is kept here or in the URL.
  */
-const firstMessages = new Map<string, { text: string; voice: boolean }>();
+const firstMessages = new Map<
+  string,
+  { text: string; voice: boolean; commandIds: string[] }
+>();
 
 export function stashFirstMessage(
   channelId: string,
   text: string,
   voice = false,
+  commandIds: readonly string[] = [],
 ): void {
-  firstMessages.set(channelId, { text, voice });
+  firstMessages.set(channelId, { text, voice, commandIds: [...commandIds] });
 }
 
-/** The pending first message with its mark, forgotten as it is read. Null for a channel opened any other way. */
+/** The pending first message with its mark and skill ids, forgotten as it is read. Null for a channel opened any other way. */
 export function takeFirstDraft(
   channelId: string,
-): { text: string; voice: boolean } | null {
+): { text: string; voice: boolean; commandIds: string[] } | null {
   const first = firstMessages.get(channelId) ?? null;
   firstMessages.delete(channelId);
   return first;

@@ -1,6 +1,5 @@
 import { useCopilotChatConfiguration } from "@copilotkit/react-core/v2";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { Streamdown } from "streamdown";
 import { ChannelAvatar } from "@/components/channels/avatar";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { englishT, useT } from "@/freeduet/i18n/provider";
@@ -9,6 +8,7 @@ import { membersNamed } from "@/lib/approvals";
 import { client } from "@/lib/client";
 import { markdownComponents } from "@/lib/markdown";
 import { cn } from "@/lib/utils";
+import { Markdown } from "@/freeduet/safe-markdown";
 
 /*
  * D330: under a hand-off line, what the colleague said, as that colleague's own message: its face, its name
@@ -97,9 +97,9 @@ export function HandoffAnswers({ bot }: { bot: string | undefined }) {
                 variant="secondary"
               >
                 <BubbleContent className={cn(BUBBLE_CONTENT, AGENT_PROSE)}>
-                  <Streamdown components={markdownComponents}>
+                  <Markdown components={markdownComponents}>
                     {each.answer}
-                  </Streamdown>
+                  </Markdown>
                 </BubbleContent>
               </Bubble>
             </div>

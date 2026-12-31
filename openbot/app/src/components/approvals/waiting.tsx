@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/freeduet/i18n/provider";
 import { botNameForDecision } from "@/lib/agents/bot-names";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import {
@@ -30,6 +31,7 @@ import { queryClient } from "@/query-client";
  * decision.
  */
 export function WaitingForYou({ agentId }: { agentId?: string }) {
+  const t = useT();
   const inbox = useQuery(approvalInboxOptions());
   const agents = useQuery(agentListQueryOptions());
   const botName = (id: string) =>
@@ -66,8 +68,16 @@ export function WaitingForYou({ agentId }: { agentId?: string }) {
                 </ItemMedia>
                 <ItemContent>
                   <ItemTitle className="line-clamp-none">
-                    {botName(question.botId)} asks: {question.question}
+                    {botName(question.botId)} asks:{" "}
+                    {question.withheld
+                      ? t("duet.question.withheld")
+                      : question.question}
                   </ItemTitle>
+                  {question.passedOn ? (
+                    <ItemDescription className="line-clamp-none">
+                      {t("duet.question.passedOn")}
+                    </ItemDescription>
+                  ) : null}
                   {question.why ? (
                     <ItemDescription className="line-clamp-none">
                       {question.why}

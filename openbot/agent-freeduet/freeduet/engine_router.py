@@ -70,7 +70,7 @@ from datetime import datetime
 
 from . import agui, engine_choices, engine_notices as notices, engine_timing
 from .agui import RunInput
-from .claude_cli import ENGINE_LIMITED
+from .claude_cli import ENGINE_LIMITED, ENGINE_UNAVAILABLE
 from .compatible_engine import adapters_from_config
 from .engine_adapter import EngineAdapter, Gate, Health, Outcome, ProbeResult, Sink, TurnContext
 
@@ -504,9 +504,9 @@ class Router:
                 label = self.adapters[choice.pin].label if choice.pin in self.adapters else choice.pin
                 if self._is_paid_left_out(pinned_engine):
                     gap = paid_gateway_gap(pinned_engine, self.config)
-                    yield agui.run_error(notices.pinned_paid_off(lang, label, gap), ENGINE_LIMITED)
+                    yield agui.run_error(notices.pinned_paid_off(lang, label, gap))  # D457: a switch, not a limit: no code
                 else:
-                    yield agui.run_error(notices.pinned_off(lang, label), ENGINE_LIMITED)
+                    yield agui.run_error(notices.pinned_off(lang, label))
                 return
             order = [choice.pin]
         await self._probe_signed_out(order)
@@ -598,7 +598,7 @@ class Router:
                     yield last_held
                     return
                 if choice.pin is not None and blocked:
-                    yield agui.run_error(notices.pinned(lang, *reason, now=self.state.now(), zone=zone), ENGINE_LIMITED)
+                    yield agui.run_error(notices.pinned(lang, *reason, now=self.state.now(), zone=zone), _stop_code([reason]))
                     return
                 if reason is not None and reason[1] in MODEL_CHOICE_FAILURES:
                     # D116: the last engine that could answer wrote its tool calls as text: a plain message, not "unavailable".
@@ -623,7 +623,8 @@ class Router:
                 held_off = [(label, kind) for label, kind, _ in blocked if isinstance(kind, notices.Held)]
                 paid = self._paid_left_out(member.id)
                 yield agui.run_error(
-                    notices.all_limited(lang, until, paid, key_off, held_off, self._paid_gaps(paid), self.state.now(), zone), ENGINE_LIMITED
+                    notices.all_limited(lang, until, paid, key_off, held_off, self._paid_gaps(paid), self.state.now(), zone),
+                    _stop_code(blocked),
                 )
                 return
             if stopped is None and blocked:
@@ -631,7 +632,7 @@ class Router:
             pending: list[str] = []
             if stopped is not None:
                 if switches >= MAX_SWITCHES:
-                    yield agui.run_error(notices.loop_stop(lang, switches), ENGINE_LIMITED)
+                    yield agui.run_error(notices.loop_stop(lang, switches), _stop_code(blocked))
                     return
                 unattended = stopped[1] in MODEL_CHOICE_FAILURES and self._unattended(run)
                 if choice.mode == "ask-first" and not authorised and not unattended:
@@ -680,6 +681,7 @@ class Router:
             stream = run_segment(
                 sub, member, notes, attempt, announce=False, extra_notes=tuple(attempt_notes),
                 light=is_light(engine), context_tokens=context_limit(engine), history_tokens=engine.history_tokens,
+                metered=engine.billing == "metered",  # D454: no paid engine gets the note about skills
                 claude_choice=claude_choice_for(member.id, self.config) if self.adapters[key].key == "claude-code" else None,
             )
             held: dict | None = None
@@ -880,6 +882,24 @@ class Router:
             if key == chosen:
                 recording = False
         return chosen
+
+
+def _stop_code(blocked: list[tuple[str, object, datetime | None]]) -> str | None:
+    """D457. The code of a turn the router ends because no engine can take it, from why each one could not. None, so that the
+    app offers nothing, when a sign-in or a key is in the way; `ENGINE_LIMITED` when an account's limit stopped it (the
+    person's cap on the plan's weekly use included); `ENGINE_UNAVAILABLE` for a failure that usually passes. A spending cap
+    on its own, a used-up balance and everything else give None."""
+    kinds = [kind for _, kind, _ in blocked]
+    if AUTH in kinds or notices.KEY in kinds:
+        return None
+    if any(
+        isinstance(kind, notices.Upstream)
+        or (isinstance(kind, notices.Held) and kind.which == notices.PLAN)
+        or kind in (RATE_LIMIT, USAGE_LIMIT)
+        for kind in kinds
+    ):
+        return ENGINE_LIMITED
+    return ENGINE_UNAVAILABLE if TRANSIENT in kinds else None
 
 
 class _Produced:

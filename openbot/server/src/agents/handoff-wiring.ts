@@ -9,6 +9,9 @@ import type { DeploymentConfig } from "../config";
 import type { mountCopilotRuntime } from "../copilot";
 import type { Database } from "../db/client";
 import { intelligenceChannelMappings } from "../db/schema";
+import { createNoteIndex } from "../freeduet/notebook";
+import type { PassedQuestions } from "../freeduet/passed-question";
+import { createRelayLostNotice } from "../freeduet/relay-lost-notice";
 import { whiteboards } from "../freeduet/whiteboard";
 import {
   createBoardPruner,
@@ -23,7 +26,8 @@ import {
 } from "../work/queue";
 import { HANDOFF_KIND } from "./handoff";
 import { createContinuation } from "./handoff-continue";
-import { createHandoffDelivery } from "./handoff-delivery";
+import { createHandoffDelivery, type NotebookParts } from "./handoff-delivery";
+import { createSkillUse } from "../freeduet/learned-skills/use";
 import { createHandoffRunner } from "./handoff-runner";
 import { signHandoffDeliveryRun } from "./handoff-signing";
 import type { AgentActor } from "./profile-types";
@@ -59,6 +63,8 @@ export async function startHandoffDelivery(deps: {
   notebookFiles?: Parameters<typeof createHandoffDelivery>[0]["notebookFiles"];
   /** D269: the same calls, to clear whiteboard files that finished 30 days ago. */
   whiteboardPrune?: PruneGateway;
+  /** D458: a colleague's question to Iris, and its way to the person (`freeduet/passed-question.ts`). */
+  questions?: PassedQuestions;
 }): Promise<WorkOfferedListener> {
   const {
     config,
@@ -75,13 +81,30 @@ export async function startHandoffDelivery(deps: {
     whiteboardFiles,
     notebookFiles,
     whiteboardPrune,
+    questions,
   } = deps;
+  // D446: the notebook is the computer's file calls and the server's own copy of the notes, in this database. Typed,
+  // so that one cannot be passed without the other.
+  const notebook: NotebookParts = notebookFiles
+    ? { notebookFiles, noteIndex: createNoteIndex(database) }
+    : {};
   const runner = createHandoffRunner({
     queue: createWorkQueue(database),
     owner: workOwner("handoff"),
     auditStore: bootAuditStore,
     // D234: a colleague's answer may let the asking member go on while the person's request is open.
     continuation: createContinuation({ history: copilotRuntime.history }),
+    ...(questions ? { questions } : {}),
+    // D453: a relay that fails for good leaves one fixed line, and the conversation shows as unread.
+    relayLost: createRelayLostNotice(database, {
+      announce: async (input) => {
+        await channelStore.recordActivity(
+          await actorFor(input.actorId),
+          input.channelId,
+          { text: input.text, agentId: input.agentId, at: new Date() },
+        );
+      },
+    }),
     /*
      * The signed statement of the run the addressed Bot is about to start, carrying how deep the
      * chain has gone. Minted here, where the key lives, and one deeper than the run that asked.
@@ -90,13 +113,16 @@ export async function startHandoffDelivery(deps: {
       signHandoffDeliveryRun(work, config.keyEncryptionKey, undefined, claim),
     delivery: createHandoffDelivery({
       admission: serverTurnAdmission,
+      ...(questions ? { askIris: questions.toolFor } : {}),
       ...(toolsForTurn ? { toolsForTurn } : {}),
       ...(offeredFiles ? { offeredFiles } : {}),
       ...(colleagueSaid ? { colleagueSaid } : {}),
       // D190: a forward hop gets the whiteboard tool; the route reads the same process-wide store.
       whiteboards,
       ...(whiteboardFiles ? { whiteboardFiles } : {}),
-      ...(notebookFiles ? { notebookFiles } : {}),
+      ...notebook,
+      // D455: built here from this database and this trail, so no caller can leave it out.
+      learnedSkillFor: createSkillUse(database, bootAuditStore),
       ...(whiteboardPrune
         ? {
             whiteboardPruner: createBoardPruner({

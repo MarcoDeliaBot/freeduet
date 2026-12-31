@@ -392,6 +392,19 @@ export const pt: Catalog<typeof EN> = {
   "wide.stateWaiting": "Aguardando você",
   "wide.stateWorking": "Trabalhando nisso",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Continuar",
+  "chat.continue.buttonChecked": "Verificar e continuar",
+  "chat.continue.warning":
+    "Algumas ações podem já ter acontecido. Verifique antes de continuar.",
+  "chat.continue.noResult": "sem resultado",
+  "chat.continue.handoff": "Perguntar a um colega",
+  "chat.continue.otherAction": "Outra ação",
+  "chat.continue.message":
+    "Continue de onde parou. Não repita o que já escreveu.",
+  "chat.continue.messageChecked":
+    "Continue de onde parou. Primeiro verifique o que já foi feito. Não repita uma ação que pode ter acontecido; se não der para saber, pergunte-me.",
+  "chat.continue.notSent":
+    "Nada foi enviado. Recarregue a página e confira a conversa.",
   "chat.loadingConversation": "Carregando esta conversa",
   "chat.readAloud": "Ler em voz alta",
   "chat.stopReading": "Parar a leitura",
@@ -612,6 +625,10 @@ export const pt: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Memória verificada",
   "tool.own.engines_overview.running": "Lendo a página Motores",
   "tool.own.engines_overview.done": "Li a página Motores",
+  "tool.own.sort_notes.running": "A organizar as notas",
+  "tool.own.sort_notes.done": "Notas organizadas",
+  "tool.own.propose_skill.running": "A redigir uma competência",
+  "tool.own.propose_skill.done": "Competência redigida",
   "tool.own.remember_personal_fact.running": "Salvando na memória",
   "tool.own.remember_personal_fact.done": "Salvo na memória",
   "tool.personal.searchEmail.running": "Procurando no seu e-mail",
@@ -1272,7 +1289,7 @@ export const pt: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Ver execuções",
   "responsibilities.hideRuns": "Ocultar execuções",
   "passwords.description":
-    "Logins que você salvou ao conectar um assistente a um site. Os assistentes nunca os veem, e você confirma cada uso.",
+    "Logins que você salvou ao conectar um assistente a um site. Você confirma cada uso, e eles não são colocados nas conversas. A senha é digitada no computador do assistente: salve apenas logins que você aceita confiar a ele.",
   "passwords.saved": "Logins salvos",
   "passwords.loadError":
     "Não foi possível carregar suas senhas. Recarregue a página.",
@@ -1477,6 +1494,10 @@ export const pt: Catalog<typeof EN> = {
   },
   "access.req.and": "{a} e {b}",
   "passwords.saveTo": "Salvar em Senhas",
+  "passwords.httpsOnly":
+    "Logins salvos só são usados em endereços https, porque com http outras pessoas podem ler a senha no caminho.",
+  "passwords.exampleKey":
+    "Esta instalação ainda usa a chave de exemplo pública: quem tiver uma cópia do banco de dados dela poderia ler uma senha salva. Para trocá-la, pare o FreeDuet, execute bun scripts/rekey-vault.ts na pasta openbot e siga os passos. Não altere a chave à mão: os logins salvos deixariam de abrir.",
   "responsibilities.run.waitKind.approval": "sua aprovação",
   "responsibilities.run.waitKind.question": "sua resposta",
   "responsibilities.run.waitKind.handoff": "você assumir",
@@ -4103,7 +4124,7 @@ export const pt: Catalog<typeof EN> = {
     "Abra o navegador do membro e entre você mesmo. Depois escolha «Já entrei» e o membro continua.",
   "member.pw.openBrowser": "Abrir o navegador do membro",
   "member.pw.goesIn":
-    "Isto vai direto para o navegador do membro. O membro só fica sabendo se deu certo.",
+    "Isto vai para o navegador do membro, não para a conversa. É digitado no computador do membro: informe apenas um login que você aceita confiar a ele.",
   "member.about.team":
     "Uma equipe de membros gratuita e de código aberto. Ela roda nos planos de IA que você já tem.",
   "member.lib.reachComputer":
@@ -4284,7 +4305,7 @@ export const pt: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Caderno de notas",
   "notebook.lead":
-    "Ao terminar cada tarefa, {name} guarda uma nota curta. Antes da próxima tarefa, {name} lê as últimas três. Aqui você pode ler e excluir qualquer uma delas. Uma nota nunca é uma regra.",
+    "Ao terminar cada tarefa, {name} guarda uma nota curta. Antes da próxima tarefa, {name} lê a nota mais recente e as duas que mais combinam com a tarefa. O FreeDuet mantém uma cópia das notas no seu servidor. Aqui você pode ler as notas e excluir qualquer uma delas. Excluir uma nota remove a nota e a cópia. Uma nota nunca é uma regra. Se a Iris citou palavras de uma nota ao preparar uma habilidade, essas palavras ficam nessa conversa.",
   "notebook.empty":
     "Ainda não há notas. {name} escreve uma depois de cada tarefa concluída.",
   "notebook.loading": "Carregando as notas…",
@@ -4490,6 +4511,10 @@ export const pt: Catalog<typeof EN> = {
   "duet.question.answered": "Esta pergunta já foi respondida.",
   "duet.question.yourAnswer": "Sua resposta",
   "duet.question.send": "Enviar resposta",
+  "duet.question.passedOn":
+    "A Iris não respondeu, por isso a pergunta chega até você. Se a Iris já perguntou a mesma coisa, é a mesma pergunta.",
+  "duet.question.withheld":
+    "A pergunta não é mostrada: parecia conter uma senha, uma chave ou um número de cartão.",
   "duet.when.today": "hoje às {time}",
   "duet.when.yesterday": "ontem às {time}",
   "duet.when.on": "em {day}",
@@ -5068,47 +5093,148 @@ export const pt: Catalog<typeof EN> = {
     "Sua mensagem da prévia não foi enviada: o membro ainda está ocupado. Suas palavras ficam na página de prévia; marque a parte de novo para vê-las.",
   // D414-preview-page-end
   // D435-learning-switch
-  "learningSwitch.title": "Learning from mistakes",
-  "learningSwitch.off": "Off",
-  "learningSwitch.propose": "Proposals only",
-  "learningSwitch.apply": "Apply alone",
+  "learningSwitch.title": "Aprender com os erros",
+  "learningSwitch.off": "Desligado",
+  "learningSwitch.propose": "Só propostas",
+  "learningSwitch.apply": "Aplicar sozinho",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused.",
+    "Os membros não anotam nada e nenhuma lição é proposta. As lições e competências que você aprovou continuam em uso; as aplicadas sozinhas ficam em pausa. Nenhuma competência nova é proposta nem verificada.",
   "learningSwitch.proposeHelp":
-    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
+    "Quando o mesmo tipo de erro volta em 3 dias diferentes, Iris propõe uma lição. Ela só passa a valer quando você aprova. A Iris também propõe competências a partir das suas notas; cada uma espera a sua aprovação.",
   "learningSwitch.applyHelp":
-    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below.",
+    "A lição de um erro visto em 3 dias diferentes passa a valer sem a sua aprovação, no máximo {cap} por dia. Abaixo dá para desligar uma por uma. Isto nunca aprova uma competência aprendida: cada uma espera por si.",
   "learningSwitch.atTheComputer":
-    "You can change this only at the computer FreeDuet runs on.",
+    "Só dá para mudar isto no computador em que o FreeDuet roda.",
   "learningSwitch.cannotApply":
-    "Apply alone is not available here: this installation cannot tell you apart from a member's computer.",
-  "learningSwitch.dialogTitle": "Apply lessons alone",
-  "learningSwitch.warningAria": "Warning",
+    "«Aplicar sozinho» não está disponível aqui: esta instalação não consegue diferenciar você do computador de um membro.",
+  "learningSwitch.dialogTitle": "Aplicar lições sozinho",
+  "learningSwitch.warningAria": "Aviso",
   "learningSwitch.warning":
-    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them.",
+    "Um modelo escreve as notas sobre os erros, junta as parecidas e redige a lição. Uma página, um e-mail ou um arquivo que um membro leu pode ter influenciado tudo isso.",
   "learningSwitch.warningUnread":
-    "Nobody checks a lesson before it takes effect.",
+    "Ninguém confere uma lição antes de ela valer.",
   "learningSwitch.warningAccess":
-    "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
+    "Uma lição não muda nenhuma permissão nem aprovação. Mas pode orientar o que um membro faz com o que ele já pode fazer, também com Full access (agir sem perguntar).",
   "learningSwitch.warningStays":
-    'They stop being used as soon as you leave "Apply alone", and are used again if you turn it on again.',
+    "Elas deixam de ser usadas assim que você sai de «Aplicar sozinho», e voltam se você ligar de novo.",
   "learningSwitch.warningWhere":
-    "They are used only while you chat with a member yourself, here or remotely, and in work passed on right then. Not in group chats, relayed answers, work a member carries on alone or after an approval, routines, triggers, check-ins or messaging apps.",
+    "Elas só são usadas enquanto você mesmo conversa com um membro, aqui ou a distância, e no trabalho repassado naquela hora. Não em chats em grupo, respostas retransmitidas, trabalho que um membro continua sozinho ou depois de uma aprovação, rotinas, gatilhos, check-ins nem apps de mensagens.",
   "learningSwitch.warningEveryone":
-    "With more than one user, they apply to everyone's conversations.",
+    "Com mais de um usuário, elas valem nas conversas de todos.",
   "learningSwitch.understood":
-    "I understand that lessons will take effect before anyone reads them.",
-  "learningSwitch.confirm": "Turn on",
-  "learningSwitch.appliedTitle": "Applied on their own",
+    "Entendo que as lições vão valer antes de alguém ler.",
+  "learningSwitch.confirm": "Ligar",
+  "learningSwitch.appliedTitle": "Aplicadas sozinhas",
   "learningSwitch.seen":
-    "Mistake seen on {days} different days. Applied on {date}.",
-  "learningSwitch.switchOff": "Switch off",
-  "learningSwitch.switchOffAria": "Switch off lesson {code}",
-  "learningSwitch.loadError": "Could not read this setting.",
-  "learningSwitch.saveError": "Could not save this change.",
+    "Erro visto em {days} dias diferentes. Aplicada em {date}.",
+  "learningSwitch.switchOff": "Desligar",
+  "learningSwitch.switchOffAria": "Desligar a lição {code}",
+  "learningSwitch.withdrawn":
+    "A lição {code} está desativada. A alteração que aguardava por ela ({change}) também foi retirada: não há mais nada a aprovar.",
+  "learningSwitch.loadError": "Não foi possível ler esta configuração.",
+  "learningSwitch.saveError": "Não foi possível salvar a mudança.",
   "learningSwitch.paused":
-    'Paused: not used while this is not set to "Apply alone". Used again if you turn it on again.',
+    "Em pausa: não é usada enquanto «Aplicar sozinho» não estiver escolhido aqui. Volta a ser usada se você ligar de novo.",
   "learningSwitch.unreachable":
-    "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
+    "O FreeDuet não consegue falar com o serviço que guarda esta configuração. Inicie o FreeDuet de novo com o script de início (scripts/start.sh, ou o inicializador no Windows) e recarregue a página.",
   // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Skills aprendidas",
+  "learnedSkills.description":
+    "Skills criadas a partir das suas notas. Nada é usado antes de você aprovar.",
+  "learnedSkills.empty":
+    "Ainda não há competências aprendidas. A Iris propõe uma quando cinco das suas notas tratam do mesmo tipo de trabalho.",
+  "learnedSkills.loadError":
+    "O FreeDuet não conseguiu carregar suas skills aprendidas. Recarregue a página.",
+  "learnedSkills.setting":
+    "Deixar eu aprovar uma skill que não passou na verificação",
+  "learnedSkills.warningLead":
+    "A verificação disse não, e mesmo assim você pode dizer sim.",
+  "learnedSkills.warningAria": "Atenção",
+  "learnedSkills.warningWrong":
+    "Uma skill que não passou pode ter passos que suas notas não confirmam, ou que elas contradizem.",
+  "learnedSkills.warningRead":
+    "Leia cada passo e cada citação antes de aprovar uma.",
+  "learnedSkills.warningAccess":
+    "Ela não dá nenhuma ferramenta nem permissão nova; o que hoje pede seu sim continua pedindo.",
+  "learnedSkills.understood": "Entendi",
+  "learnedSkills.turnOn": "Ativar",
+  "learnedSkills.atTheComputer":
+    "Isso só pode ser mudado no computador onde o FreeDuet roda.",
+  "learnedSkills.cannotActivate":
+    "Esta instalação não consegue distinguir você do computador de um membro, então nada pode ser ativado aqui.",
+  "learnedSkills.needsSetting":
+    "Esta skill não passou na verificação. Para aprovar, ative antes “Deixar eu aprovar uma skill que não passou na verificação”.",
+  "learnedSkills.forMember": "Para {name}",
+  "learnedSkills.forTeam": "Para a equipe toda",
+  "learnedSkills.statusWaiting": "Esperando sua resposta",
+  "learnedSkills.statusWaitingRevision":
+    "Ligada, e uma versão nova espera sua resposta",
+  "learnedSkills.statusOn": "Ligada",
+  "learnedSkills.statusOff": "Desligada",
+  "learnedSkills.statusClosed": "Não aprovada",
+  "learnedSkills.oldText": "Texto aprovado",
+  "learnedSkills.newText": "Texto novo",
+  "learnedSkills.whenToUse": "Quando usar:",
+  "learnedSkills.ifFails": "Se um passo falhar:",
+  "learnedSkills.noQuote":
+    "Nenhuma citação exata de uma nota confirma este passo.",
+  "learnedSkills.evidenceGone":
+    "A nota que servia de prova não está mais disponível.",
+  "learnedSkills.labelGrounded": "A citação confirma o passo",
+  "learnedSkills.labelHallucinated": "A citação não confirma o passo",
+  "learnedSkills.labelContradicted": "As notas dizem o contrário",
+  "learnedSkills.checkedBy": "Verificada por: {engine}",
+  "learnedSkills.share":
+    "Passos confirmados: {grounded} de {total} ({percent}%)",
+  "learnedSkills.score": "Pontuação: {score}",
+  "learnedSkills.scores": "Pontuação: {score}. Antes: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Não passou: as notas contradizem um passo.",
+  "learnedSkills.reasonNotGrounded":
+    "Não passou: menos de 80% dos passos estão confirmados.",
+  "learnedSkills.reasonNoHigherScore":
+    "Não passou: o texto novo não tem pontuação maior que o antigo.",
+  "learnedSkills.reasonNoAnswer": "Não verificada: nenhum modelo respondeu.",
+  "learnedSkills.reasonBadAnswer":
+    "Não verificada: não deu para ler a resposta do modelo.",
+  "learnedSkills.reasonBaseChanged":
+    "Não verificada: o texto aprovado mudou, então precisa ser verificada de novo.",
+  "learnedSkills.use":
+    "Depois de aprovada, esses membros usam sozinhos nas tarefas que combinam e que a Iris passa a eles por você. Você também pode escolhê-la com / numa conversa com eles. Ela não dá a eles nenhuma ferramenta nem permissão nova.",
+  "learnedSkills.commandNote": "Competência aprendida: {title}",
+  "learnedSkills.checking": "Verificando. Pode levar alguns minutos.",
+  "learnedSkills.approve": "Aprovar",
+  "learnedSkills.approveAnyway": "Aprovar mesmo assim",
+  "learnedSkills.refuse": "Não",
+  "learnedSkills.recheck": "Verificar de novo",
+  "learnedSkills.switchOff": "Desligar",
+  "learnedSkills.switchOn": "Ligar",
+  "learnedSkills.switchOffNote":
+    "Desligá-la impede novos usos. Em uma conversa em que você a escolheu com /, o membro ainda pode lê-la e segui-la.",
+  "learnedSkills.rollback": "Voltar a esta versão",
+  "learnedSkills.delete": "Apagar",
+  "learnedSkills.deleteTitle": "Apagar esta skill?",
+  "learnedSkills.deleteBody":
+    "“{title}” é apagada com todas as versões e as citações delas. Não dá para desfazer. Ficam: o nome do tipo de trabalho nas notas classificadas assim, o rascunho que a Iris escreveu na sua conversa com ela, com as citações, e uma impressão digital do tipo de trabalho com a data, para não a propor de novo logo a seguir. Os membros deixam de usá-la. Uma conversa em que ela foi usada ainda pode conter o texto. Em uma conversa em que você a escolheu com /, o membro ainda pode lê-la e segui-la.",
+  "learnedSkills.history": "Outras versões ({count})",
+  "learnedSkills.version": "Versão {number}",
+  "learnedSkills.stateProposed": "Em espera",
+  "learnedSkills.stateActive": "Aprovada",
+  "learnedSkills.stateSuperseded": "Substituída",
+  "learnedSkills.stateRefused": "Recusada por você",
+  "learnedSkills.stateNotChecked": "Não verificada",
+  "learnedSkills.stateDidNotPass": "Não passou",
+  "learnedSkills.stateWithdrawn":
+    "Retirada: uma nota usada foi apagada ou alterada",
+  "learnedSkills.errorGone": "Esta skill não existe mais.",
+  "learnedSkills.errorChanged": "Esta skill mudou. Leia de novo.",
+  "learnedSkills.errorStale":
+    "O texto aprovado mudou depois que esta versão foi verificada. Nada foi ativado: ela precisa ser verificada de novo.",
+  "learnedSkills.errorVerdict":
+    "A verificação desta versão mudou depois que você leu. Nada foi ativado: leia de novo.",
+  "learnedSkills.errorTrail":
+    "Não deu para registrar a ação, então nada mudou. Tente de novo.",
+  "learnedSkills.errorSave": "Não funcionou. Tente de novo.",
+  // D451-learned-skills-end
 };
