@@ -1306,3 +1306,5 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/server/drizzle/0093_old_note_keeps.sql` and its snapshot and journal | D480: the table `old_note_keeps` and the trigger that removes a mark with its note | "Keep" must be remembered | D480 | No |
 | `openbot/app/src/routes/_authed/settings/index.tsx` | D480: one import and the old-notes section | The person decides about each note | D480 | No |
 | `openbot/server/src/http-server.ts` | D480: the paths under `/api/freeduet/old-notes/` may stay silent for up to 255 seconds | A check waits on a member's computer | D480 | No |
+| `openbot/server/src/agents/handoff-runner.ts` | D487: a hop whose asking conversation was deleted for good is finished at its first try, with no notice and no retry | There is no conversation left to tell, and a notice would store words about it again | D487 | No |
+| `openbot/server/tests/agent-handoff-runner.test.ts`, `openbot/server/tests/agent-handoff-delivery.test.ts` | D487: one case each, the hop ends with no notice, and a refused link takes no lock | Guards D487 | D487 | No |
