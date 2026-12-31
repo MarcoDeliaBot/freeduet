@@ -132,6 +132,13 @@ the hands"): plan, brief executors, verify with numbers, merge, report.
 - **Check each 'never' first.** A security sentence with 'never', 'always' or 'every' is checked against the
   code before it is written. On 17 November 2026 a report-only sweep found two exceptions to such sentences in
   the docs: the audit trail's retention delete, and loopback with the home-network switch. A review of PR #375 the same day found two more in the safety documents: "a trigger's address alone does not fire it" (an email trigger with no allowed senders was then started by a mail from anyone; D84 changed that on 18 November 2026) and "a member never types a password" (the refusal reads the page's markers only).
+- **"Today" is read from the code (31 December 2026).** A sentence that says what FreeDuet does today, in a choice brought to the
+  maintainer, a roadmap row or a section of `docs/M1_PLAN.md`, is checked against the code in the same session and names the function
+  or the test it was read from; a sentence that was not checked says so. On 31 December 2026 a decision was brought and recorded with
+  "today such an installation is warned and saving goes on", copied from a proposal written the day before: a change merged that
+  morning already refused the save (D495, section 424 of `docs/M1_PLAN.md`). A change that builds part of a roadmap row, or of an entry
+  of "Proposed, not yet decided", updates that row or entry in the same pull request: executors name such entries in their report and
+  the reviewer looks for them.
 - **Merge without asking.** When a pull request is ready (CI green and your own checks done), merge
   it and tell the maintainer afterwards. He asked for this on 2026-11-11, for the future too.
 - **Token economy.** The maintainer pays for tokens. Do not react to every GitHub notification: check

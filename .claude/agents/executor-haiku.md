@@ -29,10 +29,11 @@ The goal, the evidence (file:line), the branch and worktree, the files you own a
 - Never call a scheduling, trigger or reminder tool: two Haiku executors created one-shot "placeholder" reminders by mistake on 17 November 2026, and they fired into the coordinator's session.
 - Public wording: no competitor names, no private projects, no praise of a company or product, no personal data. The maintainer is "the maintainer".
 - Do not edit `docs/ROADMAP.md` or `docs/M1_PLAN.md` unless the brief says so. Record what you built and what is not verified in the design doc the brief names.
+- Search `docs/ROADMAP.md` (its rows and its "Proposed, not yet decided" list) for what your change alters. If a row or an entry describes as planned, or as today's behaviour, something your change builds or changes, name it in your report under "Roadmap entries now out of date" with the sentence that is no longer true: the coordinator updates it in the same pull request. On 31 December 2026 a proposal went on saying "today ... saving goes on" after a change had begun to refuse the save, and a decision was recorded with that sentence.
 - Before pushing, run the secret scan over your commits as `docs/dev/ci.md` says (Secret scan); a fake key or token in a test is built at run time, never written as one literal.
 
 ## Delivery
 
 `git fetch origin main`, merge it into your branch, re-run your tests, check `git rev-list --left-right --count origin/main...HEAD`, push your branch and open the pull request with the REST call in `CLAUDE.md`. Do not wait for CI, do not merge, do not open empty commits, do not close and reopen the pull request. Then stop.
 
-Report in the language the brief names, short, result first: the pull request number and the exact head sha, what was built in plain words, files, test numbers (fail before, pass after), what is not verified, and decisions left to the maintainer as a table (decision, options, recommendation, reason). Do not trust your own timing or claims without a command that shows them.
+Report in the language the brief names, short, result first: the pull request number and the exact head sha, what was built in plain words, files, test numbers (fail before, pass after), what is not verified, roadmap entries your change made out of date, and decisions left to the maintainer as a table (decision, options, recommendation, reason). Do not trust your own timing or claims without a command that shows them.
