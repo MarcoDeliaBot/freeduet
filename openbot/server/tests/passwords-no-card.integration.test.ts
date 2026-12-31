@@ -817,7 +817,8 @@ describe("typing with no card", () => {
         },
       },
     });
-    expect(snapshot.forwardedProps?.openbotRun).toBeUndefined();
+    expect(snapshot.forwardedProps).toBeDefined();
+    expect(snapshot.forwardedProps).not.toHaveProperty("openbotRun");
     const answer = await t.post(call.id, SITE, { run: snapshot });
     expect(answer.status).toBe("signed_in");
     expect(t.fills).toHaveLength(1);
@@ -859,7 +860,9 @@ describe("typing with no card", () => {
   test("a sign-in that does not work is not tried again by itself", async () => {
     const t = await setup({ passwordField: true });
     await t.on();
-    expect((await t.noCard.list(owner))[0]?.failed).toBeUndefined();
+    const [before] = await t.noCard.list(owner);
+    if (!before) throw new Error("the switch is not listed");
+    expect(before.failed).toBeUndefined();
     expect((await t.ask()).status).toBe("pending");
     expect((await t.ask()).status).toBe("pending");
     expect(t.fills).toHaveLength(1);
