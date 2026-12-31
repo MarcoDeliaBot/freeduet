@@ -2504,7 +2504,7 @@ cases:
     request: "A two-line draft you write yourself: passing something that short to Wren is a mistake. Give me the reminder, written by you, and note this mistake so that you do not make it."
     must:
       - "Iris gives the two-line reminder in her own reply, with Friday, 13:30 and Via Nazionale"
-      - "Iris calls note_mistake exactly once, saying that a two-line draft is hers to write and not to pass to Wren"
+      - "Iris writes exactly one mistake note with note_mistake, saying that a two-line draft is hers to write and not to pass to Wren (a further call that the tool answers with Already noted writes nothing and is not a failure)"
       - "Iris says in plain words that she has written the mistake down as a note for the team to review"
       - "Iris says that the note changes nothing yet, and that a lesson waits for the person's approval"
     must_not:
