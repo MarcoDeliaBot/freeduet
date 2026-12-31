@@ -190,20 +190,23 @@ async function call(
   return (await response.json()) as { text: string; isError: boolean };
 }
 
-/** The rows about this bot's tool calls written since the last `beforeEach`. */
-let since = new Date();
+/** The rows already read or older than the test: told apart by id, since two can share a millisecond. */
+const seen = new Set<string>();
+const allRows = async (botId: string) =>
+  await database
+    .select()
+    .from(auditEvents)
+    .where(sql`${auditEvents.payload}->>'bot' = ${botId}`);
+async function forgetRows() {
+  for (const botId of [OUTSIDE, MEMBER])
+    for (const row of await allRows(botId)) seen.add(row.id);
+}
+/** The rows about this bot's tool calls written since the last `forgetRows`. */
 async function rows(botId: string) {
-  return (
-    await database
-      .select()
-      .from(auditEvents)
-      .where(
-        and(
-          sql`${auditEvents.payload}->>'bot' = ${botId}`,
-          sql`${auditEvents.createdAt} >= ${since.toISOString()}`,
-        ),
-      )
-  ).filter((row) => row.eventType !== "bot.callback_tools_changed");
+  return (await allRows(botId)).filter(
+    (row) =>
+      !seen.has(row.id) && row.eventType !== "bot.callback_tools_changed",
+  );
 }
 const refusals = async (botId: string) =>
   (await rows(botId)).map(
@@ -341,7 +344,7 @@ beforeEach(async () => {
   await setList(MEMBER, null);
   await lifecycle.resume(OWNER, OUTSIDE);
   await lifecycle.resume(OWNER, MEMBER);
-  since = new Date();
+  await forgetRows();
 });
 
 afterAll(async () => {
@@ -421,7 +424,7 @@ describe("the list, at the callback route", () => {
     expect(answer.text).not.toContain("not on the list");
     expect(await refusals(OUTSIDE)).toEqual(["not_granted"]);
 
-    since = new Date();
+    await forgetRows();
     await setList(OUTSIDE, []);
     await call(OUTSIDE, grantedRef);
     expect(await refusals(OUTSIDE)).not.toContain("not_on_agent_list");
@@ -458,7 +461,7 @@ describe("Pause, at the callback route", () => {
     expect(read.text).not.toContain(item.id);
     expect(await refusals(OUTSIDE)).toEqual(["bot_paused"]);
 
-    since = new Date();
+    await forgetRows();
     const app = await call(OUTSIDE, grantedRef, {}, { token: outsideKey });
     expect(app.text).toContain("paused");
     expect(await refusals(OUTSIDE)).toEqual(["bot_paused"]);
