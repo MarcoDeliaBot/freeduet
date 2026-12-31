@@ -8799,7 +8799,7 @@ No approval rule, limit or card changed. The case `cam-12` is unchanged.
 
 The order of the deletion is unchanged. It removes threads and lock rows by every id it forgets, whether or not the id had a row when it was listed, and it removes the threads after it has the lock. A run's row needs its thread's row (a foreign key), so it goes with the thread.
 
-**The isolation level.** Four transactions state READ COMMITTED: the creation of a thread and the run's lock (`freeduet/threads/store.ts`), the hand-off's link (`freeduet/hop-threads.ts`) and the deletion (`channels/delete-forever.ts`, whose savepoints keep it). Each waits for a lock, or for another's row, and its next statements must see what was committed while it waited. Where a database's default is REPEATABLE READ, a transaction that states no level keeps the view taken by its first statement: a waiting creation, run's lock or link went through, and the deletion left a thread committed after it began.
+**The isolation level.** Four transactions state READ COMMITTED: the creation of a thread and the run's lock (`freeduet/threads/store.ts`), the hand-off's link (`freeduet/hop-threads.ts`) and the deletion (`channels/delete-forever.ts`, whose savepoints keep it). Each waits for a lock, or for another's row, and its next statements must see what was committed while it waited. Where a database's default is REPEATABLE READ, a transaction that states no level keeps the view taken by its first statement: a waiting creation, run's lock or link would go through, and the deletion would leave a thread committed after it began.
 
 **The interleavings.**
 

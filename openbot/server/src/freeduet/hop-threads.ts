@@ -38,6 +38,7 @@ export async function holdHopLinks(tx: Pick<Database, "execute">) {
 
 export function createHopThreadLink(database: Database) {
   return async (input: { threadId: string; askedThreadId: string }) => {
+    // D491: READ COMMITTED, stated, so the insert sees what was committed during the wait for the lock.
     await database.transaction(
       async (tx) => {
         // A statement of its own: the insert below then sees what a deletion it waited for committed.
@@ -58,7 +59,6 @@ export function createHopThreadLink(database: Database) {
         );
         // The thread id is new for each attempt, so no row means the asking thread is forgotten.
         if (made.length === 0) throw new AskingThreadForgottenError();
-        // D491: stated, so the insert sees what was committed during the wait for the lock.
       },
       { isolationLevel: "read committed" },
     );
