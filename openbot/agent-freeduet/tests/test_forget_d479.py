@@ -7,7 +7,7 @@ import json
 import os
 import stat
 
-from freeduet import checkpoints, eval_trace, forget, team_log
+from freeduet import checkpoints, eval_trace, forget, lessons, team_log
 from helpers import MANAGED_TOKEN, SERVER_KEY
 
 GONE, KEPT = "thread-gone", "thread-kept"
@@ -124,6 +124,61 @@ def test_a_checkpoint_that_is_still_held_is_not_reported_as_removed(tmp_path, mo
     holding[0] = False
     assert forget.forget([GONE], root) is True  # the server asks again
     assert not (root / "handoff" / "bookkeeper" / GONE).exists()
+
+
+def test_a_lessons_step_that_fails_once_still_finds_the_notes_again(tmp_path, monkeypatch):
+    root = tmp_path.resolve()
+    _seed(root)
+    real = lessons._save
+
+    def fail(*args):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(lessons, "_save", fail)
+    assert forget.forget([GONE], root) is False
+    monkeypatch.setattr(lessons, "_save", real)
+
+    assert forget.forget([GONE], root) is True  # the server asks again
+    assert _holding(root) == ["lessons/bookkeeper.json"]
+    assert _rows(root / "lessons" / "bookkeeper.json", "lessons")[0]["evidence_notes"] == []
+    assert [row["id"] for row in _rows(root / "mistakes" / "bookkeeper.json", "mistakes")] == ["M-2"]
+
+
+def test_temporary_files_a_killed_process_left_are_removed(tmp_path):
+    root = tmp_path.resolve()
+    _seed(root)
+    left = [root / name / ".checkpoint-dead.tmp" for name in ("mistakes", "lessons")]
+    for path in left:
+        path.write_text(f'{{"what": "{MARK}', encoding="utf-8")
+    log_copy = root / ".checkpoint-log.tmp"  # a rewrite of a log, holding a line of a thread deleted now
+    log_copy.write_text(json.dumps({"thread": GONE, "summary": MARK}) + "\n", encoding="utf-8")
+    other = root / ".checkpoint-mode.tmp"  # somebody else's write in progress
+    other.write_text('{"mode": "off"}', encoding="utf-8")
+
+    assert forget.forget([GONE], root) is True
+
+    assert not any(path.exists() for path in [*left, log_copy])
+    assert other.exists()
+
+
+def test_one_thread_that_cannot_be_cleared_is_named_and_the_others_go(tmp_path, monkeypatch):
+    root = tmp_path.resolve()
+    _seed(root)
+    checkpoints.save_checkpoint(root, "thread-also", "bookkeeper", "complete", _state("third"))
+    real = forget.shutil.rmtree
+
+    def rmtree(path, **more):
+        if path.name == GONE:
+            raise PermissionError(errno.EACCES, "Access is denied", str(path))
+        real(path, **more)
+
+    monkeypatch.setattr(forget.shutil, "rmtree", rmtree)
+    assert forget.forget_report([GONE, "thread-also"], root) == (False, [GONE])
+    assert not (root / "handoff" / "bookkeeper" / "thread-also").exists()
+
+    # A whole store that fails confirms nothing.
+    (root / "mistakes" / "bookkeeper.json").write_text("{ torn", encoding="utf-8")
+    assert forget.forget_report([GONE, "thread-also"], root) == (False, None)
 
 
 def test_an_id_that_is_a_path_touches_nothing(tmp_path):
