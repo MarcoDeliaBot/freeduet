@@ -1,4 +1,5 @@
 import type { AbstractAgent } from "@ag-ui/client";
+import type { GrantedTool } from "@openbot/toolkit/granted-tool";
 import type { AuditInitiator, AuditStore } from "../audit";
 import { isOutsideEndpoint } from "./outside-tool-list";
 import { refusingWhilePaused } from "./paused-tools";
@@ -127,10 +128,9 @@ export function createActorAgentResolver(
         )
         .map((agent) => agent.id),
     );
-    function whilePaused<
-      A extends unknown[],
-      T extends Parameters<typeof refusingWhilePaused>[0][number],
-    >(load: ((botId: string, ...rest: A) => Promise<T[]>) | undefined) {
+    function whilePaused<A extends unknown[], R extends readonly GrantedTool[]>(
+      load: ((botId: string, ...rest: A) => Promise<R>) | undefined,
+    ) {
       if (!load) return undefined;
       return async (botId: string, ...rest: A) => {
         const tools = await load(botId, ...rest);
