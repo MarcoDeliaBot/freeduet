@@ -7312,6 +7312,30 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 
 **Not verified.** Nothing was run live, and the new texts have **not been run live**: run `penny-8`, `iris-65`, `ada-9`, `jules-10`, then `iris-31`, `iris-32`, `iris-64` and `--member freeduet`, and `--member webdev` and `--member gamedev`. No eval case covers rules 4 and 5.
 
+## 368. The approval answers carry only named fields, and a hand-off asks its share question first (D437)
+
+Two older defects found by the second review of section 363's work; both are also on main.
+
+**1. An answer gave a short secret away.** `publicApproval` (`approvals/service.ts`) spread the stored record, so `GET /api/approvals` sent `actionDigest` beside the masked arguments. Every other input of that hash is in the same answer, so a masked four-digit value could be found in 10,000 tries. The share check's arguments also held `contentDigest`, a hash of the text before masking, with the same effect.
+
+- The inbox now names each field it sends: `id`, `status`, `decision`, `createdAt`, `decidedAt`, `completedAt`, `result` (the error only) and `action`. `ownerUserId`, `runId`, the digest and `consumedAt` are gone. `scope`, `details`, the policy's reason and the error are masked as `args` and `target` are.
+- `shownArgs` (`approvals/types.ts`) is what every answer draws arguments with: `approvalPreview`, without the share check's `contentDigest`.
+- **A task's report was worse:** `GET /api/openduet/tasks/:id/report` sent the arguments and target of each decision **unmasked**. It now masks them (`openduet/task-report.ts`).
+- The card sent to a chat channel used the masked arguments, and now leaves out `contentDigest` too (`delivery/opentag-agent.ts`).
+- Looked at and unchanged: the decision route answers `id` and `status`; activity and the task list read no arguments; the audit rows for a policy verdict, a person's decision and a denial hold no arguments and no action digest. The app, the mobile screen and the team eval runner read none of the removed fields, so none of them changed.
+- **Limit.** Masking is by the key's name and by a few patterns in text (`approvalPreview`). A secret it does not recognise is shown as before, to the person who owns the request. The `scope` of a saved rule is not masked.
+
+**2. A hand-off that needed two answers was never sent.** `agents/handoff-tool.ts` asked the gate first and the share check second. Both requests are stored under the run and tool call, so after the person allowed the gate's card the share check could not open its own: "The approved action has changed", nothing sent, no card left.
+
+- The order is now the share check, then the gate, as in `callTool`.
+- `callTool`'s way of not asking the share again (`carryingOutApproved`, section 363) is not enough here. A connector's share question is read from the call's own arguments, which the action's digest covers. A hand-off's reader is resolved from the roster, which it does not cover: a Bot can have become another person's between the card and the answer, and a card opened before this change was never preceded by the share question. So the gate's request records which share question had been answered (`shareAnswered`: a hash of the reader and the text, never sent in an answer), and the share check is skipped on execution only when the same question holds now (`shareAnsweredBeforeCard`). Otherwise it is asked, finds the card's place taken, and nothing is sent, as before.
+- The desk resolves the target's name again when it sends, after the check and the gate. The reader that was checked goes with the send (`reader`, `agents/handoff.ts`), and a name that now means a Bot somebody else reads is refused (`reader_changed`), with a card or without one.
+- Nothing is asked less: the share question for another person's Bot comes first, and a changed reader, a changed brief or a second identical hand-off is asked again or refused. A no on the second card sends nothing; once the person speaks, the share card asks again.
+- As in section 363: a standing "Always allow" for the share that is revoked while the gate's card waits is not looked at again when that card is allowed; and a repeat before the person speaks is refused with the share check's "already used" sentence, although after a no nothing was sent.
+
+**Tests.** `server/tests/handoff-share-and-gate.integration.test.ts` (14 cases, real coordination tool, share check, `service.resume`, executor and, for five of them, the real desk): without the change 9 fail. `server/tests/approvals-public-answers.integration.test.ts` (3 cases: the inbox route, a task's report, the chat card): without the change 3 fail.
+
+**Built so far / not verified.** Built and tested as above; nothing was run live, and the app was not opened against the smaller answer (its type already named only the fields kept). Needs an independent security review.
 ## 369. Making something public asks every time (D438)
 
 **What was wrong.** The security-settings words know the phrase "make public", not the structure of a call. `composio/GITHUB_UPDATE_REPOSITORY_SETTINGS` with `{visibility: "public"}` or `{private: false}` was `allow` under both Full access settings and under a saved "Always allow". Nothing later stopped it, checked through the real plugin store: the destructive mark applies only where the app marks the tool, and the private-share check asks only for names that read as a send. Making something public is hard to undo.
