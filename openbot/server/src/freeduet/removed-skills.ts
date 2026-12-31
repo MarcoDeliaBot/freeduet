@@ -2,7 +2,8 @@
  * A package skill a person took from a member stays taken (docs/M1_PLAN.md, D492).
  *
  * The package sync (`tenant-package.ts`) takes back the skill grants it made and writes them again at
- * every start, from the list in the package. Without a record it cannot tell a grant it never wrote
+ * every start, from the list in the package (not those of a skill a person edited, D506, see
+ * `grantThePackageMayTakeBack`). Without a record it cannot tell a grant it never wrote
  * from one a person removed, so the skill came back. The plugin store writes the record in the
  * transaction that removes the grant, and the sync leaves out the members that have one.
  *

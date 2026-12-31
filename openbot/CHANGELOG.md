@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A package skill a person edited stays with the Bots that had it (D506).** Before, the next start removed the package's
+grants of an edited skill and did not write them again. Now it leaves them as they are. A Bot that already lost the skill
+does not get it back by itself: grant it again. No database migration.
+
 **A new Bot at another address starts with the memory tools off (D493).** A Bot connected from now on has a list without
 the four memory tools, also when an edit moves a built-in Bot or a member's address to one of its own, and on a copy of
 an outside Bot that has no list. Tick the memory boxes on its Setup page to give them back. A built-in Bot given an
