@@ -535,6 +535,7 @@ The full register of dropped, narrowed and postponed ideas is [docs/DISCARDED.md
 - **MiniMax H3 as Cam's video engine (30 December 2026).** Not adopted: its community licence leaves out the European Union, the United Kingdom, South Korea and the United States unless the user applies for a separate licence, and it asks a commercial product to show the model's name. FreeDuet is for people everywhere. An open-licence video model would be looked at again, with FITQ kept as a note for that day.
 - **Decepticon (30 December 2026).** Not adopted: PurpleAILAB/Decepticon (Apache-2.0) is an autonomous red-team agent that carries out real attack chains. FreeDuet members do not attack. What stays open is a proposal for defensive checks only, on the sites and apps the person owns.
 - **raea's code (30 December 2026).** Not adopted: shinyobjectz/raea, a video and game renderer, is under FSL-1.1, which is source-available and becomes Apache-2.0 two years after each release. None of its code enters FreeDuet; at most an optional skill of our own for Cam and Kai, still to be judged.
+- **Hindsight as the members' memory (31 December 2026).** Not adopted, as recommended: with hindsightai/hindsight (MIT) as the memory, every person would have to install and run more programs beside FreeDuet. The idea taken from it on 23 December 2026 stays, built in FreeDuet's own code: a member reads the notes that match the task, and a lesson keeps the sentences behind it and how often the mistake came back (D446, D447). None of its code enters FreeDuet.
 
 ## What will not change
 
