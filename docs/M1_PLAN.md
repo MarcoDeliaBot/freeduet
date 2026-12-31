@@ -8366,6 +8366,7 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 **Limits.**
 
 - Queued work that arrives after the removal statements is not removed by this action, before the commit or after it: its row, with the words it carries, can stay in the queue. A hand-off's side-thread link that arrives then is refused and no side thread is made (D487, section 418).
+- A thread of the conversation that is made for the first time while the deletion runs is not held back: it can stay, with what a run then writes in it (section 418, Limits).
 - The count of pending files in Settings is for the installation, not for each person. The answer to a deletion is about its own threads.
 - Where no agent-freeduet is set up, the pending ids stay, and Settings says the files cannot be removed now.
 - A mistake note already dropped by the cap of 200 per member cannot be traced to its conversation, so its sentence can stay in a lesson that is not in effect.
@@ -8515,7 +8516,8 @@ message ids, and no message in them opens a turn, for anyone (D486, section 417)
   its events makes the person's own older messages count towards them as well;
 - the user-role messages that the runner of the server's own turns is given to keep: 50,000.
 
-Nothing is dropped from either set. A person for whom a member's message does not fit gets the card until a restart.
+Nothing is dropped from either set. A person for whom a member's message does not fit gets the card from their next
+message, until a restart; a turn of theirs that is already open keeps its ten minutes.
 Once a server's message does not fit, each person gets the card from their next such run, until a restart. Nothing on
 screen says so: the card comes back, and the activity log gets one line for that person, once until the restart.
 
@@ -8685,7 +8687,8 @@ opens a turn. No approval, card, screen or seal changes.
   this mattered. The messages that already opened a turn stay keyed by person and message, for the same reason.
 - A tool result that names the user role is noted too. The app's AG-UI client refuses such an event today.
 - A full record writes one `configuration.changed` line (`password_no_card`, `no_card_record_full`) the first time a
-  person is left without turns in a process. It holds no message and no message id.
+  person is left without turns in a process. It holds no message and no message id. That person gets the card from
+  their next message; a turn of theirs that is already open keeps its ten minutes.
 - The server's messages have a set of their own, of 50,000, so that routines do not use up the 5,000 of the members'
   messages. The bound is chosen, not measured.
 
@@ -8708,12 +8711,12 @@ of this change yet.
 
 **D487. Why.** An independent review found two things left in D479 and D484.
 
-1. **The audit line did not reach the audit taps.** `channel.deleted_forever` was written straight into the table, so the trail and the file export taken from it had it, but what listens to the audit store as lines are written (the OpenTelemetry exporter for a SIEM, and Action Recording, which keeps only computer commands) never heard of a deletion for good. It is now written through the audit store, on the deletion's own transaction, as for an approval decision and D480. It is still one line for each use of the action: it names each deleted conversation once, with counts and no text. A tap hears the line before the commit: when the commit then fails, a tap has heard of a deletion that the trail does not hold and that did not happen.
-2. **A hand-off's side work could still be stored after the answer.** A side-thread link written after the links were removed was accepted, and the side thread was then made. Now a link and a deletion take one database lock (`freeduet/hop-threads.ts`). A deletion takes it just before it removes the links and keeps it until the commit. A link takes it shared, and is written only where the asking thread is not forgotten; otherwise it is refused, before any side thread is made. A link written before the deletion takes the lock is seen by the removal and refuses the conversation (D484). When the deletion fails or keeps the conversation, the waiting link is written.
+1. **The audit line did not reach the audit taps.** `channel.deleted_forever` was written straight into the table, so the trail and the file export taken from it had it, but what listens to the audit store as lines are written (the OpenTelemetry exporter for a SIEM, and Action Recording, which keeps only computer commands) never heard of a deletion for good. It is now written through the audit store, on the deletion's own transaction, as for an approval decision and D480. It is still one line for each use of the action that deletes something (a use that deletes nothing writes no line, as before): it names each deleted conversation once, with counts and no text. A tap hears the line before the commit: when the commit then fails, a tap has heard of a deletion that the trail does not hold and that did not happen.
+2. **A hand-off's side work could still be stored after the answer.** A side-thread link written after the links were removed was accepted, and the side thread was then made. Now a link and a deletion take one database lock (`freeduet/hop-threads.ts`). A deletion takes it just before it removes the links and keeps it until the commit. A link takes it shared, and is written only where the asking thread is not forgotten; otherwise it is refused, before any side thread is made. A link written before the deletion takes the lock is seen by the removal: when its side thread is not on the deletion's list the conversation is refused (D484), and a listed one is removed with the rest. When the deletion fails or keeps the conversation, the waiting link is written.
 
 **A refused hand-off ends.** The hop runner does not try it again and queues no notice: the conversation that would get it is gone, and a notice would store words about it again. The audit trail gets `agent.handoff_failed` with the reason, and the finished row is cleared with the other finished hand-offs, after about a day. The person is told nothing on a screen.
 
-**One lock, not one per thread.** A lock on the asking thread's row would miss a thread that has no row yet, such as a conversation where nothing has run. A lock for each thread would have no such gap, but each one takes a place in the database's lock table, which is limited, and one use of the action can delete many conversations. So there is one lock for the installation: while a deletion is at its removal, a hand-off from any conversation waits to start.
+**One lock, not one per thread.** A lock on the asking thread's row would miss a thread that has no row yet, such as a conversation where nothing has run. A lock for each thread would have no such gap, but each one takes a place in the database's lock table, which is limited, and one use of the action can delete many conversations. So there is one lock for the installation: while a deletion is at its removal, a hand-off from any conversation waits to start. The wait can be longer than one removal: when one use deletes several conversations, the lock is held from the first removal to the commit, through the checks of the conversations that come after. One server delivers hand-offs one at a time, so a hand-off that waits also holds back the items it claimed after that one, answers on their way home included. The wait has no time limit.
 
 **No deadlock.** A link takes the lock first, when it holds nothing else, and then waits for no row, so it cannot be one side of a circle of waits. Deletions also run one at a time, each taking a second lock before anything else. Without it, "delete all the hidden ones" and the deletion of one of them could wait for each other; a test shows this.
 
@@ -8722,7 +8725,7 @@ of this change yet.
 **Limits.**
 
 - Queued work that arrives after the removal statements is not held back by these locks. Its row, with the words it carries, can stay in the queue. A forward hand-off in it is refused when it is taken: no model is asked and no side thread is made.
-- These locks cover hand-off links and deletions. Something else that makes the conversation's thread for the first time while it is being deleted is not held back, and the thread can stay after the answer. Seen at the store on PostgreSQL; not fixed here.
+- These locks cover hand-off links and deletions. Something else that makes the conversation's thread for the first time while it is being deleted is not held back: the thread can stay after the answer, and a run that was waiting for that thread's lock gets it after the commit and can store its words there. This is only for a thread that had no row when the deletion listed the threads. Seen at the store on PostgreSQL; the fault is older than this change (D479) and is not fixed here.
 
 **Not verified.** Not run live. The tests call the link and the thread store directly and do not run a real hand-off during a deletion. The line was heard by a test's tap, not by a real exporter. An independent review is needed (stored data).
 
