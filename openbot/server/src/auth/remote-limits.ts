@@ -362,6 +362,12 @@ export const LEDGER: readonly LedgerEntry[] = [
   ),
   // D267: a member's notes are the person's own words about their work, read and deleted at this computer, not from a paired phone.
   ...refused("notebook", "ALL /api/freeduet/notebook/*"),
+  // D480: the stored text of an old note may hold a password: shown, kept or deleted at this computer only.
+  ...refused(
+    "old-notes",
+    "ALL /api/freeduet/old-notes",
+    "ALL /api/freeduet/old-notes/*",
+  ),
   // D227: stopping and resuming the whole team is done at this computer, not from a paired phone.
   ...refused(
     "take-back-control",

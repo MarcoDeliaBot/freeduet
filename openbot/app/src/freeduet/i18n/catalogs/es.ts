@@ -4317,6 +4317,41 @@ export const es: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Revisiones semanales",
   "notebook.reviewsLead":
     "Una vez por semana {name} repasa las ideas que descartó. Puedes leerlas y eliminarlas.",
+  "oldNotes.title": "Notas antiguas que pueden contener una contraseña",
+  "oldNotes.lead":
+    "Una nota del cuaderno de un miembro todavía puede contener una contraseña, sobre todo si se escribió antes de que cambiara el filtro de contraseñas. Aquí se buscan las notas que pueden contener una, y decides sobre cada una. No se elimina nada si no pulsas Eliminar.",
+  "oldNotes.check": "Revisar las notas",
+  "oldNotes.checking": "Revisando las notas…",
+  "oldNotes.count": "Notas que pueden contener una contraseña: {count}.",
+  "oldNotes.none": "La revisión no encontró ninguna nota que mostrar.",
+  "oldNotes.limits":
+    "La revisión no es una prueba: una contraseña puede estar escrita de una forma que no reconoce.",
+  "oldNotes.removes":
+    "Eliminar sobrescribe el texto de la nota en los archivos del miembro y quita la copia del servidor. Las citas en habilidades aprendidas se quitan, y una habilidad creada a partir de ella que aún espera tu respuesta se retira.",
+  "oldNotes.stays":
+    "No se quita: las conversaciones y los registros de tareas donde se escribió o se leyó la nota, el texto de una habilidad aprendida ya redactada, las lecciones, las revisiones semanales que la repiten, el registro de actividad, las copias hechas en los archivos de un miembro, las copias de seguridad, las exportaciones ni lo que ya se envió a un proveedor de IA.",
+  "oldNotes.review": "Revisión semanal",
+  "oldNotes.show": "Mostrar el texto guardado",
+  "oldNotes.hide": "Ocultar el texto guardado",
+  "oldNotes.inFile": "En el archivo del miembro",
+  "oldNotes.inServer": "En la copia del servidor",
+  "oldNotes.keep": "Conservar",
+  "oldNotes.deleteAll": "Eliminar todas las mostradas",
+  "oldNotes.confirm":
+    "¿Eliminar todas las notas mostradas ({count})? No se puede deshacer.",
+  "oldNotes.confirmYes": "Sí, eliminarlas",
+  "oldNotes.unreadable":
+    "Archivos de notas que no se pudieron leer: {count}. Su contenido no se muestra.",
+  "oldNotes.unreached":
+    "Sin revisar, porque no se pudieron listar sus archivos: {names}.",
+  "oldNotes.partial": "No se pudieron listar todos los archivos de: {names}.",
+  "oldNotes.kept":
+    "Notas que elegiste conservar y no se muestran aquí: {count}.",
+  "oldNotes.failed": "Sin eliminar: {count}. Revisa de nuevo.",
+  "oldNotes.changed":
+    "Cambiaron desde que se mostraron y se dejaron: {count}. Revisa de nuevo.",
+  "oldNotes.error": "No se pudieron revisar las notas.",
+  "oldNotes.actionError": "No funcionó. Revisa de nuevo.",
   // d267-end
   // D274-settings-start
   "about.title": "Acerca de",

@@ -129,6 +129,8 @@ export const MOVE: readonly MoveEntry[] = [
   move("Memories", "memory sources", "memory_sources", "owner_user_id"),
   // D446: the server's copy of the members' notebook notes is the person's.
   move("Memories", "notebook notes", "note_index", "owner_user_id"),
+  // D480: which old notes the person chose to keep (a hash of the texts, no text).
+  move("Memories", "kept old notes", "old_note_keeps", "owner_user_id"),
   // D449: a learned skill is the person's; its versions have no owner column, they are the skill's.
   move("Memories", "learned skills", "learned_skills", "owner_user_id"),
   // D454: when the person got the note about skills, and the deleted kinds that wait (a hash and a time).
@@ -523,6 +525,7 @@ export const REVIEWED: readonly NoteEntry[] = [
   note("saved_messages", "member_id", "the id of a team member, a Bot"),
   note("paper_ledger", "member_bot_id", "the id of a team member, a Bot"),
   note("note_index", "member_bot_id", "the id of a team member, a Bot"),
+  note("old_note_keeps", "member_bot_id", "the id of a team member, a Bot"),
   note("learned_skills", "member_bot_id", "the id of a team member, a Bot"),
   note("saved_logins", "username", "the person's name at a website"),
   note("scim_users", "user_name", "a directory name"),
