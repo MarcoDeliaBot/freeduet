@@ -8113,6 +8113,8 @@ member never sees a saved password are reviewed against the threat above, with o
 and the threat model; no attempt to read a password from a member's computer was made. The existing sign-in flow was
 not run.
 
+On 31 December 2026 the maintainer chose option B; it is built in section 412 (D481).
+
 ## 404. Team eval cases for learning from mistakes and the D409 skills (D473)
 
 **Asked** by the maintainer on 30 December 2026: the parts built but never run by a live member should have live cases, so that he can run them on his computer. **Nothing in this section has been run live yet.** No case was run on the eval stack, no model answered a case, and no skill was run by a member. What is below is the case text and the checks that can be made without a run.
@@ -8363,3 +8365,93 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 
 **Not verified.** Not run live, and the dialog was not seen in a browser. With CopilotKit Intelligence on, the routes are not mounted (the threads are not in this database), so the menu item answers with its general failure sentence; this was not tried. An independent review is needed (stored data).
 
+
+## 412. A saved password typed with no card, only for a member that runs no programs (D481)
+
+**Decided** by the maintainer on 31 December 2026: option B of section 403, "yes, only for members that do not run
+programs". This is switch 3 of "The person decides".
+
+**What it is.** Settings, Passwords: beside a saved https login, "Type with no card" binds it to one member, after a
+warning. From then on, when that member asks to be signed in to that exact origin in the person's own live chat turn,
+the server types the login with nobody pressing anything. In every other case the card is shown, as before. "Switch
+off" resets the computer again and gives commands back. Off by default. It is kept per person and member in
+`users.preferences` (`freeduetPasswordNoCard`, `server/src/passwords/no-card.ts`), with no table and no migration.
+Only the person's own route writes it; a remote session is refused it. No policy or approval code changes.
+
+**Ways a member's turn can run code on its computer, and how each is closed.** Two locks. The server refuses while
+any switch entry exists for the member, whatever its state or whoever holds it (`commandsOff` in
+`server/src/computer/gateway.ts`, before the approval gate, so Full access and "Always allow" do not reach it). The
+computer refuses while its seal is there (`agent-computer/src/command-seal.ts`).
+
+| Way | How it is closed |
+|---|---|
+| Commands (`computer_run_command`, `/exec`), in chat and headless turns | Server and computer refuse |
+| Scripts that skills name, package installs, builds, a downloaded or written program, a terminal | They all start through `/exec`: refused. A skill itself is text |
+| Page check and render (D416, `/render`), which runs the member's own JavaScript | Server and computer refuse |
+| A process left running, or a program changed, before the switch | The reset removes the container; the computer refuses the seal if a command has run since it started |
+| Script in the page where the password is typed | No tool evaluates script, and `javascript:`, `data:` and `file:` addresses are refused (`parseNavigateUrl`); the site's data is cleared and the page loaded again before typing |
+| Files left in the workspace | Kept, and nothing runs them without `/exec` or `/render` |
+
+`server/src/programs` and `host_run_command` run on the person's own computer, not on the member's, and are unchanged.
+The computer's service runs from its own directory, not from the workspace.
+
+**Where the switch is refused.** A computer the Docker supervisor did not make for that member (a shared computer, the
+native Windows computer, the sandbox provider, an old computer image); the published example key; an origin that is
+not https, is FreeDuet's own host or is a private or local name; another person's switch on the same member; a second
+login for one member, or a second member for one login.
+
+**The reset.** It is the existing `resetComputer`: the supervisor removes the member's container and the volume of its
+browser profiles. The workspace volume stays. It **signs the member out of every site**, and the warning says so. The
+seal then deletes any profile still there and writes a mark (the hash of a key only the server holds) on the profiles
+volume. It runs when the switch is turned on and when it is turned off.
+
+**Order, and a crash.** On: entry (`turning_on`, commands off from here), reset, seal, `on`. Off: `turning_off`, reset,
+unseal, entry removed. Unseal deletes the profiles first and the mark last, also where the supervisor could not remove
+the volume. A crash or a failure at any step leaves an entry, so commands stay off, and a password is typed only in
+state `on`. The computer accepts an unseal only with the server's key.
+
+**The person's own live turn** (`server/src/passwords/no-card-turn.ts`). The app sends the run with the sign-in
+request. The server wants its own signed, unexpired statement of that run, marked `watched` (D435), for this member,
+person and conversation, with no hand-off, continuation, routine or trigger; and in the conversation, the unanswered
+`computer_request_sign_in` call for this site and a latest user message that is not dictated. This is stricter than
+Full access, which also accepts a hand-off the server traced to a typed message.
+
+**What the computer does on the tab** (`fillSignInSealed` in `agent-computer/src/sign-in.ts`). Before D481 the
+password stayed in the field if the site kept the page. With no card:
+
+- https only, and no private address by name lookup;
+- the site's cookies and storage in that browser are cleared and the sign-in address is loaded again, so what the
+  member typed or changed on the page is gone;
+- only a plain sign-in form (one user name, one password): not a password alone (unless this call typed the name in a
+  first step), not two password fields or a new password, not other fields to fill;
+- during the typing, the member's other actions wait for their turn and `/screenshot` answers 503;
+- after it, password fields are emptied, windows the sign-in opened are closed, the address is loaded again, and if a
+  page or frame still shows the password, or cannot be asked, it is replaced by an empty one. While a verification code
+  is asked for, the page is kept (fields emptied).
+
+A try that does not sign in is not repeated by itself: the card returns until the switch is set again. Each use is
+audited as the card's sign-ins are, with `noCard: true`, member, site and outcome, never the user name or password.
+Each switch change and each refused command is audited too.
+
+**Also in this change.** A login is no longer saved under the published example key (D474 only warned); the message
+says how to replace the key. The app's sentences say that a use is confirmed unless this switch is on. No sentence in
+the app says a member never sees a password.
+
+**Limits, with the switch on.**
+
+- A page that asks for a user name and a password and does something other than sign in would be typed into, if the
+  site shows it to a visitor who is not signed in.
+- Someone who controls what the site serves, the member included if it administers that site, can receive the password.
+- The check after typing does not look inside closed shadow roots, and cannot see what a site keeps on its own side or
+  writes to the page later.
+- The address check is a name lookup made before the browser connects.
+- The conversation is the one the person's browser sends; only the run statement is signed.
+- Everyone who uses a shared member loses its commands, and can use the session the sign-in left.
+- A deleted saved login leaves the switch on (commands off) until it is switched off.
+
+**Built so far.** All of the above, in PR form; the tool description a model reads is unchanged. Verified by tests:
+the server's gate and routes against a real Postgres with the real seal over a folder, the typing in a real Chromium
+against a local site (with the address check replaced), the seal over the computer's HTTP service, and the screen in a
+DOM. **Not verified:** not run live; no real container was reset or sealed; not tried on a real site; `/screenshot`
+during a typing has no test; the HTTP test of the seal is not in CI (`bun run test:live-screen`). It needs an
+independent review.
