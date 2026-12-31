@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { AppShell } from "@/components/shell/app-shell";
+import { DeleteForeverDialog } from "@/freeduet/delete-forever/dialog";
 import { searchTextEntry } from "@/lib/search-text";
 
 export const Route = createFileRoute("/_authed/_app")({
@@ -18,6 +19,8 @@ function RouteComponent() {
     // One viewport, never scrolls: each screen scrolls inside it, under the shell's header.
     <AppShell>
       <Outlet />
+      {/* D479: asked for from the menu of a conversation. */}
+      <DeleteForeverDialog />
     </AppShell>
   );
 }

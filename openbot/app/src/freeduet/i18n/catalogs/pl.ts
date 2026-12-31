@@ -4778,6 +4778,53 @@ export const pl: Catalog<typeof EN> = {
   "roster.unpin": "Odepnij rozmowę",
   "roster.deleteMenu": "Usuń rozmowę…",
   "roster.deleteNote": "Znika dla wszystkich w rozmowie.",
+  "roster.deleteForever.menu": "Usuń na zawsze…",
+  "roster.deleteForever.title": "Usunąć „{name}” na zawsze?",
+  "roster.deleteForever.titleHidden":
+    "Usunąć na zawsze usunięte rozmowy ({count})?",
+  "roster.deleteForever.undone": "Tego nie da się cofnąć.",
+  "roster.deleteForever.removes":
+    "Z FreeDuet znikają: wiadomości, to, co członkowie zrobili i przekazali sobie na potrzeby tej rozmowy, załączniki, zapisane wiadomości, prośby o zgodę i o logowanie, zapisy rozmów głosowych oraz punkty kontrolne, wpisy dziennika i notatki o błędach członków z tych tur. Pytania, które czekają na twoją odpowiedź, i nierozpoczęte przekazania zostają anulowane.",
+  "roster.deleteForever.keeps":
+    "Nie znikają: kopie zapasowe i eksporty, pobrane pliki, pliki na komputerach członków (także kopie, tablice i notatki), zapiski z notatników członków i ich indeks w FreeDuet, które mogą cytować twoją prośbę, strony, dokumenty i slajdy w twojej bibliotece, zadania rozpoczęte stąd, to, co już zawierają pamięć, obowiązujące lekcje i skille, oraz to, co już wysłano do dostawcy AI.",
+  "roster.deleteForever.log":
+    "Dziennik aktywności zachowuje swoje wpisy, a niektóre cytują tekst z rozmów, np. zadanie od jednego członka dla drugiego, pytanie członka do ciebie, adresy stron, nazwy plików i polecenia. Rejestr poleceń na komputerze też zostaje, jeśli jest włączony.",
+  "roster.deleteForever.older":
+    "Praca, którą jeden członek wykonał dla drugiego przed tą wersją, może zostać, jeśli FreeDuet nie potrafi już ustalić, do której rozmowy należy.",
+  "roster.deleteForever.confirm": "Usuń na zawsze",
+  "roster.deleteForever.close": "Zamknij",
+  "roster.deleteForever.done": "Usunięte na zawsze: {count}.",
+  "roster.deleteForever.kept": "Zachowane: {count}.",
+  "roster.deleteForever.unclear":
+    "Fragmenty pracy członków, których nie dało się odróżnić od innej rozmowy i zostały zachowane: {count}.",
+  "roster.deleteForever.filesLeft":
+    "Część notatek roboczych członków nie została jeszcze usunięta. FreeDuet spróbuje ponownie; Ustawienia pokazują to, dopóki nie znikną.",
+  "roster.deleteForever.filesNoService":
+    "Część notatek roboczych członków nie została usunięta: usługa, która je przechowuje, nie jest tu skonfigurowana, więc FreeDuet nie może ich teraz usunąć.",
+  "roster.deleteForever.failed":
+    "Nie udało się usunąć na zawsze. Spróbuj ponownie.",
+  "roster.deleteForever.section": "Usunięte rozmowy",
+  "roster.deleteForever.stored":
+    "Usunięte rozmowy, których tekst nadal jest zapisany: {count}.",
+  "roster.deleteForever.why.notFound": "Nie ma takiej rozmowy.",
+  "roster.deleteForever.why.package":
+    "Ta rozmowa należy do instalacji i zostaje.",
+  "roster.deleteForever.why.shared":
+    "W tej rozmowie jest inna osoba lub w niej pisała, więc nie zostanie usunięta na zawsze.",
+  "roster.deleteForever.why.running":
+    "Członek nadal tu pracuje. Poczekaj, aż skończy, i spróbuj ponownie.",
+  "roster.deleteForever.why.approval":
+    "W tej rozmowie czeka otwarta prośba o zgodę. Najpierw na nią odpowiedz.",
+  "roster.deleteForever.why.routine":
+    "Rutyna pisze w tej rozmowie. Najpierw ją usuń lub przenieś.",
+  "roster.deleteForever.why.standingJob":
+    "Stałe zlecenie raportuje w tej rozmowie. Najpierw je zakończ.",
+  "roster.deleteForever.why.checkIn":
+    "Cykliczne sprawdzanie raportuje w tej rozmowie. Najpierw je wyłącz.",
+  "roster.deleteForever.why.connection":
+    "Telefon lub czat korzysta z tej rozmowy. Najpierw go odłącz.",
+  "roster.deleteForever.why.noPairing":
+    "Ta instalacja nie odróżnia cię od komputera członka. Najpierw uruchom FreeDuet jego skryptem startowym.",
   "roster.searchLabel": "Szukaj rozmów",
   "roster.searchPlaceholder": "Szukaj…",
   "roster.noLoadedMatch": "Żadna wczytana rozmowa nie pasuje do wyszukiwania",

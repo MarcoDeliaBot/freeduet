@@ -22,7 +22,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from . import agui, apply_alone, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, masking, mistakes, origin, plan_cap, report, team_log, usage_counter
+from . import agui, apply_alone, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, forget, masking, mistakes, origin, plan_cap, report, team_log, usage_counter
 from .claude_engine import ClaudeEngine
 from .engine_adapter import EngineAdapter
 from .engines import claude_choice_for
@@ -388,6 +388,17 @@ async def learning_apply(lesson: str):
 @app.delete("/learning/lessons/{lesson}")
 async def learning_switch_off(lesson: str):
     return _learning_reply(lambda: {"removed": apply_alone.switch_off(lesson, now=team_log.now_iso())})
+
+
+@app.post("/conversations/forget")
+async def conversations_forget(request: Request):
+    """D479: remove the records of threads the person deleted for good. Behind the token and the server key."""
+    threads = (await _json_body(request)).get("threads")
+    if not isinstance(threads, list) or len(threads) > 1000 or not all(isinstance(thread, str) for thread in threads):
+        return JSONResponse({"error": "threads must be a list of at most 1000 ids"}, status_code=400)
+    removed, left = await asyncio.to_thread(forget.forget_report, threads)
+    answer = {"removed": removed, **({"left": left} if left else {})}
+    return JSONResponse(answer, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/engines/panel")

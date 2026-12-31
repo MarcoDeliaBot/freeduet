@@ -91,6 +91,11 @@ export const auditEventTypes = [
    */
   "channel.deleted",
   /**
+   * D479: the person deleted conversations for good, and their messages are no longer in the database.
+   * One row per use. Payload: the channel ids and counts, never any text.
+   */
+  "channel.deleted_forever",
+  /**
    * The person starred a message ("Salva", D262), or removed the star. Ids only: the saved text is the
    * person's own and is never written to the trail.
    */
