@@ -8,6 +8,11 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A package skill a person took from a Bot stays taken (D492).** Before, the next start gave the Bot every skill the
+package lists for it again. Now a removal is recorded, and it holds until the skill is given back by hand. A skill
+removed with an older version is on again after this update: check once after you update. A database migration (0095)
+adds one table.
+
 **Backups, and a restore (D490).** `bash openbot/scripts/backup.sh` copies the database, `.env` and the engine
 settings into `~/.freeduet/backups`, `install-backup.sh` turns on a daily run, and `restore.sh` brings one back.
 Nothing turns the daily run on by itself. Linux and WSL 2; built and tested in CI, not run live.

@@ -8784,3 +8784,26 @@ No approval rule, limit or card changed. The case `cam-12` is unchanged.
 **Built so far.** The three scripts, `openbot/scripts/backup.test.ts` (fake Docker), and the CI job `backup and restore trial`, which restores into a real PostgreSQL after every volume was removed.
 
 **Not verified.** Not run live. Not run on a second disk. The timer was not run by a real systemd. A restore on a second physical machine was not tried. An independent review is needed (stored data and secrets).
+
+## 423. A package skill a person took from a member stays taken (D492)
+
+**D492. Why.** `synchronizeTenantPackage` (`openbot/server/src/tenant-package.ts`) runs at every start. It takes back the skill grants the package made for its Bots, those with the mark `tenant-package`, and writes them again from the list in the package. It could not tell a grant it had never written from one a person had removed, so a skill taken from a member was back after the next start. It is the same fault D488 fixed for hand-off permissions (section 419).
+
+**Decision.** (1) A new table `removed_skill_grants` holds which member, which skill (by its slug), who removed it and when. (2) Removing a skill from a member of a package (`DELETE /api/plugins/grants` of kind `skill`) writes a row in the transaction that deletes the grant. Uninstalling a skill writes a row for each member of a package that held it, in the transaction that deletes the skill. (3) The sync leaves out of its list the members that have a row, so a grant with the package's mark that stands beside a row is taken back and not written again. A grant with any other mark is left alone. (4) Giving the skill back by hand deletes the row, in the transaction that writes the grant. The grant then carries the person's mark, not the package's, so it stays even if the package later stops listing the skill for that member. (5) The rows go with the member's `agents` row (foreign key, cascade). There is no foreign key to `skills`, so they stay when the skill is uninstalled. (6) The store's audit lines say what was kept: `plugin_revoked` carries `staysRemoved: true`, and `skill_uninstalled` lists the members in `takenFrom`. A start writes no audit line for a skill it leaves out.
+
+**Unchanged.** Who may remove or give a skill, and who may uninstall one (`plugins/route-groups/grants.ts` and `skills.ts`, not edited): a package skill has no owner, so it takes an administrator. A skill only gives a member instructions: tools, approvals and engines are not touched. Undo in chat (`settings-in-chat/changes.ts`) deletes the grants of a member the person added in chat, and such a member belongs to no package, so it writes no row.
+
+**What changes for the person.** A package skill switched off for a member on the admin's Skills page stays off after a restart and after a later update. Switching it on brings it back. No screen changed.
+
+**Limits.**
+- A skill removed with a build from before this change has no record. It is back after the update and stays until it is removed once more.
+- Uninstalling a package skill does not keep it out of the catalogue: the next start writes the skill again, as before. The members that held it when it was uninstalled do not get it. A listed member that held no grant of it at that moment, and has no record, does. One way to get there: a person edits a package skill, a start then takes the package's grants of it back (the skill is now theirs), and they uninstall it.
+- A person who writes a skill of their own under the slug of an uninstalled package skill keeps it, and the package grants nothing for that name, as before.
+- When the package stops shipping a skill, or stops listing it for a member, the record stays, so the member does not get it if the package lists it again. A skill the package renames has a new slug and is given.
+- The record is by slug and is written for any skill removed from a member of a package, also one a person wrote. If that skill is later uninstalled and the package ships a skill of the same name, that member does not get it until a person gives it.
+- A build from before this change does not read the table: going back to one gives the removed skills again at its start. The first start after updating again takes them back.
+- The sync runs before its own server takes requests. With a second server on the same database, a removal made while the other one is syncing can find no row to delete and record nothing; the skill then shows as on, and removing it again records it. That set-up has no test of its own.
+
+**Built so far.** The above: `db/schema/removed-skills.ts`, migration `0095_removed_skill_grants`, `freeduet/removed-skills.ts`, and calls to it from `plugins/plugin-store/grants.ts`, `plugins/plugin-store/skills.ts` and `tenant-package.ts`; `removed_by` is listed with the other "who did it" columns for the move from single-user to sign-in (`freeduet/adopt/registry.ts`, and section 2.2 of `docs/design/single-user-to-sign-in.md`). Test `server/tests/freeduet-skill-removal.integration.test.ts` on PostgreSQL: removal, giving back and uninstall through the real routes, the package sync as at a start, and Undo in chat.
+
+**Not verified.** Not run live, and no start of the whole server was made with a removed skill. The pages were not opened in a browser.
