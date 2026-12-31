@@ -8895,11 +8895,12 @@ The order of the deletion is unchanged. It removes threads and lock rows by ever
   - a Bot created with an outside address (`isOutsideEndpoint` of the address sent; the deployment's own Bot that a creation with no address may fall back to is not the address sent);
   - an edit that moves a Bot from no address, or from one agent-freeduet serves, to an outside one, when it has no list;
   - a copy of an outside agent that has no list. A copy of one with a list carries that list, as before.
+- **A copy made while an edit is saved** waits for it. `duplicate` takes a shared lock on the source's profile row before it reads, and states READ COMMITTED (the lesson of D491, section 422). Without the lock, an edit that committed between its two reads could give an outside copy with no list. It cannot deadlock with an edit or with the `PUT`: the copy holds that one shared lock on the source and waits for no other row of it.
 - **Audit.** When the server writes the default, the route writes `bot.callback_tools_changed` with the person, the Bot, the list and `default: true`.
 - **Giving memory back** is the existing `PUT /api/agents/:agentId/callback-tools` and the boxes on the Setup page. The page was read, not changed: `bot-profile/setup.tsx` draws `OutsideToolsPanel` for an outside agent the person can manage, and the panel ticks a group only when the list holds all its names.
 - **No migration, no new route.** Who may create, change or copy a Bot is unchanged.
 
-**Tests.** `server/tests/outside-agent-memory-default-d493.integration.test.ts`, through the agent routes, the callback route and the real stores: 13 cases. Six fail on the code before this change; the other seven hold behaviour that does not change.
+**Tests.** `server/tests/outside-agent-memory-default-d493.integration.test.ts`, through the agent routes, the callback route and the real stores: 14 cases. Seven fail on the code before this change; the other seven hold behaviour that does not change. The case of a copy during an edit holds the profile row from a second connection, as an edit does; it fails without the lock.
 
 **Limits.**
 

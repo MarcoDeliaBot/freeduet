@@ -671,68 +671,78 @@ export function createAgentProfileStore(
     },
 
     duplicate(actor, id) {
-      return database.transaction(async (transaction) => {
-        const source = await findAccessibleProfile(transaction, actor, id);
-        if (!source) throw new AgentNotFoundError(id);
+      return database.transaction(
+        async (transaction) => {
+          /*
+           * D493: the source is read twice below, and an edit that commits between the two could make the copy
+           * an outside agent judged by the old address: no list, memory on. An edit locks this row before it
+           * writes, so the two reads see one state. Read committed: after the wait they see what it committed.
+           * No deadlock: this holds only this shared lock on the source and never waits for another of its rows.
+           */
+          await lockProfileReadRow(transaction, id);
+          const source = await findAccessibleProfile(transaction, actor, id);
+          if (!source) throw new AgentNotFoundError(id);
 
-        /*
-         * The stored row, because a profile does not carry what a copy has to reproduce.
-         *
-         * `AgentProfile` projects `endpoint` out of the configuration and nothing else, which is all
-         * an edit form needs and half of what this needs: a `built_in` coworker has no endpoint and
-         * a prompt instead. Read here rather than widened into the profile, so the DTO every surface
-         * gets does not start carrying a Bot's instructions. Inside the transaction, and after the
-         * access check, so this cannot read a row the caller may not see.
-         */
-        const [stored] = await transaction
-          .select({ type: agents.type, configuration: agents.configuration })
-          .from(agents)
-          .where(eq(agents.id, id))
-          .limit(1);
-        if (!stored) throw new AgentNotFoundError(id);
+          /*
+           * The stored row, because a profile does not carry what a copy has to reproduce.
+           *
+           * `AgentProfile` projects `endpoint` out of the configuration and nothing else, which is all
+           * an edit form needs and half of what this needs: a `built_in` coworker has no endpoint and
+           * a prompt instead. Read here rather than widened into the profile, so the DTO every surface
+           * gets does not start carrying a Bot's instructions. Inside the transaction, and after the
+           * access check, so this cannot read a row the caller may not see.
+           */
+          const [stored] = await transaction
+            .select({ type: agents.type, configuration: agents.configuration })
+            .from(agents)
+            .where(eq(agents.id, id))
+            .limit(1);
+          if (!stored) throw new AgentNotFoundError(id);
 
-        // `auth` is a vault reference and is deliberately not carried: see `runForDuplicate`.
-        const run = runForDuplicate(stored, managedConfiguration);
-        // After the source read, so a source that brings its own endpoint or its own prompt needs no
-        // managed Bot to fall back to.
-        if (!run) {
-          throw new ManagedAgentUnavailableError();
-        }
-        // D493: a copy of an outside agent with no list starts with the memory tools off.
-        const byDefault =
-          source.callbackTools === null &&
-          isOutsideEndpoint(source.endpoint) &&
-          isOutsideEndpoint(endpointOf(run.configuration));
-        const duplicateId = newAgentId();
-        await transaction.insert(agents).values({
-          id: duplicateId,
-          name: source.name,
-          type: run.type,
-          configuration: run.configuration,
-        });
-        await transaction.insert(agentProfiles).values({
-          agentId: duplicateId,
-          ownerUserId: actor.id,
-          title: source.title,
-          roleDescription: source.roleDescription,
-          avatarSeed: source.avatarSeed,
-          visibility: "private",
-          // D482: a copy is held to the same list. A list only narrows, so carrying it can lift nothing.
-          callbackTools: byDefault
-            ? defaultOutsideToolList()
-            : source.callbackTools,
-        });
+          // `auth` is a vault reference and is deliberately not carried: see `runForDuplicate`.
+          const run = runForDuplicate(stored, managedConfiguration);
+          // After the source read, so a source that brings its own endpoint or its own prompt needs no
+          // managed Bot to fall back to.
+          if (!run) {
+            throw new ManagedAgentUnavailableError();
+          }
+          // D493: a copy of an outside agent with no list starts with the memory tools off.
+          const byDefault =
+            source.callbackTools === null &&
+            isOutsideEndpoint(source.endpoint) &&
+            isOutsideEndpoint(endpointOf(run.configuration));
+          const duplicateId = newAgentId();
+          await transaction.insert(agents).values({
+            id: duplicateId,
+            name: source.name,
+            type: run.type,
+            configuration: run.configuration,
+          });
+          await transaction.insert(agentProfiles).values({
+            agentId: duplicateId,
+            ownerUserId: actor.id,
+            title: source.title,
+            roleDescription: source.roleDescription,
+            avatarSeed: source.avatarSeed,
+            visibility: "private",
+            // D482: a copy is held to the same list. A list only narrows, so carrying it can lift nothing.
+            callbackTools: byDefault
+              ? defaultOutsideToolList()
+              : source.callbackTools,
+          });
 
-        const duplicate = await findAccessibleProfile(
-          transaction,
-          actor,
-          duplicateId,
-        );
-        if (!duplicate) throw new AgentNotFoundError(duplicateId);
-        return byDefault
-          ? { ...duplicate, defaultToolsWritten: true as const }
-          : duplicate;
-      });
+          const duplicate = await findAccessibleProfile(
+            transaction,
+            actor,
+            duplicateId,
+          );
+          if (!duplicate) throw new AgentNotFoundError(duplicateId);
+          return byDefault
+            ? { ...duplicate, defaultToolsWritten: true as const }
+            : duplicate;
+        },
+        { isolationLevel: "read committed" },
+      );
     },
 
     setHidden(actor, id, hidden) {

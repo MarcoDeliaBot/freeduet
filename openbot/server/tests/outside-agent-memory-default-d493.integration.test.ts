@@ -24,8 +24,11 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { testEnvironment } from "./support/environment";
 
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
+/* The second connection, standing in for an edit that is being saved. */
+const editor = createDatabase(testDatabaseUrl(), TEST_POOL);
 const suite = randomUUID().slice(0, 8);
 const OWNER = `d493_owner_${suite}`;
+const OWNER_EMAIL = `${OWNER}@example.test`;
 const SHARED_TOKEN = "d493-deployment-token";
 
 /** Every built-in tool but the memory ones, written out so a change to the groups is seen here. */
@@ -106,7 +109,7 @@ const requireUser: MiddlewareHandler<{ Variables: AppVariables }> = async (
   context,
   next,
 ) => {
-  context.set("actor", owner as AppVariables["actor"]);
+  context.set("actor", { ...owner, email: OWNER_EMAIL } as never);
   await next();
 };
 const routesOn = (store: typeof profiles) => {
@@ -239,7 +242,7 @@ const rows = async (botId: string, eventType: string) =>
 const listRows = (botId: string) => rows(botId, "bot.callback_tools_changed");
 const defaultRow = (botId: string) => ({
   bot: botId,
-  actor: "unknown",
+  actor: OWNER_EMAIL,
   tools: WITHOUT_MEMORY,
   default: true,
 });
@@ -252,7 +255,7 @@ beforeAll(async () => {
   delete process.env.FREEDUET_ROUTER;
   await database
     .insert(users)
-    .values({ id: OWNER, name: OWNER, email: `${OWNER}@example.test` });
+    .values({ id: OWNER, name: OWNER, email: OWNER_EMAIL });
 });
 
 afterAll(async () => {
@@ -262,6 +265,8 @@ afterAll(async () => {
   else process.env.FREEDUET_ROUTER = previousRouter;
   await database.delete(agents).where(inArray(agents.id, made));
   await database.delete(users).where(eq(users.id, OWNER));
+  await editor.$client.close();
+  await database.$client.close();
 });
 
 describe("a new outside agent", () => {
@@ -272,6 +277,13 @@ describe("a new outside agent", () => {
     expect(agent.callbackTools).toEqual(WITHOUT_MEMORY);
     expect(await listOf(agent.id)).toEqual(WITHOUT_MEMORY);
     expect(await listRows(agent.id)).toEqual([defaultRow(agent.id)]);
+    const [row] = await database
+      .select({ actorUserId: auditEvents.actorUserId })
+      .from(auditEvents)
+      .where(
+        sql`${auditEvents.payload}->>'bot' = ${agent.id} and ${auditEvents.eventType} = 'bot.callback_tools_changed'`,
+      );
+    expect(row?.actorUserId).toBe(OWNER);
     expect(agent).not.toHaveProperty("defaultToolsWritten");
   });
 
@@ -439,5 +451,60 @@ describe("a copy", () => {
       expect(await listOf(duplicate.id)).toEqual(list);
       expect(await listRows(duplicate.id)).toEqual([]);
     }
+  });
+
+  test("made while an edit moves the source outside waits for it, and is not left with memory on", async () => {
+    const source = await seeded(memberUrl);
+    const held = Promise.withResolvers<number>();
+    const release = Promise.withResolvers<void>();
+    // What an edit does, on its own connection: the profile row locked, then both rows written.
+    const edit = editor.transaction(async (transaction) => {
+      await transaction
+        .select({ agentId: agentProfiles.agentId })
+        .from(agentProfiles)
+        .where(eq(agentProfiles.agentId, source))
+        .for("update");
+      const [self] = await transaction.execute<{ pid: number }>(
+        sql`select pg_backend_pid() as pid`,
+      );
+      held.resolve(Number(self?.pid));
+      await release.promise;
+      await transaction
+        .update(agents)
+        .set({ configuration: { endpoint: outsideUrl } })
+        .where(eq(agents.id, source));
+      await transaction
+        .update(agentProfiles)
+        .set({ callbackTools: WITHOUT_MEMORY })
+        .where(eq(agentProfiles.agentId, source));
+    });
+    const holder = await held.promise;
+
+    let settled = false;
+    const copying = copy(source).finally(() => {
+      settled = true;
+    });
+    try {
+      let waiting = false;
+      for (let tries = 0; tries < 300 && !waiting && !settled; tries++) {
+        const [blocked] = await database.execute<{ count: number }>(
+          sql`select count(*)::int as count from pg_stat_activity where ${holder} = any(pg_blocking_pids(pid))`,
+        );
+        waiting = Number(blocked?.count) > 0;
+        if (!waiting) await Bun.sleep(10);
+      }
+      expect({ waiting, settled }).toEqual({ waiting: true, settled: false });
+    } finally {
+      release.resolve();
+      await edit;
+      await copying.catch(() => {});
+    }
+
+    const duplicate = await copying;
+    expect(duplicate.outsideAgent).toBe(true);
+    expect(await listOf(duplicate.id)).toEqual(WITHOUT_MEMORY);
+    expect((await call(duplicate.id, "recall_personal_memory")).text).toContain(
+      "not on the list",
+    );
   });
 });

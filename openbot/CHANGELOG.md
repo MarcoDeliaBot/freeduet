@@ -10,8 +10,9 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 **A new Bot at another address starts with the memory tools off (D493).** A Bot connected from now on has a list without
 the four memory tools, also when an edit moves a built-in Bot or a member's address to one of its own, and on a copy of
-an outside Bot that has no list. Tick the memory boxes on its Setup page to give them back. Outside Bots already
-connected keep what they have. What a run is told, remembered facts included, is not changed. No database migration.
+an outside Bot that has no list. Tick the memory boxes on its Setup page to give them back. A built-in Bot given an
+address this way keeps the memory tools in its own runs: the list holds it at the callback route only. Outside Bots
+already connected keep what they have. What a run is told, remembered facts included, is not changed. No database migration.
 
 **A package skill a person took from a Bot stays taken (D492).** Before, the next start gave the Bot every skill the
 package lists for it again. Now a removal is recorded, and it holds until the skill is given back by hand. A skill

@@ -11,8 +11,8 @@ const GROUPS = Object.keys(OUTSIDE_TOOL_GROUPS) as OutsideToolGroup[];
 
 /**
  * D482: which of the server's own built-in tools an outside agent may use. One box per group; every box ticked
- * stores no list, which is how a Bot starts. A box can only take a tool away: what the Bot may call at all is
- * decided where it always was.
+ * stores no list. An outside agent connected since D493 starts with the memory boxes unticked. A box can only
+ * take a tool away: what the Bot may call at all is decided where it always was.
  */
 export function OutsideToolsPanel({
   agentId,
