@@ -6,6 +6,7 @@
 #   bash openbot/scripts/restore.sh <backup folder>              into an installation with no data
 #   bash openbot/scripts/restore.sh --replace <backup folder>    over data: asks you to type a word, and
 #                                                                backs up what is there first
+#   --from-newer-version                                         restore a backup of a newer version
 #
 # The backup is checked first (sha256 of each file, and `pg_restore --list`); when the check fails,
 # neither the database nor the settings are touched. FreeDuet has to be stopped.
@@ -23,6 +24,7 @@ RESTORE_FROM_PWD="$PWD"
 
 FROM=""
 REPLACE=false
+FROM_NEWER=false
 STARTED_POSTGRES=false
 CHANGING=false
 # The settings file to show in messages and to write.
@@ -51,11 +53,12 @@ stopped_halfway() {
 
 restore_usage() {
   cat <<'EOF'
-Usage: bash openbot/scripts/restore.sh [--replace] <backup folder>
+Usage: bash openbot/scripts/restore.sh [--replace] [--from-newer-version] <backup folder>
 
 Brings a backup made by backup.sh back: the database, .env and the engine settings. Stop FreeDuet
 first (bash scripts/stop.sh). Over data that is there it needs --replace and a typed word, and it
-backs up what is there first.
+backs up what is there first. A backup made by a newer version than this folder is refused unless you
+add --from-newer-version.
 EOF
 }
 
@@ -64,6 +67,7 @@ parse_restore_args() {
     case "$1" in
       -h|--help) restore_usage; exit 0 ;;
       --replace) REPLACE=true; shift ;;
+      --from-newer-version) FROM_NEWER=true; shift ;;
       -*) refuse "Unknown argument: $1. Try --help." ;;
       *)
         [ -z "$FROM" ] || refuse "Name one backup folder."
@@ -81,6 +85,56 @@ check_backup() {
   if ! docker run --rm -i --network none --entrypoint pg_restore "$PG_IMAGE" --list < "$FROM/database.dump" >/dev/null 2>&1; then
     refuse "The copy of the database cannot be read (pg_restore --list), so it was not used." \
       "If Docker could not get the image $PG_IMAGE, try again when it can."
+  fi
+}
+
+# Was the backup made by a newer version than this code? Told by the database migrations it had applied,
+# and by its commit, which this checkout has to contain. A commit git cannot tell about counts as newer.
+check_version() {
+  local commit applied have journal="$ROOT/server/drizzle/meta/_journal.json" newer=false
+  commit="$(record_value "$FROM" commit)"
+  if [ -n "$commit" ] && ! git -C "$REPO_ROOT" merge-base --is-ancestor "$commit" HEAD 2>/dev/null; then
+    newer=true
+  fi
+  applied="$(record_value "$FROM" fingerprint)"
+  applied="${applied##*journal=}"
+  if [[ "$applied" =~ ^[0-9]+$ ]] && [ -f "$journal" ]; then
+    have="$(grep -c '"tag"' "$journal")"
+    [ "$applied" -le "$have" ] || newer=true
+  fi
+  [ "$newer" = true ] || return 0
+  if [ "$FROM_NEWER" != true ]; then
+    refuse "This backup was made by a newer version than the code in this folder (commit ${commit:-unknown}), or git cannot tell that it is not." \
+      "Update this folder to that version (git checkout ${commit:-<commit>}) and run this again, or add --from-newer-version."
+  fi
+  red "Warning: this backup was made by a newer version than the code in this folder. FreeDuet may not start"
+  red "on it, or may work wrongly, until you update this folder to that version."
+}
+
+# What comes back, said before anything is written. $1 is "replace" or "empty".
+say_what_comes_back() {
+  local made
+  made="$(record_value "$FROM" made)"
+  say ""
+  if [ "$1" = replace ]; then
+    say "This replaces, with the backup made $made (UTC):"
+    say "  - the database of the Docker project $COMPOSE_PROJECT"
+    say "  - openbot/$ENV_NAME"
+    say "  - your engine settings and keys: a paid engine you switched off since then, or a key you removed since, comes back"
+  else
+    say "The database here is empty. The backup made $made (UTC) brings back, as they were then:"
+    say "  - the database and openbot/$ENV_NAME"
+    say "  - engine settings and keys, where there are none now: a paid engine switched off since, or a key removed since, comes back"
+  fi
+  say "With the database, as it was then:"
+  say "  - permissions: Full access for a member, a routine or trigger allowed to act with no card, a hand-off permission removed since"
+  say "  - routines and queued or approved work, which can run again: a routine may send again what it already sent"
+  if [ "$1" = replace ]; then
+    say "The record of what paid engines cost is left as it is now; where there is none, the backup's older one is put back."
+    say "What is there now is backed up first."
+  else
+    say "Where there is no record of what paid engines cost, the backup's older one is put back, so the spending limits"
+    say "count less than was spent."
   fi
 }
 
@@ -147,10 +201,7 @@ check_quiet() {
 
 confirm_replace() {
   local answer=""
-  say ""
-  say "This replaces the database of the Docker project $COMPOSE_PROJECT, and $ENV_NAME, with the backup"
-  say "made $(record_value "$FROM" made) (UTC). What you did since then goes back to how it was, permissions and"
-  say "settings included. What is there now is backed up first."
+  say_what_comes_back replace
   printf 'Type replace to go on: '
   IFS= read -r answer || answer=""
   say ""
@@ -189,8 +240,11 @@ restore_settings() {
   fi
   if [ "$HAD_ENV" = true ] && [ -z "$BACKUP_DIR" ]; then
     aside="$ENV_FILE.before-restore-$(date -u +%Y%m%d-%H%M%SZ)"
-    ( umask 077; cp "$ENV_FILE" "$aside" ) || stopped_halfway "could not keep the $ENV_NAME that was there"
+    copy_without_plan_token "$ENV_FILE" "$aside" || stopped_halfway "could not keep the $ENV_NAME that was there"
     say "  the $ENV_NAME that was here is kept as ${aside##*/}"
+    if [ "$ENV_LEFT_OUT" = true ]; then
+      say "  its line with a Claude plan token is not kept in that saved copy: you may have to sign in again"
+    fi
   fi
   temp="$ENV_FILE.restore.$$"
   if ! ( umask 077; cp "$FROM/env.copy" "$temp" ) || ! mv -f "$temp" "$ENV_FILE"; then
@@ -276,6 +330,7 @@ restore_main() {
   info "Checking the backup"
   take_lock
   check_backup
+  check_version
 
   if [ -f "$ENV_FILE" ]; then
     HAD_ENV=true
@@ -300,15 +355,15 @@ restore_main() {
     make_backup "$parent" before-restore run || refuse "What is there now could not be backed up, so nothing is replaced."
     [ "$ENGINES_STATE" != not-read ] || refuse "The engine settings that are there could not be backed up, so nothing is replaced."
     say "  saved in $BACKUP_DIR"
+    if [ "$ENV_LEFT_OUT" = true ]; then
+      say "  the line of $ENV_NAME with a Claude plan token is not kept in that saved copy: you may have to sign in again"
+    fi
     check_quiet
+  else
+    say_what_comes_back empty
   fi
 
   info "Restoring"
-  local commit
-  commit="$(record_value "$FROM" commit)"
-  if [ -n "$commit" ] && ! git -C "$REPO_ROOT" merge-base --is-ancestor "$commit" HEAD 2>/dev/null; then
-    say "  note: this code does not contain the version the backup was made with ($(record_value "$FROM" version))."
-  fi
   restore_the_database
   restore_role_password
   restore_settings

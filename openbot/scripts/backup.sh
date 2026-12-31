@@ -359,6 +359,8 @@ remove_leftovers() {
 
 # Make $1 (and nothing above it that exists) private, and say whether this disk keeps that.
 private_folder() {
+  # Never through a link: the mode of whatever it points at is not this script's to change.
+  [ ! -L "$1" ] || { red "$1 is a link, so nothing was changed through it."; return 1; }
   ( umask 077; mkdir -p "$1" ) 2>/dev/null || return 1
   chmod 700 "$1" 2>/dev/null
   [ "$(file_mode "$1")" = 700 ]
@@ -398,8 +400,9 @@ in_agent() {
   fi
 }
 
-# Answers, for each name asked, whether it is a plain file, or something else in its place.
-PROBE='for f in "$@"; do d=${f%/*}; if [ -L "$d" ] || [ -L "$f" ]; then echo "other $f"; elif [ -f "$f" ]; then echo "file $f"; elif [ -e "$f" ]; then echo "other $f"; fi; done; echo end'
+# Answers, for each name asked, whether it is a plain file, a plain file that holds a Claude plan token (told
+# inside the container, so that such a file is never read out), or something else in its place.
+PROBE='for f in "$@"; do d=${f%/*}; if [ -L "$d" ] || [ -L "$f" ]; then echo "other $f"; elif [ -f "$f" ]; then s=0; LC_ALL=C grep -a -q -E "sk-ant-o(at|rt)" "$f" || s=$?; case $s in 0) echo "token $f";; 1) echo "file $f";; *) echo "other $f";; esac; elif [ -e "$f" ]; then echo "other $f"; fi; done; echo end'
 
 # `compose run` can print the image build on standard output before the container starts, so what is read
 # from the file is only what follows this line.
@@ -443,6 +446,10 @@ copy_engines() {
       bad=$((bad + 1))
       continue
     fi
+    if printf '%s\n' "$answer" | grep -Fx "token $DATA_DIR/$name" >/dev/null; then
+      red "  engine settings: $name holds a Claude plan token, which is not copied"
+      continue
+    fi
     printf '%s\n' "$answer" | grep -Fx "file $DATA_DIR/$name" >/dev/null || continue
     ( umask 077; mkdir -p "$into/keys" ) || return 0
     if ! read_from_agent "$how" "$DATA_DIR/$name" "$into/$name"; then
@@ -480,16 +487,32 @@ engines_how_now() {
 # One backup, and checking one
 # ---------------------------------------------------------------------------------------------------
 
-# The `.env` copy: byte for byte, except a line that holds a Claude plan token. It copies SETTINGS_FILE, which
-# is `.env` except when restore.sh saves what is there in a folder that has no `.env` yet.
+# A copy of a settings file: byte for byte, except a line that holds a Claude plan token (the variable
+# CLAUDE_CODE_OAUTH_TOKEN with a value, or a value of the sk-ant-oat / sk-ant-ort shape). $1 from, $2 to.
+# Sets ENV_LEFT_OUT. LC_ALL=C and -a: a byte that is not UTF-8 must not drop a line. A grep that fails
+# (status above 1) fails the copy, so a cut-off file does not pass.
+ENV_LEFT_OUT=false
+copy_without_plan_token() {
+  local pattern='^[[:space:]]*(export[[:space:]]+)?CLAUDE_CODE_OAUTH_TOKEN=.|sk-ant-o(at|rt)' found=0 status=0
+  ENV_LEFT_OUT=false
+  LC_ALL=C grep -a -E "$pattern" "$1" >/dev/null 2>&1 || found=$?
+  case "$found" in
+    0)
+      ( umask 077; LC_ALL=C grep -a -v -E "$pattern" "$1" > "$2" ) || status=$?
+      [ "$status" -le 1 ] && [ -f "$2" ] || return 1
+      ENV_LEFT_OUT=true
+      ;;
+    1) ( umask 077; cp "$1" "$2" ) && cmp -s "$1" "$2" ;;
+    *) return 1 ;;
+  esac
+}
+
+# The `.env` of the backup. It copies SETTINGS_FILE, which is `.env` except when restore.sh saves what is
+# there in a folder that has no `.env` yet.
 copy_env() {
-  local pattern='^[[:space:]]*(export[[:space:]]+)?CLAUDE_CODE_OAUTH_TOKEN=.|sk-ant-o(at|rt)'
-  if grep -E "$pattern" "$SETTINGS_FILE" >/dev/null 2>&1; then
-    ( umask 077; grep -vE "$pattern" "$SETTINGS_FILE" > "$1" )
-    [ -f "$1" ] || return 1
+  copy_without_plan_token "$SETTINGS_FILE" "$1" || return 1
+  if [ "$ENV_LEFT_OUT" = true ]; then
     say "  settings: a line of $ENV_NAME holds a Claude plan token; it was left out of the copy"
-  else
-    ( umask 077; cp "$SETTINGS_FILE" "$1" ) && cmp -s "$SETTINGS_FILE" "$1"
   fi
 }
 
@@ -605,17 +628,35 @@ backup_bytes() {
 # The second place (--also)
 # ---------------------------------------------------------------------------------------------------
 
+# Whether "<$1>/FreeDuet backups" can hold a backup. The run asks before it copies, and install-backup.sh
+# asks before it installs (--check-also). Leaves nothing behind.
+check_second_place() {
+  local place="$1" parent="$1/FreeDuet backups" first probe mode
+  [ -d "$place" ] || { red "The second place is not there: $place"; return 1; }
+  outside_repository "$parent" || { red "The second place is inside the repository: $place"; return 1; }
+  [ ! -L "$parent" ] || { red "$parent is a link, so nothing was written through it."; return 1; }
+  if [ -e "$parent" ]; then
+    probe="$parent"
+    private_folder "$probe" && mode=700 || mode=""
+  else
+    probe="$(mktemp -d "$place/.freeduet-check-XXXXXX" 2>/dev/null)" || { red "Could not write in $place."; return 1; }
+    chmod 700 "$probe" 2>/dev/null
+    mode="$(file_mode "$probe")"
+    rmdir "$probe" 2>/dev/null
+  fi
+  [ "$mode" = 700 ] || { red "Could not make a private folder in $place (full, not writable, or a disk that keeps no file permissions)."; return 1; }
+  first="$(backups_folder)" || return 0
+  [ "$(real_place "$parent")" != "$(real_place "$first")" ] || { red "The second place is the first one: $place"; return 1; }
+}
+
 # Copy the checked backup $1 into "<$2>/FreeDuet backups". The named folder must exist already: a disk
 # that is not there must not become a new folder on this one.
 copy_to_second_place() {
   local from="$1" place="$2" parent name file
   parent="$place/FreeDuet backups"
   name="${from##*/}"
-  [ -d "$place" ] || { red "The second place is not there: $place"; return 1; }
-  outside_repository "$parent" || { red "The second place is inside the repository: $place"; return 1; }
-  [ ! -L "$parent" ] || { red "$parent is a link, so nothing was written through it."; return 1; }
-  private_folder "$parent" || { red "Could not make a private folder in $place (full, not writable, or a disk that keeps no file permissions)."; return 1; }
-  [ "$(cd "$parent" && pwd -P)" != "$(cd "${from%/*}" && pwd -P)" ] || { red "The second place is the first one: $place"; return 1; }
+  check_second_place "$place" || return 1
+  private_folder "$parent" || { red "Could not make a private folder in $place."; return 1; }
   remove_leftovers "$parent"
   [ ! -e "$parent/$name" ] || { red "$parent/$name is already there"; return 1; }
   new_partial "$parent" "$name" || { red "Could not write in $parent."; return 1; }
@@ -630,6 +671,7 @@ copy_to_second_place() {
   fi
   PARTIAL=""
   say "  second copy: $parent/$name"
+  say "  Its permissions bind Linux accounts. On a Windows drive under WSL 2, Windows accounts read it by the drive's own permissions."
   prune_backups "$parent" "$KEEP" "$parent/$name"
 }
 
@@ -683,6 +725,10 @@ parse_args() {
     case "$1" in
       -h|--help) usage; exit 0 ;;
       --status) STATUS_ONLY=true; shift ;;
+      --check-also)
+        [ $# -ge 2 ] && [ -n "$2" ] || refuse "--check-also needs a folder."
+        check_second_place "$2" || exit 1
+        exit 0 ;;
       --keep)
         [ $# -ge 2 ] && [[ "$2" =~ $number ]] && [ "${#2}" -le 4 ] && [ "$2" -ge 1 ] || refuse "--keep needs a number of 1 or more, such as --keep 7."
         KEEP="$((10#$2))"; shift 2 ;;
@@ -702,11 +748,13 @@ check_env_name() {
   [[ "$ENV_NAME" =~ ^\.env(\.[A-Za-z0-9_-]+)?$ ]] || refuse "OPENBOT_ENV_FILE must name a file beside docker-compose.yml, such as .env.eval."
 }
 
-# Wait until the database answers, for the daily run of a computer that has just been switched on.
+# Wait until the database answers and agent-freeduet runs (unless the router is off), for the daily run of
+# a computer that has just been switched on. After the wait the run goes on as things are.
 wait_for_database() {
   local i=0
   while [ "$i" -lt "$WAIT" ]; do
-    [ -n "$(postgres_containers)" ] && [ "$(sql_value "$PG_DB" "select 1" || true)" = 1 ] && return 0
+    [ -n "$(postgres_containers)" ] && [ "$(sql_value "$PG_DB" "select 1" || true)" = 1 ] \
+      && [ "$(engines_how_now)" != no-service ] && return 0
     sleep 5
     i=$((i + 5))
   done

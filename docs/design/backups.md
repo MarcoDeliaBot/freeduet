@@ -18,14 +18,16 @@ It builds D92 (automatic backups on a visible schedule, kept on the person's com
 | File in the backup | What it is |
 |---|---|
 | `database.dump` | The whole database, `pg_dump -Fc -C`, taken online inside the postgres container. It holds the conversations and memory kept on this computer (`FREEDUET_INTELLIGENCE=off`), routines, approvals, pages, attachments, saved logins and connected apps (sealed with the key in `.env`), and the activity log. |
-| `env.copy` | `openbot/.env`, byte for byte. One exception: a line that holds a Claude plan token is left out. |
+| `env.copy` | `openbot/.env`, byte for byte, except the lines described under this table. |
 | `role-password.sql` | The database user's password as its stored hash, as the update keeps it. |
 | `engines/engines.yaml` | The engine order and choices written by the Engines page. |
 | `engines/engine-ledger.json` | What paid engines have cost, which the spending limits are counted from. |
 | `engines/keys/<provider>` | The API keys typed on the Engines page, one file per provider: `ollama`, `llamacpp`, `lmstudio`, `freellmapi`, `groq`, `cerebras`, `google`, `kilo`, `anonrouter`, `zai`, `mistral`, `openrouter`, `cloudflare`, `anthropic-api`, `kimi-api`, `mistral-api`, `xai`, `openai-api`, `zai-paid`, `google-paid`. |
 | `record.txt` | Time, version and commit, the size and sha256 of each file above that is there. |
 
-The engine files are read from `/data` in the `agent-freeduet` service, by name. A link in the place of one of them is not followed, and a key file that holds a Claude plan token is not copied.
+**What is left out of `.env`.** Two things are recognised: a line that sets `CLAUDE_CODE_OAUTH_TOKEN` to a value (with or without `export`), and a line that contains `sk-ant-oat` or `sk-ant-ort`. A plan token kept under another name and in another shape would be copied with the rest of `.env`.
+
+The engine files are read from `/data` in the `agent-freeduet` service, by name. A link in the place of one of them is not followed. A file that contains `sk-ant-oat` or `sk-ant-ort` is told apart inside the container and is not read out.
 
 If the router is on and the service does not answer, or a file cannot be read, the backup is still made. The run says so and exits 3.
 
@@ -41,7 +43,7 @@ If the router is on and the service does not answer, or a file cannot be read, t
 
 ## Where, and who can read it
 
-`~/.freeduet/backups/backup-<UTC time>/`, outside the checkout. Folders are mode 700, files 600. **A backup holds your secrets** (`.env`, the engine keys, the database) and is not encrypted. A folder on a disk that does not keep file permissions is refused. On WSL 2 a Windows drive (`/mnt/d`) keeps them only when it is mounted with the `metadata` option.
+`~/.freeduet/backups/backup-<UTC time>/`, outside the checkout. Folders are mode 700, files 600. **A backup holds your secrets** (`.env`, the engine keys, the database) and is not encrypted. A folder on a disk that does not keep file permissions is refused, and so is a backup folder that is a link. On WSL 2 a Windows drive (`/mnt/d`) keeps Linux permissions only when it is mounted with the `metadata` option. Modes 700 and 600 bind Linux only: on such a drive, Windows accounts still read the files by the drive's own permissions.
 
 ## When a backup counts
 
@@ -55,13 +57,13 @@ The newest 7 (`--keep <n>`). Only folders named `backup-<time>` that carry the s
 
 ## The daily run
 
-`bash openbot/scripts/install-backup.sh` writes `freeduet-backup.service` and `freeduet-backup.timer` in `/etc/systemd/system` (the scope `install-service.sh` uses), shows the `sudo` commands and asks. The job runs as you, once a day, with a random delay of up to an hour. `Persistent=true`: a computer that was off makes it up at the next start, and the run waits up to 15 minutes for the database. `systemctl list-timers freeduet-backup.timer` shows the next run; `journalctl -u freeduet-backup` shows what a run said. `--remove` turns it off and leaves the backups.
+`bash openbot/scripts/install-backup.sh` writes `freeduet-backup.service` and `freeduet-backup.timer` in `/etc/systemd/system` (the scope `install-service.sh` uses), shows the `sudo` commands and asks. The job runs as you, once a day, with a random delay of up to an hour. `Persistent=true`: a computer that was off makes it up at the next start, and the run waits up to 15 minutes for the database and for `agent-freeduet`. `systemctl list-timers freeduet-backup.timer` shows the next run; `journalctl -u freeduet-backup` shows what a run said. `--remove` turns it off and leaves the backups.
 
 The installers, `start.sh` and `update.sh` do not turn it on.
 
 ## A second disk
 
-`--also <folder>` (with `backup.sh`, or with `install-backup.sh` for the daily run) copies each checked backup into `FreeDuet backups` inside that folder, with the same permissions and keep rule. The folder you name must exist. When it is missing, full or cannot keep permissions, the first backup still counts, the run says so and exits 4.
+`--also <folder>` (with `backup.sh`, or with `install-backup.sh` for the daily run) copies each checked backup into `FreeDuet backups` inside that folder, with the same permissions and keep rule. The folder you name must exist. When it is missing, full or cannot keep permissions, the first backup still counts, the run says so and exits 4. `install-backup.sh --also` makes the same checks (all but the room) before it installs. The disk-room check before a backup covers the first place only.
 
 ## Restore on an empty machine
 
@@ -69,7 +71,7 @@ You need git, Docker with Compose, curl and bun, and your backup folder.
 
 1. `git clone https://github.com/MarcoDeliaBot/freeduet.git ~/freeduet`
 2. `cd ~/freeduet`
-3. `git checkout <commit>`, with the `commit=` line of the backup's `record.txt`, or stay on a newer version. An older version than the backup's is not supported.
+3. `git checkout <commit>`, with the `commit=` line of the backup's `record.txt`, or stay on a newer version. `restore.sh` refuses a backup whose commit this folder does not contain, or that had more database migrations than this folder has, before it touches anything. `--from-newer-version` restores it anyway, after a warning; FreeDuet may then not start, or work wrongly, until you update.
 4. `(cd openbot && bun install --frozen-lockfile)`
 5. `bash openbot/scripts/restore.sh /path/to/backup-<time>`
 6. `bash scripts/start.sh`
@@ -80,9 +82,38 @@ The restore checks the backup first: the sha256 of each file, and `pg_restore --
 
 ## Restore over data
 
-Stop FreeDuet first (`bash scripts/stop.sh`); the restore refuses while the app or the API answers. Over a database that holds any table it refuses unless you pass `--replace` and type `replace`. It then saves what is there as `before-restore-<time>`, and replaces nothing if that fails. The spend record that is there is left as it is.
+Stop FreeDuet first (`bash scripts/stop.sh`); the restore refuses while the app or the API answers. Over a database that holds any table it refuses unless you pass `--replace` and type `replace`. It then saves what is there as `before-restore-<time>`, and replaces nothing if that fails.
 
-Read before you replace: the database goes back whole. Permissions and settings you changed since the backup are as they were then, including ones you have since turned off. Routines and queued work are as they were then, so something already done since may run again. Look at them after the first start.
+Before you type the word it says this:
+
+```
+This replaces, with the backup made <time> (UTC):
+  - the database of the Docker project <project>
+  - openbot/.env
+  - your engine settings and keys: a paid engine you switched off since then, or a key you removed since, comes back
+With the database, as it was then:
+  - permissions: Full access for a member, a routine or trigger allowed to act with no card, a hand-off permission removed since
+  - routines and queued or approved work, which can run again: a routine may send again what it already sent
+The record of what paid engines cost is left as it is now; where there is none, the backup's older one is put back.
+What is there now is backed up first.
+```
+
+Into an empty database it asks for no word, and says this before it writes:
+
+```
+The database here is empty. The backup made <time> (UTC) brings back, as they were then:
+  - the database and openbot/.env
+  - engine settings and keys, where there are none now: a paid engine switched off since, or a key removed since, comes back
+With the database, as it was then:
+  - permissions: Full access for a member, a routine or trigger allowed to act with no card, a hand-off permission removed since
+  - routines and queued or approved work, which can run again: a routine may send again what it already sent
+Where there is no record of what paid engines cost, the backup's older one is put back, so the spending limits
+count less than was spent.
+```
+
+A key you added since the backup, under a provider the backup has no key for, stays.
+
+**The `.env` that was there.** The saved copy of it (in `before-restore-<time>`, or `.env.before-restore-<time>` when the database was empty) does not keep a line with a Claude plan token, so after a restore you may have to sign in again.
 
 If the database is so damaged that it cannot be saved, remove its volume alone (`docker volume rm <project>_postgres-data`, with FreeDuet stopped; the project name is in `record.txt`) and restore into the empty one. Do not use `docker compose down -v`: it removes the other volumes too, sign-ins and members' files among them.
 
@@ -93,12 +124,15 @@ Exit codes of `restore.sh`: 0 restored; 1 refused, database and settings unchang
 - The checksums show that a file was damaged or changed by accident. They do not show who wrote a backup: restore only one you made and kept.
 - A backup is a moment: what happens after it is lost in a restore. The engine files are read just after the database, not in the same instant.
 - A second disk that is not mounted, but whose empty mount folder exists, looks like the disk. Check `--also` with `ls` once.
+- The disk-room check covers the first place only; a full second place ends with exit 4.
+- A lock left by a run that was killed is cleared when its process number is no longer in use. If another process has that number by then, every run refuses until the folder `openbot/.logs/update.lock` is deleted, and for the daily run only the journal shows it.
 - The lock is per checkout. A start of FreeDuet by a service or a watchdog in the middle of a restore is not held back: pause it.
 - The daily run is for `.env`, needs systemd, and on WSL 2 runs while Ubuntu runs.
 - Windows native and macOS are not covered.
 
 ## What comes next
 
+- After a restore, FreeDuet itself pauses routines and switches Full access off until the person turns them on again. That needs server work and the maintainer's decision.
 - The installers offer the daily backup at install.
 - The app shows the last backup and its age.
 - The members' files.

@@ -163,7 +163,10 @@ if [ "$MODE" = remove ]; then
   exit 0
 fi
 
-[ -z "$ALSO" ] || [ -d "$ALSO" ] || die "The second place is not there: $ALSO. Nothing was changed."
+# The same checks the daily run makes, so that a place that cannot work is not found every night.
+if [ -n "$ALSO" ]; then
+  bash "$SCRIPT_DIR/backup.sh" --check-also "$ALSO" || die "Nothing was changed."
+fi
 
 TMP_DIR="$(mktemp -d)"
 service_text >"$TMP_DIR/$SERVICE"

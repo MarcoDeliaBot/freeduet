@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test as bunTest } from "bun:test";
+import { afterEach, test as bunTest, describe, expect } from "bun:test";
 import { createHash } from "node:crypto";
 import {
   chmod,
@@ -52,6 +52,7 @@ const TOOLS = [
   "mkdir",
   "mktemp",
   "mv",
+  "rmdir",
   "sed",
   "seq",
   "sh",
@@ -96,7 +97,24 @@ if [ -f "$STATE/app-up" ]; then
 fi
 exit 7
 `,
-  sleep: "#!/bin/sh\nexit 0\n",
+  // Counts the waits, and can start the agent's service after some of them.
+  sleep: `#!/bin/sh
+echo "$1" >> "$STATE/sleep.log"
+if [ -f "$STATE/agent-after" ] && [ "$(grep -c . "$STATE/sleep.log")" -ge "$(cat "$STATE/agent-after")" ]; then
+  : > "$STATE/agent-up"
+fi
+exit 0
+`,
+  // The checkout's history: a commit is contained in it unless the state says otherwise.
+  git: `#!/bin/sh
+shift 2
+case "$1" in
+  rev-parse) echo 1111111111111111111111111111111111111111 ;;
+  describe) echo v9.9 ;;
+  merge-base) [ ! -f "$STATE/commit-unknown" ] ;;
+  *) exit 1 ;;
+esac
+`,
   // The computer's own rm, with the computer's PATH: where `rm` is a wrapper, it needs it to find the real one.
   rm: `#!/bin/sh
 PATH="$HOST_PATH" exec "$HOST_RM" "$@"
@@ -325,11 +343,16 @@ async function build() {
     HOST_RM: Bun.which("rm") as string,
     TERM: "dumb",
   };
-  async function run(script: string, args: string[] = [], input?: string) {
+  async function run(
+    script: string,
+    args: string[] = [],
+    input?: string,
+    extra: Record<string, string> = {},
+  ) {
     const child = Bun.spawn({
       cmd: [bash, join(root, "scripts", script), ...args],
       cwd: home,
-      env: environment,
+      env: { ...environment, ...extra },
       stdin: input === undefined ? null : new Blob([input]),
       stdout: "pipe",
       stderr: "pipe",
@@ -507,6 +530,108 @@ describe("backup.sh", () => {
     expect(text).not.toContain(PLAN_TOKEN);
     expect(await readFile(join(folder, "env.copy"), "utf8")).toBe(ENV_FILE);
     expectNoSecret(result.output);
+    // The key file with a plan token is told apart inside the container: no read of it was asked for.
+    const reads = (await machine.calls()).filter((call) =>
+      call.includes("--freeduet-backup-reads-from-here-- /data/"),
+    );
+    expect(reads.some((call) => call.endsWith("/data/keys/groq"))).toBe(true);
+    expect(reads.filter((call) => call.endsWith("/data/keys/mistral"))).toEqual(
+      [],
+    );
+  });
+
+  test("a line of .env with a byte that is not UTF-8 is not dropped when another line is left out", async () => {
+    const machine = await build();
+    const odd = Buffer.from([0x4e, 0x41, 0x4d, 0x45, 0x3d, 0xff, 0xfe, 0x0a]);
+    await writeFile(
+      join(machine.root, ".env"),
+      Buffer.concat([
+        Buffer.from(ENV_FILE),
+        odd,
+        Buffer.from(`CLAUDE_CODE_OAUTH_TOKEN=${PLAN_TOKEN}\n`),
+      ]),
+    );
+    const result = await machine.run("backup.sh", [], undefined, {
+      LANG: "C.UTF-8",
+    });
+    expect(result.exitCode).toBe(0);
+    const [name] = await machine.list();
+    expect(
+      await readFile(join(machine.backups, name as string, "env.copy")),
+    ).toEqual(Buffer.concat([Buffer.from(ENV_FILE), odd]));
+  });
+
+  test("a filter of .env that fails makes no backup", async () => {
+    const machine = await build();
+    await put(
+      join(machine.root, ".env"),
+      `${ENV_FILE}CLAUDE_CODE_OAUTH_TOKEN=${PLAN_TOKEN}\n`,
+    );
+    const realGrep = Bun.which("grep") as string;
+    await rm(join(machine.bin, "grep"));
+    await put(
+      join(machine.bin, "grep"),
+      `#!/bin/sh\nif [ "$1 $2 $3" = "-a -v -E" ]; then echo cut; exit 2; fi\nexec ${realGrep} "$@"\n`,
+      0o755,
+    );
+    const result = await machine.run("backup.sh");
+    expect(result.exitCode).toBe(1);
+    expect(await machine.list()).toEqual([]);
+  });
+
+  test("a backup folder that is a link is refused, and what it points at keeps its mode", async () => {
+    const machine = await build();
+    const elsewhere = join(machine.dir, "elsewhere");
+    await mkdir(elsewhere);
+    await chmod(elsewhere, 0o755);
+    await mkdir(join(machine.home, ".freeduet"));
+    await symlink(elsewhere, machine.backups);
+    const result = await machine.run("backup.sh");
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain("is a link");
+    expect((await stat(elsewhere)).mode & 0o777).toBe(0o755);
+    expect(await readdir(elsewhere)).toEqual([]);
+  });
+
+  test("--wait waits for the engine service too, so the run after a start has the engine settings", async () => {
+    const machine = await build();
+    await machine.unset("agent-up");
+    await machine.set("agent-after", "3");
+    const result = await machine.run("backup.sh", ["--wait", "60"]);
+    expect(result).toMatchObject({ exitCode: 0 });
+  });
+
+  test("--also to a disk that keeps no file permissions is refused, with nothing left there", async () => {
+    const machine = await build();
+    const disk = join(machine.dir, "disk");
+    await mkdir(disk);
+    const realStat = Bun.which("stat") as string;
+    await rm(join(machine.bin, "stat"));
+    await put(
+      join(machine.bin, "stat"),
+      `#!/bin/sh\ncase "$3" in "${disk}"/*) echo 777; exit 0 ;; esac\nexec ${realStat} "$@"\n`,
+      0o755,
+    );
+    const result = await machine.run("backup.sh", ["--also", disk]);
+    expect(result.exitCode).toBe(4);
+    expect(result.output).toContain("keeps no file permissions");
+    expect(await readdir(disk)).toEqual([]);
+    expect(await machine.list()).toHaveLength(1);
+  });
+
+  test("--also whose folder is a link writes nothing through it", async () => {
+    const machine = await build();
+    const disk = join(machine.dir, "disk");
+    const elsewhere = join(machine.dir, "elsewhere");
+    await mkdir(disk);
+    await mkdir(elsewhere);
+    await chmod(elsewhere, 0o755);
+    await symlink(elsewhere, join(disk, "FreeDuet backups"));
+    const result = await machine.run("backup.sh", ["--also", disk]);
+    expect(result.exitCode).toBe(4);
+    expect(result.output).toContain("is a link");
+    expect(await readdir(elsewhere)).toEqual([]);
+    expect((await stat(elsewhere)).mode & 0o777).toBe(0o755);
   });
 
   for (const [name, flag] of [
@@ -865,6 +990,142 @@ describe("restore.sh", () => {
     expect(await machine.db()).toBe(DB);
   });
 
+  test("refuses while an update holds its lock, before it asks Docker anything", async () => {
+    const machine = await build();
+    const folder = await backedUp(machine);
+    await empty(machine);
+    await put(join(machine.root, ".logs/update.lock/pid"), `${process.pid}\n`);
+    const result = await machine.run("restore.sh", [folder]);
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain("is running");
+    expect(await machine.calls()).toEqual([]);
+  });
+
+  for (const [name, arrange] of [
+    [
+      "a commit this folder does not contain",
+      async (machine: Machine, _folder: string) =>
+        machine.set("commit-unknown"),
+    ],
+    [
+      "more database migrations than this folder has",
+      async (machine: Machine, _folder: string) =>
+        put(
+          join(machine.root, "server/drizzle/meta/_journal.json"),
+          '{"entries":[{"tag":"0000_a"}]}\n',
+        ),
+    ],
+  ] as const) {
+    test(`refuses a backup with ${name}, and goes on with a warning under --from-newer-version`, async () => {
+      const machine = await build();
+      const folder = await backedUp(machine);
+      await put(join(machine.state, "db"), "tables=9\njournal=9\n");
+      await rm(join(machine.state, "calls.log"));
+      await arrange(machine, folder);
+      const refused = await machine.run(
+        "restore.sh",
+        ["--replace", folder],
+        "replace\n",
+      );
+      expect(refused.exitCode).toBe(1);
+      expect(refused.output).toContain("made by a newer version");
+      expect(refused.output).not.toContain("Type replace");
+      expect((await machine.calls()).join("\n")).not.toContain("compose");
+      expect(await machine.db()).toBe("tables=9\njournal=9\n");
+      expect(await machine.env()).toBe(ENV_FILE);
+
+      const forced = await machine.run(
+        "restore.sh",
+        ["--replace", "--from-newer-version", folder],
+        "replace\n",
+      );
+      expect(forced).toMatchObject({ exitCode: 0 });
+      expect(forced.output).toContain(
+        "Warning: this backup was made by a newer",
+      );
+      expect(forced.output.indexOf("Warning:")).toBeLessThan(
+        forced.output.indexOf("Type replace"),
+      );
+      expect(await machine.db()).toBe(DB);
+    });
+  }
+
+  test("the .env it keeps aside holds no Claude plan token, and it says so", async () => {
+    const machine = await build();
+    const folder = await backedUp(machine);
+    await put(
+      join(machine.root, ".env"),
+      `${ENV_FILE}NEW=1\nCLAUDE_CODE_OAUTH_TOKEN=${PLAN_TOKEN}\n`,
+    );
+    await put(join(machine.state, "db"), "tables=0\njournal=none\n");
+    const result = await machine.run("restore.sh", [folder]);
+    expect(result).toMatchObject({ exitCode: 0 });
+    const aside = (await readdir(machine.root)).find((n) =>
+      n.startsWith(".env.before-restore-"),
+    ) as string;
+    expect(await readFile(join(machine.root, aside), "utf8")).toBe(
+      `${ENV_FILE}NEW=1\n`,
+    );
+    expect((await stat(join(machine.root, aside))).mode & 0o777).toBe(0o600);
+    expect(result.output).toContain("is not kept in that saved copy");
+    expectNoSecret(result.output);
+  });
+
+  for (const [name, state, args] of [
+    ["before the typed word", "tables=9\njournal=9\n", ["--replace"]],
+    ["before an empty restore", "tables=0\njournal=none\n", []],
+  ] as const) {
+    test(`says what comes back ${name}, and the document says the same`, async () => {
+      const machine = await build();
+      const folder = await backedUp(machine);
+      await put(join(machine.state, "db"), state);
+      const result = await machine.run("restore.sh", [...args, folder], "no\n");
+      const start = result.output.search(
+        /This replaces, with|The database here is empty/,
+      );
+      const end = result.output.search(/Type replace to go on|Restoring\n/);
+      expect(start).toBeGreaterThan(-1);
+      const said = result.output
+        .slice(start, end)
+        .trim()
+        .replace(/made \S+ \(UTC\)/, "made <time> (UTC)")
+        .replace("project openbot", "project <project>");
+      for (const words of [
+        "a paid engine",
+        "Full access",
+        "may send again",
+        "paid engines cost",
+      ]) {
+        expect(said).toContain(words);
+      }
+      const document = await readFile(
+        join(scriptsDirectory, "../../docs/design/backups.md"),
+        "utf8",
+      );
+      expect(document).toContain(said);
+    });
+  }
+
+  test("a password file that is not the one line backup.sh writes is never run", async () => {
+    const machine = await build();
+    const folder = await backedUp(machine);
+    await empty(machine);
+    const sql = "DROP DATABASE openbot;\n";
+    await writeFile(join(folder, "role-password.sql"), sql);
+    const record = await readFile(join(folder, "record.txt"), "utf8");
+    await writeFile(
+      join(folder, "record.txt"),
+      record.replace(
+        /^file=role-password\.sql .*$/m,
+        `file=role-password.sql ${sql.length} ${createHash("sha256").update(sql).digest("hex")}`,
+      ),
+    );
+    const result = await machine.run("restore.sh", [folder]);
+    expect(result.exitCode).toBe(20);
+    expect(result.output).toContain("is not what backup.sh writes");
+    expect(await exists(join(machine.state, "role-sql"))).toBe(false);
+  });
+
   test("no script of FreeDuet runs it, or turns the daily backup on", async () => {
     const own = ["backup.sh", "restore.sh", "install-backup.sh"];
     for (const folder of [
@@ -904,6 +1165,70 @@ describe("install-backup.sh", () => {
     expect(result.exitCode).toBe(1);
     expect(await machine.sudo()).toEqual([]);
   });
+
+  for (const [name, folder] of [
+    ["a space", "a disk"],
+    ["a quote", 'a"disk'],
+    ["a percent sign", "a%disk"],
+    ["a newline", "a\ndisk"],
+  ] as const) {
+    test(`refuses a path with ${name} in a unit file`, async () => {
+      const machine = await build();
+      const disk = join(machine.dir, folder);
+      await mkdir(disk);
+      const result = await machine.run("install-backup.sh", [
+        "--yes",
+        "--also",
+        disk,
+      ]);
+      expect(result.exitCode).toBe(1);
+      expect(result.output).toContain("cannot carry safely");
+      expect(await machine.sudo()).toEqual([]);
+      expect(await readdir(units(machine))).toEqual([]);
+    });
+  }
+
+  for (const [name, place] of [
+    ["is inside the repository", async (m: Machine) => m.root],
+    [
+      "has a link for its folder",
+      async (m: Machine) => {
+        const disk = join(m.dir, "disk");
+        await mkdir(disk);
+        await symlink(m.home, join(disk, "FreeDuet backups"));
+        return disk;
+      },
+    ],
+    [
+      "keeps no file permissions",
+      async (m: Machine) => {
+        const disk = join(m.dir, "disk");
+        await mkdir(disk);
+        const realStat = Bun.which("stat") as string;
+        await rm(join(m.bin, "stat"));
+        await put(
+          join(m.bin, "stat"),
+          `#!/bin/sh\ncase "$3" in "${disk}"/*) echo 777; exit 0 ;; esac\nexec ${realStat} "$@"\n`,
+          0o755,
+        );
+        return disk;
+      },
+    ],
+  ] as const) {
+    test(`refuses at install a second place that ${name}`, async () => {
+      const machine = await build();
+      const where = await place(machine);
+      const result = await machine.run("install-backup.sh", [
+        "--yes",
+        "--also",
+        where,
+      ]);
+      expect(result.exitCode).toBe(1);
+      expect(result.output).toContain("Nothing was changed.");
+      expect(await machine.sudo()).toEqual([]);
+      expect(await readdir(units(machine))).toEqual([]);
+    });
+  }
 
   test("writes a timer and a service that systemd accepts, keeps --also, and --remove leaves the backups", async () => {
     const machine = await build();
