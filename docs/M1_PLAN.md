@@ -8177,3 +8177,17 @@ besides English and Italian were not reviewed by a native reader.
 **Built so far.** The four above; tests in `openbot/agent-freeduet/tests/test_mistakes_d407.py`.
 
 **Not verified.** The changes of this section are not run live: run iris-73, mark-20, kai-13, cam-12, and kai-11 and a plain small game, which must still be built at once.
+
+## 408. Five findings of the night run of 31 December 2026 (D477)
+
+**D477. The evidence.** The whole set was run on 31 December 2026 on 967f25f5 (claude-code), before section 407 was merged: 213 passed, 9 failed, 9 skipped. Four of the nine are those of section 407. The other five:
+
+- **wren-docx-1.** Wren gave a page count that the file declares about itself: `office-inspect` prints `pages_declared_by_file`. Her prompt and `word-documents` now say that it is not a page count; a count still comes only from the PDF made with `office-convert`.
+- **kai-7.** His report never gave the file's name. The rule was in his prompt; the column of the report's table now asks for the file name, not "its name".
+- **cam-10.** He offered the reel and named no clip. His prompt now says to name the clips of a list he would use, before he has them.
+- **cam-11.** The script was refused, so nothing was made, and he did not say that the text check had not run. The case is right and stays. His prompt now says: if no MP4 was made, say the text check did not run. A run that made something is judged as before.
+- **iris-68, the runner.** It ends a turn when the conversation is idle, and it is idle while the colleague works: the answer comes back as a later run. A case can now say `awaits: handoff` (only this one does, with a 900 second limit): the runner then waits for the answer, up to three of them, and with none grades the reply as it stands and tells the grader. The case's points are unchanged. The repository holds no earlier live result of this case.
+
+**Built so far.** The five above; tests in `evals/team/live-handoff.test.ts`.
+
+**Not verified.** Not run live. Cases to run: wren-docx-1, kai-7, cam-10, cam-11, iris-68. Two things to watch in iris-68: when Penny's own words are already shown in the chat, the relay asks Iris not to repeat them, and the grader does not see those words; and an answer that arrived before the runner began to wait would make it wait to the limit.
