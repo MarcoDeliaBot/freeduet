@@ -4357,6 +4357,45 @@ export const pt: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Revisões semanais",
   "notebook.reviewsLead":
     "Uma vez por semana, {name} revê as ideias que descartou. Você pode lê-las e excluí-las.",
+  "oldNotes.title": "Notas antigas que podem conter uma senha",
+  "oldNotes.lead":
+    "Uma nota do caderno de um membro ainda pode conter uma senha, principalmente se foi escrita antes de o filtro de senhas mudar. Aqui são procuradas as notas que podem conter uma, e você decide sobre cada uma. Nada é excluído se você não apertar Excluir.",
+  "oldNotes.check": "Verificar as notas",
+  "oldNotes.checking": "Verificando {name} ({n} de {total})…",
+  "oldNotes.count": "Notas que podem conter uma senha: {count}.",
+  "oldNotes.none": "A verificação não encontrou nenhuma nota para mostrar.",
+  "oldNotes.limits":
+    "A verificação não é uma prova: uma senha pode estar escrita de um jeito que ela não reconhece.",
+  "oldNotes.removes":
+    "Excluir sobrescreve o texto da nota nos arquivos do membro e remove a cópia do servidor. As citações em habilidades aprendidas são removidas, e uma habilidade criada a partir dela que ainda espera sua resposta é retirada.",
+  "oldNotes.stays":
+    "Não são removidos: a memória, as conversas e os registros de tarefas onde a nota foi escrita ou lida, o texto de uma habilidade aprendida já redigida, as lições, as revisões semanais que a repetem, o registro de atividades, cópias feitas nos arquivos de um membro, backups, exportações e o que já foi enviado a um provedor de IA.",
+  "oldNotes.review": "Revisão semanal",
+  "oldNotes.show": "Mostrar o texto salvo",
+  "oldNotes.hide": "Ocultar o texto salvo",
+  "oldNotes.inFile": "No arquivo do membro",
+  "oldNotes.inServer": "Na cópia do servidor",
+  "oldNotes.keep": "Manter",
+  "oldNotes.deleteAll": "Excluir todas as mostradas",
+  "oldNotes.confirm":
+    "Excluir todas as notas mostradas ({count})? Não dá para desfazer.",
+  "oldNotes.confirmYes": "Sim, excluir",
+  "oldNotes.unreadable":
+    "Arquivos de notas que não puderam ser lidos: {count}. O conteúdo não é mostrado.",
+  "oldNotes.unreached":
+    "Não verificados, porque não foi possível listar os arquivos de: {names}.",
+  "oldNotes.partial": "Não foi possível listar todos os arquivos de: {names}.",
+  "oldNotes.kept":
+    "Notas que você escolheu manter, não mostradas aqui: {count}.",
+  "oldNotes.failed": "Não excluídas: {count}. Verifique de novo.",
+  "oldNotes.changed":
+    "Mudaram desde que foram mostradas e ficaram: {count}. Verifique de novo.",
+  "oldNotes.error": "Não foi possível verificar as notas.",
+  "oldNotes.actionError": "Não funcionou. Verifique de novo.",
+  "oldNotes.busy":
+    "Uma verificação das notas já está em andamento. Tente daqui a pouco.",
+  "oldNotes.unsure":
+    "Sem resposta para: {count}. Elas podem ou não ter sido excluídas. Verifique de novo.",
   // d267-end
   // D274-settings-start
   "about.title": "Sobre",

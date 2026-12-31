@@ -31,6 +31,7 @@ import type { MessageId } from "@/freeduet/i18n/catalogs";
 import { AppLanguageSetting } from "@/freeduet/i18n/language-setting";
 import { useT } from "@/freeduet/i18n/provider";
 import { isFreeDuetApp } from "@/freeduet/manage-group";
+import { OldNotesSetting } from "@/freeduet/old-notes/settings-section";
 import type { SettingsPlace } from "@/freeduet/settings-directory";
 import { SettingsHome } from "@/freeduet/settings-home";
 import { WorkspaceShell, WorkspaceTabs } from "@/freeduet/workspace";
@@ -166,6 +167,8 @@ function RouteComponent() {
       <MaskingSetting />
       <PlanCapSetting />
       <LearningSetting />
+      {/* D480: old notes that may hold a password, kept or deleted by the person. */}
+      <OldNotesSetting />
       {/* D479: conversations deleted from the list, still stored. */}
       <DeletedConversationsSetting />
       <DeleteForeverDialog />

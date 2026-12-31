@@ -3424,6 +3424,7 @@ const app = createApp(
     savedMessages: createSavedMessageStore(database),
     ...(deleteForever ? { deleteForever } : {}),
     noteIndex: createNoteIndex(database),
+    oldNotesDatabase: database,
     // D451: the person's learned skills. The completer is asked only when they press "check again".
     learnedSkills: {
       database,

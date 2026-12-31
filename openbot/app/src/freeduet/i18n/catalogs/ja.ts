@@ -4273,6 +4273,45 @@ export const ja: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "週ごとの振り返り",
   "notebook.reviewsLead":
     "{name} は週に一度、見送ったアイデアを振り返ります。読むことも削除することもできます。",
+  "oldNotes.title": "パスワードが含まれているかもしれない古いメモ",
+  "oldNotes.lead":
+    "メンバーのメモ帳のメモには、特にパスワードのフィルターが変わる前に書かれたものに、パスワードが残っていることがあります。ここではその可能性があるメモを探し、1件ずつあなたが決めます。「削除」を押さない限り何も削除されません。",
+  "oldNotes.check": "メモを確認",
+  "oldNotes.checking": "{name} を確認しています（{n}/{total}）…",
+  "oldNotes.count": "パスワードが含まれているかもしれないメモ：{count}。",
+  "oldNotes.none": "確認の結果、表示するメモはありませんでした。",
+  "oldNotes.limits":
+    "この確認は完全ではありません。見つけられない書き方のパスワードもあります。",
+  "oldNotes.removes":
+    "削除すると、メンバーのファイルにあるメモの本文が上書きされ、サーバーのコピーが取り除かれます。学んだスキル内の引用は取り除かれ、このメモから作られて返事を待っているスキルは取り下げられます。",
+  "oldNotes.stays":
+    "次のものは削除されません：記憶（メモリー）、メモを書いたり読んだりした会話やタスクの記録、すでに下書きされた学んだスキルの文面、教訓、メモを繰り返している週ごとの振り返り、アクティビティログ、メンバーのファイル内に作られたコピー、バックアップ、エクスポート、AIの提供元にすでに送られた内容。",
+  "oldNotes.review": "週ごとの振り返り",
+  "oldNotes.show": "保存されている本文を表示",
+  "oldNotes.hide": "保存されている本文を隠す",
+  "oldNotes.inFile": "メンバーのファイル内",
+  "oldNotes.inServer": "サーバーのコピー内",
+  "oldNotes.keep": "残す",
+  "oldNotes.deleteAll": "表示中のすべてを削除",
+  "oldNotes.confirm":
+    "表示中のメモ（{count}件）をすべて削除しますか？元に戻せません。",
+  "oldNotes.confirmYes": "はい、削除します",
+  "oldNotes.unreadable":
+    "読み取れなかったメモのファイル：{count}。内容は表示されません。",
+  "oldNotes.unreached":
+    "ファイルの一覧を取得できず、確認していません：{names}。",
+  "oldNotes.partial": "すべてのファイルを一覧にできませんでした：{names}。",
+  "oldNotes.kept": "残すことにしたため、ここに表示していないメモ：{count}。",
+  "oldNotes.failed":
+    "削除できなかった件数：{count}。もう一度確認してください。",
+  "oldNotes.changed":
+    "表示後に変更されたため残した件数：{count}。もう一度確認してください。",
+  "oldNotes.error": "メモを確認できませんでした。",
+  "oldNotes.actionError": "うまくいきませんでした。もう一度確認してください。",
+  "oldNotes.busy":
+    "メモの確認はすでに実行中です。少し待ってからもう一度試してください。",
+  "oldNotes.unsure":
+    "応答がなかった件数：{count}。削除された場合もされていない場合もあります。もう一度確認してください。",
   // d267-end
   // D274-settings-start
   "about.title": "概要",

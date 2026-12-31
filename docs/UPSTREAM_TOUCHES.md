@@ -1300,3 +1300,9 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/server/src/user-preferences.ts` | D481: the preferences answer leaves out the no-card entry | It holds the key the member's computer was sealed with | D481 | No |
 | `openbot/server/tests/passwords-sign-in.test.ts`, `openbot/app/tests/sign-in-https-and-key.test.tsx` | D481: the tests follow the changed service and the new sentences | They test the changed behaviour | D481 | No |
 | `.github/workflows/ci.yml` | D481: one step in the `computer (real browser)` job runs `command-seal-http.test.ts` | The computer's refusals of commands, renders and screenshots had no CI test | D481 | No |
+| `openbot/server/src/app.ts`, `openbot/server/src/index.ts` | D480: the old-notes routes are mounted and given the database. New files beside upstream's: `freeduet/old-notes.ts`, `freeduet/old-notes-routes.ts` | Old notes may hold a password | D480 | No |
+| `openbot/server/src/audit.ts` | D480: the event type `note.old_deleted` | One line for each deletion | D480 | No |
+| `openbot/server/src/auth/remote-limits.ts`, `docs/design/phone-and-remote.md` | D480: `/api/freeduet/old-notes` is refused for a remote session | The stored text may hold a password | D480 | No |
+| `openbot/server/drizzle/0093_old_note_keeps.sql` and its snapshot and journal | D480: the table `old_note_keeps` and the trigger that removes a mark with its note | "Keep" must be remembered | D480 | No |
+| `openbot/app/src/routes/_authed/settings/index.tsx` | D480: one import and the old-notes section | The person decides about each note | D480 | No |
+| `openbot/server/src/http-server.ts` | D480: the paths under `/api/freeduet/old-notes/` may stay silent for up to 255 seconds | A check waits on a member's computer | D480 | No |

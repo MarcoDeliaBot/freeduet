@@ -102,6 +102,11 @@ export const auditEventTypes = [
   "saved_message.starred",
   "saved_message.removed",
   /**
+   * D480: the person deleted one old note of a member from the check in Settings. One row per note. Payload: the
+   * member's id, note or look-back, and how many files and index rows went; never any text.
+   */
+  "note.old_deleted",
+  /**
    * An address this deployment declined to dial for a Bot, and why.
    *
    * The stored endpoint is re-checked on the way out of every run, and so is each address it

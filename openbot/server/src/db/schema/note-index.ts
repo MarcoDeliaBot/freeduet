@@ -39,3 +39,27 @@ export const noteIndex = pgTable(
     index("note_index_member_idx").on(table.memberBotId),
   ],
 );
+
+/**
+ * D480: an old note the person looked at and chose to keep (freeduet/old-notes.ts). `version` is a hash of the
+ * note's stored texts at that moment, so the note is shown again only when they change. It holds no text. A trigger
+ * removes the mark when the note's index row is deleted (migration 0093).
+ */
+export const oldNoteKeeps = pgTable(
+  "old_note_keeps",
+  {
+    ownerUserId: text("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    memberBotId: text("member_bot_id").notNull(),
+    /** A note's or a weekly look-back's id, as in `note_index.note_id`. */
+    noteId: text("note_id").notNull(),
+    version: text("version").notNull(),
+    keptAt: timestamp("kept_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.ownerUserId, table.memberBotId, table.noteId],
+    }),
+  ],
+);

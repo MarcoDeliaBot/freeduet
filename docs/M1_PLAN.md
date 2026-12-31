@@ -8375,6 +8375,59 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 
 **Not verified.** Not run live, and the dialog was not seen in a browser. With CopilotKit Intelligence on, the routes are not mounted (the threads are not in this database), so the menu item answers with its general failure sentence; this was not tried. An independent review is needed (stored data).
 
+## 411. Old notes that may hold a password, shown to the person (D480)
+
+**D480. Why.** Section 379 (D448) fixed the note cleaner, but the stored rows and files keep what was written. The maintainer decided point (a) of its "Left to the maintainer" on 31 December 2026: show those notes to the person, who chooses. No automatic removal.
+
+**A candidate.** A note or a weekly look-back of the person with at least one stored text, in its file or in its `note_index` row, that (1) holds `[hidden]`, so a value may stand next to it, or (2) is not what cleaning it again with the present rules gives. The texts are what was asked, what worked, what was corrected, the dropped ideas (file only) and the look-back's text. Code decides, with no model.
+
+**What it misses.** It is a try, not a proof.
+
+- A value the present rules leave and no `[hidden]` stands beside: the cases section 379 lists under "Where main showed a value and this still does", and a value with no password word at all.
+- The notes of a deleted or retired member, and of a member whose computer the person may not use.
+- A member whose notes folder cannot be listed: it is named, and none of its notes is listed, rows included.
+- A file that cannot be read or parsed and has no row: it is counted and its content is not shown. It is not deleted from here.
+- A file with no row that one listing does not return (500 entries at most; the member is named). A file whose name is not a note's, a note path that is a link, and copies made elsewhere.
+- Note files that name another owner. After a move from single-user to sign-in (`docs/design/single-user-to-sign-in.md`) the files still name the old one, so an old note that has only a file is neither listed nor counted.
+- A member whose computer is not running and for which there is no record: no index row, and no line in the audit trail for a write of a note file made as this person (for example because retention removed it).
+- Other stored texts that use the same cleaner: the whiteboard files and the task texts of the team dashboard and of the mirror. They are not looked at.
+
+**False alarms.** A note whose password was hidden correctly holds `[hidden]` too, so it is listed. "Keep" takes it off the list.
+
+**Which computers.** A computer is asked when there is a record that it may hold a note of this person: a `note_index` row of the person for the member, or an audit line of a write under `.ai/notes/` on that computer made as the person. One that is already running is asked too, since that starts nothing. Any other is left alone, an administrator's view of other people's members included. The record says a note was written, not that it is still there: a computer reset or emptied since is still asked, and may have to start.
+
+**One check, one member at a time.** A check is a start, which names the members, then one request per member; a request reads for about five seconds and says where to go on. A request that has no answer from the computer after 200 seconds says the member was not checked. These paths may stay silent for up to 255 seconds (Bun's longest), where Bun's default is ten. Showing, keeping and deleting one note are one request each with no such limit of their own: if one is cut, the screen says it did not work, or for a delete that the outcome is not known. A person has one check at a time: a second start is refused until the first is done, or has sent nothing for 30 seconds. This is held in one server process's memory.
+
+**The screen.** Settings, "Old notes that may hold a password". The check runs when the person presses it, not when Settings opens: it reads the files through each member's computer, which may have to start, and each read leaves its own audit line. The screen says which member it is on. Each candidate shows the member, the date and the text cleaned as of now. "Show stored text" asks for one note's stored texts. Then "Keep" or "Delete" for each, and "Delete all the notes shown" with a confirmation that gives the count. Each delete is its own request; what the screen says comes from its answer, and a request with no answer is said as not known. A single "Delete" has no confirmation. A note could already be deleted one at a time on the member's Files page (D267); that stays.
+
+**Who.** The person's own session, from this computer, or from a browser or phone paired with it. A remote session is refused (the `old-notes` family of `auth/remote-limits.ts`), and so is a single-user server with no install secret (D62). Another person of the installation gets no note. There is no tool, routine, hand-off or messaging route to it. Answers are not cached, and no log, audit line or error message carries a stored text.
+
+**Keep.** `old_note_keeps` holds the person, the member, the note's id and a hash of its stored texts. The note is listed again when a stored text changes, or when one of its two copies is gone or can no longer be read. When the note's index row is deleted, by any route, a trigger removes the mark. A kept look-back, or a kept note with no row, that is deleted on the Files page leaves its mark (ids and the hash, no text).
+
+**Delete.** A press names the version it saw; a note changed since is left. In one database transaction: the `note_index` row is deleted and the mark removed, then the file is overwritten with the deleted-note marker (the computer has no call that removes a file, D267), then the audit line is written. One task has one file, so no other note is touched. If the write fails, the row and the mark stay and no `note.old_deleted` line is written. If the path of a note with a row is there but the listing does not give it as a plain file (a link, a folder), the press fails and nothing is deleted. Where the listing was cut short this cannot be told, and the write follows a link inside the workspace. A database and a computer are two systems, so this is not atomic: if the commit fails after the write, a note with a row stays listed and a second press finishes it; a note with only a file is already overwritten and has no `note.old_deleted` line.
+
+**Audit.** One `note.old_deleted` line for each note deleted here: the person, the note's id, the member's id, note or look-back, and how many files and rows went. No text. It is written through the audit store inside the transaction, so the audit exports hear it too; they hear it just before the commit, so after a commit that fails an export can hold a line the trail does not. The gateway also writes its usual lines for each listing, read and write, with the path.
+
+| Store | What Delete does |
+|---|---|
+| The note or look-back file | Overwritten with a marker that holds no text, where the file is there and is this person's (or the note has a row); the name (a time and a hash) stays |
+| The `note_index` row | Deleted |
+| `old_note_keeps` | Deleted |
+| `learned_skill_versions`: quotes of the note | Removed, and a version made from it that waits for the person is withdrawn (the trigger of migration 0089; only for a note with a row) |
+| A learned skill already drafted: its title, summary and instructions | **Stay** |
+| Conversations and task records where the note was written or read (`freeduet_thread_runs`), and what agent-freeduet keeps of the task | **Stay** |
+| Lessons | **Stay** |
+| Memory (the person's and the members'), which may hold the same password | **Stays** |
+| Weekly look-backs that repeat the text | **Stay**, unless they are candidates themselves and the person deletes them |
+| The activity log | **Stays**. It is not changed, and it quotes the text of some tasks (section 410) |
+| Copies a member made in its files, backups, exports, what was already sent to an AI provider | **Stay** |
+
+### Built so far
+
+The server (`freeduet/old-notes.ts`, `old-notes-routes.ts`, table `old_note_keeps` in migration `0093_old_note_keeps`), the Settings section, words in twelve languages. Tests: `server/tests/old-notes.integration.test.ts` (real PostgreSQL, the computer's workspace code over a real folder; a marker is searched for in every text and JSON column after a delete, and the places it stays are named), `app/tests/old-notes-settings.test.tsx`.
+
+**Not verified.** Not run live: no real member computer, and the screen was not seen in a browser. With a supervisor of one computer per member, the time a check takes to start them was not measured. An independent review is needed (stored data).
+
 
 ## 412. A saved password typed with no card, only for a member that runs no programs (D481)
 

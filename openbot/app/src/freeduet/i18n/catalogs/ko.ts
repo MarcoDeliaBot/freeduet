@@ -4166,6 +4166,41 @@ export const ko: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "주간 회고",
   "notebook.reviewsLead":
     "{name}은(는) 일주일에 한 번 보류한 아이디어를 돌아봅니다. 읽고 삭제할 수 있습니다.",
+  "oldNotes.title": "비밀번호가 들어 있을 수 있는 오래된 메모",
+  "oldNotes.lead":
+    "팀원 메모장의 메모에는, 특히 비밀번호 필터가 바뀌기 전에 작성된 것에는 아직 비밀번호가 들어 있을 수 있습니다. 여기에서 그런 메모를 찾고, 하나씩 직접 결정합니다. 삭제를 누르지 않으면 아무것도 삭제되지 않습니다.",
+  "oldNotes.check": "메모 확인",
+  "oldNotes.checking": "{name} 확인 중 ({n}/{total})…",
+  "oldNotes.count": "비밀번호가 들어 있을 수 있는 메모: {count}.",
+  "oldNotes.none": "확인 결과 표시할 메모가 없습니다.",
+  "oldNotes.limits":
+    "이 확인은 완벽하지 않습니다. 알아보지 못하는 방식으로 적힌 비밀번호도 있을 수 있습니다.",
+  "oldNotes.removes":
+    "삭제하면 팀원 파일에 있는 메모 본문을 덮어쓰고 서버의 사본을 제거합니다. 배운 기술에 있는 인용문은 제거되고, 이 메모로 만들어져 아직 답을 기다리는 기술은 철회됩니다.",
+  "oldNotes.stays":
+    "다음은 제거되지 않습니다: 메모리, 메모를 쓰거나 읽은 대화와 작업 기록, 이미 작성된 배운 기술의 문구, 교훈, 메모 내용을 반복하는 주간 회고, 활동 로그, 팀원 파일에 만든 사본, 백업, 내보내기, 이미 AI 제공업체에 보낸 내용.",
+  "oldNotes.review": "주간 회고",
+  "oldNotes.show": "저장된 본문 보기",
+  "oldNotes.hide": "저장된 본문 숨기기",
+  "oldNotes.inFile": "팀원 파일",
+  "oldNotes.inServer": "서버 사본",
+  "oldNotes.keep": "보관",
+  "oldNotes.deleteAll": "표시된 항목 모두 삭제",
+  "oldNotes.confirm":
+    "표시된 메모({count}개)를 모두 삭제할까요? 되돌릴 수 없습니다.",
+  "oldNotes.confirmYes": "네, 삭제합니다",
+  "oldNotes.unreadable":
+    "읽을 수 없었던 메모 파일: {count}. 내용은 표시되지 않습니다.",
+  "oldNotes.unreached": "파일 목록을 가져올 수 없어 확인하지 못함: {names}.",
+  "oldNotes.partial": "모든 파일을 나열하지 못함: {names}.",
+  "oldNotes.kept": "보관하기로 해서 여기에 표시하지 않은 메모: {count}.",
+  "oldNotes.failed": "삭제하지 못함: {count}. 다시 확인하세요.",
+  "oldNotes.changed": "표시된 뒤 바뀌어 그대로 둠: {count}. 다시 확인하세요.",
+  "oldNotes.error": "메모를 확인할 수 없습니다.",
+  "oldNotes.actionError": "작업에 실패했습니다. 다시 확인하세요.",
+  "oldNotes.busy": "메모 확인이 이미 진행 중입니다. 잠시 후 다시 시도하세요.",
+  "oldNotes.unsure":
+    "응답이 없는 항목: {count}. 삭제되었을 수도, 아닐 수도 있습니다. 다시 확인하세요.",
   // d267-end
   // D274-settings-start
   "about.title": "정보",

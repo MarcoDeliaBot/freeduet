@@ -4347,6 +4347,46 @@ export const de: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Wöchentliche Rückblicke",
   "notebook.reviewsLead":
     "Einmal pro Woche blickt {name} auf die verworfenen Ideen zurück. Du kannst sie lesen und löschen.",
+  "oldNotes.title": "Alte Notizen, die ein Passwort enthalten können",
+  "oldNotes.lead":
+    "Eine Notiz im Notizbuch eines Mitglieds kann noch ein Passwort enthalten, vor allem wenn sie vor der Änderung des Passwortfilters geschrieben wurde. Hier werden solche Notizen gesucht, und du entscheidest bei jeder. Gelöscht wird nur, wenn du auf Löschen drückst.",
+  "oldNotes.check": "Notizen prüfen",
+  "oldNotes.checking": "{name} wird geprüft ({n} von {total})…",
+  "oldNotes.count": "Notizen, die ein Passwort enthalten können: {count}.",
+  "oldNotes.none":
+    "Die Prüfung hat keine Notiz gefunden, die angezeigt werden muss.",
+  "oldNotes.limits":
+    "Die Prüfung ist kein Beweis: Ein Passwort kann so geschrieben sein, dass sie es nicht erkennt.",
+  "oldNotes.removes":
+    "Löschen überschreibt den Text der Notiz in den Dateien des Mitglieds und entfernt die Kopie auf dem Server. Zitate daraus in gelernten Fähigkeiten werden entfernt, und eine daraus entstandene Fähigkeit, die noch auf dich wartet, wird zurückgezogen.",
+  "oldNotes.stays":
+    "Nicht entfernt werden: das Gedächtnis, die Unterhaltungen und Aufgabenprotokolle, in denen die Notiz geschrieben oder gelesen wurde, der Wortlaut einer schon entworfenen gelernten Fähigkeit, Lektionen, Wochenrückblicke, die sie wiederholen, das Aktivitätsprotokoll, Kopien in den Dateien eines Mitglieds, Sicherungen, Exporte und was schon an einen KI-Anbieter gesendet wurde.",
+  "oldNotes.review": "Wochenrückblick",
+  "oldNotes.show": "Gespeicherten Text anzeigen",
+  "oldNotes.hide": "Gespeicherten Text ausblenden",
+  "oldNotes.inFile": "In der Datei des Mitglieds",
+  "oldNotes.inServer": "In der Kopie auf dem Server",
+  "oldNotes.keep": "Behalten",
+  "oldNotes.deleteAll": "Alle angezeigten löschen",
+  "oldNotes.confirm":
+    "Alle angezeigten Notizen löschen ({count})? Das lässt sich nicht rückgängig machen.",
+  "oldNotes.confirmYes": "Ja, löschen",
+  "oldNotes.unreadable":
+    "Notizdateien, die nicht gelesen werden konnten: {count}. Ihr Inhalt wird nicht angezeigt.",
+  "oldNotes.unreached":
+    "Nicht geprüft, weil sich die Dateien nicht auflisten ließen: {names}.",
+  "oldNotes.partial": "Nicht alle Dateien ließen sich auflisten bei: {names}.",
+  "oldNotes.kept":
+    "Notizen, die du behalten wolltest und die hier nicht angezeigt werden: {count}.",
+  "oldNotes.failed": "Nicht gelöscht: {count}. Prüfe erneut.",
+  "oldNotes.changed":
+    "Seit der Anzeige geändert und behalten: {count}. Prüfe erneut.",
+  "oldNotes.error": "Die Notizen konnten nicht geprüft werden.",
+  "oldNotes.actionError": "Das hat nicht geklappt. Prüfe erneut.",
+  "oldNotes.busy":
+    "Eine Prüfung der Notizen läuft schon. Versuch es gleich noch einmal.",
+  "oldNotes.unsure":
+    "Keine Antwort für: {count}. Sie können gelöscht sein oder nicht. Prüfe erneut.",
   // d267-end
   // D274-settings-start
   "about.title": "Info",

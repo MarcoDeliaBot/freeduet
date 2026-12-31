@@ -4381,6 +4381,46 @@ export const fr: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Bilans hebdomadaires",
   "notebook.reviewsLead":
     "Une fois par semaine, {name} fait le point sur les idées qu’il a écartées. Tu peux les lire et les supprimer.",
+  "oldNotes.title": "Anciennes notes qui peuvent contenir un mot de passe",
+  "oldNotes.lead":
+    "Une note du carnet d'un membre peut encore contenir un mot de passe, surtout si elle a été écrite avant le changement du filtre des mots de passe. Ici, on cherche les notes qui peuvent en contenir un, et tu décides pour chacune. Rien n'est supprimé si tu n'appuies pas sur Supprimer.",
+  "oldNotes.check": "Vérifier les notes",
+  "oldNotes.checking": "Vérification de {name} ({n} sur {total})…",
+  "oldNotes.count": "Notes qui peuvent contenir un mot de passe : {count}.",
+  "oldNotes.none": "La vérification n'a trouvé aucune note à montrer.",
+  "oldNotes.limits":
+    "La vérification n'est pas une preuve : un mot de passe peut être écrit d'une façon qu'elle ne voit pas.",
+  "oldNotes.removes":
+    "Supprimer écrase le texte de la note dans les fichiers du membre et retire la copie du serveur. Les citations dans les compétences apprises sont retirées, et une compétence tirée de cette note qui attend encore ta réponse est annulée.",
+  "oldNotes.stays":
+    "Cela ne retire pas : la mémoire, les conversations et les journaux de tâches où la note a été écrite ou lue, le texte d'une compétence apprise déjà rédigée, les leçons, les bilans hebdomadaires qui la répètent, le journal d'activité, les copies faites dans les fichiers d'un membre, les sauvegardes, les exports, ni ce qui a déjà été envoyé à un fournisseur d'IA.",
+  "oldNotes.review": "Bilan hebdomadaire",
+  "oldNotes.show": "Afficher le texte enregistré",
+  "oldNotes.hide": "Masquer le texte enregistré",
+  "oldNotes.inFile": "Dans le fichier du membre",
+  "oldNotes.inServer": "Dans la copie du serveur",
+  "oldNotes.keep": "Garder",
+  "oldNotes.deleteAll": "Supprimer toutes les notes affichées",
+  "oldNotes.confirm":
+    "Supprimer toutes les notes affichées ({count}) ? C'est définitif.",
+  "oldNotes.confirmYes": "Oui, les supprimer",
+  "oldNotes.unreadable":
+    "Fichiers de notes illisibles : {count}. Leur contenu n'est pas affiché.",
+  "oldNotes.unreached":
+    "Non vérifiés, car leurs fichiers n'ont pas pu être listés : {names}.",
+  "oldNotes.partial":
+    "Tous les fichiers n'ont pas pu être listés pour : {names}.",
+  "oldNotes.kept":
+    "Notes que tu as choisi de garder, non affichées ici : {count}.",
+  "oldNotes.failed": "Non supprimées : {count}. Vérifie à nouveau.",
+  "oldNotes.changed":
+    "Modifiées depuis leur affichage et laissées : {count}. Vérifie à nouveau.",
+  "oldNotes.error": "Impossible de vérifier les notes.",
+  "oldNotes.actionError": "Ça n'a pas marché. Vérifie à nouveau.",
+  "oldNotes.busy":
+    "Une vérification des notes est déjà en cours. Réessaie dans un instant.",
+  "oldNotes.unsure":
+    "Pas de réponse pour : {count}. Elles ont peut-être été supprimées, ou pas. Vérifie à nouveau.",
   // d267-end
   // D274-settings-start
   "about.title": "À propos",

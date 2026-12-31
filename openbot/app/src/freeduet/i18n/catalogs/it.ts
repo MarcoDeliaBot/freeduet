@@ -4286,6 +4286,46 @@ export const it: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Riesami settimanali",
   "notebook.reviewsLead":
     "Una volta a settimana {name} riesamina le idee che ha scartato. Puoi leggerli e cancellarli.",
+  "oldNotes.title": "Vecchi appunti che possono contenere una password",
+  "oldNotes.lead":
+    "Un appunto nel taccuino di un membro può ancora contenere una password, soprattutto se scritto prima che cambiasse il filtro delle password. Qui si cercano gli appunti che possono contenerne una, e per ognuno decidi tu. Non si cancella niente se non premi Cancella.",
+  "oldNotes.check": "Controlla gli appunti",
+  "oldNotes.checking": "Controllo di {name} ({n} di {total})…",
+  "oldNotes.count": "Appunti che possono contenere una password: {count}.",
+  "oldNotes.none": "Il controllo non ha trovato appunti da mostrare.",
+  "oldNotes.limits":
+    "Il controllo non è una prova: una password può essere scritta in un modo che non riconosce.",
+  "oldNotes.removes":
+    "Cancella sovrascrive il testo dell'appunto nei file del membro e toglie la copia del server. Le citazioni nelle abilità imparate vengono tolte, e un'abilità nata da quell'appunto che aspetta ancora la tua risposta viene ritirata.",
+  "oldNotes.stays":
+    "Non toglie: la memoria, le conversazioni e i registri dei compiti dove l'appunto è stato scritto o letto, le parole di un'abilità imparata già preparata, le lezioni, i riesami settimanali che lo ripetono, il registro delle attività, le copie fatte nei file di un membro, i backup, le esportazioni e ciò che è già stato inviato a un fornitore di IA.",
+  "oldNotes.review": "Riesame settimanale",
+  "oldNotes.show": "Mostra il testo salvato",
+  "oldNotes.hide": "Nascondi il testo salvato",
+  "oldNotes.inFile": "Nel file del membro",
+  "oldNotes.inServer": "Nella copia del server",
+  "oldNotes.keep": "Tieni",
+  "oldNotes.deleteAll": "Cancella tutti quelli mostrati",
+  "oldNotes.confirm":
+    "Cancellare tutti gli appunti mostrati ({count})? Non si può annullare.",
+  "oldNotes.confirmYes": "Sì, cancellali",
+  "oldNotes.unreadable":
+    "File di appunti che non è stato possibile leggere: {count}. Il loro contenuto non viene mostrato.",
+  "oldNotes.unreached":
+    "Non controllati, perché non è stato possibile elencarne i file: {names}.",
+  "oldNotes.partial":
+    "Non è stato possibile elencare tutti i file di: {names}.",
+  "oldNotes.kept":
+    "Appunti che hai scelto di tenere, non mostrati qui: {count}.",
+  "oldNotes.failed": "Non cancellati: {count}. Ripeti il controllo.",
+  "oldNotes.changed":
+    "Cambiati da quando sono stati mostrati, e lasciati: {count}. Ripeti il controllo.",
+  "oldNotes.error": "Non è stato possibile controllare gli appunti.",
+  "oldNotes.actionError": "Non ha funzionato. Ripeti il controllo.",
+  "oldNotes.busy":
+    "Un controllo degli appunti è già in corso. Riprova tra poco.",
+  "oldNotes.unsure":
+    "Nessuna risposta per: {count}. Potrebbero essere stati cancellati o no. Ripeti il controllo.",
   // d267-end
   // D274-settings-start
   "about.title": "Informazioni",

@@ -4439,6 +4439,45 @@ export const pl: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Tygodniowe przeglądy",
   "notebook.reviewsLead":
     "Raz w tygodniu {name} wraca do odrzuconych pomysłów. Możesz je przeczytać i usunąć.",
+  "oldNotes.title": "Stare notatki, które mogą zawierać hasło",
+  "oldNotes.lead":
+    "Notatka w notatniku członka zespołu nadal może zawierać hasło, zwłaszcza jeśli powstała przed zmianą filtra haseł. Tu wyszukiwane są notatki, które mogą je zawierać, a o każdej decydujesz osobno. Nic nie zostanie usunięte, dopóki nie naciśniesz Usuń.",
+  "oldNotes.check": "Sprawdź notatki",
+  "oldNotes.checking": "Sprawdzanie: {name} ({n} z {total})…",
+  "oldNotes.count": "Notatki, które mogą zawierać hasło: {count}.",
+  "oldNotes.none": "Sprawdzanie nie znalazło notatek do pokazania.",
+  "oldNotes.limits":
+    "To sprawdzanie nie jest dowodem: hasło może być zapisane tak, że go nie wykryje.",
+  "oldNotes.removes":
+    "Usuń nadpisuje tekst notatki w plikach członka zespołu i usuwa kopię na serwerze. Cytaty z niej w nabytych umiejętnościach są usuwane, a umiejętność z niej powstała, która jeszcze czeka na twoją odpowiedź, zostaje wycofana.",
+  "oldNotes.stays":
+    "Nie są usuwane: pamięć, rozmowy i zapisy zadań, w których notatka powstała lub była czytana, treść już przygotowanej nabytej umiejętności, lekcje, tygodniowe przeglądy, które ją powtarzają, dziennik aktywności, kopie zrobione w plikach członka zespołu, kopie zapasowe, eksporty ani to, co już wysłano do dostawcy AI.",
+  "oldNotes.review": "Tygodniowy przegląd",
+  "oldNotes.show": "Pokaż zapisany tekst",
+  "oldNotes.hide": "Ukryj zapisany tekst",
+  "oldNotes.inFile": "W pliku członka zespołu",
+  "oldNotes.inServer": "W kopii na serwerze",
+  "oldNotes.keep": "Zachowaj",
+  "oldNotes.deleteAll": "Usuń wszystkie pokazane",
+  "oldNotes.confirm":
+    "Usunąć wszystkie pokazane notatki ({count})? Tego nie da się cofnąć.",
+  "oldNotes.confirmYes": "Tak, usuń",
+  "oldNotes.unreadable":
+    "Pliki notatek, których nie udało się odczytać: {count}. Ich treść nie jest pokazywana.",
+  "oldNotes.unreached":
+    "Niesprawdzone, bo nie udało się wyświetlić listy plików: {names}.",
+  "oldNotes.partial":
+    "Nie udało się wyświetlić wszystkich plików dla: {names}.",
+  "oldNotes.kept":
+    "Notatki, które postanowiono zachować, niepokazane tutaj: {count}.",
+  "oldNotes.failed": "Nieusunięte: {count}. Sprawdź ponownie.",
+  "oldNotes.changed":
+    "Zmienione od czasu pokazania i pozostawione: {count}. Sprawdź ponownie.",
+  "oldNotes.error": "Nie udało się sprawdzić notatek.",
+  "oldNotes.actionError": "Nie udało się. Sprawdź ponownie.",
+  "oldNotes.busy": "Sprawdzanie notatek już trwa. Spróbuj za chwilę.",
+  "oldNotes.unsure":
+    "Brak odpowiedzi dla: {count}. Mogły zostać usunięte albo nie. Sprawdź ponownie.",
   // d267-end
   // D274-settings-start
   "about.title": "O programie",

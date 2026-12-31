@@ -4177,6 +4177,44 @@ export const tr: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Haftalık değerlendirmeler",
   "notebook.reviewsLead":
     "{name} haftada bir elediği fikirlere geri döner. Bunları okuyabilir ve silebilirsin.",
+  "oldNotes.title": "Parola içerebilecek eski notlar",
+  "oldNotes.lead":
+    "Bir ekip üyesinin not defterindeki bir not, özellikle parola filtresi değişmeden önce yazıldıysa, hâlâ bir parola içerebilir. Burada böyle notlar aranır ve her biri için sen karar verirsin. Sil'e basmadıkça hiçbir şey silinmez.",
+  "oldNotes.check": "Notları kontrol et",
+  "oldNotes.checking": "{name} kontrol ediliyor ({n}/{total})…",
+  "oldNotes.count": "Parola içerebilecek notlar: {count}.",
+  "oldNotes.none": "Kontrol, gösterilecek bir not bulmadı.",
+  "oldNotes.limits":
+    "Bu kontrol kanıt değildir: parola, kontrolün göremeyeceği bir biçimde yazılmış olabilir.",
+  "oldNotes.removes":
+    "Sil, notun metninin üyenin dosyalarında üzerine yazar ve sunucudaki kopyayı kaldırır. Öğrenilen becerilerdeki alıntıları kaldırılır; bu nottan hazırlanan ve hâlâ cevabını bekleyen bir beceri geri çekilir.",
+  "oldNotes.stays":
+    "Şunlar kaldırılmaz: hafıza, notun yazıldığı veya okunduğu konuşmalar ve görev kayıtları, daha önce hazırlanmış bir öğrenilen becerinin metni, dersler, notu tekrarlayan haftalık değerlendirmeler, etkinlik günlüğü, bir üyenin dosyalarında yapılan kopyalar, yedekler, dışa aktarımlar ve bir yapay zekâ sağlayıcısına zaten gönderilenler.",
+  "oldNotes.review": "Haftalık değerlendirme",
+  "oldNotes.show": "Kayıtlı metni göster",
+  "oldNotes.hide": "Kayıtlı metni gizle",
+  "oldNotes.inFile": "Üyenin dosyasında",
+  "oldNotes.inServer": "Sunucudaki kopyada",
+  "oldNotes.keep": "Sakla",
+  "oldNotes.deleteAll": "Gösterilenlerin hepsini sil",
+  "oldNotes.confirm":
+    "Gösterilen tüm notlar ({count}) silinsin mi? Bu geri alınamaz.",
+  "oldNotes.confirmYes": "Evet, sil",
+  "oldNotes.unreadable":
+    "Okunamayan not dosyaları: {count}. İçerikleri gösterilmez.",
+  "oldNotes.unreached":
+    "Dosyaları listelenemediği için kontrol edilmedi: {names}.",
+  "oldNotes.partial": "Şunların tüm dosyaları listelenemedi: {names}.",
+  "oldNotes.kept":
+    "Saklamayı seçtiğin ve burada gösterilmeyen notlar: {count}.",
+  "oldNotes.failed": "Silinmedi: {count}. Yeniden kontrol et.",
+  "oldNotes.changed":
+    "Gösterildikten sonra değişti ve bırakıldı: {count}. Yeniden kontrol et.",
+  "oldNotes.error": "Notlar kontrol edilemedi.",
+  "oldNotes.actionError": "Olmadı. Yeniden kontrol et.",
+  "oldNotes.busy": "Notlar zaten kontrol ediliyor. Birazdan yeniden dene.",
+  "oldNotes.unsure":
+    "Yanıt alınamayan: {count}. Silinmiş de olabilir, silinmemiş de. Yeniden kontrol et.",
   // d267-end
   // D274-settings-start
   "about.title": "Hakkında",

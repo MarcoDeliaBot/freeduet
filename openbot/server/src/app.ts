@@ -12,7 +12,7 @@ import {
   type RunAssertion,
   sameToken,
 } from "./agents/callback-token";
-import { computerAccessCheck } from "./agents/computer-access";
+import { canUseComputer, computerAccessCheck } from "./agents/computer-access";
 import {
   type BotLifecycleServices,
   createBotLifecycleRoutes,
@@ -145,6 +145,8 @@ import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
 import { createBoardFiles } from "./freeduet/whiteboard-checkpoint";
 import { createNotebook, type NoteIndex } from "./freeduet/notebook";
 import { createNotebookRoutes } from "./freeduet/notebook-routes";
+import { createOldNotes } from "./freeduet/old-notes";
+import { createOldNotesRoutes } from "./freeduet/old-notes-routes";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
 import { identityRoutes } from "./identity/routes";
@@ -548,6 +550,8 @@ export function createApp(
      * so the composition cannot lose it without the type checker.
      */
     noteIndex: NoteIndex | null;
+    /** D480: the database of the old-notes check (`/api/freeduet/old-notes`). Absent: no routes. */
+    oldNotesDatabase?: Database;
     /**
      * D451: the person's learned skills, for their own routes (`/api/freeduet/learned-skills`). Absent: no routes.
      */
@@ -1773,6 +1777,27 @@ export function createApp(
         createNotebook(computerGateway, coworker?.noteIndex ?? undefined),
         requireUser,
         agentProfileStore ? computerAccessCheck(agentProfileStore) : canUseBot,
+      ),
+    );
+
+  // D480: the old notes that may hold a password, for the person to keep or delete; never a remote session or a tool.
+  if (computerGateway && agentProfileStore && coworker?.oldNotesDatabase)
+    app.route(
+      "/api/freeduet/old-notes",
+      createOldNotesRoutes(
+        requireUser,
+        createOldNotes(coworker.oldNotesDatabase, computerGateway),
+        {
+          members: async (actor) =>
+            [
+              ...(await agentProfileStore.list(actor)),
+              ...(await agentProfileStore.list(actor, true)),
+            ]
+              .filter((profile) => canUseComputer(profile, actor))
+              .map((profile) => ({ id: profile.id, name: profile.name })),
+          canUseBot: computerAccessCheck(agentProfileStore),
+          singleUserWithoutSecret: config.singleUser && !person.install,
+        },
       ),
     );
 
