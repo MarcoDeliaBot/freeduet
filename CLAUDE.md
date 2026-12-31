@@ -113,6 +113,11 @@ the hands"): plan, brief executors, verify with numbers, merge, report.
   correctly, on 17 November 2026).
 - **Whole server suite first.** A pull request that adds a file, a table or a route under `openbot/server` runs
   `bun run test:server:sharded` (from `openbot/`, about 10 minutes) before it is opened, or says that it did not; two pins on PR #318 were found by CI.
+- **Static gates first (31 December 2026).** A pull request that changes a file under `openbot/` runs, from `openbot/` and before it is
+  opened, the four commands the CI job `format, lint, types` starts with: `bun run format:check`, `bun run lint`, `bun run typecheck` and
+  `bun run typecheck:tests`. Only the last one sees a type error in most server tests (`docs/dev/local-testing.md`); PR #1094 was red for one
+  that the executor, the reviewer and the coordinator had each left unrun. A check that a review report lists as not run is run by the
+  coordinator before the pull request opens, or the pull request body says that it was not run.
 - **Shared network rules (17 November 2026).** `openbot/server/src/computer/policy-network.ts` imports
   `egressDecision` from `openbot/agent-computer/src/egress.ts`, and `openbot/server/src/admin/controls.ts` calls
   it for a page's host. So a change to `egress.ts` or `private-network.ts` also changes what the server decides:
