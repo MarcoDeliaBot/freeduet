@@ -8791,13 +8791,15 @@ No approval rule, limit or card changed. The case `cam-12` is unchanged.
 
 **Now** (`freeduet/threads/store.ts`):
 
-1. **A thread that exists is answered as before**, by one read and no lock. Every run starts here.
+1. **A thread that exists is answered with the same result as before**, now by one read and no lock. Every run starts here.
 2. **A thread with no row is made in a transaction of its own.** It first takes the lock of D487 shared, as a statement of its own, and then inserts only where the id is not forgotten. A deletion takes that lock exclusive before its last removals and keeps it to the commit.
 3. **A run's lock is checked after it is taken**, in the same transaction: where the id is forgotten, the row is taken back and the call is refused. A `where not exists` in the insert would not do: the insert can wait for the lock row the deletion holds, and it reads what was committed before the wait.
 4. **The refusal** is `ForgottenThreadError`. It is a kind of `ThreadOwnershipError`, so it is answered as "Thread not found" (404).
 5. **The wait has a bound:** 5 seconds (`lock_timeout`, on the creation's transaction only), under the 10 seconds after which `Bun.serve` closes a silent connection. Then the creation fails with `ThreadStartTimeoutError` (503, "Try again in a moment"), and nothing is made.
 
 The order of the deletion is unchanged. It removes threads and lock rows by every id it forgets, whether or not the id had a row when it was listed, and it removes the threads after it has the lock. A run's row needs its thread's row (a foreign key), so it goes with the thread.
+
+**The isolation level.** Four transactions state READ COMMITTED: the creation of a thread and the run's lock (`freeduet/threads/store.ts`), the hand-off's link (`freeduet/hop-threads.ts`) and the deletion (`channels/delete-forever.ts`, whose savepoints keep it). Each waits for a lock, or for another's row, and its next statements must see what was committed while it waited. Where a database's default is REPEATABLE READ, a transaction that states no level keeps the view taken by its first statement: a waiting creation, run's lock or link went through, and the deletion left a thread committed after it began.
 
 **The interleavings.**
 
@@ -8829,6 +8831,6 @@ The order of the deletion is unchanged. It removes threads and lock rows by ever
 - Queued work that arrives after the removal statements can stay in the queue (section 410, "Limits").
 - Each request for a run's lock is now a transaction with one more read.
 
-**Built so far.** The above (`freeduet/threads/store.ts`; a helper in `freeduet/hop-threads.ts`; `freeduet/local-intelligence.ts` and `freeduet/thread-routes.ts` for the two refusals). No migration. Tests: `server/tests/delete-forever.integration.test.ts` and `server/tests/freeduet-threads-store.test.ts`, on PostgreSQL with further connections.
+**Built so far.** The above (`freeduet/threads/store.ts`; a helper in `freeduet/hop-threads.ts`; `freeduet/local-intelligence.ts` and `freeduet/thread-routes.ts` for the two refusals). No migration. Tests: `server/tests/delete-forever.integration.test.ts` and `server/tests/freeduet-threads-store.test.ts`, on PostgreSQL with further connections. Four of them run with the database's default set to repeatable read: a waiting creation and a run's lock are refused, a thread committed before the deletion takes its lock goes with it, and a hand-off link is refused. Each of the four fails when the level of its transaction is taken away.
 
 **Not verified.** Not run live. The tests call the thread store, the run route's guard, the runner and the hand-off's lock; they do not run a real turn with a model during a deletion. What the app shows for the 503 was not seen in a browser. An independent review is needed (stored data).
