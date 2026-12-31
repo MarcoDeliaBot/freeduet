@@ -4705,11 +4705,11 @@ export const pt: Catalog<typeof EN> = {
     "Excluir para sempre as {count} conversas excluídas?",
   "roster.deleteForever.undone": "Não dá para desfazer.",
   "roster.deleteForever.removes":
-    "São removidos do FreeDuet: as mensagens, o que os membros fizeram e passaram uns aos outros nesta conversa, os anexos, as mensagens salvas, os pedidos de aprovação e de login, as transcrições de chamadas e as notas de trabalho dos membros sobre essas rodadas. Perguntas que ainda esperam sua resposta e repasses não iniciados são cancelados.",
+    "São removidos do FreeDuet: as mensagens, o que os membros fizeram e passaram uns aos outros nesta conversa, os anexos, as mensagens salvas, os pedidos de aprovação e de login, as transcrições de chamadas e os pontos de controle, as linhas de registro e as notas de erros dos membros sobre essas rodadas. Perguntas que ainda esperam sua resposta e repasses não iniciados são cancelados.",
   "roster.deleteForever.keeps":
-    "Não são removidos: backups e exportações, arquivos baixados, arquivos nos computadores dos membros (também cópias, quadros e anotações), páginas, documentos e slides da sua biblioteca, tarefas iniciadas daqui, o que a memória, as lições em vigor e as skills já guardam, e o que já foi enviado a um provedor de IA.",
+    "Não são removidos: backups e exportações, arquivos baixados, arquivos nos computadores dos membros (também cópias, quadros e anotações), as notas dos cadernos dos membros e o índice que o FreeDuet mantém delas, que podem citar o que você pediu, páginas, documentos e slides da sua biblioteca, tarefas iniciadas daqui, o que a memória, as lições em vigor e as skills já guardam, e o que já foi enviado a um provedor de IA.",
   "roster.deleteForever.log":
-    "O registro de atividades mantém suas linhas, e algumas citam trechos curtos, como uma tarefa que um membro deu a outro, endereços da web, nomes de arquivos e comandos. O registro de comandos no computador também fica, se estiver ligado.",
+    "O registro de atividades mantém suas linhas, e algumas citam texto das conversas, como uma tarefa que um membro deu a outro, uma pergunta que um membro fez a você, endereços da web, nomes de arquivos e comandos. O registro de comandos no computador também fica, se estiver ligado.",
   "roster.deleteForever.older":
     "O trabalho que um membro fez para outro antes desta versão pode ficar, se o FreeDuet já não souber a qual conversa pertence.",
   "roster.deleteForever.confirm": "Excluir para sempre",
@@ -4720,6 +4720,8 @@ export const pt: Catalog<typeof EN> = {
     "Partes do trabalho dos membros que não se distinguem do de outra conversa e foram mantidas: {count}.",
   "roster.deleteForever.filesLeft":
     "Algumas notas de trabalho dos membros ainda não foram removidas. O FreeDuet tenta de novo; os Ajustes avisam até sumirem.",
+  "roster.deleteForever.filesNoService":
+    "Algumas notas de trabalho dos membros não foram removidas: o serviço que as guarda não está configurado aqui, então o FreeDuet não pode removê-las agora.",
   "roster.deleteForever.failed":
     "Não foi possível excluir para sempre. Tente de novo.",
   "roster.deleteForever.section": "Conversas excluídas",

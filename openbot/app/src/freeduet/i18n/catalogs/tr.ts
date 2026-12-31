@@ -4509,11 +4509,11 @@ export const tr: Catalog<typeof EN> = {
     "Silinen {count} konuşma kalıcı olarak silinsin mi?",
   "roster.deleteForever.undone": "Bu işlem geri alınamaz.",
   "roster.deleteForever.removes":
-    "FreeDuet'ten kaldırılanlar: mesajlar, üyelerin bu konuşma için yaptıkları ve birbirine devrettikleri, ekler, kaydedilen mesajlar, onay ve oturum açma istekleri, arama dökümleri ve üyelerin bu turlara ait çalışma notları. Yanıtını bekleyen sorular ve henüz başlamamış devirler iptal edilir.",
+    "FreeDuet'ten kaldırılanlar: mesajlar, üyelerin bu konuşma için yaptıkları ve birbirine devrettikleri, ekler, kaydedilen mesajlar, onay ve oturum açma istekleri, arama dökümleri ve üyelerin bu turlara ait çalışma kontrol noktaları, günlük satırları ve hata notları. Yanıtını bekleyen sorular ve henüz başlamamış devirler iptal edilir.",
   "roster.deleteForever.keeps":
-    "Kaldırılmayanlar: yedekler ve dışa aktarımlar, indirdiğin dosyalar, üyelerin bilgisayarlarındaki dosyalar (kopyalar, beyaz tahtalar ve notlar dahil), kitaplığındaki sayfalar, belgeler ve slaytlar, buradan başlatılan görevler, hafızanın, yürürlükteki derslerin ve becerilerin halihazırda tuttukları ve bir yapay zekâ sağlayıcısına çoktan gönderilenler.",
+    "Kaldırılmayanlar: yedekler ve dışa aktarımlar, indirdiğin dosyalar, üyelerin bilgisayarlarındaki dosyalar (kopyalar, beyaz tahtalar ve notlar dahil), üyelerin not defteri notları ile FreeDuet'in bunlar için tuttuğu dizin (istediğin şeyi alıntılayabilir), kitaplığındaki sayfalar, belgeler ve slaytlar, buradan başlatılan görevler, hafızanın, yürürlükteki derslerin ve becerilerin halihazırda tuttukları ve bir yapay zekâ sağlayıcısına çoktan gönderilenler.",
   "roster.deleteForever.log":
-    "Etkinlik günlüğü satırlarını korur ve bazıları kısa parçalar alıntılar: bir üyenin diğerine verdiği görev, web adresleri, dosya adları ve komutlar. Açıksa bilgisayar komutlarının kaydı da kalır.",
+    "Etkinlik günlüğü satırlarını korur ve bazıları konuşmalardan metin alıntılar: bir üyenin diğerine verdiği görev, bir üyenin sana sorduğu soru, web adresleri, dosya adları ve komutlar. Açıksa bilgisayar komutlarının kaydı da kalır.",
   "roster.deleteForever.older":
     "Bir üyenin bu sürümden önce başka bir üye için yaptığı iş, FreeDuet hangi konuşmaya ait olduğunu artık anlayamıyorsa kalabilir.",
   "roster.deleteForever.confirm": "Kalıcı olarak sil",
@@ -4524,6 +4524,8 @@ export const tr: Catalog<typeof EN> = {
     "Üyelerin başka bir konuşmanınkinden ayırt edilemeyip korunan yan çalışma parçaları: {count}.",
   "roster.deleteForever.filesLeft":
     "Üyelerin bazı çalışma notları henüz kaldırılmadı. FreeDuet yeniden dener; bunlar gidene kadar Ayarlar'da belirtilir.",
+  "roster.deleteForever.filesNoService":
+    "Üyelerin bazı çalışma notları kaldırılmadı: bunları tutan hizmet burada kurulu değil, bu yüzden FreeDuet şu anda kaldıramıyor.",
   "roster.deleteForever.failed": "Kalıcı olarak silinemedi. Yeniden dene.",
   "roster.deleteForever.section": "Silinen konuşmalar",
   "roster.deleteForever.stored":

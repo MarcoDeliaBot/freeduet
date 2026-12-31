@@ -4635,11 +4635,11 @@ export const it: Catalog<typeof EN> = {
     "Eliminare per sempre le {count} conversazioni eliminate?",
   "roster.deleteForever.undone": "Non si può annullare.",
   "roster.deleteForever.removes":
-    "Vengono rimossi da FreeDuet: i messaggi, ciò che i membri hanno fatto e si sono passati per questa conversazione, gli allegati, i messaggi salvati, le richieste di approvazione e di accesso, le trascrizioni delle chiamate e le note di lavoro dei membri su quei turni. Le domande ancora in attesa e i passaggi non ancora iniziati vengono annullati.",
+    "Vengono rimossi da FreeDuet: i messaggi, ciò che i membri hanno fatto e si sono passati per questa conversazione, gli allegati, i messaggi salvati, le richieste di approvazione e di accesso, le trascrizioni delle chiamate e i punti di ripresa, le righe di log e le note sugli errori dei membri per quei turni. Le domande ancora in attesa e i passaggi non ancora iniziati vengono annullati.",
   "roster.deleteForever.keeps":
-    "Non vengono rimossi: backup ed esportazioni, i file che hai scaricato, i file nei computer dei membri (anche copie, lavagne e appunti), pagine, documenti e slide nella tua raccolta, le attività avviate da qui, ciò che la memoria, le lezioni attive e le skill contengono già, e ciò che è già stato inviato a un fornitore di AI.",
+    "Non vengono rimossi: backup ed esportazioni, i file che hai scaricato, i file nei computer dei membri (anche copie, lavagne e appunti), le note dei taccuini dei membri e l'indice che FreeDuet ne tiene, che possono citare ciò che hai chiesto, pagine, documenti e slide nella tua raccolta, le attività avviate da qui, ciò che la memoria, le lezioni attive e le skill contengono già, e ciò che è già stato inviato a un fornitore di AI.",
   "roster.deleteForever.log":
-    "Il registro attività conserva le sue righe, e alcune citano brevi frammenti, per esempio un compito che un membro ha dato a un altro, indirizzi web, nomi di file e comandi. Resta anche il registro dei comandi sul computer, se è attivo.",
+    "Il registro attività conserva le sue righe, e alcune citano testo delle conversazioni, per esempio un compito che un membro ha dato a un altro, una domanda che un membro ti ha fatto, indirizzi web, nomi di file e comandi. Resta anche il registro dei comandi sul computer, se è attivo.",
   "roster.deleteForever.older":
     "Il lavoro che un membro ha fatto per un altro prima di questa versione può restare, se FreeDuet non riesce più a capire a quale conversazione appartiene.",
   "roster.deleteForever.confirm": "Elimina per sempre",
@@ -4650,6 +4650,8 @@ export const it: Catalog<typeof EN> = {
     "Parti di lavoro dei membri che non si distinguono da quelle di un'altra conversazione, e sono state conservate: {count}.",
   "roster.deleteForever.filesLeft":
     "Alcune note di lavoro dei membri non sono ancora state rimosse. FreeDuet riprova; le Impostazioni lo segnalano finché non spariscono.",
+  "roster.deleteForever.filesNoService":
+    "Alcune note di lavoro dei membri non sono state rimosse: il servizio che le conserva qui non è configurato, quindi ora FreeDuet non può rimuoverle.",
   "roster.deleteForever.failed":
     "Eliminazione definitiva non riuscita. Riprova.",
   "roster.deleteForever.section": "Conversazioni eliminate",
