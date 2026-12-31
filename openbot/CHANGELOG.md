@@ -8,8 +8,9 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
-**Pause refuses every tool, and an outside agent can be held to a list (D482).** A paused Bot gets none of the server's
-tools, reads included, also when it answers a message its person types; before, such an answer could use them. For a Bot
+**Pause refuses every tool, and an outside agent can be held to a list (D482).** A paused Bot is refused the server's
+tools, reads included, also when it answers a message its person types; before, such an answer could use them. The
+computer tools an open chat runs in the browser are not covered. For a Bot
 at another address, its Setup page has boxes that take built-in tools away; with every box ticked nothing changes. The
 list does not cover connected apps or the computer. A database migration (0092) adds one column.
 

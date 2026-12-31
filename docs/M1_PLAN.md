@@ -8364,7 +8364,7 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 **Not verified.** Not run live, and the dialog was not seen in a browser. With CopilotKit Intelligence on, the routes are not mounted (the threads are not in this database), so the menu item answers with its general failure sentence; this was not tried. An independent review is needed (stored data).
 
 
-## 413. Pause refuses every tool, and a list for an outside agent (D482)
+## 413. Pause holds the server's tools, and a list for an outside agent (D482)
 
 **Decision (the maintainer, 31 December 2026).** "A list of allowed tools for each outside agent: yes, only to restrict", with a switch. It closes the last line of section 371. An outside agent is a Bot at an address that agent-freeduet does not serve (`servedByFreeDuet`). FreeDuet's members and built-in Bots are not.
 
