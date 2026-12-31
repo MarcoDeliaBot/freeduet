@@ -71,7 +71,7 @@ You need git, Docker with Compose, curl and bun, and your backup folder.
 
 1. `git clone https://github.com/MarcoDeliaBot/freeduet.git ~/freeduet`
 2. `cd ~/freeduet`
-3. `git checkout <commit>`, with the `commit=` line of the backup's `record.txt`, or stay on a newer version. `restore.sh` refuses a backup whose commit this folder does not contain, or that had more database migrations than this folder has, before it touches anything. `--from-newer-version` restores it anyway, after a warning; FreeDuet may then not start, or work wrongly, until you update.
+3. `git checkout <commit>`, with the `commit=` line of the backup's `record.txt`, or stay on a newer version. `restore.sh` refuses a backup whose commit this folder does not contain, or that had more database migrations than this folder has, before it touches anything. `--from-newer-version` restores it anyway, after a warning; FreeDuet may then not start, or work wrongly, until you update. A folder that is not a full git clone (a downloaded ZIP, or a shallow clone) cannot confirm the commit, so there a backup is refused as possibly newer even when it is older, and `git checkout` cannot be used: compare the versions yourself (the `version=` and `commit=` lines of `record.txt`), then add `--from-newer-version`.
 4. `(cd openbot && bun install --frozen-lockfile)`
 5. `bash openbot/scripts/restore.sh /path/to/backup-<time>`
 6. `bash scripts/start.sh`
