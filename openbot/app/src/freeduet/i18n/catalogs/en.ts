@@ -4435,6 +4435,52 @@ export const EN = {
   "roster.unpin": "Unpin conversation",
   "roster.deleteMenu": "Delete conversation…",
   "roster.deleteNote": "It disappears for everyone in the conversation.",
+  "roster.deleteForever.menu": "Delete for good…",
+  "roster.deleteForever.title": "Delete “{name}” for good?",
+  "roster.deleteForever.titleHidden":
+    "Delete {count} deleted conversations for good?",
+  "roster.deleteForever.undone": "This cannot be undone.",
+  "roster.deleteForever.removes":
+    "Removed from FreeDuet: the messages, what members did and handed to each other for it, attachments, saved messages, approval cards, sign-in requests, call transcripts and the members' work checkpoints, log lines and mistake notes for those turns. Questions still waiting for you and hand-offs not yet started are cancelled.",
+  "roster.deleteForever.keeps":
+    "Not removed: backups and exports, files you downloaded, files on members' computers (copies, whiteboards and notes too), the members' notebook notes and FreeDuet's index of them, which can quote what you asked, pages, documents and slides in your library, tasks started from here, what memory, lessons in effect and skills already hold, and what was already sent to an AI provider.",
+  "roster.deleteForever.log":
+    "The activity log keeps its lines, and some quote text from conversations, such as a task one member gave another, a question a member put to you, web addresses, file names and commands. The record of computer commands, if switched on, stays too.",
+  "roster.deleteForever.older":
+    "Work one member did for another before this version may stay, if FreeDuet can no longer tell which conversation it belongs to.",
+  "roster.deleteForever.confirm": "Delete for good",
+  "roster.deleteForever.close": "Close",
+  "roster.deleteForever.done": "Deleted for good: {count}.",
+  "roster.deleteForever.kept": "Kept: {count}.",
+  "roster.deleteForever.unclear":
+    "Pieces of members' side work that could not be told apart from another conversation's, and were kept: {count}.",
+  "roster.deleteForever.filesLeft":
+    "Some of the members' work records are not removed yet. FreeDuet tries again; Settings says so until they are gone.",
+  "roster.deleteForever.filesNoService":
+    "Some of the members' work records are not removed: the service that keeps them is not set up here, so FreeDuet cannot remove them now.",
+  "roster.deleteForever.failed": "Couldn't delete for good. Try again.",
+  "roster.deleteForever.section": "Deleted conversations",
+  "roster.deleteForever.stored":
+    "Deleted conversations whose text is still stored: {count}.",
+  "roster.deleteForever.why.notFound": "That conversation is not there.",
+  "roster.deleteForever.why.package":
+    "This conversation comes with the installation and stays.",
+  "roster.deleteForever.why.shared":
+    "Another person is in this conversation or wrote in it, so it is not deleted for good.",
+  "roster.deleteForever.why.running":
+    "A member is still working here. Wait until the work ends, then try again.",
+  "roster.deleteForever.why.approval":
+    "An approval card of this conversation is still open. Answer it first.",
+  "roster.deleteForever.why.routine":
+    "A routine posts into this conversation. Delete the routine or move it first.",
+  "roster.deleteForever.why.standingJob":
+    "A standing job reports into this conversation. Complete it first.",
+  "roster.deleteForever.why.checkIn":
+    "A check-in reports into this conversation. Switch it off first.",
+  "roster.deleteForever.why.connection":
+    "A phone or chat connection uses this conversation. Disconnect it first.",
+  "roster.deleteForever.why.noPairing":
+    "This installation cannot tell you from a member's computer. Start FreeDuet with its start script first.",
   "roster.searchLabel": "Search conversations",
   "roster.searchPlaceholder": "Search…",
   "roster.noLoadedMatch": "No loaded conversations match your search",

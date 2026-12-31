@@ -4494,6 +4494,52 @@ export const ko: Catalog<typeof EN> = {
   "roster.unpin": "대화 고정 해제",
   "roster.deleteMenu": "대화 삭제…",
   "roster.deleteNote": "대화에 있는 모든 사람에게서 사라집니다.",
+  "roster.deleteForever.menu": "영구 삭제…",
+  "roster.deleteForever.title": "“{name}” 대화를 영구 삭제할까요?",
+  "roster.deleteForever.titleHidden":
+    "삭제한 대화 {count}개를 영구 삭제할까요?",
+  "roster.deleteForever.undone": "되돌릴 수 없습니다.",
+  "roster.deleteForever.removes":
+    "FreeDuet에서 삭제되는 것: 메시지, 이 대화를 위해 구성원이 한 일과 서로 넘긴 일, 첨부 파일, 저장한 메시지, 승인 및 로그인 요청, 통화 기록, 해당 차례에 대한 구성원의 작업 체크포인트, 로그 줄, 실수 메모. 답변을 기다리는 질문과 아직 시작하지 않은 인계는 취소됩니다.",
+  "roster.deleteForever.keeps":
+    "삭제되지 않는 것: 백업과 내보낸 파일, 내려받은 파일, 구성원 컴퓨터의 파일(사본, 화이트보드, 노트 포함), 요청한 내용을 인용할 수 있는 구성원의 노트 메모와 FreeDuet의 색인, 라이브러리의 페이지·문서·슬라이드, 여기서 시작한 작업, 메모리·적용 중인 교훈·스킬에 이미 담긴 내용, AI 제공업체에 이미 보낸 내용.",
+  "roster.deleteForever.log":
+    "활동 로그의 줄은 남으며, 일부에는 대화의 글이 인용되어 있습니다(한 구성원이 다른 구성원에게 맡긴 작업, 구성원이 당신에게 한 질문, 웹 주소, 파일 이름, 명령 등). 컴퓨터 명령 기록도 켜져 있으면 남습니다.",
+  "roster.deleteForever.older":
+    "이 버전 이전에 한 구성원이 다른 구성원을 위해 한 일은, FreeDuet이 어느 대화의 것인지 알 수 없으면 남을 수 있습니다.",
+  "roster.deleteForever.confirm": "영구 삭제",
+  "roster.deleteForever.close": "닫기",
+  "roster.deleteForever.done": "영구 삭제: {count}개.",
+  "roster.deleteForever.kept": "보관: {count}개.",
+  "roster.deleteForever.unclear":
+    "다른 대화의 것과 구별할 수 없어 보관한 구성원의 작업: {count}개.",
+  "roster.deleteForever.filesLeft":
+    "구성원의 작업 메모 일부가 아직 삭제되지 않았습니다. FreeDuet이 다시 시도하며, 사라질 때까지 설정에 표시됩니다.",
+  "roster.deleteForever.filesNoService":
+    "구성원의 작업 메모 일부가 삭제되지 않았습니다. 이를 보관하는 서비스가 여기에 설정되어 있지 않아 FreeDuet이 지금은 삭제할 수 없습니다.",
+  "roster.deleteForever.failed": "영구 삭제하지 못했습니다. 다시 시도하세요.",
+  "roster.deleteForever.section": "삭제한 대화",
+  "roster.deleteForever.stored":
+    "삭제했지만 내용이 아직 저장된 대화: {count}개.",
+  "roster.deleteForever.why.notFound": "그런 대화가 없습니다.",
+  "roster.deleteForever.why.package":
+    "이 대화는 설치에 포함된 것이라 남습니다.",
+  "roster.deleteForever.why.shared":
+    "이 대화에 다른 사람이 있거나 글을 남겨서 영구 삭제하지 않습니다.",
+  "roster.deleteForever.why.running":
+    "구성원이 아직 여기에서 작업 중입니다. 끝난 뒤 다시 시도하세요.",
+  "roster.deleteForever.why.approval":
+    "이 대화에 열린 승인 요청이 있습니다. 먼저 답하세요.",
+  "roster.deleteForever.why.routine":
+    "루틴이 이 대화에 글을 올립니다. 먼저 삭제하거나 옮기세요.",
+  "roster.deleteForever.why.standingJob":
+    "지속 업무가 이 대화에 보고합니다. 먼저 완료하세요.",
+  "roster.deleteForever.why.checkIn":
+    "정기 점검이 이 대화에 보고합니다. 먼저 끄세요.",
+  "roster.deleteForever.why.connection":
+    "연결된 전화나 채팅이 이 대화를 사용합니다. 먼저 연결을 해제하세요.",
+  "roster.deleteForever.why.noPairing":
+    "이 설치는 사용자와 구성원의 컴퓨터를 구별할 수 없습니다. 먼저 시작 스크립트로 FreeDuet을 시작하세요.",
   "roster.searchLabel": "대화 검색",
   "roster.searchPlaceholder": "검색…",
   "roster.noLoadedMatch": "불러온 대화 중에 검색어와 일치하는 것이 없습니다",

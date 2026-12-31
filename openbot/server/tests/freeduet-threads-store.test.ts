@@ -86,6 +86,8 @@ describe("FreeDuet's thread migrations", () => {
       `)),
     ].map((row) => row.table_name);
     expect(tables).toEqual([
+      "freeduet_forgotten_threads",
+      "freeduet_hop_threads",
       "freeduet_thread_locks",
       "freeduet_thread_migrations",
       "freeduet_thread_runs",

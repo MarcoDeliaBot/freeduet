@@ -101,6 +101,9 @@ import { createLearnedSkills } from "./freeduet/learned-skills/store";
 import { packageSkillsReader } from "./freeduet/package-skills";
 import { createNoteIndex } from "./freeduet/notebook";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
+import { createDeleteForever } from "./channels/delete-forever";
+import { createForgetFiles } from "./freeduet/forget-files";
+import { createHopThreadLink } from "./freeduet/hop-threads";
 import { relayComputerTools } from "./freeduet/relay-computer";
 import {
   configureBotLifecycle,
@@ -449,6 +452,19 @@ const database = createDatabase(config.databaseUrl);
 configureBotLifecycle({ database });
 // FreeDuet: threads in Intelligence, or with FREEDUET_INTELLIGENCE=off in this database (#42).
 const threadBackend = await createThreadBackend(config, database);
+/*
+ * D479: delete a conversation for good. Only where conversations are kept here; with CopilotKit
+ * Intelligence on they are not, and nothing is offered. Files that could not be removed are tried again.
+ */
+const deleteForever =
+  threadBackend.mode === "local"
+    ? createDeleteForever(database, createForgetFiles(config.managedAgent))
+    : undefined;
+const forgetFilesSweep = deleteForever
+  ? repeatAfterEach(async () => {
+      await deleteForever.retryFiles();
+    }, 10 * 60_000)
+  : undefined;
 const learningSettingsStore = createLearningSettingsStore(
   database,
   config.learning,
@@ -2904,6 +2920,8 @@ if (config.handoff.maxDepth > 0 && config.handoff.maxPerRun > 0) {
     threadIdentity,
     groupConversations,
     channelStore,
+    // D479: which conversation a hop's scratch thread works for.
+    ...(deleteForever ? { hopThread: createHopThreadLink(database) } : {}),
     // FreeDuet (D22): a relay turn gets the computer an ordinary turn of that Bot would.
     toolsForTurn: serverRunComputerTools,
     offeredFiles: recordOfferedFiles,
@@ -3370,6 +3388,7 @@ const app = createApp(
     handoffFiles: handoffFileStore,
     handoffAnswers: handoffAnswerStore,
     savedMessages: createSavedMessageStore(database),
+    ...(deleteForever ? { deleteForever } : {}),
     noteIndex: createNoteIndex(database),
     // D451: the person's learned skills. The completer is asked only when they press "check again".
     learnedSkills: {
@@ -3477,6 +3496,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     personResponseSweep.stop();
     groupSweep.stop();
     mailRuleSweep.stop();
+    forgetFilesSweep?.stop();
     for (const sweep of deliverySweeps) sweep.stop();
     void Promise.allSettled([
       channelActivityListener.stop(),

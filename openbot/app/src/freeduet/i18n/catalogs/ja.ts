@@ -4612,6 +4612,53 @@ export const ja: Catalog<typeof EN> = {
   "roster.unpin": "会話のピン留めを外す",
   "roster.deleteMenu": "会話を削除…",
   "roster.deleteNote": "会話にいる全員から消えます。",
+  "roster.deleteForever.menu": "完全に削除…",
+  "roster.deleteForever.title": "「{name}」を完全に削除しますか？",
+  "roster.deleteForever.titleHidden":
+    "削除済みの会話{count}件を完全に削除しますか？",
+  "roster.deleteForever.undone": "この操作は取り消せません。",
+  "roster.deleteForever.removes":
+    "FreeDuetから削除されるもの：メッセージ、この会話のためにメンバーが行ったことや互いに引き継いだこと、添付ファイル、保存したメッセージ、承認とサインインの依頼、通話の文字起こし、そのターンについてのメンバーの作業チェックポイント、ログの行、ミスのメモ。あなたの回答を待っている質問と、まだ始まっていない引き継ぎは取り消されます。",
+  "roster.deleteForever.keeps":
+    "削除されないもの：バックアップとエクスポート、ダウンロードしたファイル、メンバーのコンピューター上のファイル（コピー、ホワイトボード、メモを含む）、メンバーのノートのメモとFreeDuetが持つその索引（依頼内容を引用していることがあります）、ライブラリのページ・ドキュメント・スライド、ここから始めたタスク、記憶・有効なレッスン・スキルがすでに持っている内容、AIプロバイダーに送信済みの内容。",
+  "roster.deleteForever.log":
+    "アクティビティログの行は残り、一部には会話の文章が引用されています（メンバーが別のメンバーに渡したタスク、メンバーからあなたへの質問、ウェブアドレス、ファイル名、コマンドなど）。コンピューターのコマンド記録も、有効な場合は残ります。",
+  "roster.deleteForever.older":
+    "このバージョンより前にメンバーが別のメンバーのために行った作業は、どの会話のものかをFreeDuetが判別できない場合、残ることがあります。",
+  "roster.deleteForever.confirm": "完全に削除",
+  "roster.deleteForever.close": "閉じる",
+  "roster.deleteForever.done": "完全に削除した件数：{count}。",
+  "roster.deleteForever.kept": "残した件数：{count}。",
+  "roster.deleteForever.unclear":
+    "別の会話のものと区別できず残した、メンバーの作業の件数：{count}。",
+  "roster.deleteForever.filesLeft":
+    "メンバーの作業メモの一部がまだ削除されていません。FreeDuetが再試行します。消えるまで設定に表示されます。",
+  "roster.deleteForever.filesNoService":
+    "メンバーの作業メモの一部は削除されていません。それを保管するサービスがここでは設定されていないため、FreeDuetは今は削除できません。",
+  "roster.deleteForever.failed":
+    "完全に削除できませんでした。もう一度お試しください。",
+  "roster.deleteForever.section": "削除した会話",
+  "roster.deleteForever.stored":
+    "削除済みで本文がまだ保存されている会話：{count}件。",
+  "roster.deleteForever.why.notFound": "その会話はありません。",
+  "roster.deleteForever.why.package":
+    "この会話はインストールに含まれるもので、残ります。",
+  "roster.deleteForever.why.shared":
+    "この会話には別の人が参加しているか書き込んでいるため、完全には削除されません。",
+  "roster.deleteForever.why.running":
+    "メンバーがまだここで作業中です。終わるまで待ってから、もう一度お試しください。",
+  "roster.deleteForever.why.approval":
+    "この会話には未回答の承認依頼があります。先に回答してください。",
+  "roster.deleteForever.why.routine":
+    "ルーティンがこの会話に投稿しています。先に削除するか移動してください。",
+  "roster.deleteForever.why.standingJob":
+    "継続中の仕事がこの会話に報告しています。先に完了してください。",
+  "roster.deleteForever.why.checkIn":
+    "定期チェックがこの会話に報告しています。先にオフにしてください。",
+  "roster.deleteForever.why.connection":
+    "接続した電話やチャットがこの会話を使っています。先に接続を解除してください。",
+  "roster.deleteForever.why.noPairing":
+    "このインストールでは、あなたとメンバーのコンピューターを区別できません。先に起動スクリプトでFreeDuetを起動してください。",
   "roster.searchLabel": "会話を検索",
   "roster.searchPlaceholder": "検索…",
   "roster.noLoadedMatch": "読み込んだ会話に一致するものはありません",
