@@ -11,12 +11,14 @@
  * and brings the answers back, and the handoff depth cap stays at 1 so there are no chains.
  *
  * WRITTEN UNDER ITS OWN MARK. Every row this writes carries `granted_by = freeduet-package`, which no
- * person's id can be. A sync removes only rows with that mark that the package no longer wants (a
- * member taken out of `agents.yaml`), and never a grant somebody made by hand, even one for the same
- * pair: that one keeps the admin's credit and survives the member's removal.
+ * person's id can be. A sync removes only rows with that mark: those the package no longer wants (a
+ * member taken out of `agents.yaml`) and those for a pair a person removed (D488). It never removes a
+ * grant somebody made by hand, even one for the same pair: that one keeps the admin's credit and
+ * survives the member's removal.
  *
  * WHAT A PERSON TOOK AWAY STAYS AWAY (D488). Removing a hand-off permission leaves a row in
- * `removed_handoff_grants`, and the seed does not write that pair while the row is there. Granting
+ * `removed_handoff_grants`, and the seed does not write that pair while the row is there; a row
+ * under the package's mark that stands for such a pair (an older build wrote it) is deleted. Granting
  * the pair again removes the row. Without it, the next start wrote a removed hub grant back, under
  * the package's mark and so pre-approved.
  *

@@ -424,7 +424,8 @@ describe("a hub grant a person removed (D488)", () => {
 
   test("a grant with a person's mark is never taken out by a start, even beside a removal record", async () => {
     await remove(IRIS, PENNY);
-    // Not reachable through the routes, where granting forgets the record: the row is planted.
+    // Not reachable through this build's routes, where granting forgets the record. A build from before D488
+    // can leave such a row (it grants without reading the table), so the row is planted.
     await database.insert(pluginGrants).values({
       kind: "bot",
       ref: PENNY,
@@ -438,8 +439,9 @@ describe("a hub grant a person removed (D488)", () => {
   });
 
   test("leaves one audit line for the removal, one for the restore, none for a start", async () => {
-    const lines = async () =>
-      (
+    // Counted by kind: the rows come back in no promised order, so nothing here reads "the last two".
+    const lines = async () => {
+      const changes = (
         await database
           .select()
           .from(auditEvents)
@@ -451,17 +453,25 @@ describe("a hub grant a person removed (D488)", () => {
             ),
           )
       ).map((row) => (row.payload as { change: string }).change);
-    const before = (await lines()).length;
+      return {
+        granted: changes.filter((change) => change === "plugin_granted").length,
+        revoked: changes.filter((change) => change === "plugin_revoked").length,
+        all: changes.length,
+      };
+    };
+    const before = await lines();
 
     await remove(IRIS, PENNY);
     await restart();
     await restart();
     await restore(IRIS, PENNY);
 
-    expect((await lines()).slice(before).sort()).toEqual([
-      "plugin_granted",
-      "plugin_revoked",
-    ]);
+    const after = await lines();
+    expect({
+      granted: after.granted - before.granted,
+      revoked: after.revoked - before.revoked,
+      all: after.all - before.all,
+    }).toEqual({ granted: 1, revoked: 1, all: 2 });
   });
 });
 
