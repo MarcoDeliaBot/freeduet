@@ -1340,7 +1340,7 @@ export const pl: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Pokaż uruchomienia",
   "responsibilities.hideRuns": "Ukryj uruchomienia",
   "passwords.description":
-    "Dane logowania zapisane przy logowaniu asystenta do strony. Potwierdzasz każde użycie i nie trafiają one do rozmów. Hasło jest wpisywane na komputerze asystenta, więc zapisuj tylko te dane, które chcesz mu powierzyć.",
+    "Dane logowania zapisane przy logowaniu asystenta do strony. Potwierdzasz każde użycie, chyba że dla danego loginu włączono wpisywanie bez karty, i nie trafiają one do rozmów. Hasło jest wpisywane na komputerze asystenta, więc zapisuj tylko te dane, które chcesz mu powierzyć.",
   "passwords.saved": "Zapisane dane logowania",
   "passwords.loadError": "Nie udało się wczytać Twoich haseł. Odśwież stronę.",
   "passwords.off":
@@ -1350,6 +1350,30 @@ export const pl: Catalog<typeof EN> = {
   "passwords.lastUsed": "ostatnio użyto {date}",
   "passwords.neverUsed": "nigdy nie użyto",
   "passwords.deleteAria": "Usuń dane logowania dla {origin}",
+  "passwords.noCard.open": "Wpisuj bez karty",
+  "passwords.noCard.title": "Wpisuj ten login bez karty",
+  "passwords.noCard.body":
+    "Po wiadomości, którą wysyłasz na czacie, FreeDuet wpisuje ten login na {origin}, gdy wybrany członek prosi o zalogowanie tam. Niczego nie naciskasz.",
+  "passwords.noCard.cost":
+    "Jego komputer jest teraz resetowany, co wylogowuje go ze wszystkich stron. Dopóki to jest włączone, nie wykonuje poleceń i nie sprawdza ani nie renderuje stron. Dotyczy to wszystkich, którzy korzystają z członka, i mogą oni korzystać ze stron, na których pozostaje zalogowany.",
+  "passwords.noCard.risk":
+    "Hasło jest wpisywane na komputerze członka, na stronie, którą członek wybrał. Włącz to tylko dla loginu, który chcesz mu powierzyć.",
+  "passwords.noCard.member": "Członek",
+  "passwords.noCard.confirm": "Zresetuj i włącz",
+  "passwords.noCard.on": "Wpisywane bez karty dla {member}",
+  "passwords.noCard.unfinished":
+    "Nie zakończono. {member} nie wykonuje poleceń, dopóki nie spróbujesz ponownie lub nie wyłączysz.",
+  "passwords.noCard.failed":
+    "Ostatnia próba dla {member} nie zalogowała, więc znów otrzymujesz pytanie. Wyłącz i włącz, aby spróbować jeszcze raz.",
+  "passwords.noCard.retry": "Spróbuj ponownie",
+  "passwords.noCard.off": "Wyłącz",
+  "passwords.noCard.offBody":
+    "Komputer członka {member} zostanie zresetowany, co wyloguje go ze wszystkich stron. Potem znów może wykonywać polecenia.",
+  "passwords.noCard.offConfirm": "Zresetuj i wyłącz",
+  "passwords.noCard.orphan":
+    "Zapisany login został usunięty. {member} nadal nie wykonuje poleceń.",
+  "passwords.noCard.loadError":
+    "Nie udało się wczytać przełączników bez karty.",
   "settings.notificationsPage":
     "Gdzie docierają do Ciebie aktualizacje Twoich asystentów, gdy Cię nie ma. Ile każdy z nich wysyła, ustawisz na jego własnej stronie.",
   "fullaccess.label.noPayments": "Full access bez płatności",
@@ -1552,7 +1576,7 @@ export const pl: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Zapisane dane logowania są używane tylko na adresach https, ponieważ przez http inni po drodze mogą odczytać hasło.",
   "passwords.exampleKey":
-    "Ta instalacja nadal używa publicznego przykładowego klucza: każdy, kto ma kopię jej bazy danych, mógłby odczytać zapisane hasło. Aby go zmienić, zatrzymaj FreeDuet, uruchom bun scripts/rekey-vault.ts w folderze openbot i wykonaj podane kroki. Nie zmieniaj klucza ręcznie: zapisane dane logowania przestałyby się otwierać.",
+    "Ta instalacja nadal używa publicznego przykładowego klucza: nowe dane logowania nie są zapisywane, a każdy, kto ma kopię jej bazy danych, mógłby odczytać zapisane hasło. Aby go zmienić, zatrzymaj FreeDuet, uruchom bun scripts/rekey-vault.ts w folderze openbot i wykonaj podane kroki. Nie zmieniaj klucza ręcznie: zapisane dane logowania przestałyby się otwierać.",
   "responsibilities.run.waitKind.approval": "Twoje zatwierdzenie",
   "responsibilities.run.waitKind.question": "Twoją odpowiedź",
   "responsibilities.run.waitKind.handoff": "Twoje przejęcie sprawy",
@@ -4838,7 +4862,7 @@ export const pl: Catalog<typeof EN> = {
   "roster.deleteForever.removes":
     "Z FreeDuet znikają: wiadomości, to, co członkowie zrobili i przekazali sobie na potrzeby tej rozmowy, załączniki, zapisane wiadomości, prośby o zgodę i o logowanie, zapisy rozmów głosowych oraz punkty kontrolne, wpisy dziennika i notatki o błędach członków z tych tur. Pytania, które czekają na twoją odpowiedź, i nierozpoczęte przekazania zostają anulowane.",
   "roster.deleteForever.keeps":
-    "Nie znikają: kopie zapasowe i eksporty, pobrane pliki, pliki na komputerach członków (także kopie, tablice i notatki), zapiski z notatników członków i ich indeks w FreeDuet, które mogą cytować twoją prośbę, strony, dokumenty i slajdy w twojej bibliotece, zadania rozpoczęte stąd, to, co już zawierają pamięć, obowiązujące lekcje i skille, oraz to, co już wysłano do dostawcy AI.",
+    "Nie znikają: kopie zapasowe i eksporty, pobrane pliki, pliki na komputerach członków (także kopie, tablice i notatki), zapiski z notatników członków i ich indeks w FreeDuet, które mogą cytować twoją prośbę, dziennik symulowanych zleceń Daxa, którego notatki też mogą ją cytować, strony, dokumenty i slajdy w twojej bibliotece, zadania rozpoczęte stąd, to, co już zawierają pamięć, obowiązujące lekcje i skille, oraz to, co już wysłano do dostawcy AI.",
   "roster.deleteForever.log":
     "Dziennik aktywności zachowuje swoje wpisy, a niektóre cytują tekst z rozmów, np. zadanie od jednego członka dla drugiego, pytanie członka do ciebie, adresy stron, nazwy plików i polecenia. Rejestr poleceń na komputerze też zostaje, jeśli jest włączony.",
   "roster.deleteForever.older":
@@ -4850,9 +4874,9 @@ export const pl: Catalog<typeof EN> = {
   "roster.deleteForever.unclear":
     "Fragmenty pracy członków, których nie dało się odróżnić od innej rozmowy i zostały zachowane: {count}.",
   "roster.deleteForever.filesLeft":
-    "Część notatek roboczych członków nie została jeszcze usunięta. FreeDuet spróbuje ponownie; Ustawienia pokazują to, dopóki nie znikną.",
+    "Część zapisów z pracy członków nie została jeszcze usunięta. FreeDuet spróbuje ponownie; Ustawienia pokazują to, dopóki nie znikną.",
   "roster.deleteForever.filesNoService":
-    "Część notatek roboczych członków nie została usunięta: usługa, która je przechowuje, nie jest tu skonfigurowana, więc FreeDuet nie może ich teraz usunąć.",
+    "Część zapisów z pracy członków nie została usunięta: usługa, która je przechowuje, nie jest tu skonfigurowana, więc FreeDuet nie może ich teraz usunąć.",
   "roster.deleteForever.failed":
     "Nie udało się usunąć na zawsze. Spróbuj ponownie.",
   "roster.deleteForever.section": "Usunięte rozmowy",

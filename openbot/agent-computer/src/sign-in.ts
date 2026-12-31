@@ -26,7 +26,9 @@
  * Every failure is one of this module's own sentences. A Playwright error can quote the call it was
  * making, and this call's arguments are a password.
  */
+import { lookup } from "node:dns/promises";
 import type { ElementHandle, Locator, Page } from "playwright";
+import { privateRangeOf } from "./private-network";
 import {
   markElementSecret,
   SECRET_ATTRIBUTE,
@@ -511,9 +513,17 @@ async function refusalBeforeSending(
   return refusal;
 }
 
+/** A further look at the form before anything is typed into it: a refusal, or undefined. */
+type FormCheck = (
+  page: Page,
+  found: { username: boolean; password: boolean },
+  afterUsernameStep: boolean,
+) => Promise<string | undefined>;
+
 export async function fillSignIn(
   page: Page,
   input: SignInFillInput,
+  check?: FormCheck,
 ): Promise<SignInFillResult> {
   const answer = (error: string, submitted = false): SignInFillResult => ({
     submitted,
@@ -534,6 +544,8 @@ export async function fillSignIn(
     let found = await page.evaluate(markLoginFields, LOGIN_ATTRIBUTE);
     if (!found.password && !found.username)
       return answer("There is no sign-in form on the page the Bot has open.");
+    const first = await check?.(page, found, false);
+    if (first) return answer(first);
     const usernameField = page.locator(`[${LOGIN_ATTRIBUTE}="username"]`);
     if (found.username && input.username) {
       const typed = await typeChecked(page, "username", input, input.username);
@@ -573,6 +585,8 @@ export async function fillSignIn(
           "The site did not ask for a password after the username.",
           true,
         );
+      const second = await check?.(page, found, true);
+      if (second) return answer(second, true);
     }
     const passwordField = page.locator(`[${LOGIN_ATTRIBUTE}="password"]`);
     const typed = await typeChecked(page, "password", input, input.password);
@@ -658,4 +672,283 @@ export async function fillSignInCode(
   } finally {
     if (sent) rememberTypedAddress(page.url(), [input.code]);
   }
+}
+
+/*
+ * Typing a saved password with no card (D481, docs/M1_PLAN.md section 412). Only on a computer that runs no
+ * commands (command-seal.ts). The member chose the page and nobody looks, so this is stricter than the form the
+ * person answers: the site starts again with no session and a fresh document, only a sign-in form with a user
+ * name and one password is typed into, and afterwards the page that received the password is loaded again.
+ */
+
+export type SignInSealedInput = {
+  origin: string;
+  username: string;
+  password: string;
+  /** The key the computer was sealed with. */
+  key: string;
+};
+
+export function parseSignInSealed(body: unknown): SignInSealedInput | string {
+  const base = parseSignInFill(body);
+  if (typeof base === "string") return base;
+  const { key } = body as { key?: unknown };
+  if (typeof key !== "string" || !key)
+    return "A sign-in with no card needs the computer's key.";
+  if (!base.username) return "A sign-in with no card needs a user name.";
+  return {
+    origin: base.origin,
+    username: base.username,
+    password: base.password,
+    key,
+  };
+}
+
+type Lookup = (host: string) => Promise<{ address: string }[]>;
+
+/** Why a password is never typed with no card at this address: not https, private, or not resolvable. */
+export async function sealedAddressRefusal(
+  origin: string,
+  resolve: Lookup = (host) => lookup(host, { all: true }),
+): Promise<string | undefined> {
+  const { protocol, hostname } = new URL(origin);
+  if (protocol !== "https:")
+    return "A password is typed with no card on https addresses only.";
+  const refusal =
+    "A password is never typed with no card at a private address of this computer or network.";
+  if (privateRangeOf(hostname)) return refusal;
+  try {
+    const found = await resolve(hostname.replace(/^\[|\]$/g, ""));
+    if (found.length === 0 || found.some((a) => privateRangeOf(a.address)))
+      return refusal;
+  } catch {
+    return "The site's address could not be looked up, so the password was not typed.";
+  }
+}
+
+/**
+ * Runs in the page, self-contained: whether the marked fields are a sign-in form and nothing else. A form that
+ * asks for the password to change or delete something, to make an account or to choose a new password is left
+ * to the person.
+ */
+function signInShape(element: Element, attribute: string) {
+  const form = (element as HTMLInputElement).form;
+  if (!form) return "no-form";
+  // A form sent by GET writes the password into the address, the history and the site's logs. No method is GET.
+  const methods = [
+    ...document.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+      "button, input",
+    ),
+  ]
+    .filter((b) => b.form === form && /^(submit|image)$/.test(b.type))
+    .map((b) => b.getAttribute("formmethod") ?? form.getAttribute("method"));
+  if (methods.length === 0) methods.push(form.getAttribute("method"));
+  const passwordStep = [...form.elements].some(
+    (field) => (field as HTMLInputElement).type === "password",
+  );
+  if (passwordStep && methods.some((m) => m?.toLowerCase() !== "post"))
+    return "not-posted";
+  const passwords = [
+    ...document.querySelectorAll<HTMLInputElement>("input[type=password]"),
+  ].filter((input) => input.getClientRects().length > 0);
+  if (passwords.length > 1) return "more-passwords";
+  if (passwords.some((input) => /new-password/.test(input.autocomplete)))
+    return "new-password";
+  const others = [...form.elements].filter((field) => {
+    if (field.hasAttribute(attribute)) return false;
+    if (!/^(INPUT|SELECT|TEXTAREA)$/.test(field.tagName)) return false;
+    const type = (field as HTMLInputElement).type;
+    if (/^(hidden|submit|button|checkbox|image|reset)$/.test(type))
+      return false;
+    return field.getClientRects().length > 0;
+  });
+  return others.length > 0 ? "other-fields" : "ok";
+}
+
+const NOT_A_SIGN_IN =
+  "This page does not show a plain sign-in form (one user name and one password), so the password was not typed with no card. Ask the person to sign in with the private form.";
+
+const checkShape: FormCheck = async (page, found, afterUsernameStep) => {
+  // A password alone is what a "confirm it is you" question looks like, unless this call typed the name first.
+  if (found.password && !found.username && !afterUsernameStep)
+    return NOT_A_SIGN_IN;
+  const field = page
+    .locator(
+      `[${LOGIN_ATTRIBUTE}="${found.password ? "password" : "username"}"]`,
+    )
+    .first();
+  const shape = await field.evaluate(signInShape, LOGIN_ATTRIBUTE, {
+    timeout: STEP_TIMEOUT_MS,
+  });
+  return shape === "ok" ? undefined : NOT_A_SIGN_IN;
+};
+
+/** Forget the site in this browser: its cookies and its storage, so a sign-in starts from nothing. */
+async function forgetSite(page: Page, origin: string): Promise<void> {
+  const context = page.context();
+  for (const { name, domain, path } of await context.cookies(origin))
+    await context.clearCookies({ name, domain, path });
+  const session = await context.newCDPSession(page);
+  try {
+    await session.send("Storage.clearDataForOrigin", {
+      origin,
+      storageTypes: "all",
+    });
+  } finally {
+    await session.detach().catch(() => undefined);
+  }
+}
+
+/** Runs in every frame: empty every password field and every field that holds the value. */
+function wipeValue(value: string) {
+  const roots: (Document | ShadowRoot)[] = [document];
+  for (const root of roots)
+    for (const element of root.querySelectorAll("*")) {
+      if (element.shadowRoot) roots.push(element.shadowRoot);
+      if (
+        !(element instanceof HTMLInputElement) &&
+        !(element instanceof HTMLTextAreaElement)
+      )
+        continue;
+      if (element.type !== "password" && !element.value.includes(value))
+        continue;
+      const proto =
+        element instanceof HTMLInputElement
+          ? HTMLInputElement.prototype
+          : HTMLTextAreaElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(element, "");
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+}
+
+/** Runs in every frame: whether the value stands anywhere a member's reading of the page could show it. */
+function pageHolds(value: string): boolean {
+  let address = location.href;
+  try {
+    address += ` ${decodeURIComponent(address.replace(/\+/g, " "))}`;
+  } catch {}
+  if (address.includes(value) || document.title.includes(value)) return true;
+  const roots: (Document | ShadowRoot)[] = [document];
+  for (const root of roots) {
+    if ((root.textContent ?? "").includes(value)) return true;
+    for (const element of root.querySelectorAll("*")) {
+      if (element.shadowRoot) roots.push(element.shadowRoot);
+      if ((element as HTMLInputElement).value?.toString().includes(value))
+        return true;
+      for (const attribute of element.attributes)
+        if (attribute.value.includes(value)) return true;
+    }
+  }
+  return false;
+}
+
+async function wipeEverywhere(page: Page, password: string): Promise<void> {
+  for (const open of page.context().pages())
+    for (const frame of open.frames())
+      await frame.evaluate(wipeValue, password).catch(() => undefined);
+}
+
+/**
+ * After a password was typed with no card: empty the fields, load the page's address again (a new document, so
+ * nothing the old one kept is left), close any window the sign-in opened, and look for the password in every
+ * window that is left, older ones too. A window that holds it, or that cannot be asked, is closed; the current
+ * page is replaced by an empty one instead. While a verification code is being asked for, the current page is
+ * kept, or the code could not be entered.
+ */
+async function leaveNothingTyped(
+  page: Page,
+  before: Set<Page>,
+  password: string,
+  keepPage: boolean,
+): Promise<boolean> {
+  try {
+    await wipeEverywhere(page, password);
+    for (const open of page.context().pages())
+      if (open !== page && !before.has(open)) await open.close();
+    if (!keepPage) {
+      await page.goto(pageAddress(page.url()) || "about:blank", {
+        waitUntil: "load",
+        timeout: STEP_TIMEOUT_MS,
+      });
+      await settle(page);
+    }
+  } catch {
+    // Fail closed, below.
+    await page.goto("about:blank").catch(() => page.close().catch(() => {}));
+    return false;
+  }
+  let clean = true;
+  for (const open of page.context().pages()) {
+    let held = false;
+    try {
+      for (const frame of open.frames())
+        held ||= await frame.evaluate(pageHolds, password);
+    } catch {
+      held = true;
+    }
+    if (!held) continue;
+    clean = false;
+    if (open === page)
+      await page.goto("about:blank").catch(() => page.close().catch(() => {}));
+    else await open.close().catch(() => undefined);
+  }
+  return clean;
+}
+
+export async function fillSignInSealed(
+  page: Page,
+  input: SignInSealedInput,
+  addressRefusal: (
+    origin: string,
+  ) => Promise<string | undefined> = sealedAddressRefusal,
+): Promise<SignInFillResult> {
+  const answer = (error: string): SignInFillResult => ({
+    submitted: false,
+    passwordFieldVisible: false,
+    codeRequested: false,
+    url: pageAddress(page.url()),
+    error,
+  });
+  const refused = await addressRefusal(input.origin);
+  if (refused) return answer(refused);
+  if (originOfUrl(page.url()) !== input.origin)
+    return answer(
+      `The Bot's browser is not on ${input.origin}. Ask it to open that site's sign-in page and try again.`,
+    );
+  try {
+    // No session and a fresh document: whatever the member left on this page, or signed in to, is gone.
+    const address = pageAddress(page.url());
+    await forgetSite(page, input.origin);
+    await page.goto(address, { waitUntil: "load", timeout: STEP_TIMEOUT_MS });
+    await settle(page);
+  } catch {
+    return answer("The sign-in page could not be loaded again.");
+  }
+  const before = new Set(page.context().pages());
+  let result: SignInFillResult | undefined;
+  try {
+    result = await fillSignIn(
+      page,
+      {
+        origin: input.origin,
+        username: input.username,
+        password: input.password,
+      },
+      checkShape,
+    );
+  } finally {
+    const clean = await leaveNothingTyped(
+      page,
+      before,
+      input.password,
+      result?.codeRequested === true,
+    );
+    if (result && !clean) {
+      result.url = "";
+      result.codeRequested = false;
+      result.error ??=
+        "The page showed the password back, or could not be checked, so it was closed. Take a new look at the site.";
+    } else if (result) result.url = pageAddress(page.url());
+  }
+  return result;
 }

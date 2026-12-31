@@ -1,4 +1,4 @@
-import type { Message, RunAgentInput } from "@ag-ui/client";
+import type { BaseEvent, Message, RunAgentInput } from "@ag-ui/client";
 import { type AbstractAgent, HttpAgent } from "@ag-ui/client";
 import type { BuiltInAgentConfiguration } from "@copilotkit/runtime/v2";
 import {
@@ -24,7 +24,7 @@ import { HeadlessToolsMiddleware } from "@openbot/toolkit/headless-tools";
 import { sanitizeSeededHistory } from "@openbot/toolkit/history-sanitize";
 import { executeNativeApprovalTool } from "@openbot/toolkit/native-approval";
 import { historyOrEmpty } from "@openbot/toolkit/thread-history";
-import { defer, from, switchMap } from "rxjs";
+import { defer, from, switchMap, tap } from "rxjs";
 import { z } from "zod";
 import {
   type ActorAgentResolver,
@@ -1562,21 +1562,29 @@ function remoteAgentWithStandingRole(
           // FreeDuet (engines dashboard): the person's engine choices for this Bot, after removing any the caller sent.
           forwardedProps: withEngineChoices(forwardedProps, agent.id),
         };
-        if (clientTools.length === 0) return next.run(prepared);
-        return new HeadlessToolsMiddleware(
-          clientTools.map((tool) => ({
-            definition: {
-              name: tool.name,
-              description: tool.description,
-              parameters: z.toJSONSchema(tool.parameters) as Record<
-                string,
-                unknown
-              >,
-            },
-            execute: (args) => tool.execute(args),
-          })),
-          initiator,
-        ).run(prepared, next);
+        const events =
+          clientTools.length === 0
+            ? next.run(prepared)
+            : new HeadlessToolsMiddleware(
+                clientTools.map((tool) => ({
+                  definition: {
+                    name: tool.name,
+                    description: tool.description,
+                    parameters: z.toJSONSchema(tool.parameters) as Record<
+                      string,
+                      unknown
+                    >,
+                  },
+                  execute: (args) => tool.execute(args),
+                })),
+                initiator,
+              ).run(prepared, next);
+        // D481: what the person's own live turn asked for. Not a resumed run, nor one that brought a signed run.
+        const seen =
+          input.resume?.length || input.forwardedProps?.openbotRun !== undefined
+            ? undefined
+            : signRun?.watchPersonTurn?.(agent.id, input);
+        return seen ? events.pipe(tap(seen)) : events;
       }),
     );
   };
@@ -1791,7 +1799,7 @@ export type LoadToolsForBot = (botId: string) => Promise<GrantedTool[]>;
  * configuration and this one never holds a secret. Shaped like `LoadToolsForBot` on purpose: both are
  * per-actor facts resolved once per request and asked per Bot.
  */
-export type SignRun = (
+export type SignRun = ((
   botId: string,
   runId: string,
   /** Which conversation, so a Bot handing work on cannot choose where the answer lands. */
@@ -1800,7 +1808,13 @@ export type SignRun = (
   previousAssertion?: unknown,
   /** D435: this run resumes one that stopped for a decision. */
   resumed?: boolean,
-) => string;
+) => string) & {
+  /** D481: set only on the signer of the person's own live chat request. See passwords/person-turns.ts. */
+  watchPersonTurn?: (
+    botId: string,
+    input: RunAgentInput,
+  ) => ((event: BaseEvent) => void) | undefined;
+};
 
 /** Who is asking. Agent visibility is decided per person, so a run has to know this first. */
 export type IdentifyActor = (request: Request) => Promise<AgentActor>;

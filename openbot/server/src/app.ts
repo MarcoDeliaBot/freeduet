@@ -172,6 +172,7 @@ import {
 } from "./openduet/task-store";
 import { parsePageLimit } from "./paging";
 import { createPasswordRoutes, createSignInRoutes } from "./passwords/routes";
+import type { NoCardSwitch } from "./passwords/no-card";
 import type { SignInService } from "./passwords/service";
 import type { OnboardingStore } from "./people/onboarding";
 import { MAX_PAGE, type PeopleStore } from "./people/store";
@@ -505,6 +506,8 @@ export function createApp(
     shared?: { modes: AccountModeSwitch; use: SharedUseStore };
     /** The private sign-in form and the Passwords vault. See passwords/service.ts. */
     passwords?: SignInService;
+    /** D481: typing a saved login with no card. See passwords/no-card.ts. */
+    passwordNoCard?: NoCardSwitch;
     delivery?: {
       authenticated: Omit<
         Parameters<typeof createDeliveryRoutes>[0],
@@ -2110,11 +2113,23 @@ export function createApp(
         requireUser,
         // A sign-in is typed into the Bot's computer, so it answers to the same rule.
         agentProfileStore ? computerAccessCheck(agentProfileStore) : canUseBot,
+        coworker.passwordNoCard?.turns,
       ),
     );
     app.route(
       "/api/passwords",
-      createPasswordRoutes(coworker.passwords, requireUser),
+      createPasswordRoutes(
+        coworker.passwords,
+        requireUser,
+        coworker.passwordNoCard
+          ? {
+              switch: coworker.passwordNoCard,
+              canUseBot: agentProfileStore
+                ? computerAccessCheck(agentProfileStore)
+                : canUseBot,
+            }
+          : undefined,
+      ),
     );
   }
   if (coworker?.proactive)

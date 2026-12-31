@@ -1237,7 +1237,7 @@ export const ko: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "실행 보기",
   "responsibilities.hideRuns": "실행 숨기기",
   "passwords.description":
-    "웹사이트에 비서를 로그인시킬 때 저장한 로그인 정보입니다. 사용할 때마다 내가 확인하며, 대화에는 넣지 않습니다. 비밀번호는 비서의 컴퓨터에서 입력되므로, 비서에게 맡겨도 되는 로그인 정보만 저장하세요.",
+    "웹사이트에 비서를 로그인시킬 때 저장한 로그인 정보입니다. 카드 없이 입력하도록 설정한 로그인이 아니면 사용할 때마다 내가 확인하며, 대화에는 넣지 않습니다. 비밀번호는 비서의 컴퓨터에서 입력되므로, 비서에게 맡겨도 되는 로그인 정보만 저장하세요.",
   "passwords.saved": "저장된 로그인 정보",
   "passwords.loadError":
     "비밀번호를 불러오지 못했습니다. 페이지를 새로고침하세요.",
@@ -1248,6 +1248,29 @@ export const ko: Catalog<typeof EN> = {
   "passwords.lastUsed": "마지막 사용 {date}",
   "passwords.neverUsed": "사용한 적 없음",
   "passwords.deleteAria": "{origin}의 로그인 정보 삭제",
+  "passwords.noCard.open": "카드 없이 입력",
+  "passwords.noCard.title": "이 로그인을 카드 없이 입력",
+  "passwords.noCard.body":
+    "대화에서 당신이 메시지를 보낸 뒤, 선택한 멤버가 {origin} 로그인을 요청하면 FreeDuet가 이 로그인 정보를 입력합니다. 당신은 아무것도 누르지 않습니다.",
+  "passwords.noCard.cost":
+    "해당 컴퓨터가 지금 초기화되어 모든 사이트에서 로그아웃됩니다. 켜져 있는 동안에는 명령을 실행하지 않고 페이지를 검사하거나 렌더링하지 않습니다. 이 멤버를 사용하는 모든 사람에게 적용되며, 로그인 상태로 남은 사이트를 함께 사용할 수 있습니다.",
+  "passwords.noCard.risk":
+    "비밀번호는 멤버의 컴퓨터에서, 멤버가 고른 페이지에 입력됩니다. 맡겨도 되는 로그인에만 켜세요.",
+  "passwords.noCard.member": "멤버",
+  "passwords.noCard.confirm": "초기화하고 켜기",
+  "passwords.noCard.on": "{member}에게 카드 없이 입력",
+  "passwords.noCard.unfinished":
+    "완료되지 않았습니다. 다시 시도하거나 끌 때까지 {member}은(는) 명령을 실행하지 않습니다.",
+  "passwords.noCard.failed":
+    "{member}의 마지막 시도가 로그인되지 않아 다시 묻습니다. 한 번 더 시도하려면 껐다가 켜세요.",
+  "passwords.noCard.retry": "다시 시도",
+  "passwords.noCard.off": "끄기",
+  "passwords.noCard.offBody":
+    "{member}의 컴퓨터가 초기화되어 모든 사이트에서 로그아웃됩니다. 그 뒤에는 다시 명령을 실행할 수 있습니다.",
+  "passwords.noCard.offConfirm": "초기화하고 끄기",
+  "passwords.noCard.orphan":
+    "저장된 로그인이 삭제되었습니다. {member}은(는) 여전히 명령을 실행하지 않습니다.",
+  "passwords.noCard.loadError": "카드 없이 입력 설정을 불러오지 못했습니다.",
   "settings.notificationsPage":
     "자리를 비웠을 때 비서의 업데이트가 어디로 도착하는지입니다. 각 비서가 얼마나 보낼지는 해당 비서의 페이지에서 설정합니다.",
   "fullaccess.label.noPayments": "결제 제외 Full access",
@@ -1432,7 +1455,7 @@ export const ko: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "저장된 로그인 정보는 https 주소에서만 사용됩니다. http에서는 전송 중에 다른 사람이 비밀번호를 읽을 수 있기 때문입니다.",
   "passwords.exampleKey":
-    "이 설치는 아직 공개된 예시 키를 사용하고 있어, 데이터베이스 사본을 가진 사람은 저장된 비밀번호를 읽을 수 있습니다. 키를 바꾸려면 FreeDuet를 중지하고 openbot 폴더에서 bun scripts/rekey-vault.ts를 실행한 뒤 안내를 따르세요. 키를 직접 수정하지 마세요. 저장된 로그인 정보가 더 이상 열리지 않습니다.",
+    "이 설치는 아직 공개된 예시 키를 사용하고 있어, 새 로그인 정보는 저장되지 않으며, 데이터베이스 사본을 가진 사람은 저장된 비밀번호를 읽을 수 있습니다. 키를 바꾸려면 FreeDuet를 중지하고 openbot 폴더에서 bun scripts/rekey-vault.ts를 실행한 뒤 안내를 따르세요. 키를 직접 수정하지 마세요. 저장된 로그인 정보가 더 이상 열리지 않습니다.",
   "responsibilities.run.waitKind.approval": "내 승인",
   "responsibilities.run.waitKind.question": "내 답변",
   "responsibilities.run.waitKind.handoff": "내가 넘겨받기",
@@ -4548,7 +4571,7 @@ export const ko: Catalog<typeof EN> = {
   "roster.deleteForever.removes":
     "FreeDuet에서 삭제되는 것: 메시지, 이 대화를 위해 구성원이 한 일과 서로 넘긴 일, 첨부 파일, 저장한 메시지, 승인 및 로그인 요청, 통화 기록, 해당 차례에 대한 구성원의 작업 체크포인트, 로그 줄, 실수 메모. 답변을 기다리는 질문과 아직 시작하지 않은 인계는 취소됩니다.",
   "roster.deleteForever.keeps":
-    "삭제되지 않는 것: 백업과 내보낸 파일, 내려받은 파일, 구성원 컴퓨터의 파일(사본, 화이트보드, 노트 포함), 요청한 내용을 인용할 수 있는 구성원의 노트 메모와 FreeDuet의 색인, 라이브러리의 페이지·문서·슬라이드, 여기서 시작한 작업, 메모리·적용 중인 교훈·스킬에 이미 담긴 내용, AI 제공업체에 이미 보낸 내용.",
+    "삭제되지 않는 것: 백업과 내보낸 파일, 내려받은 파일, 구성원 컴퓨터의 파일(사본, 화이트보드, 노트 포함), 요청한 내용을 인용할 수 있는 구성원의 노트 메모와 FreeDuet의 색인, 역시 요청한 내용을 인용할 수 있는 메모가 담긴 Dax의 모의 주문 기록, 라이브러리의 페이지·문서·슬라이드, 여기서 시작한 작업, 메모리·적용 중인 교훈·스킬에 이미 담긴 내용, AI 제공업체에 이미 보낸 내용.",
   "roster.deleteForever.log":
     "활동 로그의 줄은 남으며, 일부에는 대화의 글이 인용되어 있습니다(한 구성원이 다른 구성원에게 맡긴 작업, 구성원이 당신에게 한 질문, 웹 주소, 파일 이름, 명령 등). 컴퓨터 명령 기록도 켜져 있으면 남습니다.",
   "roster.deleteForever.older":
@@ -4560,9 +4583,9 @@ export const ko: Catalog<typeof EN> = {
   "roster.deleteForever.unclear":
     "다른 대화의 것과 구별할 수 없어 보관한 구성원의 작업: {count}개.",
   "roster.deleteForever.filesLeft":
-    "구성원의 작업 메모 일부가 아직 삭제되지 않았습니다. FreeDuet이 다시 시도하며, 사라질 때까지 설정에 표시됩니다.",
+    "구성원의 작업 기록 일부가 아직 삭제되지 않았습니다. FreeDuet이 다시 시도하며, 사라질 때까지 설정에 표시됩니다.",
   "roster.deleteForever.filesNoService":
-    "구성원의 작업 메모 일부가 삭제되지 않았습니다. 이를 보관하는 서비스가 여기에 설정되어 있지 않아 FreeDuet이 지금은 삭제할 수 없습니다.",
+    "구성원의 작업 기록 일부가 삭제되지 않았습니다. 이를 보관하는 서비스가 여기에 설정되어 있지 않아 FreeDuet이 지금은 삭제할 수 없습니다.",
   "roster.deleteForever.failed": "영구 삭제하지 못했습니다. 다시 시도하세요.",
   "roster.deleteForever.section": "삭제한 대화",
   "roster.deleteForever.stored":

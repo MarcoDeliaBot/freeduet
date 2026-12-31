@@ -1280,7 +1280,7 @@ export const de: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Läufe ansehen",
   "responsibilities.hideRuns": "Läufe ausblenden",
   "passwords.description":
-    "Zugangsdaten, die du gespeichert hast, als du einen Assistenten auf einer Website angemeldet hast. Du bestätigst jede Verwendung, und sie werden nicht in Unterhaltungen eingefügt. Ein Passwort wird auf dem Computer des Assistenten eingegeben: Speichere nur Zugangsdaten, die du ihm anvertrauen willst.",
+    "Zugangsdaten, die du gespeichert hast, als du einen Assistenten auf einer Website angemeldet hast. Du bestätigst jede Verwendung, außer du hast eingestellt, dass eine Anmeldung ohne Karte eingegeben wird, und sie werden nicht in Unterhaltungen eingefügt. Ein Passwort wird auf dem Computer des Assistenten eingegeben: Speichere nur Zugangsdaten, die du ihm anvertrauen willst.",
   "passwords.saved": "Gespeicherte Zugangsdaten",
   "passwords.loadError":
     "Deine Passwörter konnten nicht geladen werden. Lade die Seite neu.",
@@ -1291,6 +1291,30 @@ export const de: Catalog<typeof EN> = {
   "passwords.lastUsed": "zuletzt verwendet {date}",
   "passwords.neverUsed": "nie verwendet",
   "passwords.deleteAria": "Zugangsdaten für {origin} löschen",
+  "passwords.noCard.open": "Ohne Karte eingeben",
+  "passwords.noCard.title": "Diese Anmeldung ohne Karte eingeben",
+  "passwords.noCard.body":
+    "Nach einer Nachricht, die du im Chat sendest, gibt FreeDuet diese Anmeldedaten bei {origin} ein, wenn das gewählte Mitglied dort angemeldet werden will. Du drückst nichts.",
+  "passwords.noCard.cost":
+    "Sein Computer wird jetzt zurückgesetzt und dabei von allen Websites abgemeldet. Solange dies an ist, führt er keine Befehle aus und prüft oder rendert keine Seiten. Das gilt für alle, die das Mitglied nutzen, und sie können die Websites nutzen, auf denen es angemeldet bleibt.",
+  "passwords.noCard.risk":
+    "Das Passwort wird auf dem Computer des Mitglieds eingegeben, auf einer Seite, die das Mitglied gewählt hat. Schalte dies nur für eine Anmeldung ein, die du ihm anvertrauen willst.",
+  "passwords.noCard.member": "Mitglied",
+  "passwords.noCard.confirm": "Zurücksetzen und einschalten",
+  "passwords.noCard.on": "Wird ohne Karte für {member} eingegeben",
+  "passwords.noCard.unfinished":
+    "Nicht abgeschlossen. {member} führt keine Befehle aus, bis du es erneut versuchst oder ausschaltest.",
+  "passwords.noCard.failed":
+    "Der letzte Versuch für {member} hat nicht angemeldet, daher wirst du wieder gefragt. Schalte es aus und wieder ein, um es noch einmal zu versuchen.",
+  "passwords.noCard.retry": "Erneut versuchen",
+  "passwords.noCard.off": "Ausschalten",
+  "passwords.noCard.offBody":
+    "Der Computer von {member} wird zurückgesetzt und dabei von allen Websites abgemeldet. Danach kann er wieder Befehle ausführen.",
+  "passwords.noCard.offConfirm": "Zurücksetzen und ausschalten",
+  "passwords.noCard.orphan":
+    "Die gespeicherte Anmeldung wurde gelöscht. {member} führt weiterhin keine Befehle aus.",
+  "passwords.noCard.loadError":
+    "Die Schalter ohne Karte konnten nicht geladen werden.",
   "settings.notificationsPage":
     "Wo dich die Neuigkeiten deiner Assistenten erreichen, wenn du nicht da bist. Wie viel jeder Assistent von sich aus sendet, stellst du auf seiner eigenen Seite ein.",
   "fullaccess.label.noPayments": "Full access ohne Zahlungen",
@@ -1481,7 +1505,7 @@ export const de: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Gespeicherte Zugangsdaten werden nur auf https-Adressen verwendet, weil bei http andere unterwegs das Passwort lesen können.",
   "passwords.exampleKey":
-    "Diese Installation verwendet noch den öffentlichen Beispielschlüssel: Wer eine Kopie ihrer Datenbank hat, könnte ein gespeichertes Passwort lesen. Um ihn zu ändern, stoppe FreeDuet, führe im Ordner openbot bun scripts/rekey-vault.ts aus und folge den Schritten. Ändere den Schlüssel nicht von Hand: Gespeicherte Zugangsdaten ließen sich dann nicht mehr öffnen.",
+    "Diese Installation verwendet noch den öffentlichen Beispielschlüssel: Neue Zugangsdaten werden nicht gespeichert, und wer eine Kopie ihrer Datenbank hat, könnte ein gespeichertes Passwort lesen. Um ihn zu ändern, stoppe FreeDuet, führe im Ordner openbot bun scripts/rekey-vault.ts aus und folge den Schritten. Ändere den Schlüssel nicht von Hand: Gespeicherte Zugangsdaten ließen sich dann nicht mehr öffnen.",
   "responsibilities.run.waitKind.approval": "deine Genehmigung",
   "responsibilities.run.waitKind.question": "deine Antwort",
   "responsibilities.run.waitKind.handoff": "deine Übernahme",
@@ -4758,7 +4782,7 @@ export const de: Catalog<typeof EN> = {
   "roster.deleteForever.removes":
     "Aus FreeDuet entfernt werden: die Nachrichten, was die Mitglieder dafür getan und einander übergeben haben, Anhänge, gespeicherte Nachrichten, Freigabe- und Anmeldeanfragen, Anrufabschriften und die Zwischenstände, Protokollzeilen und Fehlernotizen der Mitglieder zu diesen Runden. Noch offene Fragen an dich und noch nicht begonnene Übergaben werden abgebrochen.",
   "roster.deleteForever.keeps":
-    "Nicht entfernt werden: Sicherungen und Exporte, heruntergeladene Dateien, Dateien auf den Computern der Mitglieder (auch Kopien, Whiteboards und Notizen), die Notizbuchnotizen der Mitglieder und das Verzeichnis davon in FreeDuet, die deine Anfrage zitieren können, Seiten, Dokumente und Folien in deiner Bibliothek, hier gestartete Aufgaben, was Gedächtnis, geltende Lektionen und Skills schon enthalten, und was bereits an einen KI-Anbieter gesendet wurde.",
+    "Nicht entfernt werden: Sicherungen und Exporte, heruntergeladene Dateien, Dateien auf den Computern der Mitglieder (auch Kopien, Whiteboards und Notizen), die Notizbuchnotizen der Mitglieder und das Verzeichnis davon in FreeDuet, die deine Anfrage zitieren können, Dax’ Protokoll der simulierten Orders, dessen Notizen sie ebenfalls zitieren können, Seiten, Dokumente und Folien in deiner Bibliothek, hier gestartete Aufgaben, was Gedächtnis, geltende Lektionen und Skills schon enthalten, und was bereits an einen KI-Anbieter gesendet wurde.",
   "roster.deleteForever.log":
     "Das Aktivitätsprotokoll behält seine Zeilen, und einige zitieren Text aus Gesprächen, etwa eine Aufgabe von einem Mitglied an ein anderes, eine Frage eines Mitglieds an dich, Webadressen, Dateinamen und Befehle. Auch das Protokoll der Computerbefehle bleibt, falls eingeschaltet.",
   "roster.deleteForever.older":
@@ -4770,9 +4794,9 @@ export const de: Catalog<typeof EN> = {
   "roster.deleteForever.unclear":
     "Teile der Nebenarbeit von Mitgliedern, die sich nicht von einer anderen Unterhaltung unterscheiden ließen und behalten wurden: {count}.",
   "roster.deleteForever.filesLeft":
-    "Einige Arbeitsnotizen der Mitglieder sind noch nicht entfernt. FreeDuet versucht es erneut; die Einstellungen zeigen das an, bis sie weg sind.",
+    "Einige Arbeitsaufzeichnungen der Mitglieder sind noch nicht entfernt. FreeDuet versucht es erneut; die Einstellungen zeigen das an, bis sie weg sind.",
   "roster.deleteForever.filesNoService":
-    "Einige Arbeitsnotizen der Mitglieder sind nicht entfernt: Der Dienst, der sie aufbewahrt, ist hier nicht eingerichtet, deshalb kann FreeDuet sie jetzt nicht entfernen.",
+    "Einige Arbeitsaufzeichnungen der Mitglieder sind nicht entfernt: Der Dienst, der sie aufbewahrt, ist hier nicht eingerichtet, deshalb kann FreeDuet sie jetzt nicht entfernen.",
   "roster.deleteForever.failed":
     "Endgültiges Löschen fehlgeschlagen. Versuch es noch einmal.",
   "roster.deleteForever.section": "Gelöschte Unterhaltungen",

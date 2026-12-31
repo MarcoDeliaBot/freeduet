@@ -273,6 +273,8 @@ import { reportModelAvailability } from "./model-availability-check";
 import { memoryTools } from "./memory/tools";
 import { appAccessTools } from "./plugins/app-access-tool";
 import { createSignInNotifier, createSignInResumer } from "./passwords/resume";
+import { appOrigins } from "./auth/same-origin";
+import { createNoCardSwitch, type NoCardSwitch } from "./passwords/no-card";
 import { createSignInService } from "./passwords/service";
 import { createPasswordStore } from "./passwords/store";
 import { createOnboardingStore } from "./people/onboarding";
@@ -954,9 +956,14 @@ const retentionSweeps = startRetentionSweeps(
   config.auditRetentionDays,
   pageFrameStore,
 );
+/** D481: whether any person has "type with no card" set for this member, asked before every command. */
+let noCardSwitch: NoCardSwitch | undefined;
 const computerGateway = computerProvider
   ? createComputerGateway({
       provider: computerProvider,
+      // Closed until the switch is built, a few lines below: nothing runs a command before that.
+      commandsOff: async (botId) =>
+        noCardSwitch ? noCardSwitch.commandsOff(botId) : true,
       auditStore: bootAuditStore,
       approvalGate: approvalService.gate,
       policy: () => policyStore.get(),
@@ -1036,14 +1043,34 @@ if (wiredProvider === "arcade") {
   console.warn(arcadeVerifierNotice(config.publicUrl));
 }
 
+const passwordStore = createPasswordStore(database);
+noCardSwitch = computerGateway
+  ? createNoCardSwitch({
+      database,
+      logins: passwordStore,
+      computer: computerGateway,
+      // Only the container supervisor makes a container per member that a reset removes.
+      containerPerMember: computerProvider?.name === "Docker supervisor",
+      encryptionKey: config.keyEncryptionKey,
+      passwordManagerEnabled: async (ownerUserId) =>
+        (await enterpriseControls()?.capabilityFor(
+          ownerUserId,
+          "passwordManager",
+        )) ?? true,
+      ownAddresses: [...appOrigins(config).origins],
+      audit: bootAuditStore,
+    })
+  : undefined;
+
 /**
  * The private sign-in form and the Passwords vault. A Bot asks to be signed in; the person answers
  * in a form outside the conversation; the computer types the login. See passwords/service.ts.
  */
 const signInService = computerGateway
   ? createSignInService({
-      store: createPasswordStore(database),
+      store: passwordStore,
       gateway: computerGateway,
+      noCard: noCardSwitch,
       // The admin switch, read at call time; installed further down, and absent in scripts.
       passwordManagerEnabled: async (ownerUserId) =>
         (await enterpriseControls()?.capabilityFor(
@@ -2182,7 +2209,10 @@ const baseAgentResolver = createActorAgentResolver({
       loadToolsForActor(actorId, initiator),
       proactiveReadOnlyRefs,
     ),
-  signRunForActor,
+  // D481: the same signer, which records the person's own live turns for "type with no card".
+  signRunForActor: noCardSwitch
+    ? noCardSwitch.turns.signing(signRunForActor)
+    : signRunForActor,
   computerGuidance: config.computer ? COMPUTER_GUIDANCE : undefined,
   loadVendors,
   selectionForActor,
@@ -3301,6 +3331,7 @@ const app = createApp(
     ...(browserPairings ? { pairings: browserPairings } : {}),
     shared: { modes: accountModes, use: sharedUseStore },
     ...(signInService ? { passwords: signInService } : {}),
+    ...(noCardSwitch ? { passwordNoCard: noCardSwitch } : {}),
     demonstrations: {
       store: demonstrationStore,
       recorder: demonstrationRecorder,

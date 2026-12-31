@@ -1210,7 +1210,7 @@ export const EN = {
   "responsibilities.viewRuns": "View runs",
   "responsibilities.hideRuns": "Hide runs",
   "passwords.description":
-    "Logins you saved when signing a member in to a website. You confirm each use, and they are not put into conversations. A password is typed on the member's computer, so save only logins you are ready to entrust to it.",
+    "Logins you saved when signing a member in to a website. You confirm each use, unless you switched a login to be typed with no card, and they are not put into conversations. A password is typed on the member's computer, so save only logins you are ready to entrust to it.",
   "passwords.saved": "Saved logins",
   "passwords.loadError": "Couldn't load your passwords. Reload the page.",
   "passwords.off":
@@ -1220,6 +1220,29 @@ export const EN = {
   "passwords.lastUsed": "last used {date}",
   "passwords.neverUsed": "never used",
   "passwords.deleteAria": "Delete login for {origin}",
+  "passwords.noCard.open": "Type with no card",
+  "passwords.noCard.title": "Type this login with no card",
+  "passwords.noCard.body":
+    "After a message you send in the chat, FreeDuet types this login at {origin} when the member you choose asks to sign in there. You press nothing.",
+  "passwords.noCard.cost":
+    "Its computer is reset now, which signs it out of every site. While this is on it runs no commands and does not check or render pages. This holds for everyone who uses the member, and they can use the sites it stays signed in to.",
+  "passwords.noCard.risk":
+    "The password is typed on the member's computer, on a page the member chose. Turn this on only for a login you are ready to entrust to it.",
+  "passwords.noCard.member": "Member",
+  "passwords.noCard.confirm": "Reset and switch on",
+  "passwords.noCard.on": "Typed with no card for {member}",
+  "passwords.noCard.unfinished":
+    "Not finished. {member} runs no commands until you try again or switch it off.",
+  "passwords.noCard.failed":
+    "The last try for {member} did not sign in, so you are asked again. Switch it off and on to try once more.",
+  "passwords.noCard.retry": "Try again",
+  "passwords.noCard.off": "Switch off",
+  "passwords.noCard.offBody":
+    "The computer of {member} is reset, which signs it out of every site. Then it can run commands again.",
+  "passwords.noCard.offConfirm": "Reset and switch off",
+  "passwords.noCard.orphan":
+    "The saved login was deleted. {member} still runs no commands.",
+  "passwords.noCard.loadError": "Could not load the no-card switches.",
   "settings.notificationsPage":
     "Where your members' updates reach you when you're away. Set how much each member sends on its own page.",
   "fullaccess.label.noPayments": "Full access without payments",
@@ -1409,7 +1432,7 @@ export const EN = {
   "passwords.httpsOnly":
     "Saved logins are used on https addresses only, because http sends a password where others on the way can read it.",
   "passwords.exampleKey":
-    "This installation still uses the public example key, so anyone with a copy of its database could read a saved password. To change it, stop FreeDuet, run bun scripts/rekey-vault.ts in the openbot folder and follow its steps. Do not edit the key by hand: saved logins would no longer open.",
+    "This installation still uses the public example key, so no new login is saved, and anyone with a copy of its database could read a password already saved. To change it, stop FreeDuet, run bun scripts/rekey-vault.ts in the openbot folder and follow its steps. Do not edit the key by hand: saved logins would no longer open.",
   "responsibilities.run.waitKind.approval": "your approval",
   "responsibilities.run.waitKind.question": "your answer",
   "responsibilities.run.waitKind.handoff": "you to take over",
@@ -4492,7 +4515,7 @@ export const EN = {
   "roster.deleteForever.removes":
     "Removed from FreeDuet: the messages, what members did and handed to each other for it, attachments, saved messages, approval cards, sign-in requests, call transcripts and the members' work checkpoints, log lines and mistake notes for those turns. Questions still waiting for you and hand-offs not yet started are cancelled.",
   "roster.deleteForever.keeps":
-    "Not removed: backups and exports, files you downloaded, files on members' computers (copies, whiteboards and notes too), the members' notebook notes and FreeDuet's index of them, which can quote what you asked, pages, documents and slides in your library, tasks started from here, what memory, lessons in effect and skills already hold, and what was already sent to an AI provider.",
+    "Not removed: backups and exports, files you downloaded, files on members' computers (copies, whiteboards and notes too), the members' notebook notes and FreeDuet's index of them, which can quote what you asked, Dax's log of simulated orders, whose notes can quote it too, pages, documents and slides in your library, tasks started from here, what memory, lessons in effect and skills already hold, and what was already sent to an AI provider.",
   "roster.deleteForever.log":
     "The activity log keeps its lines, and some quote text from conversations, such as a task one member gave another, a question a member put to you, web addresses, file names and commands. The record of computer commands, if switched on, stays too.",
   "roster.deleteForever.older":

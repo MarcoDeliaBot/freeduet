@@ -160,6 +160,14 @@ Residual risk. The containers can still reach `/health`. They keep their other s
 
 Since D482 (added 31 December 2026; tests only, not run live) a paused outside agent (a Bot at an address agent-freeduet does not serve) is refused every server tool, at that route and in its runs, also for a run that was already authorised, and a person can narrow which built-in tools it may use. Members and built-in Bots are unchanged (M1 plan, section 173). Neither control covers the tools the open app runs itself in the browser (the computer's, drawn components, the Bot and skill builders); Pause does not refuse the skill tools of Automatic Learning (with CopilotKit Intelligence on only); and the list does not cover connected apps [code: openbot/server/src/app.ts, the callback route; openbot/server/src/agents/paused-tools.ts, outside-tool-list.ts] [test: openbot/server/tests/outside-agent-tools-d482.integration.test.ts].
 
+### T14. A password typed with no press (D481)
+
+Off by default. The person can let one member have one saved login typed with no card, in a chat turn started by a message of the person's, for one https origin [code: openbot/server/src/passwords/person-turns.ts, openbot/server/src/passwords/no-card.ts]. The member chose the page and nobody looks at it.
+
+Control. Only a member with a computer of its own that runs no programs: the server and the computer both refuse its commands and page renders (two locks), and the computer is reset when the switch is turned on and off [code: openbot/server/src/computer/gateway.ts, openbot/agent-computer/src/command-seal.ts]. The server decides from its own record that the call was made in the person's turn. The computer clears the site's session, loads the page again, types only into a plain sign-in form sent by POST, and then closes or blanks a window that shows the password [code: openbot/agent-computer/src/sign-in.ts] [test: openbot/server/tests/passwords-no-card.integration.test.ts, openbot/agent-computer/tests/sign-in.test.ts, openbot/agent-computer/tests/command-seal-http.test.ts].
+
+Residual risk. The limits in docs/M1_PLAN.md section 412 apply: among them, a user-role message that the person did not type can in some cases count as theirs, whoever controls what the site serves can receive the password, the check after typing does not see everything a page can keep, and everyone who uses a shared member can use the signed-in session. Not run live [not verified].
+
 ## 5. What this model leaves out
 
 - Anything that needs a second person to be hostile on a shared deployment.

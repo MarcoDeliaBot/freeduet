@@ -33,6 +33,7 @@ import {
   type AuditStore,
   recordAuditEvent,
 } from "../audit";
+import { COMMANDS_OFF_REFUSAL } from "../passwords/types";
 import { withUntrustedNotice } from "../untrusted-content";
 import {
   ComputerOutcomeUncertainError,
@@ -111,6 +112,7 @@ import type {
   SignInCodeResult,
   SignInFillInput,
   SignInFillResult,
+  SignInSealedInput,
   SnapshotElement,
   SnapshotResult,
   TypeInput,
@@ -155,6 +157,11 @@ export type ActionActor = {
 };
 
 export type ComputerGatewayOptions = {
+  /**
+   * D481: whether this member's commands are switched off, because the person lets a saved password be typed
+   * on its computer with no card. Asked before every command and page render; a failure to answer refuses.
+   */
+  commandsOff?: (botId: string) => Promise<boolean>;
   approvalGate?: ApprovalGate;
   provider: ComputerProvider;
   auditStore: AuditStore;
@@ -294,6 +301,14 @@ export interface ComputerGateway {
     bytes: number;
     name: string;
   }>;
+  /** D481: the seal of a member's computer, and the typing with no card it allows. */
+  signInSealed(
+    botId: string,
+    input: SignInSealedInput,
+  ): Promise<SignInFillResult>;
+  sealStatus(botId: string): Promise<{ supported: boolean; sealed: boolean }>;
+  sealComputer(botId: string, key: string): Promise<void>;
+  unsealComputer(botId: string, key: string): Promise<void>;
   runCommand(
     botId: string,
     actor: ActionActor,
@@ -443,6 +458,27 @@ export function createComputerGateway(
       throw new ComputerUnavailableError(verdict.reason);
     }
     return verdict.url;
+  }
+
+  /**
+   * D481: no command and no page render for a member whose commands are switched off. Before the gate, so no
+   * card is opened and no setting, Full access included, has a say. The computer refuses them too.
+   */
+  async function unlessCommandsOff<T>(
+    botId: string,
+    actor: ActionActor,
+    tool: string,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    if (await options.commandsOff?.(botId)) {
+      await writeControlEvent(auditStore, "computer.action_refused", {
+        botId,
+        actor,
+        reason: `${tool}: commands are switched off for typing a saved password with no card`,
+      });
+      throw new ActionRefusedError(COMMANDS_OFF_REFUSAL, null);
+    }
+    return run();
   }
 
   async function get<T>(
@@ -1210,6 +1246,32 @@ export function createComputerGateway(
       );
     },
 
+    /** D481: typing with no card, which only a computer sealed with this key does. */
+    signInSealed(botId: string, input: SignInSealedInput) {
+      return post<SignInFillResult>(
+        botId,
+        "/sign-in/fill-sealed",
+        input,
+        undefined,
+        SIGN_IN_BACKSTOP_MS,
+      );
+    },
+
+    sealStatus(botId: string) {
+      return get<{ supported: boolean; sealed: boolean }>(
+        botId,
+        "/computers/seal",
+      );
+    },
+
+    async sealComputer(botId: string, key: string) {
+      await post(botId, "/computers/seal", { key });
+    },
+
+    async unsealComputer(botId: string, key: string) {
+      await post(botId, "/computers/unseal", { key });
+    },
+
     /** The code a site asked for once the password was in, on the same path and terms as the login. */
     signInCode(botId: string, input: SignInCodeInput, signal?: AbortSignal) {
       return post<SignInCodeResult>(
@@ -1575,37 +1637,39 @@ export function createComputerGateway(
       signal?: AbortSignal,
       timeoutMs?: number,
     ) {
-      return govern(
-        "computer_download_file",
-        botId,
-        actor,
-        {
-          filePath: input.path,
-          view: "render",
-          ...(signal ? { signal } : {}),
-        },
-        async () => {
-          try {
-            return await post<PageRenderResult>(
-              botId,
-              "/render",
-              input,
-              signal,
-              timeoutMs,
-            );
-          } catch (error) {
-            // A computer from before this route answers its bare "Not found.".
-            if (
-              error instanceof WorkspaceNotFoundError &&
-              error.message === "Not found."
-            ) {
-              throw new ComputerUnavailableError(
-                "This computer is older than page rendering. Rebuild or update it, then try again.",
+      return unlessCommandsOff(botId, actor, "computer_render_page", () =>
+        govern(
+          "computer_download_file",
+          botId,
+          actor,
+          {
+            filePath: input.path,
+            view: "render",
+            ...(signal ? { signal } : {}),
+          },
+          async () => {
+            try {
+              return await post<PageRenderResult>(
+                botId,
+                "/render",
+                input,
+                signal,
+                timeoutMs,
               );
+            } catch (error) {
+              // A computer from before this route answers its bare "Not found.".
+              if (
+                error instanceof WorkspaceNotFoundError &&
+                error.message === "Not found."
+              ) {
+                throw new ComputerUnavailableError(
+                  "This computer is older than page rendering. Rebuild or update it, then try again.",
+                );
+              }
+              throw error;
             }
-            throw error;
-          }
-        },
+          },
+        ),
       );
     },
 
@@ -1716,19 +1780,21 @@ export function createComputerGateway(
       input: RunCommandInput,
       caller?: AbortSignal,
     ) {
-      return govern(
-        "computer_run_command",
-        botId,
-        actor,
-        { command: input.command, ...(caller ? { signal: caller } : {}) },
-        () =>
-          post<RunCommandResult>(
-            botId,
-            "/exec",
-            input,
-            caller,
-            COMMAND_BACKSTOP_MS,
-          ),
+      return unlessCommandsOff(botId, actor, "computer_run_command", () =>
+        govern(
+          "computer_run_command",
+          botId,
+          actor,
+          { command: input.command, ...(caller ? { signal: caller } : {}) },
+          () =>
+            post<RunCommandResult>(
+              botId,
+              "/exec",
+              input,
+              caller,
+              COMMAND_BACKSTOP_MS,
+            ),
+        ),
       ).then((result) =>
         // What a command prints can be anything it fetched, so the output is marked.
         withUntrustedNotice(result, "command output", ["stdout", "stderr"]),
@@ -2038,7 +2104,8 @@ async function writeControlEvent(
     | "computer.secret_supplied"
     | "computer.stopped"
     | "computer.reset"
-    | "computer.updated",
+    | "computer.updated"
+    | "computer.action_refused",
   entry: {
     botId: string;
     actor: ActionActor;

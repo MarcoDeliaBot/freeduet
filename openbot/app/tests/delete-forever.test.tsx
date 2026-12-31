@@ -72,6 +72,7 @@ test("the warning says what stays, and only the confirm button sends confirm: tr
       deleted: ["c1"],
       refused: [],
       filesRemoved: true,
+      filesRemovable: true,
       unclear: 0,
     }),
   );
@@ -103,6 +104,7 @@ test("a refusal is said in words, and the dialog stays", async () => {
         deleted: [],
         refused: [{ channelId: "c1", reason: "approval" }],
         filesRemoved: true,
+        filesRemovable: true,
         unclear: 0,
       },
       { status: 409 },
@@ -123,6 +125,7 @@ test("Settings counts the hidden ones, and says what was kept and what is not re
         deleted: ["c1", "c2"],
         refused: [{ channelId: "c3", reason: "shared" }],
         filesRemoved: false,
+        filesRemovable: true,
         unclear: 0,
       }),
     { hidden: 3, filesPending: 0, filesRemovable: true },
@@ -147,3 +150,26 @@ test("Settings says when nothing here can remove the pending records", async () 
   await view.findByText(/FreeDuet cannot remove them now/);
   expect(view.queryByText(/tries again/)).toBeNull();
 });
+
+for (const [filesRemovable, says, never] of [
+  [true, /FreeDuet tries again/, /cannot remove them now/],
+  [false, /FreeDuet cannot remove them now/, /tries again/],
+] as const)
+  test(`D484: the dialog tells what happens to records left behind (removable: ${filesRemovable})`, async () => {
+    server(() =>
+      Response.json({
+        deleted: ["c1"],
+        refused: [],
+        filesRemoved: false,
+        filesRemovable,
+        unclear: 0,
+      }),
+    );
+    const view = draw();
+    askDeleteForever({ kind: "one", channelId: "c1", name: "Taxes" });
+    fireEvent.click(
+      await view.findByRole("button", { name: "Delete for good" }),
+    );
+    await view.findByText(says);
+    expect(view.queryByText(never)).toBeNull();
+  });

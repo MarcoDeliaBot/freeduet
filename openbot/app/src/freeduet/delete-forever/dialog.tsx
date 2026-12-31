@@ -135,7 +135,11 @@ function Confirmation({ target }: { target: DeleteForeverTarget }) {
             ) : null}
             {answer.filesRemoved ? null : (
               <p className="text-destructive">
-                {t("roster.deleteForever.filesLeft")}
+                {t(
+                  answer.filesRemovable
+                    ? "roster.deleteForever.filesLeft"
+                    : "roster.deleteForever.filesNoService",
+                )}
               </p>
             )}
           </div>

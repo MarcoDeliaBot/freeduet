@@ -1267,7 +1267,7 @@ export const ja: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "実行を表示",
   "responsibilities.hideRuns": "実行を隠す",
   "passwords.description":
-    "ウェブサイトにアシスタントをログインさせたときに保存したログイン情報です。使うたびにあなたが確認し、会話には入れられません。パスワードはアシスタントのコンピューターで入力されるため、そのアシスタントに任せてもよいログイン情報だけを保存してください。",
+    "ウェブサイトにアシスタントをログインさせたときに保存したログイン情報です。カードなしで入力するように設定したログイン以外は、使うたびにあなたが確認し、会話には入れられません。パスワードはアシスタントのコンピューターで入力されるため、そのアシスタントに任せてもよいログイン情報だけを保存してください。",
   "passwords.saved": "保存済みのログイン情報",
   "passwords.loadError":
     "パスワードを読み込めませんでした。ページを再読み込みしてください。",
@@ -1278,6 +1278,29 @@ export const ja: Catalog<typeof EN> = {
   "passwords.lastUsed": "最終使用 {date}",
   "passwords.neverUsed": "未使用",
   "passwords.deleteAria": "{origin} のログイン情報を削除",
+  "passwords.noCard.open": "カードなしで入力",
+  "passwords.noCard.title": "このログインをカードなしで入力",
+  "passwords.noCard.body":
+    "チャットであなたがメッセージを送ったあと、選んだメンバーが {origin} へのサインインを求めると、FreeDuet がこのログインを入力します。あなたは何も押しません。",
+  "passwords.noCard.cost":
+    "そのメンバーのコンピューターは今リセットされ、すべてのサイトからサインアウトします。オンの間は、コマンドを実行せず、ページの確認や描画もしません。これはメンバーを使う全員に当てはまり、サインインしたままのサイトは全員が使えます。",
+  "passwords.noCard.risk":
+    "パスワードはメンバーのコンピューター上で、メンバーが選んだページに入力されます。任せてもよいログインにだけオンにしてください。",
+  "passwords.noCard.member": "メンバー",
+  "passwords.noCard.confirm": "リセットしてオンにする",
+  "passwords.noCard.on": "{member} にはカードなしで入力します",
+  "passwords.noCard.unfinished":
+    "未完了です。やり直すかオフにするまで、{member} はコマンドを実行しません。",
+  "passwords.noCard.failed":
+    "{member} の前回の試行はサインインできなかったため、もう一度確認します。再試行するには、オフにしてからオンにしてください。",
+  "passwords.noCard.retry": "やり直す",
+  "passwords.noCard.off": "オフにする",
+  "passwords.noCard.offBody":
+    "{member} のコンピューターはリセットされ、すべてのサイトからサインアウトします。その後、再びコマンドを実行できます。",
+  "passwords.noCard.offConfirm": "リセットしてオフにする",
+  "passwords.noCard.orphan":
+    "保存したログインは削除されました。{member} はまだコマンドを実行しません。",
+  "passwords.noCard.loadError": "カードなし入力の設定を読み込めませんでした。",
   "settings.notificationsPage":
     "あなたが不在のとき、アシスタントの更新がどこに届くかです。各アシスタントがどれだけ送るかは、そのアシスタントのページで設定します。",
   "fullaccess.label.noPayments": "支払いなしのFull access",
@@ -1464,7 +1487,7 @@ export const ja: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "保存済みのログイン情報はhttpsのアドレスでのみ使われます。httpでは通信の途中でパスワードを読まれる可能性があるためです。",
   "passwords.exampleKey":
-    "このインストールはまだ公開されているサンプルキーを使っています。データベースのコピーを持つ人は、保存されたパスワードを読める可能性があります。キーを変更するには、FreeDuetを停止し、openbotフォルダーで bun scripts/rekey-vault.ts を実行して手順に従ってください。キーを手で書き換えないでください。保存済みのログイン情報が開けなくなります。",
+    "このインストールはまだ公開されているサンプルキーを使っています。新しいログイン情報は保存されず、データベースのコピーを持つ人は、保存されたパスワードを読める可能性があります。キーを変更するには、FreeDuetを停止し、openbotフォルダーで bun scripts/rekey-vault.ts を実行して手順に従ってください。キーを手で書き換えないでください。保存済みのログイン情報が開けなくなります。",
   "responsibilities.run.waitKind.approval": "あなたの承認",
   "responsibilities.run.waitKind.question": "あなたの回答",
   "responsibilities.run.waitKind.handoff": "あなたの引き継ぎ",
@@ -4671,7 +4694,7 @@ export const ja: Catalog<typeof EN> = {
   "roster.deleteForever.removes":
     "FreeDuetから削除されるもの：メッセージ、この会話のためにメンバーが行ったことや互いに引き継いだこと、添付ファイル、保存したメッセージ、承認とサインインの依頼、通話の文字起こし、そのターンについてのメンバーの作業チェックポイント、ログの行、ミスのメモ。あなたの回答を待っている質問と、まだ始まっていない引き継ぎは取り消されます。",
   "roster.deleteForever.keeps":
-    "削除されないもの：バックアップとエクスポート、ダウンロードしたファイル、メンバーのコンピューター上のファイル（コピー、ホワイトボード、メモを含む）、メンバーのノートのメモとFreeDuetが持つその索引（依頼内容を引用していることがあります）、ライブラリのページ・ドキュメント・スライド、ここから始めたタスク、記憶・有効なレッスン・スキルがすでに持っている内容、AIプロバイダーに送信済みの内容。",
+    "削除されないもの：バックアップとエクスポート、ダウンロードしたファイル、メンバーのコンピューター上のファイル（コピー、ホワイトボード、メモを含む）、メンバーのノートのメモとFreeDuetが持つその索引（依頼内容を引用していることがあります）、Daxの模擬注文の記録（そのメモも依頼内容を引用していることがあります）、ライブラリのページ・ドキュメント・スライド、ここから始めたタスク、記憶・有効なレッスン・スキルがすでに持っている内容、AIプロバイダーに送信済みの内容。",
   "roster.deleteForever.log":
     "アクティビティログの行は残り、一部には会話の文章が引用されています（メンバーが別のメンバーに渡したタスク、メンバーからあなたへの質問、ウェブアドレス、ファイル名、コマンドなど）。コンピューターのコマンド記録も、有効な場合は残ります。",
   "roster.deleteForever.older":
@@ -4683,9 +4706,9 @@ export const ja: Catalog<typeof EN> = {
   "roster.deleteForever.unclear":
     "別の会話のものと区別できず残した、メンバーの作業の件数：{count}。",
   "roster.deleteForever.filesLeft":
-    "メンバーの作業メモの一部がまだ削除されていません。FreeDuetが再試行します。消えるまで設定に表示されます。",
+    "メンバーの作業記録の一部がまだ削除されていません。FreeDuetが再試行します。消えるまで設定に表示されます。",
   "roster.deleteForever.filesNoService":
-    "メンバーの作業メモの一部は削除されていません。それを保管するサービスがここでは設定されていないため、FreeDuetは今は削除できません。",
+    "メンバーの作業記録の一部は削除されていません。それを保管するサービスがここでは設定されていないため、FreeDuetは今は削除できません。",
   "roster.deleteForever.failed":
     "完全に削除できませんでした。もう一度お試しください。",
   "roster.deleteForever.section": "削除した会話",

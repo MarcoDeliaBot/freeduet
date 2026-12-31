@@ -1140,7 +1140,7 @@ export const zh: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "查看运行记录",
   "responsibilities.hideRuns": "隐藏运行记录",
   "passwords.description":
-    "你在让助理登录网站时保存的登录信息。每次使用都由你确认，它们不会被放进对话。密码会在助理的电脑上输入，因此只保存你愿意托付给它的登录信息。",
+    "你在让助理登录网站时保存的登录信息。除非你把某个登录信息设为免卡片输入，每次使用都由你确认，它们不会被放进对话。密码会在助理的电脑上输入，因此只保存你愿意托付给它的登录信息。",
   "passwords.saved": "已保存的登录信息",
   "passwords.loadError": "无法加载你的密码。请刷新页面。",
   "passwords.off":
@@ -1150,6 +1150,28 @@ export const zh: Catalog<typeof EN> = {
   "passwords.lastUsed": "上次使用 {date}",
   "passwords.neverUsed": "从未使用",
   "passwords.deleteAria": "删除 {origin} 的登录信息",
+  "passwords.noCard.open": "免卡片输入",
+  "passwords.noCard.title": "免卡片输入此登录信息",
+  "passwords.noCard.body":
+    "在你于对话中发送消息后，当你选择的成员请求登录 {origin} 时，FreeDuet 会输入此登录信息。你无需点击任何按钮。",
+  "passwords.noCard.cost":
+    "它的电脑现在会被重置，并从所有网站退出登录。开启期间，它不运行命令，也不检查或渲染页面。这适用于使用该成员的所有人，他们可以使用它保持登录的网站。",
+  "passwords.noCard.risk":
+    "密码会在成员的电脑上输入到成员所选的页面。只对你愿意托付给它的登录信息开启。",
+  "passwords.noCard.member": "成员",
+  "passwords.noCard.confirm": "重置并开启",
+  "passwords.noCard.on": "为 {member} 免卡片输入",
+  "passwords.noCard.unfinished":
+    "尚未完成。在你重试或关闭之前，{member} 不运行命令。",
+  "passwords.noCard.failed":
+    "{member} 上一次尝试未能登录，因此会再次询问你。要再试一次，请先关闭再开启。",
+  "passwords.noCard.retry": "重试",
+  "passwords.noCard.off": "关闭",
+  "passwords.noCard.offBody":
+    "{member} 的电脑会被重置，并从所有网站退出登录。之后它可以再次运行命令。",
+  "passwords.noCard.offConfirm": "重置并关闭",
+  "passwords.noCard.orphan": "已保存的登录信息已删除。{member} 仍不运行命令。",
+  "passwords.noCard.loadError": "无法加载免卡片设置。",
   "settings.notificationsPage":
     "你不在时，助理的更新通过哪里送达你。每位助理发送多少，在它自己的页面上设置。",
   "fullaccess.label.noPayments": "不含付款的 Full access",
@@ -1328,7 +1350,7 @@ export const zh: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "已保存的登录信息只用于 https 地址，因为通过 http 传输时，途中的其他人可以读到密码。",
   "passwords.exampleKey":
-    "此安装仍在使用公开的示例密钥，拿到其数据库副本的任何人都可能读出已保存的密码。要更换密钥，请停止 FreeDuet，在 openbot 文件夹中运行 bun scripts/rekey-vault.ts 并按步骤操作。不要手动修改密钥，否则已保存的登录信息将无法打开。",
+    "此安装仍在使用公开的示例密钥，不会保存新的登录信息，而且拿到其数据库副本的任何人都可能读出已保存的密码。要更换密钥，请停止 FreeDuet，在 openbot 文件夹中运行 bun scripts/rekey-vault.ts 并按步骤操作。不要手动修改密钥，否则已保存的登录信息将无法打开。",
   "responsibilities.run.waitKind.approval": "你的批准",
   "responsibilities.run.waitKind.question": "你的回答",
   "responsibilities.run.waitKind.handoff": "你接手",
@@ -4226,7 +4248,7 @@ export const zh: Catalog<typeof EN> = {
   "roster.deleteForever.removes":
     "将从 FreeDuet 中移除：消息、成员为此对话所做和相互交接的内容、附件、已保存的消息、审批和登录请求、通话文字记录，以及成员在这些轮次中的工作检查点、日志行和失误记录。仍在等你回答的问题和尚未开始的交接会被取消。",
   "roster.deleteForever.keeps":
-    "不会移除：备份和导出文件、你下载的文件、成员电脑上的文件（包括副本、白板和笔记）、成员的笔记本条目及 FreeDuet 为其保存的索引（其中可能引用你的请求）、你资料库中的页面、文档和幻灯片、从这里发起的任务、记忆、生效中的经验和技能已经保存的内容，以及已经发送给 AI 服务商的内容。",
+    "不会移除：备份和导出文件、你下载的文件、成员电脑上的文件（包括副本、白板和笔记）、成员的笔记本条目及 FreeDuet 为其保存的索引（其中可能引用你的请求）、Dax 的模拟订单记录（其备注也可能引用你的请求）、你资料库中的页面、文档和幻灯片、从这里发起的任务、记忆、生效中的经验和技能已经保存的内容，以及已经发送给 AI 服务商的内容。",
   "roster.deleteForever.log":
     "活动日志会保留其记录，其中一些引用了对话中的文字，例如一个成员交给另一个成员的任务、成员向你提出的问题、网址、文件名和命令。电脑命令记录（如已开启）也会保留。",
   "roster.deleteForever.older":

@@ -8114,6 +8114,8 @@ member never sees a saved password are reviewed against the threat above, with o
 and the threat model; no attempt to read a password from a member's computer was made. The existing sign-in flow was
 not run.
 
+On 31 December 2026 the maintainer chose option B; it is built in section 412 (D481).
+
 ## 404. Team eval cases for learning from mistakes and the D409 skills (D473)
 
 **Asked** by the maintainer on 30 December 2026: the parts built but never run by a live member should have live cases, so that he can run them on his computer. **Nothing in this section has been run live yet.** No case was run on the eval stack, no model answered a case, and no skill was run by a member. What is below is the case text and the checks that can be made without a run.
@@ -8349,7 +8351,7 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 | agent-freeduet: hand-off checkpoints, team log, local evaluation trace, mistake notes, lessons not in effect and their evidence, temporary files a killed process left beside them | Removed (`POST /conversations/forget`). The mistake notes go only after the lessons were cleared, so a retry still finds the evidence |
 | agent-freeduet: lessons in effect | **Stay** |
 | Personal memory, the members' notebook notes and the note index (`note_index`: what was asked, what worked, what was corrected), learned skills | **Stay** |
-| `paper_ledger` (Dax's simulated orders: his decision note and what he says he read) | **Stays**: it is not kept by conversation |
+| `paper_ledger` (Dax's simulated orders: his decision note and what he says he read, free text that can quote the person's words) | **Stays**: it is not kept by conversation. The confirmation says so (D484) |
 | `audit_events` | **Stays**: this action removes none of its lines. See below |
 | Computer command records (`action_records`, when switched on) and computer snapshots | **Stay**: they are not kept by conversation |
 | Files on members' computers (copies of offered files, whiteboard files, work notes), downloads, exports, backups, what was already sent to an AI provider | **Stay**: outside this action |
@@ -8357,7 +8359,7 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 
 **The activity log quotes some text.** The brief expected ids and counts only. That holds for the new line, `channel.deleted_forever`, but lines written by other features quote text, for example: the task of a hand-off (up to 500 characters; in a group it is the start of the member's reply) and its "done when", a question a member put to the person and why (not cut), the reason of a follow-up, the reason of a refusal by a member and what it was asked, web addresses, file names, commands. They stay, and the confirmation says that the log quotes text. Whether it should stop quoting task text is a decision for the maintainer.
 
-**Order.** One transaction for the database, with the audit line inside it, and a savepoint for each conversation. Each thread's run lock is taken first: a run that asks for one meanwhile waits for the transaction, then finds no thread. Then the unfinished queued work that goes with the conversation is row-locked, so a worker's claim skips it; a claim that was already committing is waited for and counts as running. Work that arrives after that and is claimed before it is removed refuses the conversation, and its savepoint is rolled back. agent-freeduet's files come after the commit. Until they are confirmed gone the thread ids stay pending: the answer says the files are still there, and the removal is tried again when the count is read, at the next deletion and every ten minutes. A thread agent-freeduet reports it could not clear is passed over, so the ones after it are still tried. An error in this step does not turn the answer into a failed deletion.
+**Order.** One transaction for the database, with the audit line inside it. For each conversation: its row is locked, then a savepoint; a conversation that came with a package is refused; its threads are listed, side work included, and a shared one is refused; then each listed thread's run lock is taken, and a run that asks for one meanwhile waits for the transaction. Then the unfinished queued work that goes with the conversation is row-locked, so a worker's claim skips it, and what still stands in the way is checked (a claim that was already committing is waited for and counts as running). Then the rows are removed. Queued work that arrives after the check and is claimed before its removal, and a side thread that is not on the list (D484), refuse the conversation, and its savepoint is rolled back. agent-freeduet's files come after the commit. Until they are confirmed gone the thread ids stay pending: the answer says the files are still there, and the removal is tried again when the count is read, at the next deletion and every ten minutes. A thread agent-freeduet reports it could not clear is passed over, so the ones after it are still tried. An error in this step does not turn the answer into a failed deletion.
 
 **Side work from before this change.** A side thread written since D479 is linked to the conversation that asked for it (`freeduet_hop_threads`); a hop whose link cannot be written is not run. An older one is found by its approval card, or by matching its first line against the task in the audit trail. When the same task was also given from another conversation the two cannot be told apart: the thread is kept and counted in the answer (`unclear`). One whose audit line was already removed by retention is not found. The confirmation says that older side work may stay.
 
@@ -8427,6 +8429,145 @@ The server (`freeduet/old-notes.ts`, `old-notes-routes.ts`, table `old_note_keep
 **Not verified.** Not run live: no real member computer, and the screen was not seen in a browser. With a supervisor of one computer per member, the time a check takes to start them was not measured. An independent review is needed (stored data).
 
 
+## 412. A saved password typed with no card, only for a member that runs no programs (D481)
+
+**Decided** by the maintainer on 31 December 2026: option B of section 403, "yes, only for members that do not run
+programs". This is switch 3 of "The person decides".
+
+**What it is.** Settings, Passwords: beside a saved https login, "Type with no card" binds it to one member, after a
+warning. From then on, when that member asks to be signed in to that exact origin in the person's own live chat turn,
+the server has the computer type the login with nobody pressing anything. In other cases the card is shown, as before.
+"Switch off" resets the computer again and gives commands back. Off by default. It is kept per person and member in
+`users.preferences` (`freeduetPasswordNoCard`, `server/src/passwords/no-card.ts`), with no table and no migration.
+The person's own route switches it on and off, and a remote session is refused that route; the server otherwise
+only marks an entry whose typing the site refused. No policy or approval code changes.
+
+**Ways a member's turn can run code on its computer, and how each is closed.** Two locks. The server refuses while
+any switch entry exists for the member, whatever its state or whoever holds it (`commandsOff` in
+`server/src/computer/gateway.ts`, before the approval gate, so Full access and "Always allow" do not reach it). The
+computer refuses while its seal is there (`agent-computer/src/command-seal.ts`).
+
+| Way | How it is closed |
+|---|---|
+| Commands (`computer_run_command`, `/exec`), in chat and headless turns | Server and computer refuse |
+| Scripts that skills name, package installs, builds, a downloaded or written program, a terminal | They all start through `/exec`: refused. A skill itself is text |
+| Page check and render (D416, `/render`), which runs the member's own JavaScript | Server and computer refuse |
+| A process left running, or a program changed, before the switch | The reset removes the container; the computer refuses the seal if a command has run since it started |
+| Script in the page where the password is typed | No tool evaluates script, and `javascript:`, `data:` and `file:` addresses are refused (`parseNavigateUrl`); the site's data is cleared and the page loaded again before typing |
+| Files left in the workspace | Kept, and nothing runs them without `/exec` or `/render` |
+
+`server/src/programs` and `host_run_command` run on the person's own computer, not on the member's, and are unchanged.
+The computer's service runs from its own directory, not from the workspace.
+
+**Where the switch is refused.** A computer the Docker supervisor did not make for that member (a shared computer, the
+native Windows computer, the sandbox provider, an old computer image); the published example key; an origin that is
+not https, is FreeDuet's own host or is a private or local name; another person's switch on the same member; a second
+login for one member, or a second member for one login.
+
+**The reset.** It is the existing `resetComputer`: the supervisor removes the member's container and the volume of its
+browser profiles. The workspace volume stays. It **signs the member out of every site**, and the warning says so. The
+seal then deletes any profile still there and writes a mark (the hash of a key only the server holds) on the profiles
+volume. It runs when the switch is turned on and when it is turned off.
+
+**Order, and a crash.** On: entry (`turning_on`, commands off from here), reset, seal, `on`. Off: `turning_off`, reset,
+unseal, entry removed. Unseal deletes the profiles first and the mark last, also where the supervisor could not remove
+the volume. A crash or a failure at any step leaves an entry, so commands stay off, and a password is typed only in
+state `on`. The computer accepts an unseal only with the server's key.
+
+**The person's own live turn** (`server/src/passwords/person-turns.ts`). The server decides from its own record; the
+sign-in request only names its tool call. A first version read the server's signed run statement from that request.
+The browser never holds that statement, so it never typed anything.
+
+- The record is written while the server serves a run. Only the signer of the person's own live chat request
+  (`createRequestAgents`, wrapped by `signing`) opens a turn: not a remote session, a routine, a trigger, a
+  hand-off, a hop, a server continuation or a run resumed after a decision.
+- A turn opens when a run ends in a user-role message that opened none before, that was not seen in a member's run
+  events, and that is not a hand-off's, a passed-on answer, dictated or the first-day greeting.
+- A later run stays in the turn only if it answers a tool call the turn made and had not seen answered, which is how
+  the app's follow-up runs look. A newer message in the conversation replaces the turn.
+- The calls come from the member's event stream. The sign-in request must name a `computer_request_sign_in` call of
+  this person and member for this exact site. A call is used once, within ten minutes of the message. The
+  conversation that the sign-in request names is stored with the request; the decision to type does not read it.
+- The record is in memory: after a restart, or on another server, it holds no calls and the card is shown (for old
+  messages, see Limits).
+
+This is stricter than Full access, which also accepts a hand-off the server traced to a typed message.
+
+**Which runs the app starts through this endpoint without a new message.** The app's follow-up runs after its own
+tools (they stay in the turn, by the rule above) and "Resume" after the person took the browser over
+(`HandoffResumeNotice`). Resume is a press, not a run the app starts by itself; it counts only when it is the first
+answer the server sees to a call of a turn still within its ten minutes, and otherwise gets the card. Reconnecting to
+a conversation records nothing. The first-day greeting and a dictated message open no turn. A press on a reply chip or
+on a button of a card sends a message as the person's own, with words the member chose, and opens a turn, as it does
+for Full access.
+
+**Where the person's message comes from.** From the run request the server served, which the person's browser sent:
+there is no other way their words reach the server, and Full access reads the same messages. The copy of the
+conversation that travels with other requests is not read. A session of the person's that sends an invented message
+is trusted as the person, as everywhere.
+
+The browser's copy also holds what a member's run added. So the server keeps the id of each user-role message it sees
+in the events of a run it watches, and none of them opens a turn. It keeps 5,000 of them, for everyone together, and
+drops none: a person for whom one does not fit gets the card until a restart.
+
+**What the computer does on the tab** (`fillSignInSealed` in `agent-computer/src/sign-in.ts`). Before D481 the
+password stayed in the field if the site kept the page. With no card:
+
+- https only, and no private address by name lookup;
+- the site's cookies and storage in that browser are cleared and the sign-in address is loaded again, so what the
+  member typed or changed on the page is gone;
+- only a plain sign-in form (one user name, one password): not a password alone (unless this call typed the name in a
+  first step), not two password fields or a new password, not other fields to fill;
+- the form that takes the password must say it is sent by POST. A GET form would put the password in the address, so
+  it is refused, and so is a form that names no method, even where the page's own script would have handled it;
+- during the typing, the member's other actions wait for their turn and `/screenshot` answers 503;
+- after it, password fields are emptied, windows the sign-in opened are closed and the address is loaded again. Then
+  each window left, older ones included, is looked at: one that shows the password, or cannot be asked, is closed,
+  and the current page is replaced by an empty one instead. While a verification code is asked for, the current page
+  is kept (fields emptied).
+
+A try the site refuses (the password was sent and the site still asks for one) is not repeated by itself: the card
+returns until the switch is set again. A page that was not open, a person holding the browser or an unreachable
+computer is not such a try. Each use is audited as the card's sign-ins are, with `noCard: true`, member, site and
+outcome, without the user name or password. Switch changes and refused commands are audited too.
+
+The preferences answer (`GET` and `PATCH /api/settings/preferences`) leaves the switch's entry out, so the computer's
+key is not in it.
+
+**Also in this change.** A login is no longer saved under the published example key (D474 only warned); the message
+says how to replace the key. The app's sentences say that a use is confirmed unless this switch is on.
+
+**Limits, with the switch on.**
+
+- A page that asks for a user name and a password and does something other than sign in would be typed into, if the
+  site shows it to a visitor who is not signed in.
+- Someone who controls what the site serves, the member included if it administers that site, can receive the password.
+- The check after typing does not look inside closed shadow roots, and cannot see what a site keeps on its own side or
+  writes to the page later.
+- The address check is a name lookup made before the browser connects.
+- The person's message is the one their browser sent with the run.
+- A user-role message in a conversation was not always typed by the person: the server writes some itself, and some
+  can come from a member's runs that are not watched. Where a later run of the app ends in one of these, it can count
+  as the person's.
+- The server remembers in memory which messages opened a turn (the last 5,000). After a restart, or once an old one
+  has been dropped, an old message can open a turn again if a later run of the app ends in it, as on a retry. What it
+  keeps about a member's messages is also lost at a restart.
+- A site that answers a wrong password without asking for one again is recorded as signed in, as with the card.
+- If it is unknown whether the password reached the site (the computer stopped answering), a later message may try
+  again.
+- An address the installation is reached by but does not configure is not known to be FreeDuet's own.
+- Everyone who uses a shared member loses its commands, and can use the session the sign-in left.
+- A deleted saved login leaves the switch on (commands off) until it is switched off.
+
+**Built so far.** All of the above, in a pull request; the tool description a model reads is unchanged. Verified by
+tests: the server's gate and routes against a real Postgres with the real seal over a folder; the live turn through
+the server's real request agents and middleware, with the member's endpoint stubbed and the browser's run read by the
+app's own snapshot code; the typing in a real Chromium against a local site (with the address check replaced); the
+seal and the screenshot refusal over the computer's HTTP service, now a step of the `computer (real browser)` job; and
+the screen in a DOM. **Not verified:** not run live, so no member's model has made the call through a real engine; no
+real container was reset or sealed; not tried on a real site. Two independent security reviews were made; the fixes
+the second asked for have not had a review of their own.
+
 ## 413. Pause holds an outside agent's tool calls, and a list for it (D482)
 
 **Decision (the maintainer, 31 December 2026).** "A list of allowed tools for each outside agent: yes, only to restrict", with a switch. It closes the last line of section 371. An outside agent is a Bot at an address that agent-freeduet does not serve (`servedByFreeDuet`). FreeDuet's members and built-in Bots are not. Both controls are for outside agents only; members and built-in Bots are unchanged (section 173).
@@ -8476,3 +8617,19 @@ The server (`freeduet/old-notes.ts`, `old-notes-routes.ts`, table `old_note_keep
 **Built so far.** The four above; tests in `agent-freeduet/tests/test_mistakes_d407.py`.
 
 **Not verified.** Not run live: run iris-73.
+
+## 415. Delete for good: a hand-off during the deletion, and four smaller findings (D484)
+
+**D484. Why.** The independent review of the last head of D479 left one medium finding and four low ones.
+
+1. **A side thread linked while the deletion ran stayed behind.** The side threads are listed when the deletion starts. A link written after that was removed with the others, so the thread and its words stayed with nothing tying them to a conversation, and the answer did not say so. Now the statement that removes the links returns what it removed, and a side thread that is not on the list refuses the conversation as `running`: its savepoint is rolled back and every row stays. Asked again, the new side thread is listed and goes with the rest. It is refused rather than taken into the same deletion because a late thread would need its own run lock and the checks made before the removal (another person's words, an open approval card, running work). The check is the delete itself, so no link can be written between a check and the removal.
+2. The paragraph "Order" of section 410 and the header of `delete-forever.ts` now give the steps as the code takes them.
+3. The dialog said "FreeDuet tries again" also where no file service is set up. The answer to a deletion now carries `filesRemovable`, and the dialog chooses its sentence as Settings does.
+4. The two sentences about records left behind said "work notes" in ten languages; they now say what the English says. Chinese already did.
+5. `paper_ledger` can quote the person's words and is not removed. Section 410 says so, and the confirmation now names Dax's log of simulated orders among what stays, in twelve languages. No data is removed.
+
+**Limits.** A side thread linked after the links are removed and before the commit is not caught, like queued work added in that moment (section 410, "Limits").
+
+**Built so far.** The above. Tests: `server/tests/delete-forever.integration.test.ts` (on PostgreSQL, a second connection holds the deletion half-way while a hand-off's link, thread and run are written, under the chat and under a side thread of it) and `app/tests/delete-forever.test.tsx` (the dialog with and without a file service).
+
+**Not verified.** Not run live, and the dialog was not seen in a browser. The test writes the hand-off's rows itself; it does not run a real hand-off. The translations were written by the session, not by the local model, and no native reader checked them.
