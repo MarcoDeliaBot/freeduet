@@ -3847,14 +3847,14 @@ export const zh: Catalog<typeof EN> = {
   "oldNotes.lead":
     "成员笔记本里的笔记仍可能含有密码，尤其是在密码过滤规则改变之前写下的。这里查找可能含有密码的笔记，每一条都由你决定。只有按下删除才会删除。",
   "oldNotes.check": "检查笔记",
-  "oldNotes.checking": "正在检查笔记…",
+  "oldNotes.checking": "正在检查 {name}（{n}/{total}）…",
   "oldNotes.count": "可能含有密码的笔记：{count}。",
   "oldNotes.none": "检查没有发现需要显示的笔记。",
   "oldNotes.limits": "检查不能保证万无一失：密码可能以它识别不出的方式写下。",
   "oldNotes.removes":
     "删除会覆盖成员文件中的笔记文本，并移除服务器上的副本。已学技能中对它的引用会被移除，由它生成且仍在等你答复的技能会被撤回。",
   "oldNotes.stays":
-    "以下内容不会移除：写下或读取过这条笔记的对话和任务记录、已经起草的已学技能的文字、经验教训、重复它内容的每周回顾、活动日志、在成员文件中做的副本、备份、导出，以及已经发送给 AI 服务商的内容。",
+    "以下内容不会移除：记忆、写下或读取过这条笔记的对话和任务记录、已经起草的已学技能的文字、经验教训、重复它内容的每周回顾、活动日志、在成员文件中做的副本、备份、导出，以及已经发送给 AI 服务商的内容。",
   "oldNotes.review": "每周回顾",
   "oldNotes.show": "显示保存的原文",
   "oldNotes.hide": "隐藏保存的原文",
@@ -3872,6 +3872,9 @@ export const zh: Catalog<typeof EN> = {
   "oldNotes.changed": "显示之后有改动、已保留原样：{count}。请重新检查。",
   "oldNotes.error": "无法检查笔记。",
   "oldNotes.actionError": "操作没有成功。请重新检查。",
+  "oldNotes.busy": "笔记检查已在进行中。请稍后再试。",
+  "oldNotes.unsure":
+    "没有收到回应：{count}。它们可能已删除，也可能没有。请重新检查。",
   // d267-end
   // D274-settings-start
   "about.title": "关于",

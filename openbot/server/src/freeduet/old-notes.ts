@@ -9,16 +9,19 @@
  * TWO STORES. The file in the member's workspace and, for a note, its row in `note_index`. Anything with a shell in the
  * workspace can write the file, so its content is data: the id comes from the file's name and never from inside it.
  *
- * DELETE. The row goes and the file is overwritten inside one database transaction, the file last: when the write fails
- * the row, the "kept" mark and the audit line are not committed. A database and a computer are two systems, so this
- * is not atomic: a commit that fails after the write leaves the row, and the note stays listed to be deleted again.
+ * DELETE. One database transaction: the row and the "kept" mark go, the file is overwritten, then the audit line is
+ * written. When the write fails, the row, the mark and the line are not committed. A database and a computer are two
+ * systems, so this is not atomic: a commit that fails after the write leaves the row, to be deleted again.
+ *
+ * WHICH COMPUTERS. A check asks a member's computer only when there is a record that a note was written for this person
+ * on it, or when it is already running (`membersToCheck`). One member at a time, a few seconds of reading per request.
  *
  * The stored texts are never logged, never put in the audit trail and never in an error message.
  */
 import { createHash } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { redactAuditPayload } from "../audit";
+import { createAuditStore, recordAuditEvent } from "../audit";
 import type { ComputerGateway } from "../computer/gateway";
 import type { Database } from "../db/client";
 import { auditEvents, noteIndex, oldNoteKeeps } from "../db/schema";
@@ -166,17 +169,23 @@ export type OldNote = {
   clean: StoredTexts;
 };
 
-export type OldNotesCheck = {
+/** One request's worth of one member's notes. */
+export type OldNotesPage = {
   notes: OldNote[];
-  /** How many candidates the person chose to keep, and are not listed. */
+  /** Candidates the person chose to keep, which are not listed. */
   kept: number;
   /** Note files that could not be read or parsed. Their content is not shown. */
   unreadable: number;
-  /** Members whose notes folder could not be listed, by name. */
-  unreached: string[];
-  /** Members with more files than one listing returns, by name. */
-  partial: string[];
+  /** The member's notes folder could not be listed. */
+  unreached: boolean;
+  /** The member has more files than one listing returns. */
+  partial: boolean;
+  /** Ask again with this as `after`. Null when the member is done. */
+  next: string | null;
 };
+
+/** After this long, a page stops and says where to go on. At least one note is looked at in each. */
+export const PAGE_BUDGET_MS = 5_000;
 
 export type DeleteOutcome = "deleted" | "changed" | "gone" | "failed";
 
@@ -184,7 +193,7 @@ export type OldNotesMember = { id: string; name: string };
 
 export type OldNotesGateway = Pick<
   ComputerGateway,
-  "listFiles" | "readFile" | "writeFile"
+  "listFiles" | "readFile" | "writeFile" | "status"
 >;
 
 export function createOldNotes(database: Database, gateway: OldNotesGateway) {
@@ -216,21 +225,25 @@ export function createOldNotes(database: Database, gateway: OldNotesGateway) {
     corrected: row.corrected,
   });
 
-  /** The ids of the note and look-back files in the folder. Throws when the computer cannot say. */
+  /** The note and look-back files in the folder, each with the size the listing gives. Throws when the computer cannot say. */
   async function listing(botId: string, actor: ActorLike) {
     let result: Awaited<ReturnType<OldNotesGateway["listFiles"]>>;
     try {
       result = await gateway.listFiles(botId, actor, { path: NOTES_FOLDER });
     } catch (error) {
-      if (isMissing(error)) return { ids: new Set<string>(), truncated: false };
+      if (isMissing(error))
+        return {
+          ids: new Map<string, number | undefined>(),
+          truncated: false,
+        };
       throw error;
     }
-    const ids = new Set<string>();
+    const ids = new Map<string, number | undefined>();
     for (const entry of result.entries) {
       if (entry.kind !== "file") continue;
       const id = entry.path.slice(NOTES_FOLDER.length + 1, -".json".length);
       if ((isNoteId(id) || isReviewId(id)) && entry.path === notePath(id))
-        ids.add(id);
+        ids.set(id, entry.bytes);
     }
     return { ids, truncated: result.truncated };
   }
@@ -240,7 +253,11 @@ export function createOldNotes(database: Database, gateway: OldNotesGateway) {
     actor: ActorLike,
     ownerId: string,
     id: string,
+    listedBytes?: number,
   ): Promise<FileState> {
+    // The computer reads a file whole before it cuts it, so a large one is not asked for.
+    if (listedBytes !== undefined && listedBytes > NOTE_MAX_BYTES)
+      return { state: "unreadable" };
     try {
       const result = await gateway.readFile(botId, actor, {
         path: notePath(id),
@@ -273,13 +290,15 @@ export function createOldNotes(database: Database, gateway: OldNotesGateway) {
     // A listing cut short may leave out a file that is there, so a note with a row is asked for by name.
     const file: FileState =
       files.ids.has(id) || (files.truncated && row)
-        ? await readFile(botId, actor, ownerId, id)
+        ? await readFile(botId, actor, ownerId, id, files.ids.get(id))
         : { state: "none" };
     const stored: Stored = {
       file: file.state === "texts" ? file.texts : null,
       row: row ? textsOf(row) : null,
     };
-    return { file, stored };
+    // A listing cut short cannot say that a file is not a plain one.
+    const unlisted = !files.ids.has(id) && !files.truncated;
+    return { file, stored, unlisted };
   }
 
   function shown(member: OldNotesMember, id: string, stored: Stored): OldNote {
@@ -302,62 +321,119 @@ export function createOldNotes(database: Database, gateway: OldNotesGateway) {
   }
 
   return {
-    /** Look at the notes of these members. Reads each file through the computer gateway, as the person. */
-    async check(
+    /**
+     * The members whose computer a check asks: those with a note row of this person, those where the audit trail
+     * holds a write of a note file made as this person, and those whose computer is already running. Asking the state
+     * of a computer starts nothing.
+     */
+    async membersToCheck(
       members: readonly OldNotesMember[],
+      ownerId: string,
+    ): Promise<OldNotesMember[]> {
+      if (members.length === 0) return [];
+      const ids = members.map((member) => member.id);
+      const rows = await database
+        .selectDistinct({ member: noteIndex.memberBotId })
+        .from(noteIndex)
+        .where(
+          and(
+            eq(noteIndex.ownerUserId, ownerId),
+            inArray(noteIndex.memberBotId, ids),
+          ),
+        );
+      const written = await database
+        .selectDistinct({ member: auditEvents.targetId })
+        .from(auditEvents)
+        .where(
+          and(
+            eq(auditEvents.targetType, "computer"),
+            inArray(auditEvents.targetId, ids),
+            sql`${auditEvents.payload}->>'actor' = ${ownerId}`,
+            sql`${auditEvents.payload}->>'action' = 'computer_write_file'`,
+            sql`starts_with(${auditEvents.payload}->>'file', ${`${NOTES_FOLDER}/`}::text)`,
+          ),
+        );
+      const recorded = new Set([...rows, ...written].map((row) => row.member));
+      const asked = await Promise.all(
+        members.map(async (member) => {
+          if (recorded.has(member.id)) return true;
+          try {
+            return (await gateway.status(member.id)).state === "ready";
+          } catch {
+            return false;
+          }
+        }),
+      );
+      return members.filter((_, index) => asked[index]);
+    },
+
+    /**
+     * Look at one member's notes, newest first, from after `after`. Reads each file through the computer gateway, as
+     * the person.
+     */
+    async checkMember(
+      member: OldNotesMember,
       actor: ActorLike,
       ownerId: string,
-    ): Promise<OldNotesCheck> {
-      const found: OldNotesCheck = {
+      options: { after?: string; budgetMs?: number } = {},
+    ): Promise<OldNotesPage> {
+      const started = Date.now();
+      const budget = options.budgetMs ?? PAGE_BUDGET_MS;
+      const found: OldNotesPage = {
         notes: [],
         kept: 0,
         unreadable: 0,
-        unreached: [],
-        partial: [],
+        unreached: false,
+        partial: false,
+        next: null,
       };
-      for (const member of members) {
-        let files: Awaited<ReturnType<typeof listing>>;
-        try {
-          files = await listing(member.id, actor);
-        } catch {
-          found.unreached.push(member.name);
-          continue;
-        }
-        if (files.truncated) found.partial.push(member.name);
-        const rows = new Map(
-          (await rowsOf(ownerId, member.id)).map((row) => [row.noteId, row]),
-        );
-        const marks = new Map(
-          (
-            await database
-              .select()
-              .from(oldNoteKeeps)
-              .where(
-                and(
-                  eq(oldNoteKeeps.ownerUserId, ownerId),
-                  eq(oldNoteKeeps.memberBotId, member.id),
-                ),
-              )
-          ).map((mark) => [mark.noteId, mark.version]),
-        );
-        const ids = [...new Set([...files.ids, ...rows.keys()])]
-          .filter((id) => isNoteId(id) || isReviewId(id))
-          .sort()
-          .reverse();
-        for (const id of ids) {
-          const row = rows.get(id);
-          const file: FileState =
-            files.ids.has(id) || (files.truncated && row)
-              ? await readFile(member.id, actor, ownerId, id)
-              : { state: "none" };
-          if (file.state === "unreadable") found.unreadable += 1;
-          const stored: Stored = {
-            file: file.state === "texts" ? file.texts : null,
-            row: row ? textsOf(row) : null,
-          };
-          if (!isCandidate(stored)) continue;
+      let files: Awaited<ReturnType<typeof listing>>;
+      try {
+        files = await listing(member.id, actor);
+      } catch {
+        return { ...found, unreached: true };
+      }
+      found.partial = files.truncated;
+      const rows = new Map(
+        (await rowsOf(ownerId, member.id)).map((row) => [row.noteId, row]),
+      );
+      const marks = new Map(
+        (
+          await database
+            .select()
+            .from(oldNoteKeeps)
+            .where(
+              and(
+                eq(oldNoteKeeps.ownerUserId, ownerId),
+                eq(oldNoteKeeps.memberBotId, member.id),
+              ),
+            )
+        ).map((mark) => [mark.noteId, mark.version]),
+      );
+      const after = options.after;
+      const ids = [...new Set([...files.ids.keys(), ...rows.keys()])]
+        .filter((id) => isNoteId(id) || isReviewId(id))
+        .filter((id) => after === undefined || id < after)
+        .sort()
+        .reverse();
+      for (const [index, id] of ids.entries()) {
+        const row = rows.get(id);
+        const file: FileState =
+          files.ids.has(id) || (files.truncated && row)
+            ? await readFile(member.id, actor, ownerId, id, files.ids.get(id))
+            : { state: "none" };
+        if (file.state === "unreadable") found.unreadable += 1;
+        const stored: Stored = {
+          file: file.state === "texts" ? file.texts : null,
+          row: row ? textsOf(row) : null,
+        };
+        if (isCandidate(stored)) {
           if (marks.get(id) === versionOf(stored)) found.kept += 1;
           else found.notes.push(shown(member, id, stored));
+        }
+        if (index < ids.length - 1 && Date.now() - started >= budget) {
+          found.next = id;
+          break;
         }
       }
       return found;
@@ -419,10 +495,17 @@ export function createOldNotes(database: Database, gateway: OldNotesGateway) {
       if (!isNoteId(id) && !isReviewId(id)) return "gone";
       const now = await load(botId, actor, ownerId, id);
       if (!now) return "failed";
-      const { file, stored } = now;
+      const { file, stored, unlisted } = now;
       if (!stored.file && !stored.row)
         return file.state === "unreadable" ? "failed" : "gone";
       if (versionOf(stored) !== version) return "changed";
+      // Something at the path that the listing does not give as a plain file (a link, a folder) may still hold the
+      // text: nothing is deleted.
+      if (
+        unlisted &&
+        (await readFile(botId, actor, ownerId, id)).state !== "none"
+      )
+        return "failed";
       // A file that is not this person's note is overwritten only when their row says it was.
       const overwrite =
         file.state === "texts" ||
@@ -445,19 +528,7 @@ export function createOldNotes(database: Database, gateway: OldNotesGateway) {
           )
             throw new Changed();
           await tx.delete(oldNoteKeeps).where(keepOf(ownerId, botId, id));
-          await tx.insert(auditEvents).values({
-            eventType: "note.old_deleted",
-            targetType: "note",
-            targetId: id,
-            actorUserId: ownerId,
-            payload: redactAuditPayload({
-              member: botId,
-              kind: review ? "review" : "note",
-              files: overwrite ? 1 : 0,
-              rows: removed.length,
-            }) as Record<string, unknown>,
-          });
-          // Last, so that a write that fails commits nothing above.
+          // A write that fails commits nothing above.
           if (overwrite)
             await gateway.writeFile(botId, actor, {
               path: notePath(id),
@@ -466,6 +537,20 @@ export function createOldNotes(database: Database, gateway: OldNotesGateway) {
                 review ? "member-review-deleted" : "member-note-deleted",
               ),
             });
+          // Through the audit store, on this transaction, so that the audit exports hear it too. Last, so that they
+          // hear nothing of a delete whose write failed.
+          await recordAuditEvent(createAuditStore(tx as unknown as Database), {
+            eventType: "note.old_deleted",
+            targetType: "note",
+            targetId: id,
+            actorUserId: ownerId,
+            payload: {
+              member: botId,
+              kind: review ? "review" : "note",
+              files: overwrite ? 1 : 0,
+              rows: removed.length,
+            },
+          });
           return "deleted" as const;
         });
       } catch (error) {

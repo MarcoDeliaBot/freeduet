@@ -4361,7 +4361,7 @@ export const fr: Catalog<typeof EN> = {
   "oldNotes.lead":
     "Une note du carnet d'un membre peut encore contenir un mot de passe, surtout si elle a été écrite avant le changement du filtre des mots de passe. Ici, on cherche les notes qui peuvent en contenir un, et tu décides pour chacune. Rien n'est supprimé si tu n'appuies pas sur Supprimer.",
   "oldNotes.check": "Vérifier les notes",
-  "oldNotes.checking": "Vérification des notes…",
+  "oldNotes.checking": "Vérification de {name} ({n} sur {total})…",
   "oldNotes.count": "Notes qui peuvent contenir un mot de passe : {count}.",
   "oldNotes.none": "La vérification n'a trouvé aucune note à montrer.",
   "oldNotes.limits":
@@ -4369,7 +4369,7 @@ export const fr: Catalog<typeof EN> = {
   "oldNotes.removes":
     "Supprimer écrase le texte de la note dans les fichiers du membre et retire la copie du serveur. Les citations dans les compétences apprises sont retirées, et une compétence tirée de cette note qui attend encore ta réponse est annulée.",
   "oldNotes.stays":
-    "Cela ne retire pas : les conversations et les journaux de tâches où la note a été écrite ou lue, le texte d'une compétence apprise déjà rédigée, les leçons, les bilans hebdomadaires qui la répètent, le journal d'activité, les copies faites dans les fichiers d'un membre, les sauvegardes, les exports, ni ce qui a déjà été envoyé à un fournisseur d'IA.",
+    "Cela ne retire pas : la mémoire, les conversations et les journaux de tâches où la note a été écrite ou lue, le texte d'une compétence apprise déjà rédigée, les leçons, les bilans hebdomadaires qui la répètent, le journal d'activité, les copies faites dans les fichiers d'un membre, les sauvegardes, les exports, ni ce qui a déjà été envoyé à un fournisseur d'IA.",
   "oldNotes.review": "Bilan hebdomadaire",
   "oldNotes.show": "Afficher le texte enregistré",
   "oldNotes.hide": "Masquer le texte enregistré",
@@ -4393,6 +4393,10 @@ export const fr: Catalog<typeof EN> = {
     "Modifiées depuis leur affichage et laissées : {count}. Vérifie à nouveau.",
   "oldNotes.error": "Impossible de vérifier les notes.",
   "oldNotes.actionError": "Ça n'a pas marché. Vérifie à nouveau.",
+  "oldNotes.busy":
+    "Une vérification des notes est déjà en cours. Réessaie dans un instant.",
+  "oldNotes.unsure":
+    "Pas de réponse pour : {count}. Elles ont peut-être été supprimées, ou pas. Vérifie à nouveau.",
   // d267-end
   // D274-settings-start
   "about.title": "À propos",

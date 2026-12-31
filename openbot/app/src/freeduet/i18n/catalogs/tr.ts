@@ -4158,7 +4158,7 @@ export const tr: Catalog<typeof EN> = {
   "oldNotes.lead":
     "Bir ekip üyesinin not defterindeki bir not, özellikle parola filtresi değişmeden önce yazıldıysa, hâlâ bir parola içerebilir. Burada böyle notlar aranır ve her biri için sen karar verirsin. Sil'e basmadıkça hiçbir şey silinmez.",
   "oldNotes.check": "Notları kontrol et",
-  "oldNotes.checking": "Notlar kontrol ediliyor…",
+  "oldNotes.checking": "{name} kontrol ediliyor ({n}/{total})…",
   "oldNotes.count": "Parola içerebilecek notlar: {count}.",
   "oldNotes.none": "Kontrol, gösterilecek bir not bulmadı.",
   "oldNotes.limits":
@@ -4166,7 +4166,7 @@ export const tr: Catalog<typeof EN> = {
   "oldNotes.removes":
     "Sil, notun metninin üyenin dosyalarında üzerine yazar ve sunucudaki kopyayı kaldırır. Öğrenilen becerilerdeki alıntıları kaldırılır; bu nottan hazırlanan ve hâlâ cevabını bekleyen bir beceri geri çekilir.",
   "oldNotes.stays":
-    "Şunlar kaldırılmaz: notun yazıldığı veya okunduğu konuşmalar ve görev kayıtları, daha önce hazırlanmış bir öğrenilen becerinin metni, dersler, notu tekrarlayan haftalık değerlendirmeler, etkinlik günlüğü, bir üyenin dosyalarında yapılan kopyalar, yedekler, dışa aktarımlar ve bir yapay zekâ sağlayıcısına zaten gönderilenler.",
+    "Şunlar kaldırılmaz: hafıza, notun yazıldığı veya okunduğu konuşmalar ve görev kayıtları, daha önce hazırlanmış bir öğrenilen becerinin metni, dersler, notu tekrarlayan haftalık değerlendirmeler, etkinlik günlüğü, bir üyenin dosyalarında yapılan kopyalar, yedekler, dışa aktarımlar ve bir yapay zekâ sağlayıcısına zaten gönderilenler.",
   "oldNotes.review": "Haftalık değerlendirme",
   "oldNotes.show": "Kayıtlı metni göster",
   "oldNotes.hide": "Kayıtlı metni gizle",
@@ -4189,6 +4189,9 @@ export const tr: Catalog<typeof EN> = {
     "Gösterildikten sonra değişti ve bırakıldı: {count}. Yeniden kontrol et.",
   "oldNotes.error": "Notlar kontrol edilemedi.",
   "oldNotes.actionError": "Olmadı. Yeniden kontrol et.",
+  "oldNotes.busy": "Notlar zaten kontrol ediliyor. Birazdan yeniden dene.",
+  "oldNotes.unsure":
+    "Yanıt alınamayan: {count}. Silinmiş de olabilir, silinmemiş de. Yeniden kontrol et.",
   // d267-end
   // D274-settings-start
   "about.title": "Hakkında",

@@ -4327,7 +4327,7 @@ export const de: Catalog<typeof EN> = {
   "oldNotes.lead":
     "Eine Notiz im Notizbuch eines Mitglieds kann noch ein Passwort enthalten, vor allem wenn sie vor der Änderung des Passwortfilters geschrieben wurde. Hier werden solche Notizen gesucht, und du entscheidest bei jeder. Gelöscht wird nur, wenn du auf Löschen drückst.",
   "oldNotes.check": "Notizen prüfen",
-  "oldNotes.checking": "Notizen werden geprüft…",
+  "oldNotes.checking": "{name} wird geprüft ({n} von {total})…",
   "oldNotes.count": "Notizen, die ein Passwort enthalten können: {count}.",
   "oldNotes.none":
     "Die Prüfung hat keine Notiz gefunden, die angezeigt werden muss.",
@@ -4336,7 +4336,7 @@ export const de: Catalog<typeof EN> = {
   "oldNotes.removes":
     "Löschen überschreibt den Text der Notiz in den Dateien des Mitglieds und entfernt die Kopie auf dem Server. Zitate daraus in gelernten Fähigkeiten werden entfernt, und eine daraus entstandene Fähigkeit, die noch auf dich wartet, wird zurückgezogen.",
   "oldNotes.stays":
-    "Nicht entfernt werden: die Unterhaltungen und Aufgabenprotokolle, in denen die Notiz geschrieben oder gelesen wurde, der Wortlaut einer schon entworfenen gelernten Fähigkeit, Lektionen, Wochenrückblicke, die sie wiederholen, das Aktivitätsprotokoll, Kopien in den Dateien eines Mitglieds, Sicherungen, Exporte und was schon an einen KI-Anbieter gesendet wurde.",
+    "Nicht entfernt werden: das Gedächtnis, die Unterhaltungen und Aufgabenprotokolle, in denen die Notiz geschrieben oder gelesen wurde, der Wortlaut einer schon entworfenen gelernten Fähigkeit, Lektionen, Wochenrückblicke, die sie wiederholen, das Aktivitätsprotokoll, Kopien in den Dateien eines Mitglieds, Sicherungen, Exporte und was schon an einen KI-Anbieter gesendet wurde.",
   "oldNotes.review": "Wochenrückblick",
   "oldNotes.show": "Gespeicherten Text anzeigen",
   "oldNotes.hide": "Gespeicherten Text ausblenden",
@@ -4359,6 +4359,10 @@ export const de: Catalog<typeof EN> = {
     "Seit der Anzeige geändert und behalten: {count}. Prüfe erneut.",
   "oldNotes.error": "Die Notizen konnten nicht geprüft werden.",
   "oldNotes.actionError": "Das hat nicht geklappt. Prüfe erneut.",
+  "oldNotes.busy":
+    "Eine Prüfung der Notizen läuft schon. Versuch es gleich noch einmal.",
+  "oldNotes.unsure":
+    "Keine Antwort für: {count}. Sie können gelöscht sein oder nicht. Prüfe erneut.",
   // d267-end
   // D274-settings-start
   "about.title": "Info",

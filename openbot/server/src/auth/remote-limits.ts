@@ -362,7 +362,8 @@ export const LEDGER: readonly LedgerEntry[] = [
   ),
   // D267: a member's notes are the person's own words about their work, read and deleted at this computer, not from a paired phone.
   ...refused("notebook", "ALL /api/freeduet/notebook/*"),
-  // D480: the stored text of an old note may hold a password: shown, kept or deleted at this computer only.
+  // D480: the stored text of an old note may hold a password: refused to a remote session. It is shown, kept or deleted
+  // from this computer, or from a browser or phone paired with it.
   ...refused(
     "old-notes",
     "ALL /api/freeduet/old-notes",

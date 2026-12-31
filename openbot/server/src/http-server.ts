@@ -14,6 +14,10 @@ import {
   COMPUTER_ROUTE_IDLE_SECONDS,
   isComputerBrowserPath,
 } from "./computer/browser-routes";
+import {
+  isOldNotesPath,
+  OLD_NOTES_IDLE_SECONDS,
+} from "./freeduet/old-notes-routes";
 import type { ComputerGateway } from "./computer/gateway";
 import { streamPathBotId } from "./computer/stream-path";
 import type { DeploymentConfig } from "./config";
@@ -144,6 +148,10 @@ export function startHttpServer(deps: {
        */
       if (isComputerBrowserPath(url.pathname)) {
         server.timeout(request, COMPUTER_ROUTE_IDLE_SECONDS);
+      }
+      // D480: a check of old notes waits on a member's computer, which may have to start.
+      if (isOldNotesPath(url.pathname)) {
+        server.timeout(request, OLD_NOTES_IDLE_SECONDS);
       }
       const streamBotId = streamPathBotId(url.pathname);
       if (

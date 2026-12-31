@@ -4266,7 +4266,7 @@ export const it: Catalog<typeof EN> = {
   "oldNotes.lead":
     "Un appunto nel taccuino di un membro può ancora contenere una password, soprattutto se scritto prima che cambiasse il filtro delle password. Qui si cercano gli appunti che possono contenerne una, e per ognuno decidi tu. Non si cancella niente se non premi Cancella.",
   "oldNotes.check": "Controlla gli appunti",
-  "oldNotes.checking": "Controllo degli appunti…",
+  "oldNotes.checking": "Controllo di {name} ({n} di {total})…",
   "oldNotes.count": "Appunti che possono contenere una password: {count}.",
   "oldNotes.none": "Il controllo non ha trovato appunti da mostrare.",
   "oldNotes.limits":
@@ -4274,7 +4274,7 @@ export const it: Catalog<typeof EN> = {
   "oldNotes.removes":
     "Cancella sovrascrive il testo dell'appunto nei file del membro e toglie la copia del server. Le citazioni nelle abilità imparate vengono tolte, e un'abilità nata da quell'appunto che aspetta ancora la tua risposta viene ritirata.",
   "oldNotes.stays":
-    "Non toglie: le conversazioni e i registri dei compiti dove l'appunto è stato scritto o letto, le parole di un'abilità imparata già preparata, le lezioni, i riesami settimanali che lo ripetono, il registro delle attività, le copie fatte nei file di un membro, i backup, le esportazioni e ciò che è già stato inviato a un fornitore di IA.",
+    "Non toglie: la memoria, le conversazioni e i registri dei compiti dove l'appunto è stato scritto o letto, le parole di un'abilità imparata già preparata, le lezioni, i riesami settimanali che lo ripetono, il registro delle attività, le copie fatte nei file di un membro, i backup, le esportazioni e ciò che è già stato inviato a un fornitore di IA.",
   "oldNotes.review": "Riesame settimanale",
   "oldNotes.show": "Mostra il testo salvato",
   "oldNotes.hide": "Nascondi il testo salvato",
@@ -4298,6 +4298,10 @@ export const it: Catalog<typeof EN> = {
     "Cambiati da quando sono stati mostrati, e lasciati: {count}. Ripeti il controllo.",
   "oldNotes.error": "Non è stato possibile controllare gli appunti.",
   "oldNotes.actionError": "Non ha funzionato. Ripeti il controllo.",
+  "oldNotes.busy":
+    "Un controllo degli appunti è già in corso. Riprova tra poco.",
+  "oldNotes.unsure":
+    "Nessuna risposta per: {count}. Potrebbero essere stati cancellati o no. Ripeti il controllo.",
   // d267-end
   // D274-settings-start
   "about.title": "Informazioni",

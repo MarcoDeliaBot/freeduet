@@ -4337,7 +4337,7 @@ export const pt: Catalog<typeof EN> = {
   "oldNotes.lead":
     "Uma nota do caderno de um membro ainda pode conter uma senha, principalmente se foi escrita antes de o filtro de senhas mudar. Aqui são procuradas as notas que podem conter uma, e você decide sobre cada uma. Nada é excluído se você não apertar Excluir.",
   "oldNotes.check": "Verificar as notas",
-  "oldNotes.checking": "Verificando as notas…",
+  "oldNotes.checking": "Verificando {name} ({n} de {total})…",
   "oldNotes.count": "Notas que podem conter uma senha: {count}.",
   "oldNotes.none": "A verificação não encontrou nenhuma nota para mostrar.",
   "oldNotes.limits":
@@ -4345,7 +4345,7 @@ export const pt: Catalog<typeof EN> = {
   "oldNotes.removes":
     "Excluir sobrescreve o texto da nota nos arquivos do membro e remove a cópia do servidor. As citações em habilidades aprendidas são removidas, e uma habilidade criada a partir dela que ainda espera sua resposta é retirada.",
   "oldNotes.stays":
-    "Não são removidos: as conversas e os registros de tarefas onde a nota foi escrita ou lida, o texto de uma habilidade aprendida já redigida, as lições, as revisões semanais que a repetem, o registro de atividades, cópias feitas nos arquivos de um membro, backups, exportações e o que já foi enviado a um provedor de IA.",
+    "Não são removidos: a memória, as conversas e os registros de tarefas onde a nota foi escrita ou lida, o texto de uma habilidade aprendida já redigida, as lições, as revisões semanais que a repetem, o registro de atividades, cópias feitas nos arquivos de um membro, backups, exportações e o que já foi enviado a um provedor de IA.",
   "oldNotes.review": "Revisão semanal",
   "oldNotes.show": "Mostrar o texto salvo",
   "oldNotes.hide": "Ocultar o texto salvo",
@@ -4368,6 +4368,10 @@ export const pt: Catalog<typeof EN> = {
     "Mudaram desde que foram mostradas e ficaram: {count}. Verifique de novo.",
   "oldNotes.error": "Não foi possível verificar as notas.",
   "oldNotes.actionError": "Não funcionou. Verifique de novo.",
+  "oldNotes.busy":
+    "Uma verificação das notas já está em andamento. Tente daqui a pouco.",
+  "oldNotes.unsure":
+    "Sem resposta para: {count}. Elas podem ou não ter sido excluídas. Verifique de novo.",
   // d267-end
   // D274-settings-start
   "about.title": "Sobre",

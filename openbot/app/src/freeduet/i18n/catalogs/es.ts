@@ -4333,7 +4333,7 @@ export const es: Catalog<typeof EN> = {
   "oldNotes.lead":
     "Una nota del cuaderno de un miembro todavía puede contener una contraseña, sobre todo si se escribió antes de que cambiara el filtro de contraseñas. Aquí se buscan las notas que pueden contener una, y decides sobre cada una. No se elimina nada si no pulsas Eliminar.",
   "oldNotes.check": "Revisar las notas",
-  "oldNotes.checking": "Revisando las notas…",
+  "oldNotes.checking": "Revisando a {name} ({n} de {total})…",
   "oldNotes.count": "Notas que pueden contener una contraseña: {count}.",
   "oldNotes.none": "La revisión no encontró ninguna nota que mostrar.",
   "oldNotes.limits":
@@ -4341,7 +4341,7 @@ export const es: Catalog<typeof EN> = {
   "oldNotes.removes":
     "Eliminar sobrescribe el texto de la nota en los archivos del miembro y quita la copia del servidor. Las citas en habilidades aprendidas se quitan, y una habilidad creada a partir de ella que aún espera tu respuesta se retira.",
   "oldNotes.stays":
-    "No se quita: las conversaciones y los registros de tareas donde se escribió o se leyó la nota, el texto de una habilidad aprendida ya redactada, las lecciones, las revisiones semanales que la repiten, el registro de actividad, las copias hechas en los archivos de un miembro, las copias de seguridad, las exportaciones ni lo que ya se envió a un proveedor de IA.",
+    "No se quita: la memoria, las conversaciones y los registros de tareas donde se escribió o se leyó la nota, el texto de una habilidad aprendida ya redactada, las lecciones, las revisiones semanales que la repiten, el registro de actividad, las copias hechas en los archivos de un miembro, las copias de seguridad, las exportaciones ni lo que ya se envió a un proveedor de IA.",
   "oldNotes.review": "Revisión semanal",
   "oldNotes.show": "Mostrar el texto guardado",
   "oldNotes.hide": "Ocultar el texto guardado",
@@ -4364,6 +4364,10 @@ export const es: Catalog<typeof EN> = {
     "Cambiaron desde que se mostraron y se dejaron: {count}. Revisa de nuevo.",
   "oldNotes.error": "No se pudieron revisar las notas.",
   "oldNotes.actionError": "No funcionó. Revisa de nuevo.",
+  "oldNotes.busy":
+    "Ya hay una revisión de las notas en marcha. Inténtalo en un momento.",
+  "oldNotes.unsure":
+    "Sin respuesta para: {count}. Pueden haberse eliminado o no. Revisa de nuevo.",
   // d267-end
   // D274-settings-start
   "about.title": "Acerca de",

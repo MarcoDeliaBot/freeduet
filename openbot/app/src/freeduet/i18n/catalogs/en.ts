@@ -4089,7 +4089,7 @@ export const EN = {
   "oldNotes.lead":
     "A member's notebook note can still hold a password, mostly one written before the password filter changed. This looks for notes that may hold one, and you decide for each. Nothing is deleted unless you press Delete.",
   "oldNotes.check": "Check the notes",
-  "oldNotes.checking": "Checking the notes…",
+  "oldNotes.checking": "Checking {name} ({n} of {total})…",
   "oldNotes.count": "Notes that may hold a password: {count}.",
   "oldNotes.none": "The check found no note to show.",
   "oldNotes.limits":
@@ -4097,7 +4097,7 @@ export const EN = {
   "oldNotes.removes":
     "Delete overwrites the note's text in the member's files and removes the server's copy. Quotes of it in learned skills are removed, and a skill made from it that still waits for you is withdrawn.",
   "oldNotes.stays":
-    "It does not remove: the conversations and task records where the note was written or read, the words of a learned skill already drafted, lessons, weekly look-backs that repeat it, the activity log, copies made in a member's files, backups, exports, or what was already sent to an AI provider.",
+    "It does not remove: what is kept in memory, the conversations and task records where the note was written or read, the words of a learned skill already drafted, lessons, weekly look-backs that repeat it, the activity log, copies made in a member's files, backups, exports, or what was already sent to an AI provider.",
   "oldNotes.review": "Weekly look-back",
   "oldNotes.show": "Show stored text",
   "oldNotes.hide": "Hide stored text",
@@ -4119,6 +4119,10 @@ export const EN = {
     "Changed since they were shown, and left: {count}. Check again.",
   "oldNotes.error": "Couldn't check the notes.",
   "oldNotes.actionError": "That didn't work. Check again.",
+  "oldNotes.busy":
+    "A check of the notes is already going. Try again in a moment.",
+  "oldNotes.unsure":
+    "No answer for: {count}. These may or may not have been deleted. Check again.",
   // d267-end
   // D274-settings-start
   "about.title": "About",

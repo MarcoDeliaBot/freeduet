@@ -2,11 +2,14 @@
  * D480 (docs/M1_PLAN.md, section 411): the old notes that may hold a password, in Settings. The person asks for the
  * check, sees each note as it is cleaned today, can show its stored text, and keeps or deletes it.
  *
+ * A check is one request per member and page, so no single request has to outlast every computer. What a delete says
+ * comes from the delete's own answer, and the note leaves the list with no new check.
+ *
  * The stored text lives only in this screen's own state, never in the query cache, and goes when the row is closed.
  * Where the server offers nothing (a remote session, no computer), the section draws nothing.
  */
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageSection } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import { client, tryClient } from "@/lib/client";
@@ -33,10 +36,20 @@ type Check = {
   unreached: string[];
   partial: string[];
 };
+type Page = {
+  notes: OldNote[];
+  kept: number;
+  unreadable: number;
+  unreached: boolean;
+  partial: boolean;
+  next: string | null;
+};
+type Outcome = "deleted" | "changed" | "gone" | "failed";
+type Progress = { name: string; n: number; total: number };
 type Stored = { file: Texts | null; row: Texts | null };
 
 const keyOf = (note: OldNote) => `${note.member}/${note.id}`;
-const noteUrl = (note: OldNote, what: "stored" | "keep") =>
+const noteUrl = (note: OldNote, what: "stored" | "keep" | "delete") =>
   `${BASE}/${encodeURIComponent(note.member)}/${encodeURIComponent(note.id)}/${what}`;
 
 function Fields({ texts }: { texts: Texts }) {
@@ -145,18 +158,71 @@ export function OldNotesSetting() {
     retry: false,
   });
   const [found, setFound] = useState<Check | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [messages, setMessages] = useState<string[]>([]);
+  /** False once the screen is closed, so a check does not go on asking computers. */
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   if (!available.data) return null;
 
   async function check() {
-    const response = await client(`${BASE}/check`, {
-      method: "POST",
-      fallback: t("oldNotes.error"),
-    });
-    setFound((await response.json()) as Check);
+    const started = await tryClient(`${BASE}/check`, { method: "POST" });
+    if (started.status === 409) return setMessages([t("oldNotes.busy")]);
+    if (!started.ok) throw new Error("not started");
+    const { walk, members } = (await started.json()) as {
+      walk: string;
+      members: { id: string; name: string }[];
+    };
+    let all: Check = {
+      notes: [],
+      kept: 0,
+      unreadable: 0,
+      unreached: [],
+      partial: [],
+    };
+    for (const [index, member] of members.entries()) {
+      setProgress({ name: member.name, n: index + 1, total: members.length });
+      let after: string | undefined;
+      do {
+        if (!open.current) return;
+        let page: Page | null = null;
+        try {
+          const response = await tryClient(
+            `${BASE}/check/${encodeURIComponent(member.id)}`,
+            { method: "POST", body: { walk, after } },
+          );
+          // Another check took this one's place: what follows would only be refused.
+          if (response.status === 409) return setMessages([t("oldNotes.busy")]);
+          if (response.ok) page = (await response.json()) as Page;
+        } catch {
+          page = null;
+        }
+        if (!page || page.unreached) {
+          all = { ...all, unreached: [...all.unreached, member.name] };
+          break;
+        }
+        all = {
+          notes: [...all.notes, ...page.notes],
+          kept: all.kept + page.kept,
+          unreadable: all.unreadable + page.unreadable,
+          unreached: all.unreached,
+          partial:
+            page.partial && !all.partial.includes(member.name)
+              ? [...all.partial, member.name]
+              : all.partial,
+        };
+        after = page.next ?? undefined;
+      } while (after);
+    }
+    setFound(all);
   }
 
   /** One thing at a time; a failure says so and leaves the list as it was. */
@@ -168,6 +234,7 @@ export function OldNotesSetting() {
     } catch {
       setMessages([failure]);
     }
+    setProgress(null);
     setConfirming(false);
     setBusy(false);
   }
@@ -182,32 +249,29 @@ export function OldNotesSetting() {
         : now,
     );
 
+  /** One request for each note; each answer is said as it is. No answer means the screen does not know. */
   async function remove(notes: OldNote[]) {
-    const response = await client(`${BASE}/delete`, {
-      method: "POST",
-      body: {
-        confirm: true,
-        notes: notes.map(({ member, id, version }) => ({
-          member,
-          id,
-          version,
-        })),
-      },
-      fallback: t("oldNotes.actionError"),
-    });
-    const answer = (await response.json()) as {
-      deleted: number;
-      changed: number;
-      failed: number;
-    };
-    // The list is read again, so what is shown is what is there.
-    await check();
-    const said: string[] = [];
-    if (answer.failed)
-      said.push(t("oldNotes.failed", { count: answer.failed }));
-    if (answer.changed)
-      said.push(t("oldNotes.changed", { count: answer.changed }));
-    setMessages(said);
+    const count = { changed: 0, failed: 0, unsure: 0 };
+    for (const note of notes) {
+      if (!open.current) return;
+      try {
+        const response = await tryClient(noteUrl(note, "delete"), {
+          method: "POST",
+          body: { confirm: true, version: note.version },
+        });
+        if (!response.ok) throw new Error("no outcome");
+        const { outcome } = (await response.json()) as { outcome: Outcome };
+        if (outcome === "deleted" || outcome === "gone") without(note);
+        else count[outcome] += 1;
+      } catch {
+        count.unsure += 1;
+      }
+    }
+    setMessages(
+      (["failed", "changed", "unsure"] as const)
+        .filter((key) => count[key])
+        .map((key) => t(`oldNotes.${key}`, { count: count[key] })),
+    );
   }
 
   async function keep(note: OldNote) {
@@ -215,13 +279,9 @@ export function OldNotesSetting() {
       method: "POST",
       body: { version: note.version },
     });
-    if (response.ok) {
-      without(note);
-      setFound((now) => (now ? { ...now, kept: now.kept + 1 } : now));
-      return;
-    }
-    await check();
-    setMessages([t("oldNotes.actionError")]);
+    if (!response.ok) return setMessages([t("oldNotes.actionError")]);
+    without(note);
+    setFound((now) => (now ? { ...now, kept: now.kept + 1 } : now));
   }
 
   const notes = found?.notes ?? [];
@@ -240,7 +300,9 @@ export function OldNotesSetting() {
         >
           {t("oldNotes.check")}
         </Button>
-        {busy && !found ? <p role="status">{t("oldNotes.checking")}</p> : null}
+        {progress ? (
+          <p role="status">{t("oldNotes.checking", progress)}</p>
+        ) : null}
         {found ? (
           <>
             <p role="status">
