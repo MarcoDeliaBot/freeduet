@@ -38,8 +38,9 @@ import { Hono } from "hono";
 import { catchError, defer, of, throwError } from "rxjs";
 import type { IdentifyUser } from "../copilot";
 import type { LocalThreadBackend, ThreadBackend } from "./backend";
-import { isThreadLockDenied, isUnknownThread } from "./local-intelligence";
 import { withKeepAlive } from "./keep-alive";
+import { isThreadLockDenied, isUnknownThread } from "./local-intelligence";
+import { ThreadStartTimeoutError } from "./threads";
 
 export const COPILOT_BASE_PATH = "/api/copilotkit";
 
@@ -456,6 +457,9 @@ export function createThreadGuard(options: {
     } catch (error) {
       if ((error as { status?: unknown } | null)?.status === 404)
         return NOT_FOUND();
+      // D491: a new conversation that waited too long for a deletion. Nothing was made; ask again.
+      if (error instanceof ThreadStartTimeoutError)
+        return json(503, { error: "Try again", message: error.message });
       throw error;
     }
     // Held by a headless turn, a hop, or a run in this process that has not taken the lock yet.

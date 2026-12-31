@@ -23,6 +23,14 @@ export class AskingThreadForgottenError extends Error {
   }
 }
 
+/**
+ * D491: taken by the first creation of a thread (`threads/store.ts`), the way a link takes it: as a statement of
+ * its own, while the transaction holds nothing else.
+ */
+export async function shareHopLinks(tx: Pick<Database, "execute">) {
+  await tx.execute(sql`select pg_advisory_xact_lock_shared(${LINKS_LOCK})`);
+}
+
 /** For a deletion: waits for the links being written, and holds new ones back until `tx` ends. */
 export async function holdHopLinks(tx: Pick<Database, "execute">) {
   await tx.execute(sql`select pg_advisory_xact_lock(${LINKS_LOCK})`);
@@ -30,12 +38,16 @@ export async function holdHopLinks(tx: Pick<Database, "execute">) {
 
 export function createHopThreadLink(database: Database) {
   return async (input: { threadId: string; askedThreadId: string }) => {
-    await database.transaction(async (tx) => {
-      // A statement of its own: the insert below then sees what a deletion it waited for committed.
-      await tx.execute(sql`select pg_advisory_xact_lock_shared(${LINKS_LOCK})`);
-      const made = await rowsOf<{ thread_id: string }>(
-        tx,
-        sql`
+    // D491: READ COMMITTED, stated, so the insert sees what was committed during the wait for the lock.
+    await database.transaction(
+      async (tx) => {
+        // A statement of its own: the insert below then sees what a deletion it waited for committed.
+        await tx.execute(
+          sql`select pg_advisory_xact_lock_shared(${LINKS_LOCK})`,
+        );
+        const made = await rowsOf<{ thread_id: string }>(
+          tx,
+          sql`
           insert into freeduet_hop_threads (thread_id, asked_thread_id)
           select ${input.threadId}, ${input.askedThreadId}
           where not exists (
@@ -44,9 +56,11 @@ export function createHopThreadLink(database: Database) {
           on conflict (thread_id) do nothing
           returning thread_id
         `,
-      );
-      // The thread id is new for each attempt, so no row means the asking thread is forgotten.
-      if (made.length === 0) throw new AskingThreadForgottenError();
-    });
+        );
+        // The thread id is new for each attempt, so no row means the asking thread is forgotten.
+        if (made.length === 0) throw new AskingThreadForgottenError();
+      },
+      { isolationLevel: "read committed" },
+    );
   };
 }
