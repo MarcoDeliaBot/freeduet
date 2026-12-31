@@ -8,7 +8,7 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
-**A package skill a person edited stays with the Bots that had it (D506).** Before, the next start removed the package's
+**A package skill a person edited stays with the Bots that had it (D507).** Before, the next start removed the package's
 grants of an edited skill and did not write them again. Now it leaves them as they are. A Bot that already lost the skill
 does not get it back by itself: grant it again. No database migration.
 

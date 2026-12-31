@@ -1,6 +1,6 @@
 /**
  * A package skill a person took from a member stays taken (D492), and one a person edited stays with
- * the members that had it (D506), against PostgreSQL.
+ * the members that had it (D507), against PostgreSQL.
  *
  * The edit, the removal, the gift back and the uninstall go through the real routes, and a restart is
  * the package sync that runs at every start.
@@ -513,6 +513,24 @@ describe("a package skill a person edited", () => {
       .from(skillTools)
       .where(eq(skillTools.skillId, RESEARCH));
     expect(declared).toEqual([{ ref: "kept/tool" }]);
+  });
+
+  // Guards unchanged behaviour: no route writes this row; an older build or a race would have to.
+  test("a package grant on a person's own skill is taken back at a start", async () => {
+    const MINE = `mine-${tenant}`;
+    used.skills.push(MINE);
+    await edit(MINE, "Mine.");
+    expect((await skillRow(MINE))?.ownerUserId).toBe(person);
+    await database.insert(pluginGrants).values({
+      kind: "skill",
+      ref: MINE,
+      agentId: ANNA,
+      grantedBy: "tenant-package",
+    });
+
+    await restart();
+
+    expect(await grants()).toEqual(packaged());
   });
 
   // Guards unchanged behaviour: a name a person took first is theirs, and the package grants nothing.

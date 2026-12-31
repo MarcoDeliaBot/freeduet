@@ -2,7 +2,7 @@
  * A package skill a person took from a member stays taken (docs/M1_PLAN.md, D492).
  *
  * The package sync (`tenant-package.ts`) takes back the skill grants it made and writes them again at
- * every start, from the list in the package (not those of a skill a person edited, D506, see
+ * every start, from the list in the package (not those of a package skill a person edited, D507, see
  * `grantThePackageMayTakeBack`). Without a record it cannot tell a grant it never wrote
  * from one a person removed, so the skill came back. The plugin store writes the record in the
  * transaction that removes the grant, and the sync leaves out the members that have one.
@@ -16,6 +16,7 @@ import {
   exists,
   inArray,
   isNotNull,
+  isNull,
   ne,
   notInArray,
   or,
@@ -86,11 +87,12 @@ export async function withoutRemovedSkill(
 }
 
 /**
- * Which of the package's own skill grants a start may take back (docs/M1_PLAN.md, D506).
+ * Which of the package's own skill grants a start may take back (docs/M1_PLAN.md, D507).
  *
- * Not one of a skill a person edited (its row is no longer `catalogue`): the sync skips that skill,
- * so a grant taken back would not be written again and the member would lose it. A grant that stands
- * beside a removal record is still taken back (D492).
+ * Not one of a skill with no owner whose row is no longer `catalogue`, which is what an edit of a
+ * package skill leaves: the sync skips that skill, so a grant taken back would not be written again
+ * and the member would lose it. A grant on a skill that has an owner is taken back. So is one that
+ * stands beside a removal record (D492).
  */
 export function grantThePackageMayTakeBack(transaction: Transaction) {
   return or(
@@ -99,7 +101,7 @@ export function grantThePackageMayTakeBack(transaction: Transaction) {
       transaction
         .select({ slug: skills.slug })
         .from(skills)
-        .where(ne(skills.origin, "catalogue")),
+        .where(and(isNull(skills.ownerUserId), ne(skills.origin, "catalogue"))),
     ),
     exists(
       transaction
