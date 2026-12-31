@@ -17,10 +17,10 @@
  * does nothing otherwise. Postgres locks the conflicting row for the statement, so two runs asking
  * at once cannot both get it, and no read-then-write gap exists to race through.
  */
-import { type BaseEvent, EventType } from "@ag-ui/client";
-import { compactEvents } from "@ag-ui/client";
+import { type BaseEvent, compactEvents, EventType } from "@ag-ui/client";
 import { type SQL, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
+import { shareHopLinks } from "../hop-threads";
 import type {
   LocalThreadStore,
   RecentThreadMessages,
@@ -42,6 +42,40 @@ export class ThreadOwnershipError extends Error {
   constructor(readonly threadId: string) {
     super("Thread not found");
   }
+}
+
+/**
+ * D491: the thread was deleted for good, so it is not made again and no run takes its lock. To a caller that
+ * knows only the parent class it is a thread that is not there, and it says no more than that.
+ */
+export class ForgottenThreadError extends ThreadOwnershipError {
+  override name = "ForgottenThreadError";
+}
+
+/** D491: a new thread waited too long for a deletion to end. Nothing was made, and it can be asked again. */
+export class ThreadStartTimeoutError extends Error {
+  override name = "ThreadStartTimeoutError";
+  readonly status = 503;
+  constructor(readonly threadId: string) {
+    super(
+      "This conversation could not be started while another one was being deleted. Try again in a moment.",
+    );
+  }
+}
+
+/**
+ * D491: the longest a new thread waits for a deletion. Under the 10 seconds after which `Bun.serve` closes a
+ * silent connection: the chat's run route makes the thread before it starts to answer.
+ */
+const CREATE_WAIT_MS = 5_000;
+
+/** PostgreSQL's `lock_not_available`. Bun's driver puts it in `errno`, and drizzle wraps the error. */
+function lockTimedOut(error: unknown): boolean {
+  for (let at = error; at instanceof Error; at = at.cause) {
+    const { errno, code } = at as { errno?: unknown; code?: unknown };
+    if (errno === "55P03" || code === "55P03") return true;
+  }
+  return false;
 }
 
 /** The run a runner on this process is streaming on a thread, as far as it has got. */
@@ -68,6 +102,9 @@ function toThread(row: ThreadRow): StoredThread {
     updatedAt: new Date(row.updated_at),
   };
 }
+
+/** D491: the transactions below wait for a deletion, and then must see what it committed. */
+const READ_COMMITTED = { isolationLevel: "read committed" } as const;
 
 const DEFAULT_LIST_LIMIT = 50;
 const MAX_LIST_LIMIT = 200;
@@ -100,6 +137,17 @@ function decodeCursor(cursor: string): [string, string] {
   throw new TypeError("The cursor is not one this list returned.");
 }
 
+async function isForgotten(
+  on: Pick<Database, "execute">,
+  threadId: string,
+): Promise<boolean> {
+  const rows = await rowsOf(
+    on,
+    sql`select 1 from freeduet_forgotten_threads where thread_id = ${threadId}`,
+  );
+  return rows.length > 0;
+}
+
 export class PgLocalThreadStore implements LocalThreadStore {
   private readonly liveSources = new Set<LiveRunSource>();
 
@@ -118,17 +166,59 @@ export class PgLocalThreadStore implements LocalThreadStore {
     userId: string;
     agentId: string;
   }): Promise<StoredThread> {
-    await this.database.execute(sql`
-      insert into freeduet_threads (thread_id, user_id, agent_id)
-      values (${params.threadId}, ${params.userId}, ${params.agentId})
-      on conflict (thread_id) do nothing
-    `);
-    const thread = await this.getThread(params.threadId);
-    // Absent only if it was deleted between the two statements; the caller retries a run anyway.
-    if (!thread || thread.userId !== params.userId) {
+    // A thread that exists is answered with no lock: every run starts here.
+    const thread =
+      (await this.getThread(params.threadId)) ??
+      (await this.createThread(params));
+    if (thread.userId !== params.userId) {
       throw new ThreadOwnershipError(params.threadId);
     }
     return thread;
+  }
+
+  /**
+   * D479: a thread deleted for good is never made again, so a tab left open cannot write it back.
+   *
+   * D491: nor while the deletion runs. This shares the lock the deletion takes before its last removals and
+   * keeps to its commit (`../hop-threads.ts`). A thread made before the deletion takes it is committed by then,
+   * and the deletion removes it with the rest; a later one waits and then finds the thread forgotten.
+   *
+   * No deadlock: it asks for that lock while it holds nothing, and afterwards waits at most for another
+   * creation of the same id, which holds the lock shared as well and needs nothing further.
+   */
+  private async createThread(params: {
+    threadId: string;
+    userId: string;
+    agentId: string;
+  }): Promise<StoredThread> {
+    try {
+      // READ COMMITTED, stated: another default would keep the view from before the wait for the lock.
+      await this.database.transaction(async (tx) => {
+        await tx.execute(
+          sql`select set_config('lock_timeout', ${`${CREATE_WAIT_MS}ms`}, true)`,
+        );
+        // A statement of its own: the insert below then sees what a deletion it waited for committed.
+        await shareHopLinks(tx);
+        await tx.execute(sql`
+          insert into freeduet_threads (thread_id, user_id, agent_id)
+          select ${params.threadId}, ${params.userId}, ${params.agentId}
+          where not exists (
+            select 1 from freeduet_forgotten_threads where thread_id = ${params.threadId}
+          )
+          on conflict (thread_id) do nothing
+        `);
+      }, READ_COMMITTED);
+    } catch (error) {
+      if (lockTimedOut(error))
+        throw new ThreadStartTimeoutError(params.threadId);
+      throw error;
+    }
+    const thread = await this.getThread(params.threadId);
+    if (thread) return thread;
+    if (await isForgotten(this.database, params.threadId))
+      throw new ForgottenThreadError(params.threadId);
+    // Deleted between the two statements some other way; the caller retries a run anyway.
+    throw new ThreadOwnershipError(params.threadId);
   }
 
   async getThread(threadId: string): Promise<StoredThread | null> {
@@ -265,9 +355,15 @@ export class PgLocalThreadStore implements LocalThreadStore {
     agentId: string;
     ttlSeconds: number;
   }): Promise<boolean> {
-    const rows = await rowsOf<{ run_id: string }>(
-      this.database,
-      sql`
+    /*
+     * D491: no lock row for a forgotten thread. A deletion holds the lock rows of its threads until it
+     * commits, so the insert can wait for it. A `where not exists` in that insert would not do: it reads what
+     * was committed before the wait. So the check follows, and a refusal takes the row back with it.
+     */
+    return this.database.transaction(async (tx) => {
+      const rows = await rowsOf<{ run_id: string }>(
+        tx,
+        sql`
       insert into freeduet_thread_locks as held
         (thread_id, run_id, user_id, agent_id, acquired_at, expires_at)
       values
@@ -283,8 +379,11 @@ export class PgLocalThreadStore implements LocalThreadStore {
         where held.expires_at <= now() or held.run_id = excluded.run_id
       returning run_id
     `,
-    );
-    return rows.length > 0;
+      );
+      if (await isForgotten(tx, params.threadId))
+        throw new ForgottenThreadError(params.threadId);
+      return rows.length > 0;
+    }, READ_COMMITTED);
   }
 
   async renewLock(params: {

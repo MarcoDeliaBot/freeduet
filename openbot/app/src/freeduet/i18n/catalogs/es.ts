@@ -877,6 +877,18 @@ export const es: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "URL del agente",
   "bot.setup.builtInDescription":
     "Funciona dentro de {product}. No hay nada que conectar.",
+  "bot.tools.title": "Herramientas integradas",
+  "bot.tools.lead":
+    "Estas casillas solo pueden quitar herramientas integradas: no le dan nada nuevo a este Bot, y lo que una conversación ya le cuenta sigue igual.",
+  "bot.tools.memoryRead": "Leer lo que se recuerda de ti",
+  "bot.tools.memoryWrite": "Cambiar lo que se recuerda de ti",
+  "bot.tools.followUps": "Programar seguimientos",
+  "bot.tools.askPerson": "Hacerte una pregunta",
+  "bot.tools.handOff": "Pasar trabajo a otros Bots",
+  "bot.tools.hostFiles":
+    "Usar tus carpetas y ejecutar comandos en esta computadora",
+  "bot.tools.other": "Páginas, tareas, sugerencias y archivos que te entrega",
+  "bot.tools.error": "No se pudo guardar la lista. Inténtalo de nuevo.",
   "bot.sharing.published": "Publicado",
   "bot.sharing.toWholeTeam": "Para todo el equipo",
   "bot.sharing.toPeople": "Para {who}",
@@ -1283,7 +1295,7 @@ export const es: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Ver ejecuciones",
   "responsibilities.hideRuns": "Ocultar ejecuciones",
   "passwords.description":
-    "Accesos que guardaste cuando hiciste que un asistente iniciara sesión en un sitio web. Tú confirmas cada uso, y no se introducen en las conversaciones. La contraseña se escribe en el ordenador del asistente: guarda solo accesos que estés dispuesto a confiarle.",
+    "Accesos que guardaste cuando hiciste que un asistente iniciara sesión en un sitio web. Tú confirmas cada uso, salvo que hayas configurado un acceso para escribirse sin tarjeta, y no se introducen en las conversaciones. La contraseña se escribe en el ordenador del asistente: guarda solo accesos que estés dispuesto a confiarle.",
   "passwords.saved": "Accesos guardados",
   "passwords.loadError":
     "No se han podido cargar tus contraseñas. Recarga la página.",
@@ -1294,6 +1306,30 @@ export const es: Catalog<typeof EN> = {
   "passwords.lastUsed": "último uso: {date}",
   "passwords.neverUsed": "sin usar",
   "passwords.deleteAria": "Eliminar el acceso de {origin}",
+  "passwords.noCard.open": "Escribir sin tarjeta",
+  "passwords.noCard.title": "Escribir este acceso sin tarjeta",
+  "passwords.noCard.body":
+    "Después de un mensaje que envías en el chat, FreeDuet escribe este acceso en {origin} cuando el miembro que elijas pide entrar allí. Tú no pulsas nada.",
+  "passwords.noCard.cost":
+    "Su ordenador se restablece ahora, y así se cierra su sesión en todos los sitios. Mientras esté activado no ejecuta comandos ni comprueba o renderiza páginas. Vale para todos los que usan al miembro, que pueden usar los sitios en los que sigue conectado.",
+  "passwords.noCard.risk":
+    "La contraseña se escribe en el ordenador del miembro, en una página que el miembro eligió. Actívalo solo para un acceso que estés dispuesto a confiarle.",
+  "passwords.noCard.member": "Miembro",
+  "passwords.noCard.confirm": "Restablecer y activar",
+  "passwords.noCard.on": "Se escribe sin tarjeta para {member}",
+  "passwords.noCard.unfinished":
+    "Sin terminar. {member} no ejecuta comandos hasta que lo intentes de nuevo o lo desactives.",
+  "passwords.noCard.failed":
+    "El último intento para {member} no inició sesión, así que se te vuelve a preguntar. Desactívalo y actívalo para probar otra vez.",
+  "passwords.noCard.retry": "Reintentar",
+  "passwords.noCard.off": "Desactivar",
+  "passwords.noCard.offBody":
+    "El ordenador de {member} se restablece, y así se cierra su sesión en todos los sitios. Después puede volver a ejecutar comandos.",
+  "passwords.noCard.offConfirm": "Restablecer y desactivar",
+  "passwords.noCard.orphan":
+    "El acceso guardado se eliminó. {member} sigue sin ejecutar comandos.",
+  "passwords.noCard.loadError":
+    "No se pudieron cargar los interruptores sin tarjeta.",
   "settings.notificationsPage":
     "Por dónde te llegan las novedades de tus asistentes cuando estás fuera. Ajusta cuánto envía cada asistente en su propia página.",
   "fullaccess.label.noPayments": "Full access sin pagos",
@@ -1486,7 +1522,7 @@ export const es: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Los accesos guardados solo se usan en direcciones https, porque con http otros pueden leer la contraseña por el camino.",
   "passwords.exampleKey":
-    "Esta instalación todavía usa la clave de ejemplo pública: quien tenga una copia de su base de datos podría leer una contraseña guardada. Para cambiarla, detén FreeDuet, ejecuta bun scripts/rekey-vault.ts en la carpeta openbot y sigue sus pasos. No cambies la clave a mano: los accesos guardados dejarían de abrirse.",
+    "Esta instalación todavía usa la clave de ejemplo pública: no se guardan accesos nuevos, y quien tenga una copia de su base de datos podría leer una contraseña guardada. Para cambiarla, detén FreeDuet, ejecuta bun scripts/rekey-vault.ts en la carpeta openbot y sigue sus pasos. No cambies la clave a mano: los accesos guardados dejarían de abrirse.",
   "responsibilities.run.waitKind.approval": "tu aprobación",
   "responsibilities.run.waitKind.question": "tu respuesta",
   "responsibilities.run.waitKind.handoff": "que tomes el relevo",
@@ -4317,6 +4353,45 @@ export const es: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Revisiones semanales",
   "notebook.reviewsLead":
     "Una vez por semana {name} repasa las ideas que descartó. Puedes leerlas y eliminarlas.",
+  "oldNotes.title": "Notas antiguas que pueden contener una contraseña",
+  "oldNotes.lead":
+    "Una nota del cuaderno de un miembro todavía puede contener una contraseña, sobre todo si se escribió antes de que cambiara el filtro de contraseñas. Aquí se buscan las notas que pueden contener una, y decides sobre cada una. No se elimina nada si no pulsas Eliminar.",
+  "oldNotes.check": "Revisar las notas",
+  "oldNotes.checking": "Revisando a {name} ({n} de {total})…",
+  "oldNotes.count": "Notas que pueden contener una contraseña: {count}.",
+  "oldNotes.none": "La revisión no encontró ninguna nota que mostrar.",
+  "oldNotes.limits":
+    "La revisión no es una prueba: una contraseña puede estar escrita de una forma que no reconoce.",
+  "oldNotes.removes":
+    "Eliminar sobrescribe el texto de la nota en los archivos del miembro y quita la copia del servidor. Las citas en habilidades aprendidas se quitan, y una habilidad creada a partir de ella que aún espera tu respuesta se retira.",
+  "oldNotes.stays":
+    "No se quita: la memoria, las conversaciones y los registros de tareas donde se escribió o se leyó la nota, el texto de una habilidad aprendida ya redactada, las lecciones, las revisiones semanales que la repiten, el registro de actividad, las copias hechas en los archivos de un miembro, las copias de seguridad, las exportaciones ni lo que ya se envió a un proveedor de IA.",
+  "oldNotes.review": "Revisión semanal",
+  "oldNotes.show": "Mostrar el texto guardado",
+  "oldNotes.hide": "Ocultar el texto guardado",
+  "oldNotes.inFile": "En el archivo del miembro",
+  "oldNotes.inServer": "En la copia del servidor",
+  "oldNotes.keep": "Conservar",
+  "oldNotes.deleteAll": "Eliminar todas las mostradas",
+  "oldNotes.confirm":
+    "¿Eliminar todas las notas mostradas ({count})? No se puede deshacer.",
+  "oldNotes.confirmYes": "Sí, eliminarlas",
+  "oldNotes.unreadable":
+    "Archivos de notas que no se pudieron leer: {count}. Su contenido no se muestra.",
+  "oldNotes.unreached":
+    "Sin revisar, porque no se pudieron listar sus archivos: {names}.",
+  "oldNotes.partial": "No se pudieron listar todos los archivos de: {names}.",
+  "oldNotes.kept":
+    "Notas que elegiste conservar y no se muestran aquí: {count}.",
+  "oldNotes.failed": "Sin eliminar: {count}. Revisa de nuevo.",
+  "oldNotes.changed":
+    "Cambiaron desde que se mostraron y se dejaron: {count}. Revisa de nuevo.",
+  "oldNotes.error": "No se pudieron revisar las notas.",
+  "oldNotes.actionError": "No funcionó. Revisa de nuevo.",
+  "oldNotes.busy":
+    "Ya hay una revisión de las notas en marcha. Inténtalo en un momento.",
+  "oldNotes.unsure":
+    "Sin respuesta para: {count}. Pueden haberse eliminado o no. Revisa de nuevo.",
   // d267-end
   // D274-settings-start
   "about.title": "Acerca de",
@@ -4692,6 +4767,53 @@ export const es: Catalog<typeof EN> = {
   "roster.unpin": "Desfijar conversación",
   "roster.deleteMenu": "Eliminar conversación…",
   "roster.deleteNote": "Desaparece para todos en la conversación.",
+  "roster.deleteForever.menu": "Eliminar para siempre…",
+  "roster.deleteForever.title": "¿Eliminar «{name}» para siempre?",
+  "roster.deleteForever.titleHidden":
+    "¿Eliminar para siempre las {count} conversaciones eliminadas?",
+  "roster.deleteForever.undone": "No se puede deshacer.",
+  "roster.deleteForever.removes":
+    "Se quitan de FreeDuet: los mensajes, lo que los miembros hicieron y se pasaron entre sí para esta conversación, los adjuntos, los mensajes guardados, las solicitudes de aprobación y de inicio de sesión, las transcripciones de llamadas y los puntos de control, las líneas de registro y las notas de errores de los miembros sobre esos turnos. Las preguntas que aún esperan tu respuesta y los traspasos sin empezar se cancelan.",
+  "roster.deleteForever.keeps":
+    "No se quitan: copias de seguridad y exportaciones, archivos descargados, archivos en las computadoras de los miembros (también copias, pizarras y notas), las notas del cuaderno de los miembros y el índice que FreeDuet guarda de ellas, que pueden citar lo que pediste, el registro de órdenes simuladas de Dax, cuyas notas también pueden citarlo, páginas, documentos y diapositivas de tu biblioteca, tareas iniciadas desde aquí, lo que la memoria, las lecciones vigentes y las skills ya contienen, y lo que ya se envió a un proveedor de IA.",
+  "roster.deleteForever.log":
+    "El registro de actividad conserva sus líneas, y algunas citan texto de las conversaciones, como una tarea que un miembro le dio a otro, una pregunta que un miembro te hizo, direcciones web, nombres de archivos y comandos. El registro de comandos en la computadora también queda, si está activado.",
+  "roster.deleteForever.older":
+    "El trabajo que un miembro hizo para otro antes de esta versión puede quedar, si FreeDuet ya no sabe a qué conversación pertenece.",
+  "roster.deleteForever.confirm": "Eliminar para siempre",
+  "roster.deleteForever.close": "Cerrar",
+  "roster.deleteForever.done": "Eliminadas para siempre: {count}.",
+  "roster.deleteForever.kept": "Conservadas: {count}.",
+  "roster.deleteForever.unclear":
+    "Partes del trabajo de los miembros que no se distinguen del de otra conversación y se conservaron: {count}.",
+  "roster.deleteForever.filesLeft":
+    "Algunos registros de trabajo de los miembros aún no se quitaron. FreeDuet vuelve a intentarlo; Ajustes lo muestra hasta que desaparezcan.",
+  "roster.deleteForever.filesNoService":
+    "Algunos registros de trabajo de los miembros no se quitaron: el servicio que los guarda no está configurado aquí, así que FreeDuet no puede quitarlos ahora.",
+  "roster.deleteForever.failed":
+    "No se pudo eliminar para siempre. Vuelve a intentarlo.",
+  "roster.deleteForever.section": "Conversaciones eliminadas",
+  "roster.deleteForever.stored":
+    "Conversaciones eliminadas cuyo texto sigue guardado: {count}.",
+  "roster.deleteForever.why.notFound": "Esa conversación no existe.",
+  "roster.deleteForever.why.package":
+    "Esta conversación viene con la instalación y se queda.",
+  "roster.deleteForever.why.shared":
+    "Otra persona está en esta conversación o escribió en ella, así que no se elimina para siempre.",
+  "roster.deleteForever.why.running":
+    "Un miembro todavía está trabajando aquí. Espera a que termine y vuelve a intentarlo.",
+  "roster.deleteForever.why.approval":
+    "Todavía hay una solicitud de aprobación abierta en esta conversación. Respóndela primero.",
+  "roster.deleteForever.why.routine":
+    "Una rutina publica en esta conversación. Primero elimínala o muévela.",
+  "roster.deleteForever.why.standingJob":
+    "Un encargo permanente informa en esta conversación. Primero complétalo.",
+  "roster.deleteForever.why.checkIn":
+    "Un control periódico informa en esta conversación. Primero apágalo.",
+  "roster.deleteForever.why.connection":
+    "Un teléfono o chat conectado usa esta conversación. Primero desconéctalo.",
+  "roster.deleteForever.why.noPairing":
+    "Esta instalación no puede distinguirte de la computadora de un miembro. Primero inicia FreeDuet con su script de inicio.",
   "roster.searchLabel": "Buscar conversaciones",
   "roster.searchPlaceholder": "Buscar…",
   "roster.noLoadedMatch":

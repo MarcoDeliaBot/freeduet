@@ -828,6 +828,18 @@ export const tr: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "Ajan URL'si",
   "bot.setup.builtInDescription":
     "{product} içinde çalışır. Bağlanacak bir şey yok.",
+  "bot.tools.title": "Yerleşik araçlar",
+  "bot.tools.lead":
+    "Bu kutular yalnızca yerleşik araçları geri alabilir: bu Bot'a yeni bir şey vermez ve bir konuşmanın ona zaten söylediği şeyler aynı kalır.",
+  "bot.tools.memoryRead": "Senin hakkında hatırlananları okumak",
+  "bot.tools.memoryWrite": "Senin hakkında hatırlananları değiştirmek",
+  "bot.tools.followUps": "Takip planlamak",
+  "bot.tools.askPerson": "Sana soru sormak",
+  "bot.tools.handOff": "İşi başka Bot'lara devretmek",
+  "bot.tools.hostFiles":
+    "Klasörlerini kullanmak ve bu bilgisayarda komut çalıştırmak",
+  "bot.tools.other": "Sana verdiği sayfalar, görevler, öneriler ve dosyalar",
+  "bot.tools.error": "Liste kaydedilemedi. Tekrar dene.",
   "bot.sharing.published": "Yayımlandı",
   "bot.sharing.toWholeTeam": "Tüm ekibe",
   "bot.sharing.toPeople": "Şu kişilere: {who}",
@@ -1215,7 +1227,7 @@ export const tr: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Çalıştırmaları gör",
   "responsibilities.hideRuns": "Çalıştırmaları gizle",
   "passwords.description":
-    "Bir asistanı bir web sitesinde oturum açtırırken kaydettiğin girişler. Her kullanımı sen onaylarsın ve bunlar konuşmalara eklenmez. Parola asistanın bilgisayarında yazılır; yalnızca ona emanet etmeye razı olduğun girişleri kaydet.",
+    "Bir asistanı bir web sitesinde oturum açtırırken kaydettiğin girişler. Bir girişi kartsız yazılacak şekilde ayarlamadıysan her kullanımı sen onaylarsın ve bunlar konuşmalara eklenmez. Parola asistanın bilgisayarında yazılır; yalnızca ona emanet etmeye razı olduğun girişleri kaydet.",
   "passwords.saved": "Kayıtlı girişler",
   "passwords.loadError": "Parolaların yüklenemedi. Sayfayı yenile.",
   "passwords.off":
@@ -1225,6 +1237,29 @@ export const tr: Catalog<typeof EN> = {
   "passwords.lastUsed": "son kullanım {date}",
   "passwords.neverUsed": "hiç kullanılmadı",
   "passwords.deleteAria": "{origin} için girişi sil",
+  "passwords.noCard.open": "Kartsız yaz",
+  "passwords.noCard.title": "Bu girişi kartsız yaz",
+  "passwords.noCard.body":
+    "Sohbette gönderdiğiniz bir mesajdan sonra, seçtiğiniz üye {origin} sitesine giriş yapmak istediğinde bu girişi FreeDuet yazar. Siz hiçbir şeye basmazsınız.",
+  "passwords.noCard.cost":
+    "Bilgisayarı şimdi sıfırlanır ve tüm sitelerden çıkış yapar. Bu açıkken komut çalıştırmaz, sayfa denetlemez ve sayfa oluşturmaz. Bu, üyeyi kullanan herkes için geçerlidir ve onlar da üyenin açık kalan oturumlarını kullanabilir.",
+  "passwords.noCard.risk":
+    "Parola üyenin bilgisayarında, üyenin seçtiği bir sayfaya yazılır. Bunu yalnızca ona emanet etmeye hazır olduğunuz bir giriş için açın.",
+  "passwords.noCard.member": "Üye",
+  "passwords.noCard.confirm": "Sıfırla ve aç",
+  "passwords.noCard.on": "{member} için kartsız yazılıyor",
+  "passwords.noCard.unfinished":
+    "Tamamlanmadı. Yeniden deneyene ya da kapatana kadar {member} komut çalıştırmaz.",
+  "passwords.noCard.failed":
+    "{member} için son deneme giriş yapamadı, bu yüzden size yeniden soruluyor. Bir kez daha denemek için kapatıp açın.",
+  "passwords.noCard.retry": "Yeniden dene",
+  "passwords.noCard.off": "Kapat",
+  "passwords.noCard.offBody":
+    "{member} adlı üyenin bilgisayarı sıfırlanır ve tüm sitelerden çıkış yapar. Sonra yeniden komut çalıştırabilir.",
+  "passwords.noCard.offConfirm": "Sıfırla ve kapat",
+  "passwords.noCard.orphan":
+    "Kayıtlı giriş silindi. {member} hâlâ komut çalıştırmıyor.",
+  "passwords.noCard.loadError": "Kartsız yazma ayarları yüklenemedi.",
   "settings.notificationsPage":
     "Yanında olmadığında asistanlarının güncellemelerinin sana nereden ulaştığı. Her asistanın ne kadar gönderdiğini kendi sayfasında ayarlarsın.",
   "fullaccess.label.noPayments": "Ödemesiz Full access",
@@ -1412,7 +1447,7 @@ export const tr: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Kayıtlı girişler yalnızca https adreslerinde kullanılır, çünkü http ile parolayı yol üzerindeki başkaları okuyabilir.",
   "passwords.exampleKey":
-    "Bu kurulum hâlâ herkese açık örnek anahtarı kullanıyor: veritabanının bir kopyasına sahip olan herkes kayıtlı bir parolayı okuyabilir. Anahtarı değiştirmek için FreeDuet'i durdur, openbot klasöründe bun scripts/rekey-vault.ts komutunu çalıştır ve adımlarını izle. Anahtarı elle değiştirme: kayıtlı girişler artık açılmaz.",
+    "Bu kurulum hâlâ herkese açık örnek anahtarı kullanıyor: yeni giriş kaydedilmez ve veritabanının bir kopyasına sahip olan herkes kayıtlı bir parolayı okuyabilir. Anahtarı değiştirmek için FreeDuet'i durdur, openbot klasöründe bun scripts/rekey-vault.ts komutunu çalıştır ve adımlarını izle. Anahtarı elle değiştirme: kayıtlı girişler artık açılmaz.",
   "responsibilities.run.waitKind.approval": "Onayını",
   "responsibilities.run.waitKind.question": "Yanıtını",
   "responsibilities.run.waitKind.handoff": "Devralmanı",
@@ -4142,6 +4177,44 @@ export const tr: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Haftalık değerlendirmeler",
   "notebook.reviewsLead":
     "{name} haftada bir elediği fikirlere geri döner. Bunları okuyabilir ve silebilirsin.",
+  "oldNotes.title": "Parola içerebilecek eski notlar",
+  "oldNotes.lead":
+    "Bir ekip üyesinin not defterindeki bir not, özellikle parola filtresi değişmeden önce yazıldıysa, hâlâ bir parola içerebilir. Burada böyle notlar aranır ve her biri için sen karar verirsin. Sil'e basmadıkça hiçbir şey silinmez.",
+  "oldNotes.check": "Notları kontrol et",
+  "oldNotes.checking": "{name} kontrol ediliyor ({n}/{total})…",
+  "oldNotes.count": "Parola içerebilecek notlar: {count}.",
+  "oldNotes.none": "Kontrol, gösterilecek bir not bulmadı.",
+  "oldNotes.limits":
+    "Bu kontrol kanıt değildir: parola, kontrolün göremeyeceği bir biçimde yazılmış olabilir.",
+  "oldNotes.removes":
+    "Sil, notun metninin üyenin dosyalarında üzerine yazar ve sunucudaki kopyayı kaldırır. Öğrenilen becerilerdeki alıntıları kaldırılır; bu nottan hazırlanan ve hâlâ cevabını bekleyen bir beceri geri çekilir.",
+  "oldNotes.stays":
+    "Şunlar kaldırılmaz: hafıza, notun yazıldığı veya okunduğu konuşmalar ve görev kayıtları, daha önce hazırlanmış bir öğrenilen becerinin metni, dersler, notu tekrarlayan haftalık değerlendirmeler, etkinlik günlüğü, bir üyenin dosyalarında yapılan kopyalar, yedekler, dışa aktarımlar ve bir yapay zekâ sağlayıcısına zaten gönderilenler.",
+  "oldNotes.review": "Haftalık değerlendirme",
+  "oldNotes.show": "Kayıtlı metni göster",
+  "oldNotes.hide": "Kayıtlı metni gizle",
+  "oldNotes.inFile": "Üyenin dosyasında",
+  "oldNotes.inServer": "Sunucudaki kopyada",
+  "oldNotes.keep": "Sakla",
+  "oldNotes.deleteAll": "Gösterilenlerin hepsini sil",
+  "oldNotes.confirm":
+    "Gösterilen tüm notlar ({count}) silinsin mi? Bu geri alınamaz.",
+  "oldNotes.confirmYes": "Evet, sil",
+  "oldNotes.unreadable":
+    "Okunamayan not dosyaları: {count}. İçerikleri gösterilmez.",
+  "oldNotes.unreached":
+    "Dosyaları listelenemediği için kontrol edilmedi: {names}.",
+  "oldNotes.partial": "Şunların tüm dosyaları listelenemedi: {names}.",
+  "oldNotes.kept":
+    "Saklamayı seçtiğin ve burada gösterilmeyen notlar: {count}.",
+  "oldNotes.failed": "Silinmedi: {count}. Yeniden kontrol et.",
+  "oldNotes.changed":
+    "Gösterildikten sonra değişti ve bırakıldı: {count}. Yeniden kontrol et.",
+  "oldNotes.error": "Notlar kontrol edilemedi.",
+  "oldNotes.actionError": "Olmadı. Yeniden kontrol et.",
+  "oldNotes.busy": "Notlar zaten kontrol ediliyor. Birazdan yeniden dene.",
+  "oldNotes.unsure":
+    "Yanıt alınamayan: {count}. Silinmiş de olabilir, silinmemiş de. Yeniden kontrol et.",
   // d267-end
   // D274-settings-start
   "about.title": "Hakkında",
@@ -4503,6 +4576,52 @@ export const tr: Catalog<typeof EN> = {
   "roster.unpin": "Sabitlemeyi kaldır",
   "roster.deleteMenu": "Konuşmayı sil…",
   "roster.deleteNote": "Konuşmadaki herkes için kaybolur.",
+  "roster.deleteForever.menu": "Kalıcı olarak sil…",
+  "roster.deleteForever.title": "“{name}” kalıcı olarak silinsin mi?",
+  "roster.deleteForever.titleHidden":
+    "Silinen {count} konuşma kalıcı olarak silinsin mi?",
+  "roster.deleteForever.undone": "Bu işlem geri alınamaz.",
+  "roster.deleteForever.removes":
+    "FreeDuet'ten kaldırılanlar: mesajlar, üyelerin bu konuşma için yaptıkları ve birbirine devrettikleri, ekler, kaydedilen mesajlar, onay ve oturum açma istekleri, arama dökümleri ve üyelerin bu turlara ait çalışma kontrol noktaları, günlük satırları ve hata notları. Yanıtını bekleyen sorular ve henüz başlamamış devirler iptal edilir.",
+  "roster.deleteForever.keeps":
+    "Kaldırılmayanlar: yedekler ve dışa aktarımlar, indirdiğin dosyalar, üyelerin bilgisayarlarındaki dosyalar (kopyalar, beyaz tahtalar ve notlar dahil), üyelerin not defteri notları ile FreeDuet'in bunlar için tuttuğu dizin (istediğin şeyi alıntılayabilir), Dax'in benzetimli emir kaydı (notları da istediğin şeyi alıntılayabilir), kitaplığındaki sayfalar, belgeler ve slaytlar, buradan başlatılan görevler, hafızanın, yürürlükteki derslerin ve becerilerin halihazırda tuttukları ve bir yapay zekâ sağlayıcısına çoktan gönderilenler.",
+  "roster.deleteForever.log":
+    "Etkinlik günlüğü satırlarını korur ve bazıları konuşmalardan metin alıntılar: bir üyenin diğerine verdiği görev, bir üyenin sana sorduğu soru, web adresleri, dosya adları ve komutlar. Açıksa bilgisayar komutlarının kaydı da kalır.",
+  "roster.deleteForever.older":
+    "Bir üyenin bu sürümden önce başka bir üye için yaptığı iş, FreeDuet hangi konuşmaya ait olduğunu artık anlayamıyorsa kalabilir.",
+  "roster.deleteForever.confirm": "Kalıcı olarak sil",
+  "roster.deleteForever.close": "Kapat",
+  "roster.deleteForever.done": "Kalıcı olarak silinen: {count}.",
+  "roster.deleteForever.kept": "Korunan: {count}.",
+  "roster.deleteForever.unclear":
+    "Üyelerin başka bir konuşmanınkinden ayırt edilemeyip korunan yan çalışma parçaları: {count}.",
+  "roster.deleteForever.filesLeft":
+    "Üyelerin bazı çalışma kayıtları henüz kaldırılmadı. FreeDuet yeniden dener; bunlar gidene kadar Ayarlar'da belirtilir.",
+  "roster.deleteForever.filesNoService":
+    "Üyelerin bazı çalışma kayıtları kaldırılmadı: bunları tutan hizmet burada kurulu değil, bu yüzden FreeDuet şu anda kaldıramıyor.",
+  "roster.deleteForever.failed": "Kalıcı olarak silinemedi. Yeniden dene.",
+  "roster.deleteForever.section": "Silinen konuşmalar",
+  "roster.deleteForever.stored":
+    "Metni hâlâ saklanan silinmiş konuşmalar: {count}.",
+  "roster.deleteForever.why.notFound": "Böyle bir konuşma yok.",
+  "roster.deleteForever.why.package":
+    "Bu konuşma kurulumla birlikte gelir ve kalır.",
+  "roster.deleteForever.why.shared":
+    "Bu konuşmada başka biri var ya da içine yazmış, bu yüzden kalıcı olarak silinmiyor.",
+  "roster.deleteForever.why.running":
+    "Bir üye burada hâlâ çalışıyor. İş bitince yeniden dene.",
+  "roster.deleteForever.why.approval":
+    "Bu konuşmada açık bir onay isteği var. Önce onu yanıtla.",
+  "roster.deleteForever.why.routine":
+    "Bir rutin bu konuşmaya yazıyor. Önce rutini sil ya da taşı.",
+  "roster.deleteForever.why.standingJob":
+    "Sürekli bir iş bu konuşmaya rapor veriyor. Önce onu tamamla.",
+  "roster.deleteForever.why.checkIn":
+    "Düzenli bir kontrol bu konuşmaya rapor veriyor. Önce onu kapat.",
+  "roster.deleteForever.why.connection":
+    "Bağlı bir telefon ya da sohbet bu konuşmayı kullanıyor. Önce bağlantısını kes.",
+  "roster.deleteForever.why.noPairing":
+    "Bu kurulum seni bir üyenin bilgisayarından ayırt edemiyor. Önce FreeDuet'i başlatma betiğiyle başlat.",
   "roster.searchLabel": "Konuşmalarda ara",
   "roster.searchPlaceholder": "Ara…",
   "roster.noLoadedMatch": "Yüklenen konuşmalarda aramana uyan bir şey yok",

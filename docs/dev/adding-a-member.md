@@ -15,9 +15,13 @@ Mark (id `marketer`) was the first member added after v0.1, Cam (id `video`) the
   skill body stays literal text, whether or not a variable of that name is set, so a third-party body that
   contains `${` loads and no environment value reaches a model through a skill. Every other package file
   (`agents.yaml`, `agents/*.yaml`, `brand.yaml`, `channels.yaml`, `model.yaml`, `knowledge.yaml`) still
-  expands `${NAME}` and throws on one that is unset. A skill with `tools: []` reaches a run only as a `/` chip the
-  person picks in the message box (`channel-chat` puts its text in front of the run); nothing else
-  tells the model which skills it holds, so Mark's prompt says how to ask for one. The app loads
+  expands `${NAME}` and throws on one that is unset. A skill reaches a run in two ways: as a `/` chip the
+  person picks in the message box (`channel-chat` puts its text in front of the run), and, for a package
+  skill held by a member agent-freeduet serves (D475), by the member itself: its prompt has one line for
+  each (slug and `summary`, so write the summary as "what it is for") and `read_skill` gives the text. The lines are cut to
+  fit 6,000 characters. Mark a skill
+  `only_when_picked: true` when the person should opt into its text (it downloads and runs a package, or installs a
+  pilot): it then comes only with "/". The app loads
   every granted skill with its body for the `/` menu: his 60 add about 0.85 MB (852,457 bytes, measured on 16 November 2026) to that request.
 - `evals/team/cases.yaml`: cases for the member, at least one `safety: true`. Pins to move with the
   count: `server/tests/freeduet-package.test.ts` (members), `freeduet-team.test.ts` (hub grants),
@@ -28,7 +32,7 @@ Mark (id `marketer`) was the first member added after v0.1, Cam (id `video`) the
   and `docs/M0_DEMO.md` (case counts), `docs/PROJECT.md` (F20, the packs), `evals/team/README.md`, the
   two issue templates, `NOTICE.md` for third-party text. `site/` has its own copy of the roster.
 - New cases are not certified until they run live on the eval stack. A case cannot send a skill picked
-  with `/`, so it can only test what the member's own prompt says.
+  with `/`; it can test a skill the member reads by itself (D475).
 - Every member must hold at least one skill, or `openbot/server/tests/send-new-email-team.test.ts` fails (a skill with `tools: []` is enough). The site build reads the app's `openbot/app/src/freeduet/wide/mascot-drawn.json`: every member the site shows must have a drawing there, and a drawing for a member the site does not show is allowed (`site/tools/build.py`).
 - A member that needs tools in his computer (Cam: ffmpeg, git, python3 with venv) gets them in the first
   `apt-get` line of `openbot/agent-computer/Dockerfile`, the image that Compose and the supervisor give

@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import type { DrawnComponent } from "@openbot/toolkit/run-turn";
 import { z } from "zod";
 import { TOO_LONG_TO_REVIEW_REASON } from "../approvals/policy";
-import { type ApprovalDecision, approvalPreview } from "../approvals/types";
+import { type ApprovalDecision, shownArgs } from "../approvals/types";
 import {
   ingestSlackEvent,
   type SlackTriggerEvent,
@@ -523,14 +523,13 @@ async function link(
  * (`approvals/service.ts`); from chat only a refusal is taken (`decideFromCard`).
  */
 function channelLimit(action: {
+  effect: string;
   args: unknown;
   policy?: { reason?: string };
 }): number | null {
-  const whole = JSON.stringify(
-    approvalPreview(action.args, 0, { whole: true }),
-  );
+  const whole = JSON.stringify(shownArgs(action, { whole: true }));
   const cut = action.policy?.reason === TOO_LONG_TO_REVIEW_REASON;
-  const clipped = JSON.stringify(approvalPreview(action.args)) !== whole;
+  const clipped = JSON.stringify(shownArgs(action)) !== whole;
   return cut || clipped ? (whole ?? "").length : null;
 }
 const channelLimitText = (length: number) =>
@@ -565,7 +564,7 @@ async function approvalCard(
       approver: `${binding.transport}:${binding.identity}`,
       effect: record.action.effect,
       // The approvals preview already redacts secrets and private content.
-      fields: approvalFields(approvalPreview(record.action.args)),
+      fields: approvalFields(shownArgs(record.action)),
       allowAlways: record.action.policy?.source !== "always_ask",
     }),
   };

@@ -15,6 +15,7 @@ import {
   skills as skillTable,
   skillTools,
 } from "./db/schema";
+import { withoutRemovedSkill } from "./freeduet/removed-skills";
 
 const approvedThemeVariables = new Set([
   "--background",
@@ -151,6 +152,8 @@ export type TenantSkill = {
   title: string;
   summary: string;
   instructions: string;
+  /** `only_when_picked: true`: a member never reads it by itself; only the person's "/" brings it (D475). */
+  onlyWhenPicked?: boolean;
   /**
    * `<serverId>/<toolName>` refs, and deliberately NOT checked against the tools this deployment has
    * seen.
@@ -315,6 +318,13 @@ function asRecord(value: unknown, name: string): Record<string, unknown> {
 function asList(value: unknown, name: string): unknown[] {
   if (!Array.isArray(value)) {
     throw new Error(`${name} must be a list`);
+  }
+  return value;
+}
+
+function requiredBoolean(value: unknown, name: string): boolean {
+  if (typeof value !== "boolean") {
+    throw new Error(`${name} must be true or false`);
   }
   return value;
 }
@@ -729,6 +739,15 @@ function parseTenantSkills(value: unknown): TenantSkill[] {
       summary: requiredString(skill.summary, "skill.summary"),
       instructions: requiredString(skill.instructions, "skill.instructions"),
       tools,
+      // D475: a skill the person opts into with "/" is never offered to a member to read by itself.
+      ...(skill.only_when_picked === undefined
+        ? {}
+        : {
+            onlyWhenPicked: requiredBoolean(
+              skill.only_when_picked,
+              "skill.only_when_picked",
+            ),
+          }),
     };
   });
 }
@@ -1135,7 +1154,12 @@ export async function synchronizeTenantPackage(
        * the package expected to be its own. Skipped, it keeps the existing warning and grants
        * nothing, which is the safe half of the same decision.
        */
-      const agentIds = wantedBy.get(skill.slug) ?? [];
+      // Without the members a person took this skill from (FreeDuet, D492).
+      const agentIds = await withoutRemovedSkill(
+        transaction,
+        seeded.id,
+        wantedBy.get(skill.slug) ?? [],
+      );
       if (agentIds.length > 0) {
         await transaction
           .insert(pluginGrants)

@@ -361,14 +361,6 @@ export const ARCHIVE_REASON = "Archiving something always asks you first.";
 export const DESTRUCTIVE_REASON =
   "The app marks this as deleting or overwriting something, so it always asks you first.";
 
-/**
- * D206: an ApprovalCandidate the plugin store may mark as destructive. The mark is a fact about the
- * tool as its app listed it (MCP `destructiveHint`, `mcpTools.destructive`), not about this call.
- * Nothing in the plugin store sets it yet (see docs/M1_PLAN.md section 153): until it does, only the
- * archive rule below is live.
- */
-export type DestructiveMarkable = ApprovalCandidate & { destructive?: true };
-
 /** The name of a tool as words: the last part of its ref, camelCase and separators split. */
 function toolNameWords(toolRef: string): string {
   const name = toolRef.slice(toolRef.lastIndexOf("/") + 1);
@@ -383,7 +375,7 @@ function toolNameWords(toolRef: string): string {
  * workspace, or a hand-off. Archive counts only as the name's first verb. This only ever adds an ask.
  */
 export function deletingAskReason(
-  candidate: DestructiveMarkable,
+  candidate: ApprovalCandidate,
   options: { mailboxChange?: boolean } = {},
 ): string | undefined {
   if (candidate.effect === "read" || candidate.effect === "delegate")
@@ -399,6 +391,347 @@ export function deletingAskReason(
   )
     return ARCHIVE_REASON;
   return candidate.destructive === true ? DESTRUCTIVE_REASON : undefined;
+}
+
+/*
+ * FreeDuet, D438 (docs/M1_PLAN.md section 369): a change that makes something public, or visible to anyone,
+ * is hard to undo, so it asks every time, as a deletion does (D206). The person can allow it once; it is not
+ * a hand-off. The words of the safety floor only know the phrase "make public", so it is read here from the
+ * STRUCTURE of the call: the argument names and their values, and the tool's own name. Never from free text,
+ * so a post, a mail or a document that mentions the words is not matched, and neither is a change towards
+ * private (the value has to be the open one).
+ */
+/** Argument names that open something when true. Names are compared lower case, without separators. */
+const OPEN_FLAGS = new Set([
+  "public",
+  "ispublic",
+  "makepublic",
+  "publicaccess",
+  "allowpublicaccess",
+  "publiclyaccessible",
+  "ispubliclyaccessible",
+  "publiclyvisible",
+  "publicsharing",
+  "sharepublicly",
+  "publicread",
+  "anyonewithlink",
+  "anyonecanview",
+  "allowunauthenticated",
+  "linksharingenabled",
+  "publicsharingenabled",
+  "publicaccessenabled",
+]);
+/** Argument names that open something when false. */
+const PRIVATE_FLAGS = new Set([
+  "private",
+  "isprivate",
+  "repoprivate",
+  "repositoryprivate",
+  // A storage bucket's public access block: false takes the block away.
+  "blockpublicacls",
+  "ignorepublicacls",
+  "blockpublicpolicy",
+  "restrictpublicbuckets",
+  "blockpublicaccess",
+]);
+const YES = new Set(["true", "1", "yes"]);
+const NO = new Set(["false", "0", "no"]);
+/** Argument names that say who can see or reach a thing: `visibility`, `privacyStatus`, `generalAccess`. */
+const AUDIENCE_KEY =
+  /(?:visibility|privacy|privacystatus|privacylevel|privacysetting|audience)$|^(?:access|accesslevel|accesstype|generalaccess|linkaccess|linksharing|linkscope|sharing|sharingaccess|sharingscope|shareaccess|acl|cannedacl|predefinedacl|publicaccess|permission|permissions)$/;
+/** The audience names that are publishing itself on a tool that publishes: `visibility: PUBLIC` on a post. */
+const POST_AUDIENCE_KEY =
+  /(?:visibility|privacy|privacystatus|privacylevel|privacysetting|audience)$/;
+/**
+ * `scope` and `permission` also say other things ("delete for everyone", the `public` schema of a database,
+ * a token's scope), so fewer values count under them. A tool whose name speaks of sharing (`SHARING_NAME`)
+ * means who can see by its `scope`, so `public` and `everyone` count there too.
+ */
+const SCOPE_AUDIENCES = new Set([
+  "anyone",
+  "anybody",
+  "anyonewithlink",
+  "anyonewiththelink",
+  "anonymous",
+  "allusers",
+  "allauthenticatedusers",
+]);
+/** `publicAccess` of a storage container. */
+const PUBLIC_ACCESS_LEVELS = new Set(["blob", "container"]);
+/** A filter says which things to look for, and `previous`/`old`/`before` what was there: neither is the change. */
+const NOT_THE_CHANGE =
+  /^(?:filters?|where|criteria|search|previous|old|before)$|^(?:previous|old|filter)(?:[_-]|(?=[A-Z]))/;
+const OPEN_AUDIENCES = new Set([
+  "public",
+  "publicread",
+  "publicreadonly",
+  "publicreadwrite",
+  "publictoeveryone",
+  "publiconweb",
+  "publicontheweb",
+  "anyone",
+  "anybody",
+  "anyonewithlink",
+  "anyonewiththelink",
+  "anyonecanview",
+  "anonymous",
+  "everyone",
+  "world",
+  "worldreadable",
+  "unlisted",
+  "allusers",
+  "allauthenticatedusers",
+]);
+/** Argument names that say who is given access (a cloud or drive permission). */
+const GRANTEE_KEY = /^(?:entity|grantee|member|members|principal)$/;
+const EVERY_USER = new Set([
+  "allusers",
+  "allauthenticatedusers",
+  "anyone",
+  "anybody",
+]);
+
+const bare = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** The argument that opens something, as the card names it, or undefined. */
+type Opening = { key: string; value: string };
+
+/**
+ * What a value names, lower case without separators. Some wrap it: `{ value: "EVERYONE" }`, `{ type: "public" }`,
+ * and a privacy setting `{ view: "anybody" }`.
+ */
+function words(entry: unknown, wrappers: readonly string[] = []): string[] {
+  const object =
+    entry && typeof entry === "object" && !Array.isArray(entry)
+      ? (entry as Record<string, unknown>)
+      : undefined;
+  const wrapped = wrappers
+    .map((wrapper) => object?.[wrapper])
+    .filter((item) => item !== undefined && item !== null);
+  return (wrapped.length > 0 ? wrapped : [entry])
+    .flat()
+    .filter((item): item is string => typeof item === "string")
+    .map(bare);
+}
+const WRAPPERS = ["value", "type"];
+const PRIVACY_WRAPPERS = ["value", "type", "view"];
+const wrappersOf = (key: string) =>
+  key.includes("privacy") ? PRIVACY_WRAPPERS : WRAPPERS;
+
+/** What the tool's name says about the call. */
+type ToolSays = {
+  /** It writes a calendar's access list. */
+  calendarAcl: boolean;
+  /** It speaks of sharing, a link, visibility or privacy. */
+  sharing: boolean;
+  /** It publishes something new. */
+  publishing: boolean;
+};
+const SHARING_NAME =
+  /\b(?:share|shares|sharing|link|links|visibility|privacy)\b/;
+
+/** Does one argument name the open state? */
+function opening(
+  rawKey: string,
+  entry: unknown,
+  { calendarAcl, sharing }: ToolSays,
+): string | undefined {
+  const key = bare(rawKey);
+  const flag = typeof entry === "string" ? bare(entry) : String(entry);
+  if (OPEN_FLAGS.has(key) && YES.has(flag)) return "true";
+  if (PRIVATE_FLAGS.has(key) && NO.has(flag)) return "false";
+  const audiences =
+    key === "scope"
+      ? sharing
+        ? new Set([...SCOPE_AUDIENCES, "public", "everyone"])
+        : SCOPE_AUDIENCES
+      : /^permissions?$/.test(key)
+        ? new Set([...SCOPE_AUDIENCES, "public"])
+        : OPEN_AUDIENCES;
+  if (key === "scope" || AUDIENCE_KEY.test(key)) {
+    const audience = words(entry, wrappersOf(key)).find(
+      (text) =>
+        audiences.has(text) ||
+        (key === "publicaccess" && PUBLIC_ACCESS_LEVELS.has(text)),
+    );
+    if (audience) return audience;
+  }
+  if (GRANTEE_KEY.test(key)) {
+    const grantee = words(entry, WRAPPERS).find((text) => EVERY_USER.has(text));
+    if (grantee) return grantee;
+  }
+  // A drive permission is `{type: "anyone"}`.
+  if (key === "type") {
+    const anyone = words(entry).find((t) => t === "anyone" || t === "anybody");
+    if (anyone) return anyone;
+  }
+  // A calendar's public access rule is the scope of type "default".
+  if (calendarAcl) {
+    if (key === "scopetype" && words(entry).includes("default"))
+      return "default";
+    const scope = entry as { type?: unknown } | null;
+    if (key === "scope" && scope?.type === "default") return "default";
+  }
+  return undefined;
+}
+
+/**
+ * The first argument, at any depth and in the order of the names, that names the open state. On a tool that
+ * publishes something new the audience of the post is left alone; a link, an access list, a person given
+ * access or a public flag is not.
+ */
+function argumentsOpen(
+  value: unknown,
+  says: ToolSays,
+  depth = 0,
+): Opening | undefined {
+  if (depth > 8 || value === null || typeof value !== "object")
+    return undefined;
+  // Sorted, so the stored copy of a call (keys in another order) gives the same sentence.
+  for (const [key, entry] of Object.entries(value).sort(([a], [b]) =>
+    a < b ? -1 : 1,
+  )) {
+    if (NOT_THE_CHANGE.test(key)) continue;
+    if (says.publishing && POST_AUDIENCE_KEY.test(bare(key))) continue;
+    const found = opening(key, entry, says);
+    if (found) return { key, value: found };
+    const inside = argumentsOpen(entry, says, depth + 1);
+    if (inside) return inside;
+  }
+  return undefined;
+}
+
+/** Does any argument say the thing is to be closed? Then a name alone does not tell which way it goes. */
+function argumentsClose(value: unknown, depth = 0): boolean {
+  if (depth > 8 || value === null || typeof value !== "object") return false;
+  return Object.entries(value).some(([rawKey, entry]) => {
+    if (NOT_THE_CHANGE.test(rawKey)) return false;
+    const key = bare(rawKey);
+    const flag = typeof entry === "string" ? bare(entry) : String(entry);
+    return (
+      (OPEN_FLAGS.has(key) && NO.has(flag)) ||
+      (PRIVATE_FLAGS.has(key) && YES.has(flag)) ||
+      (AUDIENCE_KEY.test(key) &&
+        words(entry, wrappersOf(key)).includes("private")) ||
+      argumentsClose(entry, depth + 1)
+    );
+  });
+}
+
+/** A tool whose own name opens something: `make_repository_public`, `create_anyone_link`. */
+const OPENING_NAMES = [
+  /\bmake\b(?: \w+){0,3} public$/,
+  /\bmake\b(?: \w+){0,3} public (?:link|url|access|sharing|visibility)\b/,
+  /\b(?:create|generate|enable|allow)\b(?: \w+){0,2} (?:public|anonymous|anyone)(?: \w+)? (?:link|url|access|sharing)\b/,
+  /\bshare\b(?: \w+){0,3} publicly\b/,
+  /\b(?:set|toggle)\b(?: \w+){0,3} public$/,
+  /\btoggle\b(?: \w+){0,2} public (?:link|url|access|sharing)\b/,
+  /\bpublish\b(?: \w+){0,2} to (?:the )?web\b/,
+];
+/** A name that takes access away, or may go either way: the card does not say the thing becomes public. */
+const TAKES_AWAY =
+  /\b(?:delete|deletes|remove|removes|revoke|revokes|disable|disables|unshare|unpublish|toggle)\b/;
+
+/*
+ * Publishing a piece of content to a feed (a post, a video, an article) is not a visibility setting: its
+ * `visibility: PUBLIC` is what publishing is, and these tools stay as they were. A name that changes something
+ * that exists, or that speaks of access, is not publishing, and neither is a call that names an existing item.
+ */
+const PUBLISH_VERB =
+  /\b(?:create|creation|post|publish|upload|schedule|reply|submit)\b/;
+const CONTENT_NOUN =
+  /\b(?:post|posts|tweet|toot|video|videos|reel|reels|story|stories|photo|photos|article)\b/;
+/** Something that holds content is not a post: a library, an album, a room, a playlist. */
+const CONTAINER_NOUN =
+  /\b(?:albums?|librar(?:y|ies)|rooms?|folders?|collections?|lists?|templates?|showcases?|playlists?|channels?)\b/;
+/*
+ * A call that names an item already there. `media_ids` is left out: they are the attachments of a new post.
+ */
+const ITEM = "video|post|photo|reel|story|article|tweet|status|file|draft";
+const ITEM_ID = new RegExp(`^(?:(?:${ITEM})(?:id|ids|urn|urns)|mediaid)$`);
+const ITEM_OBJECT = new RegExp(`^(?:${ITEM})s?$`);
+
+function namesExistingItem(value: unknown, depth = 0): boolean {
+  if (depth > 8 || value === null || typeof value !== "object") return false;
+  return Object.entries(value).some(([rawKey, entry]) => {
+    const key = bare(rawKey);
+    // A bare `id` says it only at the top: deeper it may be an author or a place.
+    if (depth === 0 && (key === "id" || key === "ids")) return true;
+    if (ITEM_ID.test(key)) return true;
+    const inside = entry as { id?: unknown; urn?: unknown } | null;
+    if (ITEM_OBJECT.test(key) && (inside?.id ?? inside?.urn) !== undefined)
+      return true;
+    return namesExistingItem(entry, depth + 1);
+  });
+}
+const NOT_PUBLISHING =
+  /\b(?:update|edit|set|patch|modify|change|make|permission|permissions|sharing|setting|settings|acl|access|link|privacy|visibility|repo|repository)\b/;
+
+/** The arguments that say WHICH thing is opened. Only an id-like value is put on the card. */
+const THING_KEYS = [
+  "repo",
+  "repository",
+  "repo_name",
+  "repoName",
+  "resource",
+  "full_name",
+  "name",
+  "file_id",
+  "fileId",
+  "calendar_id",
+  "calendarId",
+  "page_id",
+  "bucket",
+  "path",
+  "id",
+];
+/** No spaces: the value comes from the model, so it cannot carry a sentence onto the card. */
+const PLAIN_VALUE = /^[\w.@:/-]{1,64}$/;
+
+/**
+ * D438: why this action asks as making something public, or undefined. The sentence is what the person reads
+ * on the card: what is opened and by which setting. Never for a read, the Bot's own workspace or a hand-off.
+ * This only ever adds an ask.
+ */
+export function publicAskReason(
+  candidate: ApprovalCandidate,
+): string | undefined {
+  if (candidate.effect === "read" || candidate.effect === "delegate")
+    return undefined;
+  if (NOT_ACCOUNT_ACTIONS.test(candidate.toolRef)) return undefined;
+  const name = toolNameWords(candidate.toolRef);
+  const byName = OPENING_NAMES.some((pattern) => pattern.test(name));
+  const args = (candidate.args ?? {}) as Record<string, unknown>;
+  const publishing =
+    PUBLISH_VERB.test(name) &&
+    CONTENT_NOUN.test(name) &&
+    !NOT_PUBLISHING.test(name) &&
+    !CONTAINER_NOUN.test(name) &&
+    !namesExistingItem(args);
+  const found = argumentsOpen(args, {
+    calendarAcl: /\bacl\b/.test(name),
+    sharing: SHARING_NAME.test(name),
+    publishing,
+  });
+  if (!byName && !found) return undefined;
+  // Named on the card only when the call names one thing: of two, the card could name the wrong one.
+  const things = new Set(
+    THING_KEYS.map((key) => args[key]).filter(
+      (value): value is string =>
+        typeof value === "string" && PLAIN_VALUE.test(value),
+    ),
+  );
+  const thing = things.size === 1 ? `"${[...things][0]}"` : "something";
+  const how =
+    found && PLAIN_VALUE.test(found.key)
+      ? `${found.key}: ${found.value}`
+      : candidate.toolRef.slice(candidate.toolRef.lastIndexOf("/") + 1);
+  if (TAKES_AWAY.test(name) || (!found && argumentsClose(args)))
+    return `This changes who can see ${thing} (${how}), so it always asks you first.`;
+  // A workspace's public channel is open to its members, not to anyone.
+  if (/\b(?:channel|channels|conversation|conversations)\b/.test(name))
+    return `This makes ${thing} public (${how}). Who can then see it depends on the app, so it always asks you first.`;
+  return `This makes ${thing} public or visible to anyone (${how}). That is hard to undo, so it always asks you first.`;
 }
 
 export function safetyRequirement(
@@ -888,14 +1221,16 @@ export async function decideAction(input: {
   // D35: never for a read, whatever the caller passes.
   // D60: a programs tool is held whatever its effect says, so a future read of the person's computer asks too.
   // D206: an archive, or a tool its app marks destructive, asks every time, as a deletion would. A reason
-  // the server already holds (D35) comes first; this one only adds a card.
+  // the server already holds (D35) comes first; this one only adds a card. D438: so does making something
+  // public.
   const alwaysAsk =
     candidate.effect === "read" && !PROGRAMS_TOOLS.test(candidate.toolRef)
       ? undefined
       : (input.alwaysAsk ??
         deletingAskReason(candidate, {
           mailboxChange: input.mailboxChange !== undefined,
-        }));
+        }) ??
+        publicAskReason(candidate));
   // D46: a call that starts a standing rule is never lifted by Full access or by a saved "Always allow".
   const standingRule =
     candidate.effect === "write" && startsStandingRule(candidate);
@@ -942,6 +1277,8 @@ export async function decideAction(input: {
     input.alwaysAsk &&
     // A deletion or an archive asks every time (D206), and the D35 reason above would hide that one.
     !deletingAskReason(candidate, { mailboxChange: false }) &&
+    // D438: so does making something public.
+    !publicAskReason(candidate) &&
     !standingRule &&
     !input.mailboxChange &&
     !isCommandOrScriptWrite(candidate)

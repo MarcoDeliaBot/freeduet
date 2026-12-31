@@ -1,6 +1,7 @@
 import { readTaskFrame } from "@openbot/shared/task-brief";
 import { historyOrEmpty } from "@openbot/toolkit/thread-history";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { approvalPreview, shownArgs } from "../approvals/types";
 import type { Database } from "../db/client";
 import { approvalRequests, channels, workItems } from "../db/schema";
 import { PROACTIVE_TASK_KIND, taskExecutionId } from "../proactive/engine";
@@ -420,11 +421,16 @@ export function buildTaskReport(input: ReportInput): TaskReport {
     action: {
       toolRef: approval.action.toolRef,
       effect: approval.action.effect,
-      scope: approval.action.scope,
-      args: approval.action.args,
+      // D437: the report is an answer like the inbox's: masked, and without the share check's hash.
+      scope: approvalPreview(approval.action.scope, 0, {
+        whole: true,
+      }) as string,
+      args: shownArgs(approval.action, { whole: true }),
       ...(approval.action.target === undefined
         ? {}
-        : { target: approval.action.target }),
+        : {
+            target: approvalPreview(approval.action.target, 0, { whole: true }),
+          }),
     },
   });
 

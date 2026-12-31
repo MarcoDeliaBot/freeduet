@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { connectAppRefusal } from "@openbot/shared/connect-prompt";
 import { and, eq } from "drizzle-orm";
-import { DECLINED_BY_PERSON } from "../../approvals/service";
+import {
+  carryingOutApproved,
+  DECLINED_BY_PERSON,
+} from "../../approvals/service";
 import {
   ApprovalAlreadyAnsweredError,
   ApprovalNeedsConversationError,
@@ -24,9 +27,12 @@ import {
 } from "../../db/schema";
 import { personText } from "../../freeduet/person-language";
 import { settingChangeRefusal } from "../../settings-in-chat/own-turn";
+import {
+  undeclaredArguments,
+  undeclaredArgumentsSentence,
+} from "../builtin-routines";
 import { classifyTool, tokenHeaderFor } from "../catalogue";
 import { VERSION_ARG } from "../composio";
-import type { McpCallResult } from "../mcp";
 import { inspectToolArguments } from "../content-governance";
 import { plainAddress } from "../mail-address";
 import {
@@ -40,12 +46,9 @@ import {
   isMailRuleWrite,
   mailRuleRefusal,
 } from "../mail-rules";
+import type { McpCallResult } from "../mcp";
 import { isNewEmailSend, shareTargetOf } from "../share-target";
 import type { AccountMode } from "../shared-accounts";
-import {
-  undeclaredArguments,
-  undeclaredArgumentsSentence,
-} from "../builtin-routines";
 import { transportFor } from "../transport";
 import {
   recipientsTypedByPerson,
@@ -436,6 +439,26 @@ export function callMethods(context: StoreContext) {
       }
 
       /*
+       * THE APPROVAL GATE IS ASKED UNDER THE APP'S ID TOO, for a brokered row whose app has an
+       * answering row. Rules are written against the app — the Shared default is `${appId}/*`
+       * scoped to the app's id — so a write granted through a duplicate row has to be judged as
+       * the app's, or it matches no rule and walks past the ask an administrator set. `target`
+       * still names the dialled row, which is what the call itself goes to; every other row is
+       * asked about exactly as before.
+       */
+      const gateApp = access.credential === "brokered" ? app : null;
+      // What the gate is asked about, built once: the share check below reads the same identity.
+      const gated = {
+        actorId: input.actorId,
+        botId: input.botId,
+        toolRef: gateApp ? `${gateApp.id}/${toolName}` : input.ref,
+        effect,
+        scope: gateApp ? gateApp.id : serverId,
+        args: vendorArgs,
+        target: { serverId, toolName, url: row.url, effect },
+      };
+
+      /*
        * A write that sends content to other people asks the owner first, whatever their general
        * approvals switch says. Pending throws the check's own wait, which a headless turn and the
        * open chat both turn into a paused tool call; denied is a refusal like any other.
@@ -570,7 +593,18 @@ export function callMethods(context: StoreContext) {
         const earlier = spentRequests.get(requestKey);
         if (earlier !== undefined) throw await repeatRefusal(earlier);
       }
-      if (share && options.privateShareCheck && !askedByRequest) {
+      /*
+       * D432: an action the person allowed on the gate's card is not put to the share check again. The
+       * card is only opened after that check let this very call through, and its "Allow once" permit is
+       * spent: asked twice, an allowed send was refused as already sent and never went out. The gate's
+       * approval is used once (`approvals/service.ts` `resume`), so this is still one send per permit.
+       */
+      if (
+        share &&
+        options.privateShareCheck &&
+        !askedByRequest &&
+        !carryingOutApproved(gated)
+      ) {
         const shareVerdict = await options.privateShareCheck({
           ownerUserId: input.actorId,
           botId: input.botId,
@@ -742,15 +776,6 @@ export function callMethods(context: StoreContext) {
         : undefined;
 
       /*
-       * THE APPROVAL GATE IS ASKED UNDER THE APP'S ID TOO, for a brokered row whose app has an
-       * answering row. Rules are written against the app — the Shared default is `${appId}/*`
-       * scoped to the app's id — so a write granted through a duplicate row has to be judged as
-       * the app's, or it matches no rule and walks past the ask an administrator set. `target`
-       * still names the dialled row, which is what the call itself goes to; every other row is
-       * asked about exactly as before.
-       */
-      const gateApp = access.credential === "brokered" ? app : null;
-      /*
        * mail-organise: for the four writes that change a mailbox, the person's own typed words of this
        * live turn, the same reading D27 uses (typed-recipients.ts), and nothing else. The gate judges
        * whether they asked for the change against exactly this text. Null when none can be traced
@@ -829,13 +854,7 @@ export function callMethods(context: StoreContext) {
       });
       const approval = await options
         .approvalGate?.({
-          actorId: input.actorId,
-          botId: input.botId,
-          toolRef: gateApp ? `${gateApp.id}/${toolName}` : input.ref,
-          effect,
-          scope: gateApp ? gateApp.id : serverId,
-          args: vendorArgs,
-          target: { serverId, toolName, url: row.url, effect },
+          ...gated,
           continuation: currentApprovalContext(),
           // Asked once: the share check just put this exact send in front of the person.
           ...(personAnswered ? { personAnswered } : {}),
@@ -860,6 +879,15 @@ export function callMethods(context: StoreContext) {
               }
             : {}),
           ...(answeredByCard ? { answeredByCard: true as const } : {}),
+          /*
+           * D432: the app's own mark, off the stored tool and never off the call. Not read on an Arcade
+           * row: its listing stores `destructive` for an action Arcade said nothing about
+           * (`plugins/arcade.ts`, `classify`), so there the column does not say the app marked it, and
+           * every unannotated write would ask (docs/M1_PLAN.md section 363).
+           */
+          ...(advertised[0]?.destructive && access.transport !== "arcade"
+            ? { destructive: true as const }
+            : {}),
           // Which messages the call names, as this server reads them, run only if the person is to be asked.
           ...(describeVendor && isOrganiseMessageTool(toolName)
             ? {

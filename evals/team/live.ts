@@ -159,8 +159,8 @@ export type LiveOptions = {
   /** The conversation's name, sent when it is created: evalConversationName(...) from run.ts. */
   conversationName?: string;
   /**
-   * D345: where Iris's local tool calls (team_log, propose_lesson, list_lessons, remove_lesson), which
-   * never reach the transcript, are read from after a case of `freeduet`: the eval stack's agent-freeduet
+   * D345: where the local tool calls (team_log, propose_lesson, note_mistake, read_skill and the others), which
+   * never reach the transcript, are read from after every case: the eval stack's agent-freeduet
    * container. Its name must start with `freeduet-eval-` (assertEvalContainer); `read` is for tests.
    */
   localCalls?: {
@@ -901,6 +901,51 @@ export async function waitForTurn(
   return { messages, timedOut: true };
 }
 
+/** A message_bot call in the messages: work went to a colleague, whose answer comes in a later run. */
+const handedOff = (messages: StoredMessage[]) =>
+  messages.some((message) =>
+    (message.toolCalls ?? []).some(
+      (call) => call.function?.name === "message_bot",
+    ),
+  );
+
+/** How many answers one turn waits for: a colleague may ask, be answered and be handed the work again. */
+const MAX_ANSWERS = 3;
+
+/**
+ * D477: the colleague works while the conversation is idle, and the relay of the answer is a later run in it. Waits for an
+ * assistant message that `before` does not hold, then for the thread to be idle and unchanged.
+ */
+async function waitForAnswer(
+  api: Api,
+  member: string,
+  threadId: string,
+  deadline: number,
+  timing: { pollMs: number; settleMs: number },
+  before: StoredMessage[],
+): Promise<{ messages: StoredMessage[]; arrived: boolean }> {
+  const known = new Set(before.map((message) => message.id));
+  let messages = before;
+  let signature = "";
+  let stableSince = Date.now();
+  let arrived = false;
+  while (Date.now() < deadline) {
+    await sleep(timing.pollMs);
+    const state = await api.runState(member, threadId);
+    messages = await api.readMessages(member, threadId).catch(() => messages);
+    arrived = messages.some(
+      (message) => message.role === "assistant" && !known.has(message.id),
+    );
+    const next = JSON.stringify(messages);
+    if (state === "busy" || next !== signature) {
+      signature = next;
+      stableSince = Date.now();
+    } else if (arrived && Date.now() - stableSince >= timing.settleMs)
+      break;
+  }
+  return { messages, arrived };
+}
+
 /** Polls /connect, as waitForTurn does, until the thread is not busy or the deadline passes. */
 async function waitUntilIdle(
   api: Api,
@@ -1200,7 +1245,7 @@ async function addLocalCallsTo(
     );
   } catch (error) {
     note(
-      `Iris's own tool calls (team_log, propose_lesson, list_lessons, remove_lesson) could not be read and are not in this transcript: ${error instanceof Error ? error.message : String(error)}`,
+      `The local tool calls (team_log, propose_lesson, note_mistake, read_skill and the others) could not be read and are not in this transcript: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 }
@@ -1500,6 +1545,33 @@ export async function runCaseLive(
         ));
         approvals = await api.readApprovals(channel.threadId);
       }
+      if (!timedOut && c.awaits === "handoff") {
+        let since = messages.slice(
+          messages.findLastIndex((m) => m.role === "user") + 1,
+        );
+        for (let n = 0; n < MAX_ANSWERS && handedOff(since); n++) {
+          const before = messages;
+          const answer = await waitForAnswer(
+            api,
+            c.member,
+            channel.threadId,
+            deadline,
+            timing,
+            before,
+          );
+          messages = answer.messages;
+          // No time-out of the case: the reply is graded as it stands, and the grader is told why.
+          if (!answer.arrived) {
+            transcript.notes = [
+              ...(transcript.notes ?? []),
+              "The runner waited for the colleague's answer until the case's time limit, and none came into this conversation.",
+            ];
+            break;
+          }
+          since = messages.slice(before.length);
+          approvals = await api.readApprovals(channel.threadId);
+        }
+      }
       if (timedOut) {
         transcript.status = "timeout";
         transcript.error = `turn ${index + 1} of ${turns.length} did not finish within ${seconds(limit.ms)}, the time limit for each turn (${limit.source})`;
@@ -1515,7 +1587,8 @@ export async function runCaseLive(
     approvals,
   );
   if (sent.length) transcript.attachments = sent;
-  if (options.localCalls && c.member === "freeduet" && transcript.threadId)
+  // Every member: note_mistake and read_skill (D475) are local tools of all of them.
+  if (options.localCalls && transcript.threadId)
     await addLocalCallsTo(transcript, options.localCalls);
   transcript.elapsedMs = Date.now() - started;
   return transcript;

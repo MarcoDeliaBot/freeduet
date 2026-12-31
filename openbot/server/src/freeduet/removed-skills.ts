@@ -1,0 +1,76 @@
+/**
+ * A package skill a person took from a member stays taken (docs/M1_PLAN.md, D492).
+ *
+ * The package sync (`tenant-package.ts`) takes back the skill grants it made and writes them again at
+ * every start, from the list in the package. Without a record it cannot tell a grant it never wrote
+ * from one a person removed, so the skill came back. The plugin store writes the record in the
+ * transaction that removes the grant, and the sync leaves out the members that have one.
+ *
+ * Recorded for members of a package only (`agents.package_id` set), whatever the skill: a slug is
+ * what the package seeds by, and a person may have edited a package skill before taking it away.
+ */
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import type { Database } from "../db/client";
+import { agents, removedSkillGrants } from "../db/schema";
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/** Records that a person took this skill from these Bots. Answers with those it recorded. */
+export async function rememberRemovedSkill(
+  transaction: Transaction,
+  slug: string,
+  agentIds: string[],
+  by: string,
+): Promise<string[]> {
+  if (agentIds.length === 0) return [];
+  const members = await transaction
+    .select({ id: agents.id })
+    .from(agents)
+    .where(and(inArray(agents.id, agentIds), isNotNull(agents.packageId)));
+  if (members.length === 0) return [];
+  await transaction
+    .insert(removedSkillGrants)
+    .values(
+      members.map(({ id }) => ({
+        agentId: id,
+        skillSlug: slug,
+        removedBy: by,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [removedSkillGrants.agentId, removedSkillGrants.skillSlug],
+      set: { removedBy: by, removedAt: new Date() },
+    });
+  return members.map(({ id }) => id).sort();
+}
+
+/** Forgets the removal, because a person gave the skill to the Bot again. */
+export async function forgetRemovedSkill(
+  transaction: Transaction,
+  slug: string,
+  agentId: string,
+): Promise<void> {
+  await transaction
+    .delete(removedSkillGrants)
+    .where(
+      and(
+        eq(removedSkillGrants.agentId, agentId),
+        eq(removedSkillGrants.skillSlug, slug),
+      ),
+    );
+}
+
+/** The members the package lists for a skill, without those a person took it from. */
+export async function withoutRemovedSkill(
+  transaction: Transaction,
+  slug: string,
+  agentIds: string[],
+): Promise<string[]> {
+  if (agentIds.length === 0) return [];
+  const removed = await transaction
+    .select({ agentId: removedSkillGrants.agentId })
+    .from(removedSkillGrants)
+    .where(eq(removedSkillGrants.skillSlug, slug));
+  const taken = new Set(removed.map((row) => row.agentId));
+  return agentIds.filter((id) => !taken.has(id));
+}

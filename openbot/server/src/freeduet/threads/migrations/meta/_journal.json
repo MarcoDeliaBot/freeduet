@@ -8,6 +8,13 @@
       "when": 1794168000000,
       "tag": "0000_freeduet_threads",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798675200000,
+      "tag": "0001_freeduet_delete_forever",
+      "breakpoints": true
     }
   ]
 }

@@ -5,9 +5,11 @@ import { recordAuditEvent } from "../audit";
 import type { AppVariables } from "../auth/guards";
 import { afterExposureChange } from "../plugins/exposure-change";
 import type { SharedUseStore } from "../plugins/shared-use-store";
+import { OUTSIDE_TOOL_NAMES } from "@openbot/shared/outside-tools";
 import { testAgentConnection } from "./connection-test";
 import { checkAgentEndpoint } from "./endpoint";
 import { isManagedEndpoint, managedHeaders } from "./managed-endpoint";
+import { isOutsideEndpoint } from "./outside-tool-list";
 import { canManageAgent } from "./profile-policy";
 import {
   AgentAssignedError,
@@ -850,6 +852,59 @@ export function createAgentRoutes(
     }
   });
 
+  /*
+   * FreeDuet (D482): the list of built-in tools an outside agent may use. The person's signed-in session only, and
+   * the same manageability as its key. It only narrows; `null` removes it. A remote session never reaches this
+   * route (auth/remote-limits.ts); a browser paired as a device counts as at the computer.
+   */
+  routes.put("/:agentId/callback-tools", requireUser, async (context) => {
+    const body = (await context.req.json().catch(() => null)) as {
+      tools?: unknown;
+    } | null;
+    const tools = body?.tools;
+    if (
+      tools !== null &&
+      !(
+        Array.isArray(tools) &&
+        tools.every(
+          (name) =>
+            typeof name === "string" && OUTSIDE_TOOL_NAMES.includes(name),
+        )
+      )
+    ) {
+      return context.json(
+        { error: "Tools must be null or a list of built-in tool names." },
+        400,
+      );
+    }
+    const list = tools === null ? null : [...new Set(tools as string[])].sort();
+    try {
+      const actor = context.var.actor;
+      const agentId = context.req.param("agentId");
+      const agent = await store.get(actor, agentId);
+      if (!agent) {
+        return context.json({ error: "Couldn't find that Bot." }, 404);
+      }
+      if (
+        list !== null &&
+        canManageAgent(actor, agent) &&
+        !isOutsideEndpoint(agent.endpoint)
+      ) {
+        return context.json(
+          { error: "Only a Bot at its own address has this list." },
+          400,
+        );
+      }
+      await store.setCallbackTools(actor, agentId, list);
+      await record(context, "bot.callback_tools_changed", agentId, {
+        tools: list,
+      });
+      return context.body(null, 204);
+    } catch (error) {
+      return mapStoreError(context, error);
+    }
+  });
+
   routes.delete("/:agentId", requireUser, async (context) => {
     if (!context.req.param("agentId").trim()) {
       return context.json({ error: "A Bot id is required." }, 400);
@@ -965,6 +1020,9 @@ function agentDto(actor: AgentActor, agent: AgentProfile) {
     hasAuth: agent.hasAuth,
     // Whether one exists, never what it is.
     hasCallbackToken: agent.hasCallbackToken,
+    // D482: whether it is an outside agent, and the list it is held to (null is none).
+    outsideAgent: isOutsideEndpoint(agent.endpoint),
+    callbackTools: agent.callbackTools ?? null,
     canManage: canManageAgent(actor, agent),
     // Ownership, kept separate from permission. `canManage` is also true for an administrator on
     // another user's coworker, so a roster that split "mine" on it would file other people's work

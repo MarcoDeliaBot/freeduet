@@ -73,10 +73,10 @@ test("on an http address no saved login is offered and nothing can be saved, wit
   expect(tree.queryByLabelText("Save to Passwords")).toBeNull();
 });
 
-test("under the published example key the warning stands beside the save box", async () => {
+test("under the published example key there is no save box, and the warning says why (D481)", async () => {
   const tree = form({ exampleKey: true });
   await waitFor(() => expect(tree.getByText(EXAMPLE_KEY)).toBeDefined());
-  expect(tree.getByText("Save to Passwords")).toBeDefined();
+  expect(tree.queryByText("Save to Passwords")).toBeNull();
 });
 
 test("neither line is shown on an https site with a key of its own", async () => {

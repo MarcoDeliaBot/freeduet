@@ -13,6 +13,7 @@ import {
   applyFreeDuetThreadMigrations,
   createLocalThreadStore,
   ThreadOwnershipError,
+  ThreadStartTimeoutError,
 } from "../src/freeduet/threads";
 import {
   FreeDuetMigrationChangedError,
@@ -86,6 +87,8 @@ describe("FreeDuet's thread migrations", () => {
       `)),
     ].map((row) => row.table_name);
     expect(tables).toEqual([
+      "freeduet_forgotten_threads",
+      "freeduet_hop_threads",
       "freeduet_thread_locks",
       "freeduet_thread_migrations",
       "freeduet_thread_runs",
@@ -163,6 +166,48 @@ describe("threads belong to one person", () => {
     // And it still belongs to the person who made it.
     expect(await store.getThread(threadId)).toMatchObject({ userId: "ada" });
   });
+});
+
+// D491: only a thread's first creation waits for a deletion for good, and not for ever.
+describe("while a deletion for good holds its lock", () => {
+  /** A second connection holds the deletion's lock while `meanwhile` runs. */
+  async function deleting(meanwhile: () => Promise<void>) {
+    const second = createDatabase(testDatabaseUrl(), { max: 1 });
+    try {
+      await second.transaction(async (tx) => {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended('freeduet:delete-forever:links', 0))`,
+        );
+        await meanwhile();
+      });
+    } finally {
+      await second.$client.close();
+    }
+  }
+  const make = (threadId: string) =>
+    store.getOrCreateThread({ threadId, userId: "ada", agentId: "iris" });
+
+  test("a thread that exists is answered at once", async () => {
+    const threadId = newThreadId();
+    await make(threadId);
+    await deleting(async () => {
+      expect((await make(threadId)).threadId).toBe(threadId);
+    });
+  });
+
+  test("a new one gives up after the bound with an error that can be tried again, and leaves nothing", async () => {
+    const threadId = newThreadId();
+    await deleting(async () => {
+      const started = Date.now();
+      const refused = make(threadId);
+      await expect(refused).rejects.toBeInstanceOf(ThreadStartTimeoutError);
+      await expect(refused).rejects.toMatchObject({ status: 503 });
+      expect(Date.now() - started).toBeGreaterThanOrEqual(4_900);
+      expect(Date.now() - started).toBeLessThan(9_000);
+      expect(await store.getThread(threadId)).toBeNull();
+    });
+    expect((await make(threadId)).threadId).toBe(threadId);
+  }, 20_000);
 });
 
 describe("a person's threads", () => {

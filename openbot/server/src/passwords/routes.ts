@@ -2,6 +2,8 @@ import { Hono, type MiddlewareHandler } from "hono";
 import type { BotAccessCheck } from "../agents/profile-policy";
 import type { AppVariables } from "../auth/guards";
 import type { ActionActor } from "../computer/gateway";
+import type { NoCardSwitch } from "./no-card";
+import type { PersonTurns } from "./person-turns";
 import type { SignInService } from "./service";
 import { SignInRefusedError } from "./types";
 
@@ -58,6 +60,8 @@ export function createSignInRoutes(
   service: SignInService,
   requireUser: MiddlewareHandler<{ Variables: AppVariables }>,
   canUseBot: BotAccessCheck,
+  /** D481: the server's record of the person's live turns. Absent, a password is never typed with no card. */
+  turns?: PersonTurns,
 ) {
   const routes = new Hono<{ Variables: AppVariables }>();
   routes.use("*", requireUser);
@@ -76,15 +80,31 @@ export function createSignInRoutes(
     const botId = field(body, "botId", { required: true, max: 200 }) as string;
     if (!(await canUseBot(context.var.actor, botId)))
       throw new SignInRefusedError("There is no such Bot.", 404);
+    const site = field(body, "site", { required: true, max: 2048 }) as string;
+    const toolCallId = field(body, "toolCallId", { max: 200 });
     const request = await service.request({
       ownerUserId: context.var.actor.id,
       botId,
-      site: field(body, "site", { required: true, max: 2048 }) as string,
+      site,
       reason: field(body, "reason", { max: 500 }),
       actor: actorOf(context),
       threadId: field(body, "threadId", { max: 200 }),
-      toolCallId: field(body, "toolCallId", { max: 200 }),
+      toolCallId,
     });
+    // D481: only for a call the server itself saw the person's own live turn make, and only once.
+    if (
+      turns?.take({
+        actorId: context.var.actor.id,
+        botId,
+        toolCallId,
+        site,
+      })
+    )
+      await service.typeWithNoCard(
+        context.var.actor.id,
+        request.id,
+        actorOf(context),
+      );
     return context.json(
       await service.get(context.var.actor.id, request.id),
       201,
@@ -184,6 +204,8 @@ export function createSignInRoutes(
 export function createPasswordRoutes(
   service: SignInService,
   requireUser: MiddlewareHandler<{ Variables: AppVariables }>,
+  /** D481: the switch for typing a saved login with no card, and who may use a member's computer. */
+  noCard?: { switch: NoCardSwitch; canUseBot: BotAccessCheck },
 ) {
   const routes = new Hono<{ Variables: AppVariables }>();
   routes.use("*", requireUser);
@@ -198,6 +220,48 @@ export function createPasswordRoutes(
   routes.get("/", async (context) =>
     context.json(await service.logins(context.var.actor.id)),
   );
+  /*
+   * D481: "Type with no card". The only door to the switch: the person's own session (a remote session is
+   * refused every route under /api/passwords), after the app's warning.
+   */
+  if (noCard) {
+    routes.get("/no-card", async (context) =>
+      context.json({
+        available: noCard.switch.available(),
+        switches: await noCard.switch.list(context.var.actor.id),
+      }),
+    );
+    routes.put("/no-card/:botId", async (context) => {
+      const body = await readBody(context.req.raw);
+      if (body?.confirm !== true)
+        throw new SignInRefusedError(
+          "Confirm that this password may be typed with no card, and that the member's computer is reset and runs no commands.",
+        );
+      const botId = context.req.param("botId");
+      if (!(await noCard.canUseBot(context.var.actor, botId)))
+        throw new SignInRefusedError("There is no such Bot.", 404);
+      await noCard.switch.turnOn(context.var.actor.id, actorOf(context), {
+        botId,
+        loginId: field(body, "loginId", {
+          required: true,
+          max: 200,
+        }) as string,
+      });
+      return context.json({
+        switches: await noCard.switch.list(context.var.actor.id),
+      });
+    });
+    routes.delete("/no-card/:botId", async (context) => {
+      await noCard.switch.turnOff(
+        context.var.actor.id,
+        actorOf(context),
+        context.req.param("botId"),
+      );
+      return context.json({
+        switches: await noCard.switch.list(context.var.actor.id),
+      });
+    });
+  }
   routes.delete("/:id", async (context) =>
     context.json(
       await service.deleteLogin(

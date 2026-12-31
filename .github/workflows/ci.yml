@@ -175,6 +175,14 @@ jobs:
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
+      # A sealed computer over HTTP (D481): no command and no page render, and no screenshot while a password is
+      # typed. By itself: it imports the computer's process and sets its environment.
+      - run: bun test --timeout 60000 tests/command-seal-http.test.ts
+        working-directory: openbot/agent-computer
+        env:
+          OPENBOT_LIVE_SCREEN: '1'
+          OPENBOT_COMPUTER_BROWSER: '1'
+          COMPUTER_BROWSER_MODE: headless
       # The renderer (D416) starts a browser for every frame it checks, so it runs by itself and does
       # not crowd the eight files above.
       - run: bun test --timeout 60000 tests/render-page-browser.test.ts
@@ -1487,13 +1495,90 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+  # FreeDuet (D490): a backup that was restored. A real PostgreSQL as docker-compose.yml starts it, migrated and
+  # seeded, backed up with scripts/backup.sh, every volume removed, then brought back with scripts/restore.sh and
+  # compared: the seeded rows, `.env` byte for byte and the engine settings. No key and no sign-in.
+  backup-restore:
+    name: backup and restore trial
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.3
+      - run: bun install --frozen-lockfile
+      - name: Back up, lose everything, restore, compare
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -hex 16)"
+          printf '%s\n' "COMPOSE_PROJECT_NAME=freeduet-trial" "POSTGRES_PASSWORD=$password" \
+            "DATABASE_URL=postgres://openbot:$password@localhost:5432/openbot" > .env
+          q() { docker compose exec -T postgres psql -U openbot -d openbot -tA -v ON_ERROR_STOP=1 "$@"; }
+          seeded() {
+            for table in users channels attachments user_instructions; do
+              echo "$table $(q -c "select count(*), md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from $table t")"
+            done
+          }
+
+          docker compose up -d --wait postgres
+          # A new database answers on its local socket while a temporary server sets it up: wait for TCP.
+          for _ in $(seq 60); do docker compose exec -T postgres pg_isready -h localhost -U openbot && break; sleep 1; done
+          (cd server && DATABASE_URL="postgres://openbot:$password@localhost:5432/openbot" bun scripts/migrate.ts)
+          q <<'SQL'
+          insert into users (id, email, name) values ('u1', 'one@example.invalid', 'One'), ('u2', 'two@example.invalid', 'Two');
+          insert into channels (id, name, description) values ('c1', 'First', 'seeded'), ('c2', 'Second', 'seeded');
+          insert into user_instructions (user_id, instructions) values ('u1', 'seeded');
+          insert into attachments (channel_id, uploaded_by, name, mime_type, size_bytes, bytes)
+            values ('c1', 'u1', 'a.bin', 'application/octet-stream', 4, '\x00ff10fe');
+          SQL
+
+          # Healthy first: the service reads its engines file while it starts. The seeded one is the shipped example.
+          docker compose up -d --wait --no-deps agent-freeduet
+          docker compose exec -T agent-freeduet sh -c 'cp /app/engines.example.yaml /data/engines.yaml; mkdir -p -m 700 /data/keys; printf "not-a-real-key-for-the-trial\n" > /data/keys/groq'
+
+          seeded > "$RUNNER_TEMP/rows.before"
+          cp .env "$RUNNER_TEMP/env.before"
+          bash scripts/backup.sh
+          bash scripts/backup.sh --status
+          backup="$(ls -d "$HOME"/.freeduet/backups/backup-*)"
+
+          docker compose down --volumes
+          rm .env
+          if docker volume ls -q | grep -E '^freeduet-trial_(postgres-data|freeduet-data)$'; then
+            echo "::error::The volumes are still there, so this would not be a restore from nothing."
+            exit 1
+          fi
+
+          bash scripts/restore.sh "$backup"
+          cmp .env "$RUNNER_TEMP/env.before"
+          seeded | diff "$RUNNER_TEMP/rows.before" -
+          # `missing`: a run that builds prints the build on standard output.
+          engines() { IMAGE_PULL_POLICY=missing docker compose run --rm --no-deps -T --entrypoint sh agent-freeduet -c 'cat /data/engines.yaml /data/keys/groq'; }
+          engines | diff - <(cat "$backup/engines/engines.yaml" "$backup/engines/keys/groq")
+
+          # Over data: the word, a backup of what is there first, then the same comparison.
+          q -c "delete from attachments"
+          printf 'replace\n' | bash scripts/restore.sh --replace "$backup"
+          saved="$(ls -d "$HOME"/.freeduet/backups/before-restore-*)"
+          diff -r "$saved/engines" "$backup/engines"
+          seeded | diff "$RUNNER_TEMP/rows.before" -
+      - if: failure()
+        run: |
+          docker compose ps --all || true
+          docker compose logs --tail 100 postgres agent-freeduet || true
+      - if: always()
+        run: docker compose down --volumes >/dev/null 2>&1 || true
+
   # One check for branch protection to require. A new job above is covered by this without anybody
   # remembering to add it to a list, and a job that was skipped for the wrong reason is not a pass.
   verify:
     name: verify
     runs-on: ubuntu-latest
     if: always()
-    needs: [static, deployables, mobile, computer-browser, chart, test, startup, freeduet-package, agent-freeduet, office-toolkit, python-harness, build, migrations, image, component-dockerfiles, clean-start, installer-clean-machine, installer-windows, desktop-crate]
+    needs: [static, deployables, mobile, computer-browser, chart, test, startup, freeduet-package, agent-freeduet, office-toolkit, python-harness, build, migrations, image, component-dockerfiles, clean-start, installer-clean-machine, installer-windows, desktop-crate, backup-restore]
     # Nothing is checked out here, so the workflow's default `openbot` folder does not exist.
     defaults:
       run:

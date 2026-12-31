@@ -88,6 +88,7 @@ from . import (
     origin,
     open_handoffs,
     skill_day,
+    skills,
     person_language,
     person_tone,
     cannot_guard,
@@ -228,6 +229,23 @@ async def _later(delay: float, inbox: asyncio.Queue, item: tuple) -> None:
     await inbox.put(item)
 
 
+def _render_with_skills(reader, plain_notes: list[str], member: Member, messages, context, lessons_, **arguments):
+    """(the render, its notes) of a turn with the skill list (D475). The texts read earlier in the turn are added only if
+    they fit and push no more of the conversation out than the list alone does; without them the member can read again.
+    Raises ContextTooSmall when even the list does not fit."""
+    short = [*plain_notes, *reader.notes(recalled=False)]
+    base = transcript.render(member, messages, context, lessons_, short, **arguments)
+    full = [*plain_notes, *reader.notes()]
+    if full != short:
+        try:
+            rendered = transcript.render(member, messages, context, lessons_, full, **arguments)
+        except transcript.ContextTooSmall:
+            return base, short
+        if rendered.left_out <= base.left_out:
+            return rendered, full
+    return base, short
+
+
 async def _lessons_for(run: RunInput, member: Member) -> list[str]:
     """Activate what the person approved in this run (Iris's runs only), then the member's active
     lessons for its prompt. A failure is logged and never fails the run."""
@@ -353,11 +371,30 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     # in the `finally` below.
     masker = cli_masking.for_engine(engine)
     search: earlier_messages.EarlierMessages | None = None
+    plain_notes = run_notes  # without the skills: what the report guard's call, which has no tools, is given
     try:
-        rendered = transcript.render(
-            member, run.messages, run.context, active_lessons, run_notes, served=served, light=light, context_tokens=context_tokens,
-            history_tokens=history_tokens, masker=masker,
-        )
+        # D475: the member's skills, one line each and read_skill. On an engine too small for the list the turn goes on
+        # without it.
+        reader = skills.for_turn(run, member.id, offered, light=light, metered=metered)
+        rendered = None
+        if reader is not None:
+            try:
+                rendered, run_notes = _render_with_skills(
+                    reader, plain_notes, member, run.messages, run.context, active_lessons, served=served | reader.names,
+                    light=light, context_tokens=context_tokens, history_tokens=history_tokens, masker=masker,
+                )
+            except transcript.ContextTooSmall:
+                reader = None
+            else:
+                served = served | reader.names
+                local = earlier_messages.Joined(local, reader) if local else reader
+        if rendered is None:
+            if run.skills and skills.NAME not in offered:  # D475: skills it holds and cannot read on this turn
+                run_notes = [*run_notes, skills.NO_READ]
+            rendered = transcript.render(
+                member, run.messages, run.context, active_lessons, run_notes, served=served, light=light,
+                context_tokens=context_tokens, history_tokens=history_tokens, masker=masker,
+            )
         # D463: the search of what was left out, only when something was, the person switched it on and this is no light turn.
         if rendered.left_out and not light and earlier_messages.NAME not in offered and earlier_messages.enabled():
             found = earlier_messages.EarlierMessages(
@@ -428,7 +465,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         try:
             hider = masking.Masker() if masking.is_on() else None  # D440: this call goes to Claude Code, whatever the turn's engine
             followup = report_guard.followup_prompt(
-                member, run.messages, run.context, story, active_lessons, run_notes, served, present, masker=hider
+                member, run.messages, run.context, story, active_lessons, plain_notes, served, present, masker=hider
             )
             block = await report_guard.request_report(followup.system, followup.prompt, present=present)
             if block and hider is not None:
@@ -548,11 +585,15 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                             kind, closing, who = "claim", handoff_claim_guard.reminder(*claimed), claimed[1]
                     if closing is None:
                         return False
-                    again = transcript.render(
-                        member, [*run.messages, *story.messages], run.context, active_lessons, run_notes,
-                        closing=closing, served=served, light=light, context_tokens=context_tokens, history_tokens=history_tokens,
-                        masker=masker, searchable=search is not None,
+                    arguments = dict(
+                        closing=closing, served=served, light=light, context_tokens=context_tokens,
+                        history_tokens=history_tokens, masker=masker, searchable=search is not None,
                     )
+                    said = [*run.messages, *story.messages]
+                    if reader is None:
+                        again = transcript.render(member, said, run.context, active_lessons, run_notes, **arguments)
+                    else:  # D475: with the skills the first turn read, which its result is not in the messages
+                        again, _ = _render_with_skills(reader, plain_notes, member, said, run.context, active_lessons, **arguments)
                     if search is not None:
                         search.set_left_out(again.left_out)
                     previous = engine_task
@@ -893,6 +934,15 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
                     log.warning("search of earlier messages: too many refusals (thread %s, run %s)", run.thread_id, run.run_id)
                     unsearched += 1
                     stop_line = earlier_messages.stopped_line((getattr(run, "person_language", None) or ("en",))[0])
+                    continue
+                spawn(_answer_locally(local, call, None, run))
+                continue
+            if call.name == skills.NAME and call.name in local_names:
+                # D475: reading one's own skill is not work: no guard and no report counts it.
+                if local.spent:
+                    call.answer(ipc.ToolReply("Refused. Do not read another skill.", True))
+                    unsearched += 1
+                    stop_line = skills.stopped_line((getattr(run, "person_language", None) or ("en",))[0])
                     continue
                 spawn(_answer_locally(local, call, None, run))
                 continue

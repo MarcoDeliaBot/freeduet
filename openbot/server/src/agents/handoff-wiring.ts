@@ -53,6 +53,8 @@ export async function startHandoffDelivery(deps: {
   toolsForTurn?: Parameters<typeof createHandoffDelivery>[0]["toolsForTurn"];
   /** D177: records the files a colleague offered in a forward hop; see `freeduet/handoff-files.ts`. */
   offeredFiles?: Parameters<typeof createHandoffDelivery>[0]["offeredFiles"];
+  /** D479: records which conversation a forward hop's scratch thread works for. */
+  hopThread?: Parameters<typeof createHandoffDelivery>[0]["hopThread"];
   /** D330: keeps what a colleague said in a forward hop, to be drawn in the conversation that asked. */
   colleagueSaid?: Parameters<typeof createHandoffDelivery>[0]["colleagueSaid"];
   /** D248: the computer's file calls, where a forward hop's whiteboard is kept as a checkpoint file. */
@@ -78,6 +80,7 @@ export async function startHandoffDelivery(deps: {
     toolsForTurn,
     offeredFiles,
     colleagueSaid,
+    hopThread,
     whiteboardFiles,
     notebookFiles,
     whiteboardPrune,
@@ -117,6 +120,7 @@ export async function startHandoffDelivery(deps: {
       ...(toolsForTurn ? { toolsForTurn } : {}),
       ...(offeredFiles ? { offeredFiles } : {}),
       ...(colleagueSaid ? { colleagueSaid } : {}),
+      ...(hopThread ? { hopThread } : {}),
       // D190: a forward hop gets the whiteboard tool; the route reads the same process-wide store.
       whiteboards,
       ...(whiteboardFiles ? { whiteboardFiles } : {}),

@@ -1,4 +1,4 @@
-import type { Message, RunAgentInput } from "@ag-ui/client";
+import type { BaseEvent, Message, RunAgentInput } from "@ag-ui/client";
 import { type AbstractAgent, HttpAgent } from "@ag-ui/client";
 import type { BuiltInAgentConfiguration } from "@copilotkit/runtime/v2";
 import {
@@ -24,7 +24,7 @@ import { HeadlessToolsMiddleware } from "@openbot/toolkit/headless-tools";
 import { sanitizeSeededHistory } from "@openbot/toolkit/history-sanitize";
 import { executeNativeApprovalTool } from "@openbot/toolkit/native-approval";
 import { historyOrEmpty } from "@openbot/toolkit/thread-history";
-import { defer, from, switchMap } from "rxjs";
+import { defer, from, switchMap, tap } from "rxjs";
 import { z } from "zod";
 import {
   type ActorAgentResolver,
@@ -35,6 +35,7 @@ import {
   type PlanModelConfig,
   planModelForEnvironment,
 } from "./agents/plan-model";
+import { mayOffer, outsideToolList } from "./agents/outside-tool-list";
 import type { AgentActor } from "./agents/profile-types";
 import { type AuditInitiator, REMOTE_INITIATOR } from "./audit";
 import { corsOrigin } from "./auth/same-origin";
@@ -66,6 +67,10 @@ import {
   SkillDayMiddleware,
 } from "./freeduet/learned-skills/day";
 import { servedByFreeDuet } from "./freeduet/outside-text-served";
+import {
+  type LoadPackageSkills,
+  PackageSkillsMiddleware,
+} from "./freeduet/package-skills";
 import { withPersonLanguage } from "./freeduet/person-language";
 import {
   type LoadPersonLanguage,
@@ -143,6 +148,8 @@ type RegisteredRemoteAgentFacts = {
   standingMessage: StandingRoleMessage;
   /** The key this agent sits behind, resolved from the vault at load time. Never logged. */
   headers?: Record<string, string>;
+  /** FreeDuet (D482): the person's list of built-in tools for an outside agent; see agents/outside-tool-list.ts. */
+  callbackTools?: string[];
 };
 
 /**
@@ -612,6 +619,8 @@ export async function buildAgents(
   /** The hand-offs this conversation has open, told to Iris with her run (freeduet/open-handoffs.ts, D185). */
   loadOpenHandoffs?: LoadOpenHandoffs,
   loadSkillDay?: LoadSkillDay,
+  /** The member's package skills (freeduet/package-skills.ts, D475). */
+  loadPackageSkills?: LoadPackageSkills,
 ): Promise<Record<string, AbstractAgent>> {
   let vendors: readonly string[] = [];
   try {
@@ -678,6 +687,15 @@ export async function buildAgents(
           built.use(new PersonLanguageMiddleware(loadPersonLanguage));
         // Always: with no loader it only drops a forged key (D185).
         built.use(new OpenHandoffsMiddleware(agent.id, loadOpenHandoffs));
+        // D475: always, to drop a forged list; the server's list only where agent-freeduet reads it.
+        built.use(
+          new PackageSkillsMiddleware(
+            agent.id,
+            "endpoint" in agent && servedByFreeDuet(agent.endpoint)
+              ? loadPackageSkills
+              : undefined,
+          ),
+        );
         // D454: after every other, so that its tools are the innermost. Only where agent-freeduet writes the note.
         built.use(
           new SkillDayMiddleware(
@@ -1544,21 +1562,26 @@ function remoteAgentWithStandingRole(
           // FreeDuet (engines dashboard): the person's engine choices for this Bot, after removing any the caller sent.
           forwardedProps: withEngineChoices(forwardedProps, agent.id),
         };
-        if (clientTools.length === 0) return next.run(prepared);
-        return new HeadlessToolsMiddleware(
-          clientTools.map((tool) => ({
-            definition: {
-              name: tool.name,
-              description: tool.description,
-              parameters: z.toJSONSchema(tool.parameters) as Record<
-                string,
-                unknown
-              >,
-            },
-            execute: (args) => tool.execute(args),
-          })),
-          initiator,
-        ).run(prepared, next);
+        const events =
+          clientTools.length === 0
+            ? next.run(prepared)
+            : new HeadlessToolsMiddleware(
+                clientTools.map((tool) => ({
+                  definition: {
+                    name: tool.name,
+                    description: tool.description,
+                    parameters: z.toJSONSchema(tool.parameters) as Record<
+                      string,
+                      unknown
+                    >,
+                  },
+                  execute: (args) => tool.execute(args),
+                })),
+                initiator,
+              ).run(prepared, next);
+        // D481: what the person's own live turn asked for. The record decides what counts (D486).
+        const seen = signRun?.watchPersonTurn?.(agent.id, input);
+        return seen ? events.pipe(tap(seen)) : events;
       }),
     );
   };
@@ -1570,6 +1593,7 @@ function remoteAgentWithStandingRole(
    */
   // FreeDuet (D443): another harness gets the run without hidden characters; agent-freeduet cleans its own (D440).
   const outgoing = servedByFreeDuet(agent.endpoint) ? undefined : cleanedRun;
+  const list = outsideToolList(agent);
   const attach = (target: AbstractAgent) => {
     target.use((input, next) => {
       const stream = defer(() =>
@@ -1577,10 +1601,12 @@ function remoteAgentWithStandingRole(
           Promise.all([
             narrow ? narrow(input) : Promise.resolve(tools),
             coordination?.(agent.id, input) ?? Promise.resolve([]),
-          ]).then(([offered, coordinationTools]) => [
-            ...offered,
-            ...coordinationTools,
-          ]),
+          ]).then(([offered, coordinationTools]) =>
+            // FreeDuet (D482): an outside agent with a list is offered, and runs, only what is on it.
+            [...offered, ...coordinationTools].filter((tool) =>
+              mayOffer(tool, list),
+            ),
+          ),
         ).pipe(switchMap((offered) => runWith(offered, input, next))),
       );
       const owned =
@@ -1596,7 +1622,8 @@ function remoteAgentWithStandingRole(
         );
       return owned ? observeModelConnection(stream) : stream;
     });
-    if (acquireLearnedSkills)
+    // D482: the learned-skill tools are built-in ones too, and are on no list.
+    if (acquireLearnedSkills && !list)
       target.use(
         new RemoteLearnedSkillsMiddleware(agent.id, acquireLearnedSkills),
       );
@@ -1713,6 +1740,8 @@ export async function resolveRuntimeAgents(
   loadPersonLanguage?: LoadPersonLanguage,
   loadOpenHandoffs?: LoadOpenHandoffs,
   loadSkillDay?: LoadSkillDay,
+  /** The member's package skills (freeduet/package-skills.ts, D475). */
+  loadPackageSkills?: LoadPackageSkills,
 ): Promise<Record<string, AbstractAgent>> {
   const all = await loadAgents();
   if (all.length === 0) {
@@ -1753,6 +1782,7 @@ export async function resolveRuntimeAgents(
     loadPersonLanguage,
     loadOpenHandoffs,
     loadSkillDay,
+    loadPackageSkills,
   );
 }
 
@@ -1766,7 +1796,7 @@ export type LoadToolsForBot = (botId: string) => Promise<GrantedTool[]>;
  * configuration and this one never holds a secret. Shaped like `LoadToolsForBot` on purpose: both are
  * per-actor facts resolved once per request and asked per Bot.
  */
-export type SignRun = (
+export type SignRun = ((
   botId: string,
   runId: string,
   /** Which conversation, so a Bot handing work on cannot choose where the answer lands. */
@@ -1775,7 +1805,13 @@ export type SignRun = (
   previousAssertion?: unknown,
   /** D435: this run resumes one that stopped for a decision. */
   resumed?: boolean,
-) => string;
+) => string) & {
+  /** D481: set only on the signer of the person's own live chat request. See passwords/person-turns.ts. */
+  watchPersonTurn?: (
+    botId: string,
+    input: RunAgentInput,
+  ) => ((event: BaseEvent) => void) | undefined;
+};
 
 /** Who is asking. Agent visibility is decided per person, so a run has to know this first. */
 export type IdentifyActor = (request: Request) => Promise<AgentActor>;

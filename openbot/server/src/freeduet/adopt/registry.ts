@@ -129,6 +129,8 @@ export const MOVE: readonly MoveEntry[] = [
   move("Memories", "memory sources", "memory_sources", "owner_user_id"),
   // D446: the server's copy of the members' notebook notes is the person's.
   move("Memories", "notebook notes", "note_index", "owner_user_id"),
+  // D480: which old notes the person chose to keep (a hash of the texts, no text).
+  move("Memories", "kept old notes", "old_note_keeps", "owner_user_id"),
   // D449: a learned skill is the person's; its versions have no owner column, they are the skill's.
   move("Memories", "learned skills", "learned_skills", "owner_user_id"),
   // D454: when the person got the note about skills, and the deleted kinds that wait (a hash and a time).
@@ -456,6 +458,8 @@ export const LEAVE: readonly NoteEntry[] = [
   note("component_exclusions", "withheld_by", "who withheld a component"),
   note("component_functions", "granted_by", "who granted a function"),
   note("plugin_grants", "granted_by", "who granted a tool to a Bot"),
+  note("removed_handoff_grants", "removed_by", "who removed a hand-off"),
+  note("removed_skill_grants", "removed_by", "who removed a skill"),
   note("mcp_servers", "added_by", "who added a server"),
   note("skills", "installed_by", "who installed a skill"),
   note("skill_tools", "declared_by", "who declared a tool"),
@@ -523,6 +527,7 @@ export const REVIEWED: readonly NoteEntry[] = [
   note("saved_messages", "member_id", "the id of a team member, a Bot"),
   note("paper_ledger", "member_bot_id", "the id of a team member, a Bot"),
   note("note_index", "member_bot_id", "the id of a team member, a Bot"),
+  note("old_note_keeps", "member_bot_id", "the id of a team member, a Bot"),
   note("learned_skills", "member_bot_id", "the id of a team member, a Bot"),
   note("saved_logins", "username", "the person's name at a website"),
   note("scim_users", "user_name", "a directory name"),

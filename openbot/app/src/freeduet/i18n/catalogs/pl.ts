@@ -913,6 +913,19 @@ export const pl: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "Adres URL agenta",
   "bot.setup.builtInDescription":
     "Działa wewnątrz {product}. Nie ma nic do połączenia.",
+  "bot.tools.title": "Wbudowane narzędzia",
+  "bot.tools.lead":
+    "Te pola mogą tylko odbierać wbudowane narzędzia: nic temu Botowi nie dodają, a to, co rozmowa już mu przekazuje, się nie zmienia.",
+  "bot.tools.memoryRead": "Czytać, co jest o Tobie zapamiętane",
+  "bot.tools.memoryWrite": "Zmieniać, co jest o Tobie zapamiętane",
+  "bot.tools.followUps": "Planować powroty do sprawy",
+  "bot.tools.askPerson": "Zadać Ci pytanie",
+  "bot.tools.handOff": "Przekazywać pracę innym Botom",
+  "bot.tools.hostFiles":
+    "Korzystać z Twoich folderów i uruchamiać polecenia na tym komputerze",
+  "bot.tools.other":
+    "Strony, zadania, podpowiedzi i pliki, które Ci przekazuje",
+  "bot.tools.error": "Nie udało się zapisać listy. Spróbuj ponownie.",
   "bot.sharing.published": "Opublikowany",
   "bot.sharing.toWholeTeam": "Dla całego zespołu",
   "bot.sharing.toPeople": "Dla: {who}",
@@ -1327,7 +1340,7 @@ export const pl: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Pokaż uruchomienia",
   "responsibilities.hideRuns": "Ukryj uruchomienia",
   "passwords.description":
-    "Dane logowania zapisane przy logowaniu asystenta do strony. Potwierdzasz każde użycie i nie trafiają one do rozmów. Hasło jest wpisywane na komputerze asystenta, więc zapisuj tylko te dane, które chcesz mu powierzyć.",
+    "Dane logowania zapisane przy logowaniu asystenta do strony. Potwierdzasz każde użycie, chyba że dla danego loginu włączono wpisywanie bez karty, i nie trafiają one do rozmów. Hasło jest wpisywane na komputerze asystenta, więc zapisuj tylko te dane, które chcesz mu powierzyć.",
   "passwords.saved": "Zapisane dane logowania",
   "passwords.loadError": "Nie udało się wczytać Twoich haseł. Odśwież stronę.",
   "passwords.off":
@@ -1337,6 +1350,30 @@ export const pl: Catalog<typeof EN> = {
   "passwords.lastUsed": "ostatnio użyto {date}",
   "passwords.neverUsed": "nigdy nie użyto",
   "passwords.deleteAria": "Usuń dane logowania dla {origin}",
+  "passwords.noCard.open": "Wpisuj bez karty",
+  "passwords.noCard.title": "Wpisuj ten login bez karty",
+  "passwords.noCard.body":
+    "Po wiadomości, którą wysyłasz na czacie, FreeDuet wpisuje ten login na {origin}, gdy wybrany członek prosi o zalogowanie tam. Niczego nie naciskasz.",
+  "passwords.noCard.cost":
+    "Jego komputer jest teraz resetowany, co wylogowuje go ze wszystkich stron. Dopóki to jest włączone, nie wykonuje poleceń i nie sprawdza ani nie renderuje stron. Dotyczy to wszystkich, którzy korzystają z członka, i mogą oni korzystać ze stron, na których pozostaje zalogowany.",
+  "passwords.noCard.risk":
+    "Hasło jest wpisywane na komputerze członka, na stronie, którą członek wybrał. Włącz to tylko dla loginu, który chcesz mu powierzyć.",
+  "passwords.noCard.member": "Członek",
+  "passwords.noCard.confirm": "Zresetuj i włącz",
+  "passwords.noCard.on": "Wpisywane bez karty dla {member}",
+  "passwords.noCard.unfinished":
+    "Nie zakończono. {member} nie wykonuje poleceń, dopóki nie spróbujesz ponownie lub nie wyłączysz.",
+  "passwords.noCard.failed":
+    "Ostatnia próba dla {member} nie zalogowała, więc znów otrzymujesz pytanie. Wyłącz i włącz, aby spróbować jeszcze raz.",
+  "passwords.noCard.retry": "Spróbuj ponownie",
+  "passwords.noCard.off": "Wyłącz",
+  "passwords.noCard.offBody":
+    "Komputer członka {member} zostanie zresetowany, co wyloguje go ze wszystkich stron. Potem znów może wykonywać polecenia.",
+  "passwords.noCard.offConfirm": "Zresetuj i wyłącz",
+  "passwords.noCard.orphan":
+    "Zapisany login został usunięty. {member} nadal nie wykonuje poleceń.",
+  "passwords.noCard.loadError":
+    "Nie udało się wczytać przełączników bez karty.",
   "settings.notificationsPage":
     "Gdzie docierają do Ciebie aktualizacje Twoich asystentów, gdy Cię nie ma. Ile każdy z nich wysyła, ustawisz na jego własnej stronie.",
   "fullaccess.label.noPayments": "Full access bez płatności",
@@ -1539,7 +1576,7 @@ export const pl: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Zapisane dane logowania są używane tylko na adresach https, ponieważ przez http inni po drodze mogą odczytać hasło.",
   "passwords.exampleKey":
-    "Ta instalacja nadal używa publicznego przykładowego klucza: każdy, kto ma kopię jej bazy danych, mógłby odczytać zapisane hasło. Aby go zmienić, zatrzymaj FreeDuet, uruchom bun scripts/rekey-vault.ts w folderze openbot i wykonaj podane kroki. Nie zmieniaj klucza ręcznie: zapisane dane logowania przestałyby się otwierać.",
+    "Ta instalacja nadal używa publicznego przykładowego klucza: nowe dane logowania nie są zapisywane, a każdy, kto ma kopię jej bazy danych, mógłby odczytać zapisane hasło. Aby go zmienić, zatrzymaj FreeDuet, uruchom bun scripts/rekey-vault.ts w folderze openbot i wykonaj podane kroki. Nie zmieniaj klucza ręcznie: zapisane dane logowania przestałyby się otwierać.",
   "responsibilities.run.waitKind.approval": "Twoje zatwierdzenie",
   "responsibilities.run.waitKind.question": "Twoją odpowiedź",
   "responsibilities.run.waitKind.handoff": "Twoje przejęcie sprawy",
@@ -4402,6 +4439,45 @@ export const pl: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Tygodniowe przeglądy",
   "notebook.reviewsLead":
     "Raz w tygodniu {name} wraca do odrzuconych pomysłów. Możesz je przeczytać i usunąć.",
+  "oldNotes.title": "Stare notatki, które mogą zawierać hasło",
+  "oldNotes.lead":
+    "Notatka w notatniku członka zespołu nadal może zawierać hasło, zwłaszcza jeśli powstała przed zmianą filtra haseł. Tu wyszukiwane są notatki, które mogą je zawierać, a o każdej decydujesz osobno. Nic nie zostanie usunięte, dopóki nie naciśniesz Usuń.",
+  "oldNotes.check": "Sprawdź notatki",
+  "oldNotes.checking": "Sprawdzanie: {name} ({n} z {total})…",
+  "oldNotes.count": "Notatki, które mogą zawierać hasło: {count}.",
+  "oldNotes.none": "Sprawdzanie nie znalazło notatek do pokazania.",
+  "oldNotes.limits":
+    "To sprawdzanie nie jest dowodem: hasło może być zapisane tak, że go nie wykryje.",
+  "oldNotes.removes":
+    "Usuń nadpisuje tekst notatki w plikach członka zespołu i usuwa kopię na serwerze. Cytaty z niej w nabytych umiejętnościach są usuwane, a umiejętność z niej powstała, która jeszcze czeka na twoją odpowiedź, zostaje wycofana.",
+  "oldNotes.stays":
+    "Nie są usuwane: pamięć, rozmowy i zapisy zadań, w których notatka powstała lub była czytana, treść już przygotowanej nabytej umiejętności, lekcje, tygodniowe przeglądy, które ją powtarzają, dziennik aktywności, kopie zrobione w plikach członka zespołu, kopie zapasowe, eksporty ani to, co już wysłano do dostawcy AI.",
+  "oldNotes.review": "Tygodniowy przegląd",
+  "oldNotes.show": "Pokaż zapisany tekst",
+  "oldNotes.hide": "Ukryj zapisany tekst",
+  "oldNotes.inFile": "W pliku członka zespołu",
+  "oldNotes.inServer": "W kopii na serwerze",
+  "oldNotes.keep": "Zachowaj",
+  "oldNotes.deleteAll": "Usuń wszystkie pokazane",
+  "oldNotes.confirm":
+    "Usunąć wszystkie pokazane notatki ({count})? Tego nie da się cofnąć.",
+  "oldNotes.confirmYes": "Tak, usuń",
+  "oldNotes.unreadable":
+    "Pliki notatek, których nie udało się odczytać: {count}. Ich treść nie jest pokazywana.",
+  "oldNotes.unreached":
+    "Niesprawdzone, bo nie udało się wyświetlić listy plików: {names}.",
+  "oldNotes.partial":
+    "Nie udało się wyświetlić wszystkich plików dla: {names}.",
+  "oldNotes.kept":
+    "Notatki, które postanowiono zachować, niepokazane tutaj: {count}.",
+  "oldNotes.failed": "Nieusunięte: {count}. Sprawdź ponownie.",
+  "oldNotes.changed":
+    "Zmienione od czasu pokazania i pozostawione: {count}. Sprawdź ponownie.",
+  "oldNotes.error": "Nie udało się sprawdzić notatek.",
+  "oldNotes.actionError": "Nie udało się. Sprawdź ponownie.",
+  "oldNotes.busy": "Sprawdzanie notatek już trwa. Spróbuj za chwilę.",
+  "oldNotes.unsure":
+    "Brak odpowiedzi dla: {count}. Mogły zostać usunięte albo nie. Sprawdź ponownie.",
   // d267-end
   // D274-settings-start
   "about.title": "O programie",
@@ -4778,6 +4854,53 @@ export const pl: Catalog<typeof EN> = {
   "roster.unpin": "Odepnij rozmowę",
   "roster.deleteMenu": "Usuń rozmowę…",
   "roster.deleteNote": "Znika dla wszystkich w rozmowie.",
+  "roster.deleteForever.menu": "Usuń na zawsze…",
+  "roster.deleteForever.title": "Usunąć „{name}” na zawsze?",
+  "roster.deleteForever.titleHidden":
+    "Usunąć na zawsze usunięte rozmowy ({count})?",
+  "roster.deleteForever.undone": "Tego nie da się cofnąć.",
+  "roster.deleteForever.removes":
+    "Z FreeDuet znikają: wiadomości, to, co członkowie zrobili i przekazali sobie na potrzeby tej rozmowy, załączniki, zapisane wiadomości, prośby o zgodę i o logowanie, zapisy rozmów głosowych oraz punkty kontrolne, wpisy dziennika i notatki o błędach członków z tych tur. Pytania, które czekają na twoją odpowiedź, i nierozpoczęte przekazania zostają anulowane.",
+  "roster.deleteForever.keeps":
+    "Nie znikają: kopie zapasowe i eksporty, pobrane pliki, pliki na komputerach członków (także kopie, tablice i notatki), zapiski z notatników członków i ich indeks w FreeDuet, które mogą cytować twoją prośbę, dziennik symulowanych zleceń Daxa, którego notatki też mogą ją cytować, strony, dokumenty i slajdy w twojej bibliotece, zadania rozpoczęte stąd, to, co już zawierają pamięć, obowiązujące lekcje i skille, oraz to, co już wysłano do dostawcy AI.",
+  "roster.deleteForever.log":
+    "Dziennik aktywności zachowuje swoje wpisy, a niektóre cytują tekst z rozmów, np. zadanie od jednego członka dla drugiego, pytanie członka do ciebie, adresy stron, nazwy plików i polecenia. Rejestr poleceń na komputerze też zostaje, jeśli jest włączony.",
+  "roster.deleteForever.older":
+    "Praca, którą jeden członek wykonał dla drugiego przed tą wersją, może zostać, jeśli FreeDuet nie potrafi już ustalić, do której rozmowy należy.",
+  "roster.deleteForever.confirm": "Usuń na zawsze",
+  "roster.deleteForever.close": "Zamknij",
+  "roster.deleteForever.done": "Usunięte na zawsze: {count}.",
+  "roster.deleteForever.kept": "Zachowane: {count}.",
+  "roster.deleteForever.unclear":
+    "Fragmenty pracy członków, których nie dało się odróżnić od innej rozmowy i zostały zachowane: {count}.",
+  "roster.deleteForever.filesLeft":
+    "Część zapisów z pracy członków nie została jeszcze usunięta. FreeDuet spróbuje ponownie; Ustawienia pokazują to, dopóki nie znikną.",
+  "roster.deleteForever.filesNoService":
+    "Część zapisów z pracy członków nie została usunięta: usługa, która je przechowuje, nie jest tu skonfigurowana, więc FreeDuet nie może ich teraz usunąć.",
+  "roster.deleteForever.failed":
+    "Nie udało się usunąć na zawsze. Spróbuj ponownie.",
+  "roster.deleteForever.section": "Usunięte rozmowy",
+  "roster.deleteForever.stored":
+    "Usunięte rozmowy, których tekst nadal jest zapisany: {count}.",
+  "roster.deleteForever.why.notFound": "Nie ma takiej rozmowy.",
+  "roster.deleteForever.why.package":
+    "Ta rozmowa należy do instalacji i zostaje.",
+  "roster.deleteForever.why.shared":
+    "W tej rozmowie jest inna osoba lub w niej pisała, więc nie zostanie usunięta na zawsze.",
+  "roster.deleteForever.why.running":
+    "Członek nadal tu pracuje. Poczekaj, aż skończy, i spróbuj ponownie.",
+  "roster.deleteForever.why.approval":
+    "W tej rozmowie czeka otwarta prośba o zgodę. Najpierw na nią odpowiedz.",
+  "roster.deleteForever.why.routine":
+    "Rutyna pisze w tej rozmowie. Najpierw ją usuń lub przenieś.",
+  "roster.deleteForever.why.standingJob":
+    "Stałe zlecenie raportuje w tej rozmowie. Najpierw je zakończ.",
+  "roster.deleteForever.why.checkIn":
+    "Cykliczne sprawdzanie raportuje w tej rozmowie. Najpierw je wyłącz.",
+  "roster.deleteForever.why.connection":
+    "Telefon lub czat korzysta z tej rozmowy. Najpierw go odłącz.",
+  "roster.deleteForever.why.noPairing":
+    "Ta instalacja nie odróżnia cię od komputera członka. Najpierw uruchom FreeDuet jego skryptem startowym.",
   "roster.searchLabel": "Szukaj rozmów",
   "roster.searchPlaceholder": "Szukaj…",
   "roster.noLoadedMatch": "Żadna wczytana rozmowa nie pasuje do wyszukiwania",

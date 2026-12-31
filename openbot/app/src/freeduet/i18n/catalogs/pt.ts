@@ -887,6 +887,18 @@ export const pt: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "URL do agente",
   "bot.setup.builtInDescription":
     "Roda dentro do {product}. Não há nada para conectar.",
+  "bot.tools.title": "Ferramentas integradas",
+  "bot.tools.lead":
+    "Estas caixas só podem tirar ferramentas integradas: não dão nada de novo a este Bot, e o que uma conversa já conta a ele continua igual.",
+  "bot.tools.memoryRead": "Ler o que fica guardado sobre você",
+  "bot.tools.memoryWrite": "Mudar o que fica guardado sobre você",
+  "bot.tools.followUps": "Programar retornos",
+  "bot.tools.askPerson": "Fazer uma pergunta a você",
+  "bot.tools.handOff": "Passar trabalho para outros Bots",
+  "bot.tools.hostFiles": "Usar suas pastas e rodar comandos neste computador",
+  "bot.tools.other":
+    "Páginas, tarefas, sugestões e arquivos que ele entrega a você",
+  "bot.tools.error": "Não foi possível salvar a lista. Tente de novo.",
   "bot.sharing.published": "Publicado",
   "bot.sharing.toWholeTeam": "Para toda a equipe",
   "bot.sharing.toPeople": "Para {who}",
@@ -1289,7 +1301,7 @@ export const pt: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Ver execuções",
   "responsibilities.hideRuns": "Ocultar execuções",
   "passwords.description":
-    "Logins que você salvou ao conectar um assistente a um site. Você confirma cada uso, e eles não são colocados nas conversas. A senha é digitada no computador do assistente: salve apenas logins que você aceita confiar a ele.",
+    "Logins que você salvou ao conectar um assistente a um site. Você confirma cada uso, a não ser que tenha definido um login para ser digitado sem cartão, e eles não são colocados nas conversas. A senha é digitada no computador do assistente: salve apenas logins que você aceita confiar a ele.",
   "passwords.saved": "Logins salvos",
   "passwords.loadError":
     "Não foi possível carregar suas senhas. Recarregue a página.",
@@ -1300,6 +1312,30 @@ export const pt: Catalog<typeof EN> = {
   "passwords.lastUsed": "último uso {date}",
   "passwords.neverUsed": "nunca usado",
   "passwords.deleteAria": "Excluir o login de {origin}",
+  "passwords.noCard.open": "Digitar sem cartão",
+  "passwords.noCard.title": "Digitar este acesso sem cartão",
+  "passwords.noCard.body":
+    "Depois de uma mensagem que você envia na conversa, o FreeDuet digita este acesso em {origin} quando o membro escolhido pede para entrar lá. Você não aperta nada.",
+  "passwords.noCard.cost":
+    "O computador dele é redefinido agora, o que o desconecta de todos os sites. Enquanto isto estiver ligado, ele não executa comandos nem verifica ou renderiza páginas. Vale para todos que usam o membro, e eles podem usar os sites em que ele continua conectado.",
+  "passwords.noCard.risk":
+    "A senha é digitada no computador do membro, em uma página que o membro escolheu. Ligue isto só para um acesso que você aceita confiar a ele.",
+  "passwords.noCard.member": "Membro",
+  "passwords.noCard.confirm": "Redefinir e ligar",
+  "passwords.noCard.on": "Digitado sem cartão para {member}",
+  "passwords.noCard.unfinished":
+    "Não concluído. {member} não executa comandos até você tentar de novo ou desligar.",
+  "passwords.noCard.failed":
+    "A última tentativa para {member} não entrou, então você é consultado de novo. Desligue e ligue para tentar outra vez.",
+  "passwords.noCard.retry": "Tentar de novo",
+  "passwords.noCard.off": "Desligar",
+  "passwords.noCard.offBody":
+    "O computador de {member} é redefinido, o que o desconecta de todos os sites. Depois ele pode executar comandos de novo.",
+  "passwords.noCard.offConfirm": "Redefinir e desligar",
+  "passwords.noCard.orphan":
+    "O acesso salvo foi excluído. {member} ainda não executa comandos.",
+  "passwords.noCard.loadError":
+    "Não foi possível carregar os interruptores sem cartão.",
   "settings.notificationsPage":
     "Onde as atualizações dos seus assistentes chegam até você quando você está fora. Defina quanto cada assistente envia na própria página.",
   "fullaccess.label.noPayments": "Full access sem pagamentos",
@@ -1497,7 +1533,7 @@ export const pt: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Logins salvos só são usados em endereços https, porque com http outras pessoas podem ler a senha no caminho.",
   "passwords.exampleKey":
-    "Esta instalação ainda usa a chave de exemplo pública: quem tiver uma cópia do banco de dados dela poderia ler uma senha salva. Para trocá-la, pare o FreeDuet, execute bun scripts/rekey-vault.ts na pasta openbot e siga os passos. Não altere a chave à mão: os logins salvos deixariam de abrir.",
+    "Esta instalação ainda usa a chave de exemplo pública: nenhum login novo é salvo, e quem tiver uma cópia do banco de dados dela poderia ler uma senha salva. Para trocá-la, pare o FreeDuet, execute bun scripts/rekey-vault.ts na pasta openbot e siga os passos. Não altere a chave à mão: os logins salvos deixariam de abrir.",
   "responsibilities.run.waitKind.approval": "sua aprovação",
   "responsibilities.run.waitKind.question": "sua resposta",
   "responsibilities.run.waitKind.handoff": "você assumir",
@@ -4321,6 +4357,45 @@ export const pt: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Revisões semanais",
   "notebook.reviewsLead":
     "Uma vez por semana, {name} revê as ideias que descartou. Você pode lê-las e excluí-las.",
+  "oldNotes.title": "Notas antigas que podem conter uma senha",
+  "oldNotes.lead":
+    "Uma nota do caderno de um membro ainda pode conter uma senha, principalmente se foi escrita antes de o filtro de senhas mudar. Aqui são procuradas as notas que podem conter uma, e você decide sobre cada uma. Nada é excluído se você não apertar Excluir.",
+  "oldNotes.check": "Verificar as notas",
+  "oldNotes.checking": "Verificando {name} ({n} de {total})…",
+  "oldNotes.count": "Notas que podem conter uma senha: {count}.",
+  "oldNotes.none": "A verificação não encontrou nenhuma nota para mostrar.",
+  "oldNotes.limits":
+    "A verificação não é uma prova: uma senha pode estar escrita de um jeito que ela não reconhece.",
+  "oldNotes.removes":
+    "Excluir sobrescreve o texto da nota nos arquivos do membro e remove a cópia do servidor. As citações em habilidades aprendidas são removidas, e uma habilidade criada a partir dela que ainda espera sua resposta é retirada.",
+  "oldNotes.stays":
+    "Não são removidos: a memória, as conversas e os registros de tarefas onde a nota foi escrita ou lida, o texto de uma habilidade aprendida já redigida, as lições, as revisões semanais que a repetem, o registro de atividades, cópias feitas nos arquivos de um membro, backups, exportações e o que já foi enviado a um provedor de IA.",
+  "oldNotes.review": "Revisão semanal",
+  "oldNotes.show": "Mostrar o texto salvo",
+  "oldNotes.hide": "Ocultar o texto salvo",
+  "oldNotes.inFile": "No arquivo do membro",
+  "oldNotes.inServer": "Na cópia do servidor",
+  "oldNotes.keep": "Manter",
+  "oldNotes.deleteAll": "Excluir todas as mostradas",
+  "oldNotes.confirm":
+    "Excluir todas as notas mostradas ({count})? Não dá para desfazer.",
+  "oldNotes.confirmYes": "Sim, excluir",
+  "oldNotes.unreadable":
+    "Arquivos de notas que não puderam ser lidos: {count}. O conteúdo não é mostrado.",
+  "oldNotes.unreached":
+    "Não verificados, porque não foi possível listar os arquivos de: {names}.",
+  "oldNotes.partial": "Não foi possível listar todos os arquivos de: {names}.",
+  "oldNotes.kept":
+    "Notas que você escolheu manter, não mostradas aqui: {count}.",
+  "oldNotes.failed": "Não excluídas: {count}. Verifique de novo.",
+  "oldNotes.changed":
+    "Mudaram desde que foram mostradas e ficaram: {count}. Verifique de novo.",
+  "oldNotes.error": "Não foi possível verificar as notas.",
+  "oldNotes.actionError": "Não funcionou. Verifique de novo.",
+  "oldNotes.busy":
+    "Uma verificação das notas já está em andamento. Tente daqui a pouco.",
+  "oldNotes.unsure":
+    "Sem resposta para: {count}. Elas podem ou não ter sido excluídas. Verifique de novo.",
   // d267-end
   // D274-settings-start
   "about.title": "Sobre",
@@ -4699,6 +4774,53 @@ export const pt: Catalog<typeof EN> = {
   "roster.unpin": "Desafixar conversa",
   "roster.deleteMenu": "Excluir conversa…",
   "roster.deleteNote": "Desaparece para todos na conversa.",
+  "roster.deleteForever.menu": "Excluir para sempre…",
+  "roster.deleteForever.title": "Excluir “{name}” para sempre?",
+  "roster.deleteForever.titleHidden":
+    "Excluir para sempre as {count} conversas excluídas?",
+  "roster.deleteForever.undone": "Não dá para desfazer.",
+  "roster.deleteForever.removes":
+    "São removidos do FreeDuet: as mensagens, o que os membros fizeram e passaram uns aos outros nesta conversa, os anexos, as mensagens salvas, os pedidos de aprovação e de login, as transcrições de chamadas e os pontos de controle, as linhas de registro e as notas de erros dos membros sobre essas rodadas. Perguntas que ainda esperam sua resposta e repasses não iniciados são cancelados.",
+  "roster.deleteForever.keeps":
+    "Não são removidos: backups e exportações, arquivos baixados, arquivos nos computadores dos membros (também cópias, quadros e anotações), as notas dos cadernos dos membros e o índice que o FreeDuet mantém delas, que podem citar o que você pediu, o registro de ordens simuladas do Dax, cujas notas também podem citar isso, páginas, documentos e slides da sua biblioteca, tarefas iniciadas daqui, o que a memória, as lições em vigor e as skills já guardam, e o que já foi enviado a um provedor de IA.",
+  "roster.deleteForever.log":
+    "O registro de atividades mantém suas linhas, e algumas citam texto das conversas, como uma tarefa que um membro deu a outro, uma pergunta que um membro fez a você, endereços da web, nomes de arquivos e comandos. O registro de comandos no computador também fica, se estiver ligado.",
+  "roster.deleteForever.older":
+    "O trabalho que um membro fez para outro antes desta versão pode ficar, se o FreeDuet já não souber a qual conversa pertence.",
+  "roster.deleteForever.confirm": "Excluir para sempre",
+  "roster.deleteForever.close": "Fechar",
+  "roster.deleteForever.done": "Excluídas para sempre: {count}.",
+  "roster.deleteForever.kept": "Mantidas: {count}.",
+  "roster.deleteForever.unclear":
+    "Partes do trabalho dos membros que não se distinguem do de outra conversa e foram mantidas: {count}.",
+  "roster.deleteForever.filesLeft":
+    "Alguns registros de trabalho dos membros ainda não foram removidos. O FreeDuet tenta de novo; os Ajustes avisam até sumirem.",
+  "roster.deleteForever.filesNoService":
+    "Alguns registros de trabalho dos membros não foram removidos: o serviço que os guarda não está configurado aqui, então o FreeDuet não pode removê-los agora.",
+  "roster.deleteForever.failed":
+    "Não foi possível excluir para sempre. Tente de novo.",
+  "roster.deleteForever.section": "Conversas excluídas",
+  "roster.deleteForever.stored":
+    "Conversas excluídas cujo texto ainda está armazenado: {count}.",
+  "roster.deleteForever.why.notFound": "Essa conversa não existe.",
+  "roster.deleteForever.why.package":
+    "Esta conversa vem com a instalação e permanece.",
+  "roster.deleteForever.why.shared":
+    "Outra pessoa está nesta conversa ou escreveu nela, por isso ela não é excluída para sempre.",
+  "roster.deleteForever.why.running":
+    "Um membro ainda está trabalhando aqui. Espere o trabalho terminar e tente de novo.",
+  "roster.deleteForever.why.approval":
+    "Há um pedido de aprovação aberto nesta conversa. Responda primeiro.",
+  "roster.deleteForever.why.routine":
+    "Uma rotina publica nesta conversa. Primeiro exclua ou mova a rotina.",
+  "roster.deleteForever.why.standingJob":
+    "Um trabalho permanente informa nesta conversa. Primeiro conclua.",
+  "roster.deleteForever.why.checkIn":
+    "Um acompanhamento periódico informa nesta conversa. Primeiro desligue.",
+  "roster.deleteForever.why.connection":
+    "Um telefone ou chat conectado usa esta conversa. Primeiro desconecte.",
+  "roster.deleteForever.why.noPairing":
+    "Esta instalação não consegue distinguir você do computador de um membro. Primeiro inicie o FreeDuet com o script de início.",
   "roster.searchLabel": "Pesquisar conversas",
   "roster.searchPlaceholder": "Pesquisar…",
   "roster.noLoadedMatch": "Nenhuma conversa carregada corresponde à busca",

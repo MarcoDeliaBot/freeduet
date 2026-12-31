@@ -10,6 +10,7 @@ import {
   skillTools,
   vendorNameOf,
 } from "../../db/schema";
+import { rememberRemovedSkill } from "../../freeduet/removed-skills";
 import type { StoreContext } from "./context";
 import { PluginRefusedError, type SkillActor, type SkillRecord } from "./model";
 
@@ -280,19 +281,33 @@ export function skillMethods(context: StoreContext) {
     },
 
     async uninstallSkill(slug: string, by: string): Promise<void> {
+      let takenFrom: string[] = [];
       await database.transaction(async (transaction) => {
-        await transaction
+        const deleted = await transaction
           .delete(pluginGrants)
           .where(
             and(eq(pluginGrants.kind, "skill"), eq(pluginGrants.ref, slug)),
-          );
+          )
+          .returning({ agentId: pluginGrants.agentId });
+        // A start writes a package skill again; it must not come back to them (FreeDuet, D492).
+        takenFrom = await rememberRemovedSkill(
+          transaction,
+          slug,
+          deleted.map((row) => row.agentId),
+          by,
+        );
         await transaction.delete(skills).where(eq(skills.slug, slug));
       });
       await recordAuditEvent(auditStore, {
         eventType: "configuration.changed",
         targetType: "skill",
         targetId: slug,
-        payload: { actor: by, change: "skill_uninstalled", skill: slug },
+        payload: {
+          actor: by,
+          change: "skill_uninstalled",
+          skill: slug,
+          ...(takenFrom.length > 0 ? { takenFrom } : {}),
+        },
       });
     },
 

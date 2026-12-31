@@ -43,11 +43,13 @@ import {
   type ApprovalRuleInput,
   type ApprovalStore,
   type ApprovalTeamSettings,
+  actionDigestOf,
   approvalAction,
   approvalPreview,
   currentApprovalContext,
   type HostCommandPolicy,
   parseApprovalContinuation,
+  shownArgs,
   withApprovalContext,
 } from "./types";
 
@@ -126,6 +128,8 @@ const executionAuthority = new AsyncLocalStorage<{
   approvalId: string;
   digest: string;
   owner: string;
+  /** D437: {@link ApprovalCandidate.shareAnswered}, as stored when the card was opened. */
+  shareAnswered?: string;
 }>();
 const validationProbe = new AsyncLocalStorage<{ action?: ApprovalAction }>();
 /**
@@ -133,6 +137,40 @@ const validationProbe = new AsyncLocalStorage<{ action?: ApprovalAction }>();
  * Anything with a side effect of its own (spending a one-time consent) must wait for the real run.
  */
 export const isApprovalRecheck = () => validationProbe.getStore() !== undefined;
+/**
+ * D437: whether the private-share question `share` needs no asking now, for a caller that asks it before
+ * the gate: the call is being carried out as allowed, and that very question (reader and text) was
+ * answered before its card was opened. Unlike {@link carryingOutApproved}, an execution needs the record
+ * stored on the card: who reads a hand-off is not part of the action's digest.
+ */
+export function shareAnsweredBeforeCard(
+  call: Parameters<typeof actionDigestOf>[0],
+  share: string,
+): boolean {
+  // The re-check sends nothing: it stops at the gate.
+  if (validationProbe.getStore() !== undefined) return true;
+  return (
+    carryingOutApproved(call) &&
+    executionAuthority.getStore()?.shareAnswered === share
+  );
+}
+/**
+ * D432: whether this call is an action the person already allowed, on its way out: the re-check before
+ * it, which stops at the gate and sends nothing, or its execution by `resume`, for exactly the action
+ * that was allowed (same person, same digest). A check that runs before the gate, and was passed before
+ * the card could be opened, is not asked again then. A call that differs in any part is not this.
+ */
+export function carryingOutApproved(
+  call: Parameters<typeof actionDigestOf>[0],
+): boolean {
+  if (validationProbe.getStore() !== undefined) return true;
+  const authority = executionAuthority.getStore();
+  return (
+    authority !== undefined &&
+    authority.owner === call.actorId &&
+    authority.digest === actionDigestOf(call)
+  );
+}
 class ApprovalValidated extends HeadlessToolSuspension {
   constructor() {
     super("The action was checked before execution.", {
@@ -1028,6 +1066,9 @@ export function createApprovalService(
                     approvalId: id,
                     digest: approved.actionDigest,
                     owner: ownerUserId,
+                    ...(request.action.shareAnswered
+                      ? { shareAnswered: request.action.shareAnswered }
+                      : {}),
                   },
                   () => dependencies.execute(approved),
                 ),
@@ -1101,16 +1142,27 @@ function permanentReason(error: unknown): string {
     return "the saved request no longer has a valid shape.";
   return "the app it needs is no longer available.";
 }
+/**
+ * One request as an answer carries it: each field named, so that nothing the record holds goes out by
+ * being there (D437). Never the action's digest, which beside the masked arguments let a short secret be
+ * found by guessing, and never an unmasked value.
+ */
 function publicApproval(request: ApprovalRecord) {
-  const { action, ...record } = request;
+  const { action } = request;
+  const masked = (value: unknown) => approvalPreview(value, 0, { whole: true });
   return {
-    ...record,
-    result: request.result ? { error: request.result.error } : null,
+    id: request.id,
+    status: request.status,
+    decision: request.decision,
+    createdAt: request.createdAt,
+    decidedAt: request.decidedAt,
+    completedAt: request.completedAt,
+    result: request.result ? { error: masked(request.result.error) } : null,
     action: {
       botId: action.botId,
       toolRef: action.toolRef,
       effect: action.effect,
-      scope: action.scope,
+      scope: masked(action.scope),
       threadId: action.threadId,
       // The owner's own call id, so the conversation can draw this request where the action was.
       toolCallId: action.toolCallId,
@@ -1118,16 +1170,16 @@ function publicApproval(request: ApprovalRecord) {
       // the signed run, never by a model), so that conversation can draw this same card under the hand-off.
       ...(action.askedIn ? { askedIn: action.askedIn } : {}),
       // Whole: the person decides from this, so it is never a cut copy. See `approvalPreview`.
-      args: approvalPreview(action.args, 0, { whole: true }),
-      target: approvalPreview(action.target, 0, { whole: true }),
+      args: shownArgs(action, { whole: true }),
+      target: masked(action.target),
       // What the server read about the messages a mail call names (mail-organise); absent for the rest.
-      ...(action.details ? { details: action.details } : {}),
+      ...(action.details ? { details: masked(action.details) } : {}),
       ...(action.policy
         ? {
             policy: {
               behaviour: action.policy.behaviour,
               source: action.policy.source,
-              reason: action.policy.reason,
+              reason: masked(action.policy.reason),
             },
           }
         : {}),

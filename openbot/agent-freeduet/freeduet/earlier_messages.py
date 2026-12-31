@@ -460,6 +460,11 @@ class Joined:
     def exhausted(self) -> bool:
         return any(getattr(tools, "exhausted", False) for tools in self._sets)
 
+    @property
+    def spent(self) -> bool:
+        """D475: read_skill was asked for far past its limit (skills.py)."""
+        return any(getattr(tools, "spent", False) for tools in self._sets)
+
     def definitions(self) -> list[dict]:
         return [definition for tools in self._sets for definition in tools.definitions()]
 

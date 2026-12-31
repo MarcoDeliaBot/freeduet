@@ -12,6 +12,7 @@
  * else confidently. Naming the parts costs the asking model a little effort and removes most of that.
  */
 
+import { createHash } from "node:crypto";
 import {
   DONE_WHEN_MAX_CHARS,
   readDoneWhen,
@@ -20,6 +21,7 @@ import { HANDED_OVER } from "@openbot/shared/handoff-markers";
 import type { GrantedTool } from "@openbot/toolkit/granted-tool";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { shareAnsweredBeforeCard } from "../approvals/service";
 import {
   type ApprovalGate,
   ApprovalRefusedError,
@@ -163,16 +165,57 @@ export function handoffTool(options: {
       const finish = readDoneWhen(written);
       if (!finish.ok) return DONE_WHEN_REFUSED;
       const doneWhen = finish.line;
+      /*
+       * TWO QUESTIONS, THE SHARE FIRST (D437), in the order a connector call asks them (`callTool`).
+       *
+       * Work handed to ANOTHER person's Bot carries the owner's private conversation to someone else,
+       * so the owner has to have allowed it. Checked before anything is sent; nothing is sent while
+       * it waits or after a no. Asked after the gate, it could not be asked at all once the gate had
+       * shown a card: both requests are kept under this run and tool call, so the share check could
+       * not open its own, and the allowed hand-off was never sent.
+       */
+      const gated = {
+        actorId: from.actorId,
+        botId: from.botId,
+        toolRef: `bot/${HANDOFF_TOOL}`,
+        effect: "delegate",
+        scope: parsed.data.bot,
+        args: doneWhen ? { ...brief, done_when: doneWhen } : brief,
+        target: { bot: parsed.data.bot },
+      };
+      const audience = await privateShare?.audienceFor(from, parsed.data.bot);
+      const content = [
+        parsed.data.task,
+        parsed.data.constraints,
+        parsed.data.expecting,
+        doneWhen,
+      ];
+      // Which question this is: who reads it, and what they read.
+      const share = audience
+        ? createHash("sha256")
+            .update(JSON.stringify([audience.kind, audience.id, content]))
+            .digest("hex")
+        : undefined;
+      if (
+        privateShare &&
+        audience &&
+        share &&
+        !shareAnsweredBeforeCard(gated, share)
+      ) {
+        const held = await sharePermission(privateShare, {
+          from,
+          audience,
+          origin: { kind: "private_conversation" },
+          content,
+          refused: "That handoff was not sent",
+        });
+        if (held) return held;
+      }
       if (approvalGate) {
         try {
           const approval = await approvalGate({
-            actorId: from.actorId,
-            botId: from.botId,
-            toolRef: `bot/${HANDOFF_TOOL}`,
-            effect: "delegate",
-            scope: parsed.data.bot,
-            args: doneWhen ? { ...brief, done_when: doneWhen } : brief,
-            target: { bot: parsed.data.bot },
+            ...gated,
+            ...(share ? { shareAnswered: share } : {}),
             continuation: currentApprovalContext(),
           });
           // A decided hand-off or a replayed result: the work was dealt with, so it is not sent again.
@@ -188,27 +231,6 @@ export function handoffTool(options: {
         }
       }
       /*
-       * Work handed to ANOTHER person's Bot carries the owner's private conversation to someone else,
-       * so the owner has to have allowed it. Checked before anything is sent; nothing is sent while
-       * it waits or after a no.
-       */
-      const audience = await privateShare?.audienceFor(from, parsed.data.bot);
-      if (privateShare && audience) {
-        const held = await sharePermission(privateShare, {
-          from,
-          audience,
-          origin: { kind: "private_conversation" },
-          content: [
-            parsed.data.task,
-            parsed.data.constraints,
-            parsed.data.expecting,
-            doneWhen,
-          ],
-          refused: "That handoff was not sent",
-        });
-        if (held) return held;
-      }
-      /*
        * Which turn of the person's this hop is made from, when it is their own live chat turn.
        *
        * Read here, from the signed run and the continuation the server holds, and never from
@@ -221,6 +243,8 @@ export function handoffTool(options: {
         from,
         target: parsed.data.bot,
         ...(request ? { request } : {}),
+        // D437: the send is tied to the reader the share check was about.
+        ...(privateShare ? { reader: audience?.id ?? null } : {}),
         envelope: {
           task: parsed.data.task,
           ...(parsed.data.constraints

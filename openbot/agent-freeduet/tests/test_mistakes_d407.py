@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from freeduet import iris_tools, lessons, mistakes
+from freeduet import agui, iris_tools, lessons, mistakes
 from freeduet.agui import RunInput
 
 D1, D2, D3 = "2026-12-21T09:00:00.000Z", "2026-12-22T09:00:00.000Z", "2026-12-23T09:00:00.000Z"
@@ -27,10 +27,10 @@ def rows(tmp_path, member="bookkeeper"):
 
 
 def test_three_notes_per_run_counted_by_the_server(tmp_path):
-    for _ in range(3):
-        assert note(tmp_path)["stored"]
+    for number in range(3):
+        assert note(tmp_path, correction=f"correction {number}")["stored"]
     with pytest.raises(mistakes.MistakeError, match="At most 3"):
-        note(tmp_path)
+        note(tmp_path, correction="a fourth")
     assert note(tmp_path, run="run-2")["stored"]  # another run has its own three
     assert len(rows(tmp_path)) == 4
 
@@ -169,3 +169,113 @@ def test_review_never_activates_a_lesson(tmp_path):
     assert json.loads(reply.text)["reached"] == []  # D435: named once
     assert not (tmp_path / "lessons").exists() or lessons.list_lessons(root=tmp_path) == []
     assert lessons.active_for("bookkeeper", root=tmp_path) == []
+
+
+# D476: a live turn noted one correction twice, in two wordings of `what`.
+def call_note(tmp_path, *, run="run-1", turn="u1", what="Passed a short draft to Wren",
+              correction='"Write it yourself"', member="bookkeeper", now=None, monkeypatch=None):
+    messages = [{"id": turn, "role": "user", "content": "Write it yourself."}]
+    given = RunInput(thread_id="thread-1", run_id=run, messages=messages, tools=[])
+    if now is not None:
+        monkeypatch.setattr(iris_tools.team_log, "now_iso", lambda: now)
+    reply = iris_tools.IrisTools(given, set(), member).call(
+        "note_mistake", {"what": what, "correction": correction, "confidence": "high"}
+    )
+    assert not reply.is_error, reply.text
+    return reply.text
+
+
+@pytest.mark.parametrize("again", [
+    '"Write it yourself"', "  write   IT yourself ", "\u201cWrite it yourself\u201d", "\u00abwrite it yourself\u00bb",
+], ids=["same", "spaces and case", "curly quotes", "angle quotes"])
+def test_one_correction_is_noted_once_in_a_turn(tmp_path, again):
+    call_note(tmp_path)
+    first = rows(tmp_path)[0]["id"]
+    reply = call_note(tmp_path, what="Gave Wren two lines that are Iris's to write", correction=again)
+    assert len(rows(tmp_path)) == 1 and f"Already noted as {first}" in reply
+
+
+def test_a_later_segment_of_the_turn_does_not_note_it_again(tmp_path):
+    call_note(tmp_path, run="run-1")
+    assert "Already noted" in call_note(tmp_path, run="run-2")  # a new segment is a new run, the same message
+    assert len(rows(tmp_path)) == 1
+
+
+def test_two_corrections_in_a_turn_stay_two_notes_and_a_repeat_spends_nothing(tmp_path):
+    call_note(tmp_path)
+    call_note(tmp_path)
+    assert "Noted as" in call_note(tmp_path, correction="The date is Friday")
+    assert "Noted as" in call_note(tmp_path, correction="And Via Nazionale")  # the repeat spent none of the three
+    assert len(rows(tmp_path)) == 3
+
+
+def test_the_same_correction_in_a_later_turn_or_on_another_day_is_noted(tmp_path, monkeypatch):
+    call_note(tmp_path, now=D1, monkeypatch=monkeypatch)
+    call_note(tmp_path, run="run-2", turn="u2", now=D1, monkeypatch=monkeypatch)
+    # a check-in the next day has no message of its own: the latest one of the person is still "u2"
+    call_note(tmp_path, run="run-3", turn="u2", now=D2, monkeypatch=monkeypatch)
+    assert [row["day"] for row in rows(tmp_path)] == [D1[:10], D1[:10], D2[:10]]
+
+
+# D483. The run input as the server sends it to a member with Intelligence off (server/src/copilot.ts: the standing
+# role first, then the thread's messages). AG-UI's UserMessageSchema requires `id`; the app and the eval runner
+# (evals/team/live.ts, `newUserMessage`) give each message a random UUID.
+def served(*asked, run="run-1", ids=True):
+    messages = [{"id": "standing-role:freeduet", "role": "system", "content": "You are Iris."}]
+    for number, text in enumerate(asked):
+        message = {"role": "user", "content": text}
+        if ids:
+            message["id"] = f"00000000-0000-4000-8000-{number:012d}"
+        messages += [message, {"id": f"a{number}", "role": "assistant", "content": "Done."}]
+    return agui.parse_run_input({
+        "threadId": "thread-1", "runId": run, "messages": messages[:-1], "tools": [], "context": [], "state": {},
+        "forwardedProps": {"openbotBotId": "freeduet"},
+    })
+
+
+def noted(given, what="Passed a short draft to Wren", correction="Write it yourself"):
+    reply = iris_tools.for_run(given, "freeduet", set()).call(
+        "note_mistake", {"what": what, "correction": correction, "confidence": "high"}
+    )
+    assert not reply.is_error, reply.text
+    return reply.text
+
+
+@pytest.mark.parametrize("ids", [True, False], ids=["as served", "no id"])
+def test_the_served_run_input_gives_one_row_for_one_correction(tmp_path, ids):
+    noted(served("Draft it.", "Write it yourself.", ids=ids))
+    assert "Already noted" in noted(served("Draft it.", "Write it yourself.", ids=ids), what="Gave Wren Iris's lines")
+    # a later segment of the same turn, under another run id
+    assert "Already noted" in noted(served("Draft it.", "Write it yourself.", run="run-2", ids=ids))
+    assert len(rows(tmp_path, "freeduet")) == 1
+
+
+@pytest.mark.parametrize("ids", [True, False], ids=["as served", "no id"])
+@pytest.mark.parametrize("later", [
+    ("Write it yourself.", "Write it yourself."),  # the same words again: one more message of the person
+    ("Again: write it yourself.",),  # as many messages, other words
+], ids=["more messages", "other words"])
+def test_a_later_message_is_noted_with_or_without_ids(tmp_path, later, ids):
+    noted(served("Write it yourself.", ids=ids))
+    given = served(*later, run="run-2", ids=ids)
+    if ids and len(later) == 1:
+        given.messages[-1]["id"] = "another-message"
+    assert "Noted as" in noted(given)
+    assert len(rows(tmp_path, "freeduet")) == 2
+
+
+def test_the_same_run_writes_one_row_even_when_the_key_differs(tmp_path):
+    first = note(tmp_path, turn="one")
+    assert note(tmp_path, turn="two") == {"stored": True, "id": first["id"], "again": True}
+    assert note(tmp_path) == {"stored": True, "id": first["id"], "again": True}  # no key at all
+    assert len(rows(tmp_path)) == 1
+
+
+@pytest.mark.parametrize("mode, waits", [("propose", True), ("apply", False)])
+def test_the_first_reply_says_what_a_note_is_and_offers_no_second_call(tmp_path, mode, waits):
+    if mode == "apply":
+        mistakes.set_mode("apply", now=D1, root=tmp_path)
+    reply = noted(served("Write it yourself."))
+    assert "Do not note this mistake again" in reply and "changes nothing yet" in reply
+    assert "more in this run" not in reply
+    assert ("waits for the person's approval" in reply) is waits  # D435: under "apply alone" it may not wait

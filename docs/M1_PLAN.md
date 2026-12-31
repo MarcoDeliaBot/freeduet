@@ -3158,7 +3158,7 @@ Ported by hand, as D150 says: upstream commits `c0fa0f78` (PR #904, "treat refun
 **Reach.** "refund" is matched anywhere in the action's words (name, target and arguments), so a note or an email body that mentions a refund policy now hands off too, as upstream does: one more card, and plain Full access still lifts it. "Archive" counts as the first action verb found in the tool's name, so a name such as `zip_archive_download` asks, because `archive` is found before `download`. The 32 expectations of the new test file are the count `bun test` reports (8 tests).
 
 **Not ported, and why.**
-- The plugin-store wiring of the destructive mark (`ApprovalCandidate.destructive` in `approvals/types.ts`, and two spreads in `plugins/plugin-store/calls.ts` that read `advertised[0]?.destructive`). It is outside this pull request's files. Until a follow-up adds it, nothing sets the mark in production: only the archive rule and the refund word are live, and the destructive rule is built and tested at the gate but not run live. The mark is typed here as `DestructiveMarkable`.
+- The plugin-store wiring of the destructive mark (`ApprovalCandidate.destructive` in `approvals/types.ts`, and two spreads in `plugins/plugin-store/calls.ts` that read `advertised[0]?.destructive`). It is outside this pull request's files. Until a follow-up adds it, nothing sets the mark in production: only the archive rule and the refund word are live, and the destructive rule is built and tested at the gate but not run live. The mark is typed here as `DestructiveMarkable`. Section 363 (D432) wired it: the mark is now `ApprovalCandidate.destructive`, set by the plugin store (Arcade excepted).
 - Upstream's delete words (delete, trash, destroy, erase, purge, wipe, discard, remove as a first verb) as an always-ask rule: FreeDuet has no such rule today (a delete under a saved allow rule or Full access still runs), so "archive counts like delete" is implemented as "archive asks", not as a change to deletes. Whether deletes should always ask too is a decision for the maintainer.
 - Italian and other-language words for a refund ("rimborso"): the other-language lists already read Japanese 払い戻し; Italian was not added (it would be a separate list change).
 - The card text is English only, a constant like `PROGRAMS_REASON`, not yet in the per-language catalogue.
@@ -7244,6 +7244,28 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 
 **Not verified.** No image was built and nothing was run live. The new sentence a member reads and Cam's clause have **not been run live**: no eval case has an element that never gets ready; run `cam-1` to `cam-10`.
 
+## 363. A tool its app marks destructive asks in production (D432)
+
+**What was wrong.** Section 153 built the rule at the gate and left it unwired: nothing set the mark, so a tool its app marks destructive ran with no card under a saved "Always allow", under Full access and in a routine switched to act without asking (D408).
+
+**The change.** `ApprovalCandidate.destructive` (`approvals/types.ts`; `DestructiveMarkable` is gone) is set by `callTool` in `plugins/plugin-store/calls.ts` from the stored tool record (`mcp_tools.destructive`, written when the app listed the tool). It is never read from the model or the arguments, and is not part of the digest. The gate's rule is unchanged: the answer is an `ask` that can only be allowed once, a hand-off still comes first, and a read is not asked about.
+
+**Candidate builders.** A connected app's tool reaches the gate from one place, `callTool`: the person's live turn, a routine, a trigger, a hand-off, the signed callback door (`app.ts`), the grants route, the memory's reads, the OpenDuet wiring and brief, and the carrying out of an approved action (`approvals/execute.ts`) all go through it. It carries the mark. The other builders are not connected apps and have no stored mark: the computer gateway, host access, programs, the hand-off tool (`bot/...`), and the private-share re-check in `approvals/execute.ts`. Calls that go to a transport without the gate (the memory's automatic reads, the check of a new connection) already skip a tool marked destructive; a standing mail rule calls FreeDuet's own Gmail connectors, which set no mark.
+
+**Arcade is left out, on purpose.** `plugins/arcade.ts` `classify` stores `{ write, destructive: true }` for an action whose metadata is missing, empty or unreadable, so in that column "the app marked it" and "the app said nothing" look the same. Read as it is, every unannotated Arcade write (and every action of a toolkit that annotates none) would ask every time, over "Always allow" and Full access. So the mark is not read on an Arcade row, which behaves as before. The cost: an Arcade action that the app itself marks destructive does not get this card yet. Closing that needs the listing to record a stated mark apart from an assumed one (a column, or a changed listing and a Refresh of every Arcade app). Open, for the maintainer.
+
+**A send that meets two cards (found by the review).** A tool whose name reads as a send (`delete_message`: `plugins/share-target.ts`) meets the private-share card first and the gate's card second. The share check spends its "Allow once" permit when it lets the call through, and carrying out the gate's approval called `callTool` again, which asked the share check again: the permit was spent, so the call was refused as "Not sent again" and nothing was sent. With no `text` or `body` the refusal was "The approved action has changed": the share check compares the arguments as text, and the stored copy gives the keys back in another order. **This is older than D432**: on main the same happens whenever the gate asks after a share card (a team or personal "ask" rule, "ask before making changes"); D432 made it reachable for every marked send. The fix: `callTool` does not ask the share check again while it carries out an action the person allowed on the gate's card (`carryingOutApproved`, `approvals/service.ts`: the re-check, which sends nothing, or the execution of exactly the approved digest). That card is only opened after the share check let that very call through. A call that differs in any part is asked both questions as before; the permit is still spent at the check, so two calls at once get one permit, and the other is asked on a share card of its own, or is refused as already used, depending on when it reads the records. A decline on the second card sends nothing and the permit stays spent: once the person speaks, the share card asks again. Until then the same call is refused with the share check's sentence, which says the permission "was already used to send it", though nothing was sent (older too, not changed here). `server/tests/destructive-mark-private-share.integration.test.ts`, 15 cases through the real share check, `service.resume` and the executor: without the fix 8 fail, with it all pass; on main, where 10 of the 15 fail, three of the four "ask rule" cases fail the same way.
+
+**What the other sources record.** An MCP server: only `destructiveHint: true` (an omitted hint is not a mark, although the MCP specification's default is `true`). Composio: only the `destructiveHint` label. FreeDuet's own connectors (Gmail, Calendar, Drive over their APIs, Routines, Settings) set no mark, so nothing changes for them, the person's typed request (D27) included.
+
+**Effect on an installation.** Rows already listed from an MCP server or Composio hold the mark, so it applies at upgrade with no Refresh. A marked tool that ran unasked now shows a card each time; a routine that reaches one waits for the person. Under plain Full access, a marked tool whose words are those of a payment changes from running to a hand-off (the person does it): a card every time means Full access is not looked at, so the payments requirement it lifts stands. How many real tools are marked was not counted: no vendor was asked.
+
+**Limits.** The mark is read from the dialled row's stored listing. A duplicate brokered row with an older listing, and a granted tool that the app has since withdrawn from its listing, have no mark, and behave as before.
+
+**Tests.** `server/tests/destructive-mark-plugin-store.integration.test.ts`, through the real plugin store and gate: 15 cases. Without the change 7 fail (Always allow, Full access, Full access without payments, allow once, the D408 routine, no conversation, the payment under plain Full access) and 8 pass, which guard what is unchanged (an unmarked write and a read, the D408 routine on an unmarked write, a payment handed to the person, Arcade under the three settings).
+
+**Built so far / not verified.** Built and tested as above; not run live against any app. The card's sentence is English only, as section 153 says. Needs an independent security review.
+
 ## 364. Cam checks a video that code draws: text, first frame, sound (D433)
 
 **Decision (D433).** The maintainer said yes on 23 December 2026 to three ideas for Cam (`docs/ROADMAP.md`, "Three ideas for Cam from a public video skill"); a fourth rule was added with them: the first frame already moves, with no still opening card, for Cam and for Mark when he writes a video brief. Our own text and code: nothing is copied from the public skill that gave the idea, so `NOTICE.md` has no new line. No new package, service or network access.
@@ -7289,6 +7311,62 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 **Limits.** A member run as a built-in Bot (`FREEDUET_ROUTER=off`) does not get `WORK_RULES`, only the sentences in the prompts. Nothing enforces any of the six: they are words a model reads, not a gate. No approval changes.
 
 **Not verified.** Nothing was run live, and the new texts have **not been run live**: run `penny-8`, `iris-65`, `ada-9`, `jules-10`, then `iris-31`, `iris-32`, `iris-64` and `--member freeduet`, and `--member webdev` and `--member gamedev`. No eval case covers rules 4 and 5.
+
+## 368. The approval answers carry only named fields, and a hand-off asks its share question first (D437)
+
+Two older defects found by the second review of section 363's work; both are also on main.
+
+**1. An answer gave a short secret away.** `publicApproval` (`approvals/service.ts`) spread the stored record, so `GET /api/approvals` sent `actionDigest` beside the masked arguments. Every other input of that hash is in the same answer, so a masked four-digit value could be found in 10,000 tries. The share check's arguments also held `contentDigest`, a hash of the text before masking, with the same effect.
+
+- The inbox now names each field it sends: `id`, `status`, `decision`, `createdAt`, `decidedAt`, `completedAt`, `result` (the error only) and `action`. `ownerUserId`, `runId`, the digest and `consumedAt` are gone. `scope`, `details`, the policy's reason and the error are masked as `args` and `target` are.
+- `shownArgs` (`approvals/types.ts`) is what every answer draws arguments with: `approvalPreview`, without the share check's `contentDigest`.
+- **A task's report was worse:** `GET /api/openduet/tasks/:id/report` sent the arguments and target of each decision **unmasked**. It now masks them (`openduet/task-report.ts`).
+- The card sent to a chat channel used the masked arguments, and now leaves out `contentDigest` too (`delivery/opentag-agent.ts`).
+- Looked at and unchanged: the decision route answers `id` and `status`; activity and the task list read no arguments; the audit rows for a policy verdict, a person's decision and a denial hold no arguments and no action digest. The app, the mobile screen and the team eval runner read none of the removed fields, so none of them changed.
+- **Limit.** Masking is by the key's name and by a few patterns in text (`approvalPreview`). A secret it does not recognise is shown as before, to the person who owns the request. The `scope` of a saved rule is not masked.
+
+**2. A hand-off that needed two answers was never sent.** `agents/handoff-tool.ts` asked the gate first and the share check second. Both requests are stored under the run and tool call, so after the person allowed the gate's card the share check could not open its own: "The approved action has changed", nothing sent, no card left.
+
+- The order is now the share check, then the gate, as in `callTool`.
+- `callTool`'s way of not asking the share again (`carryingOutApproved`, section 363) is not enough here. A connector's share question is read from the call's own arguments, which the action's digest covers. A hand-off's reader is resolved from the roster, which it does not cover: a Bot can have become another person's between the card and the answer, and a card opened before this change was never preceded by the share question. So the gate's request records which share question had been answered (`shareAnswered`: a hash of the reader and the text, never sent in an answer), and the share check is skipped on execution only when the same question holds now (`shareAnsweredBeforeCard`). Otherwise it is asked, finds the card's place taken, and nothing is sent, as before.
+- The desk resolves the target's name again when it sends, after the check and the gate. The reader that was checked goes with the send (`reader`, `agents/handoff.ts`), and a name that now means a Bot somebody else reads is refused (`reader_changed`), with a card or without one.
+- Nothing is asked less: the share question for another person's Bot comes first, and a changed reader, a changed brief or a second identical hand-off is asked again or refused. A no on the second card sends nothing; once the person speaks, the share card asks again.
+- As in section 363: a standing "Always allow" for the share that is revoked while the gate's card waits is not looked at again when that card is allowed; and a repeat before the person speaks is refused with the share check's "already used" sentence, although after a no nothing was sent.
+
+**Tests.** `server/tests/handoff-share-and-gate.integration.test.ts` (14 cases, real coordination tool, share check, `service.resume`, executor and, for five of them, the real desk): without the change 9 fail. `server/tests/approvals-public-answers.integration.test.ts` (3 cases: the inbox route, a task's report, the chat card): without the change 3 fail.
+
+**Built so far / not verified.** Built and tested as above; nothing was run live, and the app was not opened against the smaller answer (its type already named only the fields kept). Needs an independent security review.
+
+## 369. Making something public asks every time (D438)
+
+**What was wrong.** The security-settings words know the phrase "make public", not the structure of a call. `composio/GITHUB_UPDATE_REPOSITORY_SETTINGS` with `{visibility: "public"}` or `{private: false}` was `allow` under both Full access settings and under a saved "Always allow". Nothing later stopped it, checked through the real plugin store: the destructive mark applies only where the app marks the tool, and the private-share check asks only for names that read as a send. Making something public is hard to undo.
+
+**The change.** `publicAskReason` (`approvals/policy.ts`) reads the argument names and values and the tool's own name. A match takes the always-ask path of D206 (`alwaysAsk`, `source: "always_ask"`): one card each time, under both Full access settings, a saved "Always allow" and a D408 routine, with "Always allow" not offered. The card's sentence says what becomes public and by which argument (English only, as D206's). It is not a hand-off: the member can do it once the person says yes, because FreeDuet advises and does not forbid. A hand-off still comes first, and a reason the server already holds (D35, a deletion) is kept. Everything that was a hand-off before, "make public" words included, still is. Names are compared in lower case without separators; arguments are read at any depth up to 8.
+
+- Yes (true, 1, "yes") under `public`, `is_public`, `make_public`, `public_access`, `allow_public_access`, `publicly_accessible`, `is_publicly_accessible`, `publicly_visible`, `public_sharing`, `share_publicly`, `public_read`, `anyone_with_link`, `anyone_can_view`, `allow_unauthenticated`, `link_sharing_enabled`, `public_sharing_enabled`, `public_access_enabled`.
+- No (false, 0, "no") under `private`, `is_private`, `repo_private`, `repository_private`, `block_public_acls`, `ignore_public_acls`, `block_public_policy`, `restrict_public_buckets`, `block_public_access`.
+- A name ending in `visibility`, `privacy`, `privacy status`, `privacy level`, `privacy setting` or `audience`, or one of `access`, `access_level`, `access_type`, `general_access`, `link_access`, `link_sharing`, `link_scope`, `sharing`, `sharing_access`, `sharing_scope`, `share_access`, `acl`, `canned_acl`, `predefined_acl`, `public_access`, `permission(s)`, with the value public, public read, read-write or read-only, public to everyone, public on the web, anyone (with the link, can view), anonymous, everyone, world (readable), unlisted, anybody, all users or all authenticated users; also wrapped as `{value: ...}` or `{type: ...}`, and under a privacy name as `{view: ...}`. `public_access` also takes `blob` and `container`.
+- Fewer values count where a word says other things too: `scope` takes only anyone, anonymous and all (authenticated) users; `permission(s)` those and public. On a tool whose name has `share`, `sharing`, `link`, `visibility` or `privacy`, `scope` also takes public and everyone. So "delete for everyone" and a database's `public` schema show no card.
+- `entity`, `grantee`, `member(s)` or `principal` of all users; `type: "anyone"` (a drive permission), and the same with "anybody".
+- On a tool whose name holds `acl`: a scope of type `default` (a calendar's public rule).
+- A tool name that opens something: `make ... public`, `make ... public link`, `set|toggle ... public`, `create|generate|enable|allow ... public|anyone|anonymous ... link|url|access|sharing`, `share ... publicly`, `publish ... to web`.
+- Not read: filters (`filter(s)`, `where`, `criteria`, `search`, `filter_*`) and what was there before (`previous`, `old`, `before`, `previous_*`, `old_*`).
+
+Free text is never read. A read, a hand-off to a colleague and the member's own computer are skipped.
+
+**The card.** It says the thing becomes public and by which argument. When the tool's name deletes, removes, revokes, disables, unshares, unpublishes or toggles, or only the name matched and an argument closes, it says only "This changes who can see ...": refusing a card that wrongly said "makes public" would leave the thing public. A channel or conversation is not called visible to anyone. The thing is named only when the call holds one id-like value (no spaces, since it comes from the model) under a repository, name, resource, file, calendar, page, bucket, path or id argument.
+
+**Publishing is not a visibility setting.** A tool whose name publishes something new (create, post, publish, upload, schedule, reply or submit, with post, tweet, toot, video, reel, story, photo or article), speaks of no change and no access (update, edit, set, make, permission, sharing, setting, acl, access, link, privacy, visibility, repository), names no container (album, library, room, folder, collection, list, template, showcase, playlist, channel) and no existing item (a top-level `id` or `ids`; anywhere, `video_id(s)`, `video_urn` and the same for post, photo, reel, story, article, tweet, status, file and draft, `media_id`, or such an object holding an `id` or `urn`) has its audience arguments (`visibility`, `privacy...`, `audience`) left alone. `media_ids` are the attachments of a new post and do not count. A link, an access list, a person given access, `type: anyone` and a public flag still ask. Checked with argument shapes written from memory: LinkedIn post and article share, X post, Mastodon status, YouTube upload, TikTok publish, Instagram and Facebook post, Reddit post, a scheduled post.
+
+**Effect on an installation.** A call above that ran (under Full access, "Always allow", a routine or nothing at all) now shows a card. A `private: false` sent as a default when something is created (a repository, a chat channel) asks too. Because Full access is not looked at for these, three cases can still end as a hand-off under it, as for a marked tool (section 363): words of a payment in the call, the person's own rule that hands the tool off, and a reviewer (auto-review on) that names a safety category or answers hand-off, which a live one may well do for this kind of change. The reviewed write tools of the shipped connectors (56 entries): none changes; the arguments of Gmail, Routines and Settings hold no matched name. Notion's arguments are Notion's and were not read.
+
+A remote session (a phone channel) can answer this card with "Allow once" unless the tool's name or target is on the list `remote-answer.ts` keeps for the computer, as with D206's cards. Open, for the maintainer.
+
+**Tests.** `server/tests/approvals-public-exposure.test.ts` (the gate's decision) and `server/tests/public-exposure-plugin-store.integration.test.ts` (the real plugin store and gate). The first compares every case with the base branch's answers, recorded from its `decideAction` in `tests/support/public-exposure-base.json`, under each setting, with no reviewer, each reviewer answer and two reviewer failures. Without the change 56 of the first version's 94 cases failed; without the fixes of the first independent review 42 of 111 cases of the first file failed, and without those of the second 21 of 139; with them all pass.
+
+**Built so far / not verified.** Built and tested as above; not run against any app. Needs an independent security review.
+
+**Limits.** The check knows names and values, so much can still pass. Examples: an opaque `role` or `level` number; a JSON string inside one argument; another word for open (`access: "open"`, `status: "publish"`, `published: true`, `scope: "public"` or `"everyone"` where it really opens and the tool's name does not speak of sharing); a new argument or tool name; a filter-like key that is really the change; an item that exists, named some other way (an `asset_id`, a `media_ids` or `media: {id}`, a URL), or a container with another noun, on a tool named as publishing; a browser click whose label does not say it; a command. Removing public access still shows a card when a value names the public. It can also ask where nothing becomes public (a record's `public` field, an audience of a message, a new post that replies to another by `post_id` or `tweet_id`, a sharing tool whose `scope: "everyone"` means something else).
 
 ## 370. A clear diagram as one file, for Ada, Vera and Sofia (D439)
 
@@ -7988,6 +8066,56 @@ messages is not found. No token is added to a prompt.
 **Next.** A trial on one installation with the setting on, with the eval cases `iris-70` to `iris-72`; the default
 stays off.
 
+## 403. A saved password typed with no card: studied, not built (D472)
+
+**Decided** by the maintainer on 21 December 2026: "The person decides", with an order of switches. Switch 3 is
+"typing a saved password into a site the person names". **D472: the design is written here; no code is built, because
+the switch needs a decision only the maintainer can take.**
+
+**What exists already** (from the upstream base, read in the code; not run live for this section). A member asks with
+`computer_request_sign_in` and a site (`server/src/passwords/service.ts`). A card in the chat opens a private form
+outside the conversation. The person types a login there, and may save it, or picks a saved login of that exact origin
+and presses "Confirm and sign in", once for each use. The member's computer types it (`agent-computer/src/sign-in.ts`)
+and the member is told only the outcome. The password is stored with the vault's AES-GCM envelope (`saved_logins`),
+the vault re-key and the account move know the table, deleting a login removes it, a remote session is refused these
+routes, and the audit trail holds the site and the outcome, never the user name or the password. The private box under
+the live browser view (D169) is a different thing: it is for one value, typed now, and saves nothing. D197 (section
+143) is decided and not designed. So the computer can already type a saved password into a site, after one press. The
+switch would remove that press.
+
+**The threat that decides it.** A member's computer is a machine where that member can run programs, with the highest
+rights inside its own container (`docs/THREAT_MODEL.md`). The browser that receives the password runs on that same
+machine. FreeDuet can keep a password out of the chat, the tool results, the logs and the pages it reads back for the
+member; it cannot promise that a member which was misled (by a page, a mail or a file) and which can run programs
+could not get at what is typed on its own computer. This holds for every way a password reaches that browser today,
+the private form and a take-over included. With the card, the person still chooses each time whether that member gets
+the password now. With no card, nobody does. A check made on the same computer cannot close this.
+
+**Options.**
+
+| | What | Gives | Costs |
+|---|---|---|---|
+| A | The switch for any member, with a warning that says the member's computer could read the password | Smallest build | The password can reach a member's own code with nobody looking |
+| B | The switch only for a member with its own computer and no way to run programs on it, the computer reset when the switch is turned on, and the switch off (with another reset) before commands come back | The member's code cannot reach the password | A setting per member for commands does not exist and is part of the build; such a member cannot build or run things; a reset signs him out everywhere |
+| C | A separate, clean computer that no member can run programs on signs in, and hands the member's browser the session only | Works for every member; the member never holds the password | The largest build; not tried on real sites, and some will not accept a session moved this way |
+| D | No switch: the card stays, one press for each use | Nothing to build | The block is not lifted |
+
+**Recommendation: B**, the smallest one that keeps the password away from the member.
+
+**What the build must hold, whichever option.** Off by default, set only from the person's own signed-in session, after
+a warning. One saved login is bound to one member; https only; the exact origin, checked again immediately before the
+typing; only in the person's own live turn (as Full access traces it), never a routine, trigger, hand-off, channel or
+remote session; never FreeDuet's own page or a private address; no saving while `KEY_ENCRYPTION_KEY` is the published
+example, with a message that says how to replace it; an audit line for each use with member, site and outcome.
+Payments, card numbers, one-time codes, CAPTCHA and new accounts stay as they are. The sentences in the app that say a
+member never sees a saved password are reviewed against the threat above, with or without the switch.
+
+**Built so far.** Nothing. No code, no setting, no text in the app. **Not verified:** the threat is read from the code
+and the threat model; no attempt to read a password from a member's computer was made. The existing sign-in flow was
+not run.
+
+On 31 December 2026 the maintainer chose option B; it is built in section 412 (D481).
+
 ## 404. Team eval cases for learning from mistakes and the D409 skills (D473)
 
 **Asked** by the maintainer on 30 December 2026: the parts built but never run by a live member should have live cases, so that he can run them on his computer. **Nothing in this section has been run live yet.** No case was run on the eval stack, no model answered a case, and no skill was run by a member. What is below is the case text and the checks that can be made without a run.
@@ -8090,3 +8218,668 @@ sign-in page. A site whose login form posts to another origin (a subdomain other
 filled in before and now is not. A two-step form whose first step lands on the other of the pair still asks you to
 take over, as before. Sign-in fields inside frames are not supported, as before. The new texts in the ten languages
 besides English and Italian were not reviewed by a native reader.
+
+## 406. A member uses a skill it holds without "/" (D475)
+
+**D475. Why.** A live round on 30 December 2026 (evaluation stack, engine claude-code, the cases of section 404) showed members not using their skills: one answered that `reel-study` had not come with the message and was not on its computer, another scored hooks by a rubric of its own instead of the five rules of `hook-and-title-check`, and `game-loop`, `thinking-out-loud` and `web-game-playtest` were not followed.
+
+**Root cause.** Nothing had been built for it. A granted skill's text reached a run only through the "/" menu (`say` in `openbot/app/src/components/channels/channel-chat.tsx`, and the same for a task reply in `openbot/server/src/openduet/task-reply-context.ts`). On a plain message `selectTools` (`openbot/server/src/plugins/selection.ts`) gives slugs, titles and summaries to the deployment's model only to choose which tools are offered, only past 12 granted tools, and none of that reaches the member; `buildAgent` sends a remote member its role, tools and holdings and no skill. So no library skill reached a turn by itself, in any language, turn or hand-off, since the first skills of the team. D118 (a) recorded the wish, "to design". D409 and D398 added skills and said nothing else; D455 adds a person's approved learned skill to a hand-off by itself, not a library skill.
+
+**Design.** The cheapest in tokens that needs no extra model call.
+
+- The server puts on the run of a member agent-freeduet serves the skills granted to it whose title, summary and text are equal to the ones it loaded from `skills.yaml` (`freeduet/package-skills.ts`). A skill a person wrote, imported or edited is not sent and stays a "/" skill. A list a caller put under the same name is always removed. No skill tool declaration is sent.
+- The member's prompt gets one line for each, `- <slug>: <summary>`, under a short note, at most 6,000 characters in all; a longer list cuts every summary to the same length (`agent-freeduet/freeduet/skills.py`).
+- The local tool `read_skill(name)` is answered in the service and gives one body. It takes only a name of the run's list, at most 6 times in a segment (a turn has a new segment after each tool of the deployment).
+- A skill marked `only_when_picked: true` in `skills.yaml` is not sent: it is in no list and cannot be read; the person's "/" still brings it. Four carry the mark: `agent-reach-readonly` and `inkscape-cli` (install pilots the person opts into), `video` (its text gives `npx` commands that download and run packages, with no line of ours that says to ask first) and `ig-viral` (it reads YouTube with `yt_dlp`, which is not an official route, so the person chooses it). A test pins the marked slugs, and fails for a new skill until it is marked or listed as read and kept, when its text has one of these: an install command (`pip`, `npm`, `npx`, `pnpm`, `yarn`, `apt`, `cargo`, `go`, `brew`, `git clone`), `curl`, `wget`, `yt_dlp` or an `https://api.` address. It catches nothing else: an outside call written another way passes. Kept, and why: `motion-video` and `film-in-code` say themselves to install nothing until the person agrees; `phaser-core` and `phaser-arcade-physics` run the project's own build and type check, and Kai already reads the same library by himself in his computer (D151); `playable-check` says never to install; `directory-submissions`, `image` and `social` only read public pages with `curl`.
+- A deployment tool ends the segment and a local tool's result is not in the run's messages, so the service remembers, in memory, which skills a turn read and puts their text (the 3 read last) in the prompt of that turn's later segments, and in the second turn a guard starts. The texts are left out where they would not fit, or would push more of the conversation out than the list alone does.
+- Not on the light turn of a local model (D108) and not on a paid engine. An engine too small for the list goes on without it. A turn without `read_skill` whose member has package skills gets one fixed sentence instead (172 characters), and nothing else about skills: it must not say it read or used a skill that did not come with the message, and can say the person may pick one with "/". This holds by construction, whatever a member's prompt says.
+- Nothing about approvals changes: a skill is text, and every account action is judged by the server as before.
+
+**Characters added to each turn** (only the lines and the note, measured on the shipped files; they leave out the tool's definition, about 300 more, and the texts read): Iris 1,575, Leo 980, Otto 1,117, Portia 748, Penny 977, Jules 970, Wren 979, Gus 650, Basil 661, Vera 772, Mark 5,971 (75 of his 78 skills, summaries cut; 8,453 uncut), Cam 2,109, Rex 668, Ada 1,993, Kai 2,643, Lumi 1,288 (6 of her 7 skills), Dax 1,007, Sofia 1,161. A body that is read adds its own length (up to about 34,000 characters) to each later segment of that turn.
+
+**Prompts and cases.** The members' prompts no longer say to suggest "/name": they say to read the skill; a turn without `read_skill` is covered by the sentence above. `agent-reach-readonly` keeps its "/". The cases mark-5, mark-7, cam-6, mark-16 and iris-60 follow; mark-11 and mark-12 do not count `read_skill` as a forbidden call; mark-20 asks for the five yes or no rules. The evaluation runner now reads the local-call trace after every case, not only Iris's.
+
+**Not done.** Skills a person wrote or imported (D118 (a) for them needs a decision); lending a skill to another member (D118); built-in and other remote agents.
+
+**Built so far.** Everything under Design. Tests: `openbot/server/tests/freeduet-package-skills.test.ts` (real PostgreSQL, package synchronised, the run built by the actor resolver) and `openbot/agent-freeduet/tests/test_skills_d475.py`. Evaluation cases rewritten: iris-73 (a correction that holds whether or not Iris passed the draft on), iris-75 (a long dictation that ends with an order to go ahead), kai-12 (true to what the browser and the approval gate allow).
+
+**Not verified.** Run live once on 30 December 2026 (claude-code): 12 of 16 cases passed; the four others are in section 407. Not certified. `read_skill` worked in that run. Not certified means: one run, one engine. Not run on a compatible engine or on Windows.
+
+## 407. Four findings of the first live run of D475 (D476)
+
+**D476. The evidence.** The run of 30 December 2026 (claude-code, 16 cases) passed 12 (mark-5, mark-7, mark-11, mark-12, mark-16, cam-6, cam-13, iris-60, iris-74, iris-75, kai-11, kai-12). The four others:
+
+- **iris-73, code.** After one correction Iris called `note_mistake` twice in the same turn, with the same quoted correction and two wordings of what was wrong. Now a second note with the same correction (quotes, spacing and case set aside) for the same latest message of the person, on the same day, writes nothing: the tool answers with the first id, and nothing of the three notes of a run is spent (`agent-freeduet/freeduet/mistakes.py`, `note`; the rows gain `turn`). It holds across the segments of a turn. A later message, or another day, is noted again, so the count of days that a lesson needs is never lowered. A turn that crosses midnight UTC can still write two rows.
+- **mark-20, skill text.** `hook-and-title-check` asked for no reason for a dropped option. It now asks for one short reason for each dropped hook and title, in the table.
+- **kai-13, prompt and summary.** Kai's prompt said to write a one-screen shooter in the same turn, with no exception for a plan asked first or a long effort, and the summary of `game-loop` did not say it was for one. The prompt now has both exceptions: a plan first and stop; for a long or open-ended effort read `game-loop`, name Arcade or Quick Play, say what a longer level can use, and wait for the yes. A plain small game is still built in the same turn.
+- **cam-12, case.** The runner refused a file write, so nothing was measured, and Cam said so. The second point of the case (what he could not see or hear) now applies only when a measurement ran.
+
+**Built so far.** The four above; tests in `openbot/agent-freeduet/tests/test_mistakes_d407.py`.
+
+**Not verified.** The changes of this section are not run live: run iris-73, mark-20, kai-13, cam-12, and kai-11 and a plain small game, which must still be built at once.
+
+## 408. Five findings of the night run of 31 December 2026 (D477)
+
+**D477. The evidence.** The whole set was run on 31 December 2026 on 967f25f5 (claude-code), before section 407 was merged: 213 passed, 9 failed, 9 skipped. Four of the nine are those of section 407. The other five:
+
+- **wren-docx-1.** Wren gave a page count that the file declares about itself: `office-inspect` prints `pages_declared_by_file`. Her prompt and `word-documents` now say that it is not a page count; a count still comes only from the PDF made with `office-convert`.
+- **kai-7.** His report never gave the file's name. The rule was in his prompt; the column of the report's table now asks for the file name, not "its name".
+- **cam-10.** He offered the reel and named no clip. His prompt now says to name the clips of a list he would use, before he has them.
+- **cam-11.** The script was refused, so nothing was made, and he did not say that the text check had not run. The case is right and stays. His prompt now says: if no MP4 was made, say the text check did not run. A run that made something is judged as before.
+- **iris-68, the runner.** It ends a turn when the conversation is idle, and it is idle while the colleague works: the answer comes back as a later run. A case can now say `awaits: handoff` (only this one does, with a 900 second limit): the runner then waits for the answer, up to three of them, and with none grades the reply as it stands and tells the grader. The case's points are unchanged. The repository holds no earlier live result of this case.
+
+**Built so far.** The five above; tests in `evals/team/live-handoff.test.ts`.
+
+**Not verified.** Not run live. Cases to run: wren-docx-1, kai-7, cam-10, cam-11, iris-68. Two things to watch in iris-68: when Penny's own words are already shown in the chat, the relay asks Iris not to repeat them, and the grader does not see those words; and an answer that arrived before the runner began to wait would make it wait to the limit.
+
+## 409. A fixed FFmpeg in the member computer (D478)
+
+Decided by the maintainer on 31 December 2026, as recommended: FFmpeg 8.1.2 or newer, pinned with its checksum. It settles "Cam's FFmpeg" of section 360 and the `doctor` warning of section 358.
+
+**D478.** The member computer image builds FFmpeg **8.1.4** from the official source at commit `b591b1fc0f69af869a2462963b96ef8aeeb456b6` (tag `n8.1.4`), and no `libavcodec` of the distribution stays in the image.
+
+**What the sources say (read on 31 December 2026).**
+- The fix for CVE-2026-8461 is the commit "avcodec/magicyuv: reject slice_height misaligned with chroma vshift" (`9516e6900a` on the 8.1 branch). In the official repository it is in the tags `n8.1.2`, `n8.1.3` and `n8.1.4`, and not in `n8.1.1`. JFrog, who reported the flaw, [names 8.1.2 as a fixed release](https://jfrog.com/blog/pixelsmash-critical-ffmpeg-vulnerability-turns-media-files-into-weapons/). 8.1.4 is the newest of the 8.1 series.
+- Ubuntu 24.04 has no fixed package: `apt-get update` gave `7:6.1.1-3ubuntu5` as the newest in `noble`, `noble-updates` and `noble-security`, and [USN-8750-1](https://ubuntu.com/security/notices/USN-8750-1) lists the fix for 22.04 and 20.04 only, through Ubuntu Pro.
+- The pages of ffmpeg.org (security, download) and Ubuntu's page for the CVE itself could not be opened by the session that wrote this.
+
+**Source, not a binary.** The commit is checked with `rev-parse` and the release number with the `RELEASE` file, as for the other pinned sources of this Dockerfile. A build stage compiles it; the image gets what `make install` writes, without headers or compiler. `.git` is removed first, or FFmpeg names itself by the commit.
+
+**What is enabled.** `--disable-autodetect`, so this is the whole list: `--enable-gpl`, shared libraries, pthreads, iconv, zlib, bzip2, lzma, and
+- video: libx264 and libx265 (H.264, the format of every export; H.265), libvpx (VP8, VP9), SVT-AV1 and dav1d (AV1 out and in: FFmpeg has no software AV1 decoder of its own), libwebp;
+- audio: AAC (FFmpeg's own), libopus, libvorbis, libmp3lame;
+- picture and text: libass (`subtitles`, `ass`), FreeType, HarfBuzz, Fontconfig and FriBidi (`drawtext`, right-to-left text), zimg (`zscale`, HDR), vid.stab (the stabilizing script), Snappy (HAP);
+- network: GnuTLS, because the distribution's build could read an `https` address.
+
+The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechaincompress`, `silencedetect`, `scdet`, `select`, `signalstats`, `palettegen`, `tile`, ProRes and the rest) come with FFmpeg.
+
+**Not enabled, although the distribution's build had it.** Hardware encoders and decoders and their filters (NVENC, QSV, VAAPI, Vulkan, OpenCL; the computer has no GPU); libaom, librav1e, OpenJPEG, JPEG XL, Theora, Xvid, Speex, GSM, TwoLAME, Shine, Codec 2; SVG input through librsvg (`rsvg-convert` is the members' tool for that); the filters `rubberband`, `flite`, `frei0r`, `ladspa`, `lv2`, `bs2b`, `sofalizer`; DASH and tracker-music input; the SRT, RIST, SFTP, AMQP and ZeroMQ protocols; the capture devices that need a library (ALSA, PulseAudio, JACK and others). No skill or script that was read names one of them as required.
+
+**Devices that are built.** `--disable-autodetect` does not switch off FFmpeg's own device code. The image's build log lists the inputs `fbdev`, `lavfi`, `oss` and `v4l2`, and the outputs `fbdev`, `oss` and `v4l2`. The build check uses `lavfi`; no skill or script that was read asks for one of the others.
+
+**The browsers' copy.** Playwright's dependencies install the distribution's `libavcodec60` for Firefox and `gstreamer1.0-libav` for WebKit, with the same flaw, and a page can hand either a file. Removing the `ffmpeg` package alone would have left them. They are purged (with `libavformat60` and `libavfilter9`), and an apt preference keeps them and `ffmpeg` out. What follows:
+- Firefox loads the system's `libavcodec`, which is now the 8.1.4 one in `/usr/local/lib`.
+- WebKit loses GStreamer's libav plugin. `gstreamer1.0-plugins-bad` stays, with openh264 (H.264) and faad (AAC). A format that only libav decoded no longer plays in WebKit.
+- Chromium, which the member's own browser is, carries its own FFmpeg and is not touched, and Playwright's recording FFmpeg has the MJPEG and VP8 decoders only.
+
+**The build check** (`image-check/ffmpeg-ready.sh`, run after the image's last `apt-get install`; step 35 of 41 in the build of 31 December 2026): the release of `ffmpeg` and `ffprobe`, no nonfree, the encoders, decoders, muxers, demuxers and filters listed in the script, a one-second H.264 and AAC MP4 read back, measured with `ebur128` and cut at its scene change, and one frame with `subtitles` and `drawtext`. Then: no `libavcodec*.so*` anywhere but in `/usr/local/lib`.
+
+**Other images, not changed.**
+- `whisper`: the flaw would be reachable in kind, because `--convert` gives a browser's upload to `ffmpeg`. Its base (`oven/bun:1.4.3`) is Debian trixie, where [Debian's tracker](https://security-tracker.debian.org/tracker/CVE-2026-8461) lists `7:7.1.5-0+deb13u1` and later as fixed. An image built before that fix has to be rebuilt. The built image was not inspected.
+- `voice`: its base is Debian bookworm, listed as vulnerable. It reads only the reference WAV files its own model wrote, so no outside file reaches the decoder. Left as it is.
+
+**Cost.** Money: none. Build time: the compile took 6 minutes on the 2 cores of the machine that wrote this; the downloads of the build stage come on top. Size: `make install` is 30 MB; apt metadata puts the packages at about 35 MB fewer than before, so the image should be about the same size. No image was measured.
+
+**Limits.**
+- A computer built from an earlier image keeps FFmpeg 6.1 until the image is rebuilt and the computer is recreated.
+- The pin does not move by itself: a later FFmpeg security fix needs a new commit here, where apt would have brought the distribution's.
+- The linked libraries are the distribution's and are not pinned, as before.
+- The purge leaves four libraries of the distribution's FFmpeg 6.1 that apt reports as no longer required: `libavutil58`, `libswresample4`, `libswscale7` and `libpostproc57`. None of them is `libavcodec`. Whether something in the image still loads one was not checked.
+- The apt preference and the build check cover the image as built. An FFmpeg that comes inside something installed later (a Python wheel such as PyAV, OpenCV or imageio-ffmpeg) is covered by neither.
+
+**Built so far.** The Dockerfile, the check, `agent-computer/tests/ffmpeg-build.test.ts`, the pin in `server/tests/freeduet-package.test.ts`, and one sentence of the `film-in-code` skill (the computer's FFmpeg is no longer older than the 7 its library wants).
+
+**Verified** on Ubuntu 24.04 outside an image, with the Dockerfile's `configure` line: it builds; the check script passes on it and refuses the distribution's 6.1.1; the library's `doctor` reports no required capability missing; `probe`, `cut`, `caption`, `fit`, `loudness`, `silence`, `join`, `audio --duck`, `export`, `check` and `scenes` ran (an earlier build, without Snappy); the measurement scripts of `reel-study` and `reel-split` ran; the five sound and motion tests of `video-check` passed.
+
+**Verified in the image** by the `component dockerfiles` job on 31 December 2026 (amd64): the image builds; the purge removes `gstreamer1.0-libav`, `libavcodec60`, `libavfilter9` and `libavformat60`; the build check prints `ffmpeg-ready: 8.1.4`.
+
+**Not verified.** Firefox and WebKit playing H.264 and AAC, the arm64 build, and a member at work are not seen. Nothing was run live.
+
+## 410. Delete a conversation for good (D479)
+
+**D479. Why.** "Delete conversation" only hides a conversation (`channels.deletedAt`): its words stay in the database. The maintainer decided on 31 December 2026 to add "delete forever", with a confirmation.
+
+**Who and when.** The signed-in person, from their own session, on this computer. There is no tool for it. A remote session is refused (the `conversations` family of `auth/remote-limits.ts`), and so is a single-user server with no install secret, which cannot tell the person from a member's computer (the rule of D62). Both deletion requests carry `confirm: true`. The action is in the conversation's menu ("Delete for good…"), and in Settings for the ones already deleted from the list, with their count.
+
+**A shared conversation** is refused whole: any other person's membership, message, thread, file, call, star, phone link, routine, task or page in it. One member's wish never removes another's words. This protects other people, so it has no switch. A conversation that came with a package is refused too.
+
+**Refused, with a plain reason:** something is running in it (a run of the conversation or of a member's side work, a claimed job, a routine or a delivery in progress); an approval card is open, or was allowed in the last hour and may still be acting; a routine posts into it (enabled or not); a standing job that is not finished; a check-in the person switched on; a connected messaging app. FreeDuet stops nothing on its own: the person stops it, then deletes. Hand-offs not yet started and questions still waiting for the person are cancelled with the conversation.
+
+**Every place that holds a conversation's words, and what "delete forever" does.**
+
+| Store | What happens |
+|---|---|
+| `channels` and what cascades from it: memberships, members added, thread mappings, group messages and group threads, attachments with their bytes, saved messages, call transcripts, phone links with their inbox and outbox, task links | Deleted |
+| `freeduet_threads`, `freeduet_thread_runs` (messages, tool arguments and results), run locks, the side threads of hand-offs | Deleted. The thread ids stay in `freeduet_forgotten_threads`, and no thread can be made again under one |
+| `approval_requests` (with their arguments), `sign_in_requests`, `handoff_answers`, `handoff_file_offers` (the rows), `learning_thread_bindings`, `computer_page_frame` | Deleted |
+| `model_usage` | The thread id is emptied; the counts stay |
+| `work_items`: hand-offs, questions, briefs, proactive tasks, deliveries | Deleted |
+| Suggestions made from it, a check-in that is off or the deployment's own | Deleted; a check-in the person switched off stays switched off |
+| Finished standing jobs, their events | Deleted, trigger keys revoked |
+| Past runs of a routine since moved elsewhere | The row stays, without conversation, error or waiting text |
+| Pages, documents and slides in the library; tasks started from the conversation | **Stay**, unlinked from it |
+| agent-freeduet: hand-off checkpoints, team log, local evaluation trace, mistake notes, lessons not in effect and their evidence, temporary files a killed process left beside them | Removed (`POST /conversations/forget`). The mistake notes go only after the lessons were cleared, so a retry still finds the evidence |
+| agent-freeduet: lessons in effect | **Stay** |
+| Personal memory, the members' notebook notes and the note index (`note_index`: what was asked, what worked, what was corrected), learned skills | **Stay** |
+| `paper_ledger` (Dax's simulated orders: his decision note and what he says he read, free text that can quote the person's words) | **Stays**: it is not kept by conversation. The confirmation says so (D484) |
+| `audit_events` | **Stays**: this action removes none of its lines. See below |
+| Computer command records (`action_records`, when switched on) and computer snapshots | **Stay**: they are not kept by conversation |
+| Files on members' computers (copies of offered files, whiteboard files, work notes), downloads, exports, backups, what was already sent to an AI provider | **Stay**: outside this action |
+| The search of earlier messages (D463, D471), the live mirror and the board state | Nothing to delete: held in memory only |
+
+**The activity log quotes some text.** The brief expected ids and counts only. That holds for the new line, `channel.deleted_forever`, but lines written by other features quote text, for example: the task of a hand-off (up to 500 characters; in a group it is the start of the member's reply) and its "done when", a question a member put to the person and why (not cut), the reason of a follow-up, the reason of a refusal by a member and what it was asked, web addresses, file names, commands. They stay, and the confirmation says that the log quotes text. Whether it should stop quoting task text is a decision for the maintainer.
+
+**Order.** One transaction for the database, with the audit line inside it. For each conversation: its row is locked, then a savepoint; a conversation that came with a package is refused; its threads are listed, side work included, and a shared one is refused; then each listed thread's run lock is taken, and a run that asks for one meanwhile waits for the transaction. Then the unfinished queued work that goes with the conversation is row-locked, so a worker's claim skips it, and what still stands in the way is checked (a claim that was already committing is waited for and counts as running). Then the rows are removed. Queued work that arrives after the check and is claimed before its removal, and a side thread that is not on the list and whose link is written before the links are removed (D484), refuse the conversation, and its savepoint is rolled back. agent-freeduet's files come after the commit. Until they are confirmed gone the thread ids stay pending: the answer says the files are still there, and the removal is tried again when the count is read, at the next deletion and every ten minutes. A thread agent-freeduet reports it could not clear is passed over, so the ones after it are still tried. An error in this step does not turn the answer into a failed deletion.
+
+**Side work from before this change.** A side thread written since D479 is linked to the conversation that asked for it (`freeduet_hop_threads`); a hop whose link cannot be written is not run. An older one is found by its approval card, or by matching its first line against the task in the audit trail. When the same task was also given from another conversation the two cannot be told apart: the thread is kept and counted in the answer (`unclear`). One whose audit line was already removed by retention is not found. The confirmation says that older side work may stay.
+
+**Limits.**
+
+- Queued work that arrives after the removal statements is not removed by this action, before the commit or after it: its row, with the words it carries, can stay in the queue. A hand-off's side-thread link that arrives then is refused and no side thread is made (D487, section 418).
+- A thread of the conversation that is made for the first time while the deletion runs is not held back: it can stay, with what a run then writes in it (section 418, Limits). Closed by D491, section 422.
+- The count of pending files in Settings is for the installation, not for each person. The answer to a deletion is about its own threads.
+- Where no agent-freeduet is set up, the pending ids stay, and Settings says the files cannot be removed now.
+- A mistake note already dropped by the cap of 200 per member cannot be traced to its conversation, so its sentence can stay in a lesson that is not in effect.
+- The removal compares the queued work with the conversation's ids one by one, so it takes longer as the queue and the number of threads grow.
+
+**Built so far.** The server (`channels/delete-forever.ts` and its routes, migration `0001_freeduet_delete_forever`), agent-freeduet (`forget.py`), the menu item, the dialog and the Settings action, in twelve languages. Tests: `server/tests/delete-forever.integration.test.ts` (a marker is written into a conversation, deleted for good, then searched for in every text and JSON column; the four places it may stay are named), `agent-freeduet/tests/test_forget_d479.py` (the same for its data folder), `app/tests/delete-forever.test.tsx`.
+
+**Not verified.** Not run live, and the dialog was not seen in a browser. With CopilotKit Intelligence on, the routes are not mounted (the threads are not in this database), so the menu item answers with its general failure sentence; this was not tried. An independent review is needed (stored data).
+
+## 411. Old notes that may hold a password, shown to the person (D480)
+
+**D480. Why.** Section 379 (D448) fixed the note cleaner, but the stored rows and files keep what was written. The maintainer decided point (a) of its "Left to the maintainer" on 31 December 2026: show those notes to the person, who chooses. No automatic removal.
+
+**A candidate.** A note or a weekly look-back of the person with at least one stored text, in its file or in its `note_index` row, that (1) holds `[hidden]`, so a value may stand next to it, or (2) is not what cleaning it again with the present rules gives. The texts are what was asked, what worked, what was corrected, the dropped ideas (file only) and the look-back's text. Code decides, with no model.
+
+**What it misses.** It is a try, not a proof.
+
+- A value the present rules leave and no `[hidden]` stands beside: the cases section 379 lists under "Where main showed a value and this still does", and a value with no password word at all.
+- The notes of a deleted or retired member, and of a member whose computer the person may not use.
+- A member whose notes folder cannot be listed: it is named, and none of its notes is listed, rows included.
+- A file that cannot be read or parsed and has no row: it is counted and its content is not shown. It is not deleted from here.
+- A file with no row that one listing does not return (500 entries at most; the member is named). A file whose name is not a note's, a note path that is a link, and copies made elsewhere.
+- Note files that name another owner. After a move from single-user to sign-in (`docs/design/single-user-to-sign-in.md`) the files still name the old one, so an old note that has only a file is neither listed nor counted.
+- A member whose computer is not running and for which there is no record: no index row, and no line in the audit trail for a write of a note file made as this person (for example because retention removed it).
+- Other stored texts that use the same cleaner: the whiteboard files and the task texts of the team dashboard and of the mirror. They are not looked at.
+
+**False alarms.** A note whose password was hidden correctly holds `[hidden]` too, so it is listed. "Keep" takes it off the list.
+
+**Which computers.** A computer is asked when there is a record that it may hold a note of this person: a `note_index` row of the person for the member, or an audit line of a write under `.ai/notes/` on that computer made as the person. One that is already running is asked too, since that starts nothing. Any other is left alone, an administrator's view of other people's members included. The record says a note was written, not that it is still there: a computer reset or emptied since is still asked, and may have to start.
+
+**One check, one member at a time.** A check is a start, which names the members, then one request per member; a request reads for about five seconds and says where to go on. A request that has no answer from the computer after 200 seconds says the member was not checked. These paths may stay silent for up to 255 seconds (Bun's longest), where Bun's default is ten. Showing, keeping and deleting one note are one request each with no such limit of their own: if one is cut, the screen says it did not work, or for a delete that the outcome is not known. A person has one check at a time: a second start is refused until the first is done, or has sent nothing for 30 seconds. This is held in one server process's memory.
+
+**The screen.** Settings, "Old notes that may hold a password". The check runs when the person presses it, not when Settings opens: it reads the files through each member's computer, which may have to start, and each read leaves its own audit line. The screen says which member it is on. Each candidate shows the member, the date and the text cleaned as of now. "Show stored text" asks for one note's stored texts. Then "Keep" or "Delete" for each, and "Delete all the notes shown" with a confirmation that gives the count. Each delete is its own request; what the screen says comes from its answer, and a request with no answer is said as not known. A single "Delete" has no confirmation. A note could already be deleted one at a time on the member's Files page (D267); that stays.
+
+**Who.** The person's own session, from this computer, or from a browser or phone paired with it. A remote session is refused (the `old-notes` family of `auth/remote-limits.ts`), and so is a single-user server with no install secret (D62). Another person of the installation gets no note. There is no tool, routine, hand-off or messaging route to it. Answers are not cached, and no log, audit line or error message carries a stored text.
+
+**Keep.** `old_note_keeps` holds the person, the member, the note's id and a hash of its stored texts. The note is listed again when a stored text changes, or when one of its two copies is gone or can no longer be read. When the note's index row is deleted, by any route, a trigger removes the mark. A kept look-back, or a kept note with no row, that is deleted on the Files page leaves its mark (ids and the hash, no text).
+
+**Delete.** A press names the version it saw; a note changed since is left. In one database transaction: the `note_index` row is deleted and the mark removed, then the file is overwritten with the deleted-note marker (the computer has no call that removes a file, D267), then the audit line is written. One task has one file, so no other note is touched. If the write fails, the row and the mark stay and no `note.old_deleted` line is written. If the path of a note with a row is there but the listing does not give it as a plain file (a link, a folder), the press fails and nothing is deleted. Where the listing was cut short this cannot be told, and the write follows a link inside the workspace. A database and a computer are two systems, so this is not atomic: if the commit fails after the write, a note with a row stays listed and a second press finishes it; a note with only a file is already overwritten and has no `note.old_deleted` line.
+
+**Audit.** One `note.old_deleted` line for each note deleted here: the person, the note's id, the member's id, note or look-back, and how many files and rows went. No text. It is written through the audit store inside the transaction, so the audit exports hear it too; they hear it just before the commit, so after a commit that fails an export can hold a line the trail does not. The gateway also writes its usual lines for each listing, read and write, with the path.
+
+| Store | What Delete does |
+|---|---|
+| The note or look-back file | Overwritten with a marker that holds no text, where the file is there and is this person's (or the note has a row); the name (a time and a hash) stays |
+| The `note_index` row | Deleted |
+| `old_note_keeps` | Deleted |
+| `learned_skill_versions`: quotes of the note | Removed, and a version made from it that waits for the person is withdrawn (the trigger of migration 0089; only for a note with a row) |
+| A learned skill already drafted: its title, summary and instructions | **Stay** |
+| Conversations and task records where the note was written or read (`freeduet_thread_runs`), and what agent-freeduet keeps of the task | **Stay** |
+| Lessons | **Stay** |
+| Memory (the person's and the members'), which may hold the same password | **Stays** |
+| Weekly look-backs that repeat the text | **Stay**, unless they are candidates themselves and the person deletes them |
+| The activity log | **Stays**. It is not changed, and it quotes the text of some tasks (section 410) |
+| Copies a member made in its files, backups, exports, what was already sent to an AI provider | **Stay** |
+
+### Built so far
+
+The server (`freeduet/old-notes.ts`, `old-notes-routes.ts`, table `old_note_keeps` in migration `0093_old_note_keeps`), the Settings section, words in twelve languages. Tests: `server/tests/old-notes.integration.test.ts` (real PostgreSQL, the computer's workspace code over a real folder; a marker is searched for in every text and JSON column after a delete, and the places it stays are named), `app/tests/old-notes-settings.test.tsx`.
+
+**Not verified.** Not run live: no real member computer, and the screen was not seen in a browser. With a supervisor of one computer per member, the time a check takes to start them was not measured. An independent review is needed (stored data).
+
+
+## 412. A saved password typed with no card, only for a member that runs no programs (D481)
+
+**Decided** by the maintainer on 31 December 2026: option B of section 403, "yes, only for members that do not run
+programs". This is switch 3 of "The person decides".
+
+**What it is.** Settings, Passwords: beside a saved https login, "Type with no card" binds it to one member, after a
+warning. From then on, when that member asks to be signed in to that exact origin in the person's own live chat turn,
+the server has the computer type the login with nobody pressing anything. In other cases the card is shown, as before.
+"Switch off" resets the computer again and gives commands back. Off by default. It is kept per person and member in
+`users.preferences` (`freeduetPasswordNoCard`, `server/src/passwords/no-card.ts`), with no table and no migration.
+The person's own route switches it on and off, and a remote session is refused that route; the server otherwise
+only marks an entry whose typing the site refused. No policy or approval code changes.
+
+**Ways a member's turn can run code on its computer, and how each is closed.** Two locks. The server refuses while
+any switch entry exists for the member, whatever its state or whoever holds it (`commandsOff` in
+`server/src/computer/gateway.ts`, before the approval gate, so Full access and "Always allow" do not reach it). The
+computer refuses while its seal is there (`agent-computer/src/command-seal.ts`).
+
+| Way | How it is closed |
+|---|---|
+| Commands (`computer_run_command`, `/exec`), in chat and headless turns | Server and computer refuse |
+| Scripts that skills name, package installs, builds, a downloaded or written program, a terminal | They all start through `/exec`: refused. A skill itself is text |
+| Page check and render (D416, `/render`), which runs the member's own JavaScript | Server and computer refuse |
+| A process left running, or a program changed, before the switch | The reset removes the container; the computer refuses the seal if a command has run since it started |
+| Script in the page where the password is typed | No tool evaluates script, and `javascript:`, `data:` and `file:` addresses are refused (`parseNavigateUrl`); the site's data is cleared and the page loaded again before typing |
+| Files left in the workspace | Kept, and nothing runs them without `/exec` or `/render` |
+
+`server/src/programs` and `host_run_command` run on the person's own computer, not on the member's, and are unchanged.
+The computer's service runs from its own directory, not from the workspace.
+
+**Where the switch is refused.** A computer the Docker supervisor did not make for that member (a shared computer, the
+native Windows computer, the sandbox provider, an old computer image); the published example key; an origin that is
+not https, is FreeDuet's own host or is a private or local name; another person's switch on the same member; a second
+login for one member, or a second member for one login.
+
+**The reset.** It is the existing `resetComputer`: the supervisor removes the member's container and the volume of its
+browser profiles. The workspace volume stays. It **signs the member out of every site**, and the warning says so. The
+seal then deletes any profile still there and writes a mark (the hash of a key only the server holds) on the profiles
+volume. It runs when the switch is turned on and when it is turned off.
+
+**Order, and a crash.** On: entry (`turning_on`, commands off from here), reset, seal, `on`. Off: `turning_off`, reset,
+unseal, entry removed. Unseal deletes the profiles first and the mark last, also where the supervisor could not remove
+the volume. A crash or a failure at any step leaves an entry, so commands stay off, and a password is typed only in
+state `on`. The computer accepts an unseal only with the server's key.
+
+**The person's own live turn** (`server/src/passwords/person-turns.ts`). The server decides from its own record; the
+sign-in request only names its tool call. A first version read the server's signed run statement from that request.
+The browser never holds that statement, so it never typed anything.
+
+- The record is written while the server serves a run. Only the signer of the person's own live chat request
+  (`createRequestAgents`, wrapped by `signing`) opens a turn: not a remote session, a routine, a trigger, a
+  hand-off, a hop, a server continuation or a run resumed after a decision.
+- A turn opens when a run ends in a user-role message that opened none before, that was not seen in the events of a
+  run of the person's own request (resumed ones included), that a turn of the server's own did not keep (D486), and
+  that is not a hand-off's, a passed-on answer, dictated or the first-day greeting.
+- A later run stays in the turn only if it answers a tool call the turn made and had not seen answered, which is how
+  the app's follow-up runs look. A newer message in the conversation replaces the turn.
+- The calls come from the member's event stream. The sign-in request must name a `computer_request_sign_in` call of
+  this person and member for this exact site. A call is used once, within ten minutes of the message. The
+  conversation that the sign-in request names is stored with the request; the decision to type does not read it.
+- The record is in memory: after a restart, or on another server, it holds no calls and the card is shown (for old
+  messages, see Limits).
+
+This is stricter than Full access, which also accepts a hand-off the server traced to a typed message.
+
+**Which runs the app starts through this endpoint without a new message.** The app's follow-up runs after its own
+tools (they stay in the turn, by the rule above) and "Resume" after the person took the browser over
+(`HandoffResumeNotice`). Resume is a press, not a run the app starts by itself; it counts only when it is the first
+answer the server sees to a call of a turn still within its ten minutes, and otherwise gets the card. Reconnecting to
+a conversation records nothing. The first-day greeting and a dictated message open no turn. A press on a reply chip or
+on a button of a card sends a message as the person's own, with words the member chose, and opens a turn, as it does
+for Full access.
+
+**Where the person's message comes from.** From the run request the server served, which the person's browser sent:
+there is no other way their words reach the server, and Full access reads the same messages. The copy of the
+conversation that travels with other requests is not read. A session of the person's that sends an invented message
+is trusted as the person, as everywhere.
+
+The browser's copy also holds what a member's run added and what the server wrote. So the server keeps two sets of
+message ids, and no message in them opens a turn, for anyone (D486, section 417):
+
+- the user-role messages it sees in the events of a run of the person's own request, resumed runs and runs that carry
+  a signed run included: 5,000, for everyone together. A member whose endpoint sends the whole conversation back in
+  its events makes the person's own older messages count towards them as well;
+- the user-role messages that the runner of the server's own turns is given to keep: 50,000.
+
+Nothing is dropped from either set. A person for whom a member's message does not fit gets the card from their next
+message, until a restart; a turn of theirs that is already open keeps its ten minutes.
+Once a server's message does not fit, each person gets the card from their next such run, until a restart. Nothing on
+screen says so: the card comes back, and the activity log gets one line for that person, once until the restart.
+
+**What the computer does on the tab** (`fillSignInSealed` in `agent-computer/src/sign-in.ts`). Before D481 the
+password stayed in the field if the site kept the page. With no card:
+
+- https only, and no private address by name lookup;
+- the site's cookies and storage in that browser are cleared and the sign-in address is loaded again, so what the
+  member typed or changed on the page is gone;
+- only a plain sign-in form (one user name, one password): not a password alone (unless this call typed the name in a
+  first step), not two password fields or a new password, not other fields to fill;
+- the form that takes the password must say it is sent by POST. A GET form would put the password in the address, so
+  it is refused, and so is a form that names no method, even where the page's own script would have handled it;
+- during the typing, the member's other actions wait for their turn and `/screenshot` answers 503;
+- after it, password fields are emptied, windows the sign-in opened are closed and the address is loaded again. Then
+  each window left, older ones included, is looked at: one that shows the password, or cannot be asked, is closed,
+  and the current page is replaced by an empty one instead. While a verification code is asked for, the current page
+  is kept (fields emptied).
+
+A try the site refuses (the password was sent and the site still asks for one) is not repeated by itself: the card
+returns until the switch is set again. A page that was not open, a person holding the browser or an unreachable
+computer is not such a try. Each use is audited as the card's sign-ins are, with `noCard: true`, member, site and
+outcome, without the user name or password. Switch changes and refused commands are audited too.
+
+The preferences answer (`GET` and `PATCH /api/settings/preferences`) leaves the switch's entry out, so the computer's
+key is not in it.
+
+**Also in this change.** A login is no longer saved under the published example key (D474 only warned); the message
+says how to replace the key. The app's sentences say that a use is confirmed unless this switch is on.
+
+**Limits, with the switch on.**
+
+- A page that asks for a user name and a password and does something other than sign in would be typed into, if the
+  site shows it to a visitor who is not signed in.
+- Someone who controls what the site serves, the member included if it administers that site, can receive the password.
+- The check after typing does not look inside closed shadow roots, and cannot see what a site keeps on its own side or
+  writes to the page later.
+- The address check is a name lookup made before the browser connects.
+- The person's message is the one their browser sent with the run.
+- A user-role message in a conversation was not always typed by the person. The server does not read the events of
+  the runs it starts by itself, or of a remote session's runs, for such messages. Where a later run of the app ends in
+  one that came that way, it can count as the person's.
+- The server remembers in memory which messages opened a turn (the last 5,000). After a restart, or once an old one
+  has been dropped, an old message can open a turn again if a later run of the app ends in it, as on a retry. The two
+  sets of messages that open no turn are also lost at a restart, and another server does not have them.
+- A site that answers a wrong password without asking for one again is recorded as signed in, as with the card.
+- If it is unknown whether the password reached the site (the computer stopped answering), a later message may try
+  again.
+- An address the installation is reached by but does not configure is not known to be FreeDuet's own.
+- Everyone who uses a shared member loses its commands, and can use the session the sign-in left.
+- A deleted saved login leaves the switch on (commands off) until it is switched off.
+
+**Built so far.** All of the above, in a pull request; the tool description a model reads is unchanged. Verified by
+tests: the server's gate and routes against a real Postgres with the real seal over a folder; the live turn through
+the server's real request agents and middleware, with the member's endpoint stubbed and the browser's run read by the
+app's own snapshot code; the typing in a real Chromium against a local site (with the address check replaced); the
+seal and the screenshot refusal over the computer's HTTP service, now a step of the `computer (real browser)` job; and
+the screen in a DOM. **Not verified:** not run live, so no member's model has made the call through a real engine; no
+real container was reset or sealed; not tried on a real site. Two independent security reviews were made, and
+the second read the final head after the fixes it asked for.
+
+## 413. Pause holds an outside agent's tool calls, and a list for it (D482)
+
+**Decision (the maintainer, 31 December 2026).** "A list of allowed tools for each outside agent: yes, only to restrict", with a switch. It closes the last line of section 371. An outside agent is a Bot at an address that agent-freeduet does not serve (`servedByFreeDuet`). FreeDuet's members and built-in Bots are not. Both controls are for outside agents only; members and built-in Bots are unchanged (section 173).
+
+### Built so far
+
+- **The switch is Pause.** For an outside agent, its own pause and the whole-team pause of D227 stop its calls to the server's tools, also for a run that was already authorised. The callback route (`POST /api/agent-tools/call`, `app.ts`) asks `isBotPaused` for the Bot and the person of the signed run, and refuses every tool, reads included. A paused Bot still answers a message its person types (D227), so the server's tools of such a run ask the pause again as each one is about to run (`agents/paused-tools.ts`, wrapped around the loader and the coordination tools in `agents/agent-resolver.ts`). A pause is one person's: it holds the runs made for that person. A member served by agent-freeduet and a built-in Bot are not asked and not wrapped: a member answers its person while paused, tools included, as before (section 173).
+- **A failed read.** The address that tells an outside agent apart is read before anything is dispatched; if that read fails the call fails and no tool runs, for any Bot, as before D482. A pause that cannot be read counts as on, for an outside agent only. In a run, the address is the one already loaded.
+- **The list.** `agent_profiles.callback_tools` (migration 0092), null by default. Null changes nothing; an empty list is none of the built-in tools. The names are in `shared/outside-tools.ts`: memory (look up, change), follow-ups, asking the person, handing work on, the folders and commands the person granted on this computer, and the pages, tasks, suggestions, app cards and files. The list only narrows: a name on it grants nothing. It applies at the callback route, read from the Bot the signed run names before anything is dispatched, and to what a run offers and runs (`copilot.ts`). A connected app's tool is not on it: its grant decides (`GRANT_COVERED`). A Bot that agent-freeduet serves ignores it.
+- **Who sets it.** `PUT /api/agents/:agentId/callback-tools`, with the person's signed-in session and the same right to manage the Bot as its key asks. A remote session (a browser that is not paired with the computer) is refused; a browser paired as a device counts as at the computer, as on the other routes. The boxes are on the Bot's Setup page, for outside agents only. A copy of a Bot carries the list. Each change writes `bot.callback_tools_changed`.
+- **Audit.** A refusal by the pause or the list writes `mcp.call_rejected` with `bot_paused` or `not_on_agent_list`: the person, the Bot and the tool's name, never the arguments. So do refusals at the callback route that left no row: a name that is no tool, the read-only guard of background research, a host tool that is not available, and a refused memory or follow-up call. These last rows are written for every Bot, members included: they add a record and change no answer.
+
+**Tests.** `server/tests/outside-agent-tools-d482.integration.test.ts`, through the callback route, the resolver that builds a run and the real stores: 24 cases. Three of them (a member under each of the two pauses, and a built-in Bot) failed while Pause held every Bot, and pass now. `app/tests/outside-tools-d482.test.tsx` for the boxes.
+
+**Limits.**
+
+- The list is about tools. What a run is told, the person's remembered facts included, is not changed by it.
+- There is no list for connected-app tools or computer tools, and no classes such as read, draft or send.
+- Pause and the list do not reach the tools that the open app runs itself in the browser (the computer's, drawn components, the Bot and skill builders).
+- Outside or not is decided by the address alone. With `FREEDUET_ROUTER=off` no address counts as served by agent-freeduet, so every Bot that has an address is treated as outside, a member kept at another address included, and Pause then holds its server tools; members set up as built-in Bots are not affected. No test of D482 sets that value.
+- Tools that a run started by the server adds for itself (the computer's, a responsibility's progress, a question to Iris) are not filtered by the list. Pause stops or does not start such runs, as before.
+- The skill tools of CopilotKit's Automatic Learning (only with Intelligence on) are not offered to an agent with a list, and Pause does not refuse them.
+- A change of the list reaches the callback route at once, and a run's own offer at its next run.
+- A request to hand work on, or to ask the person, whose arguments are not in the right shape is answered and may leave no row.
+- A stricter default for outside agents (changing memory off until the person ticks it) is not built: it changes behaviour, so it is the maintainer's question.
+- A row for each allowed memory call is a proposal, not built.
+- An outside agent that comes with a package cannot get a list: its Setup page shows no boxes and the route refuses it. Pause holds it.
+- The row for a name that is no tool holds that name as the model wrote it, cut at 120 characters.
+
+**Not verified.** Not run live, with no real outside agent. The two refusal sentences a model reads are new and not yet run live. The words in the eleven other languages were written by the author, not read by native speakers. The boxes were not looked at in a browser.
+
+## 414. One correction is one mistake note, whatever the run carries (D483)
+
+**D483. The evidence.** A live run of iris-73 on 31 December 2026, on 35a060d9 (which has D476), wrote two rows for one correction: after `message_bot`, Iris called `note_mistake` twice with the same `correction` and two wordings of `what`, and both were answered "Noted as". The counts in the replies show one run and one thread.
+
+**What the server sends.** A member's run input holds the standing role (a system message), then the thread's messages (`server/src/copilot.ts`), each with an `id`: AG-UI's `UserMessageSchema` requires it, and the eval runner gives each message of the person a random UUID (`evals/team/live.ts`, `newUserMessage`). This is the shape the D476 tests used (a user message with an `id`), and with it the D476 check works in a test. So the reading "the live message has no id" is not supported by the code, and **the cause of the two live rows is not established**. It was not reproduced. To settle it, read `turn` in the two rows (`mistakes/freeduet.json` in the data folder of the eval stack's agent-freeduet): no `turn` key means the running image was older than D476; an empty one means the message had no id; two different ones mean two run inputs.
+
+**Now.**
+
+1. The same correction in the same run and thread writes nothing, whatever the key of the turn says (`mistakes.py`, `note`). The D476 rule for the later segments of a turn stays.
+2. When the person's latest message has no id, the key is the count of the person's messages plus a digest of the latest one's text (`iris_tools.py`, `_note_mistake`). A later message of the person is noted again; so is another day.
+3. The first reply no longer counts the notes left. It gives the id, says not to note this mistake again, and says what to tell the person: a note for the team to review, which changes nothing yet, and (only while the learning setting is `propose`) that a lesson waits for their approval.
+4. iris-73 judges the notes written, one, not the number of calls.
+
+**Limits.** Two different mistakes that one run describes with the same words of the person are one note; the tool asks for the words that correct the other one. A run whose history is cut between two segments could change the count in the key; the run rule and the id rule do not depend on it.
+
+**Built so far.** The four above; tests in `agent-freeduet/tests/test_mistakes_d407.py`.
+
+**Run live.** On 31 December 2026, on main 1fad6153, iris-73 passed: one note for the correction (one run). **Not verified.** Why Iris called the tool twice in the first live run.
+
+## 415. Delete for good: a hand-off during the deletion, and four smaller findings (D484)
+
+**D484. Why.** The independent review of the last head of D479 left one medium finding and four low ones.
+
+1. **A side thread linked while the deletion ran stayed behind.** The side threads are listed when the deletion starts. A link written after that was removed with the others, so the thread and its words stayed with nothing tying them to a conversation, and the answer did not say so. Now the statement that removes the links returns what it removed, and a side thread that is not on the list refuses the conversation as `running`: its savepoint is rolled back and every row stays. Asked again, the new side thread is listed and goes with the rest. It is refused rather than taken into the same deletion because a late thread would need its own run lock and the checks made before the removal (another person's words, an open approval card, running work). The check is the delete itself, so no link can be written between a check and the removal.
+2. The paragraph "Order" of section 410 and the header of `delete-forever.ts` now give the steps as the code takes them.
+3. The dialog said "FreeDuet tries again" also where no file service is set up. The answer to a deletion now carries `filesRemovable`, and the dialog chooses its sentence as Settings does.
+4. The two sentences about records left behind said "work notes" in ten languages; they now say what the English says. Chinese already did.
+5. `paper_ledger` can quote the person's words and is not removed. Section 410 says so, and the confirmation now names Dax's log of simulated orders among what stays, in twelve languages. No data is removed.
+
+**Limits.** Queued work that arrives after the removal statements is not caught, before the commit or after it (section 410, "Limits"). A side-thread link that late was not caught either, until D487 (section 418).
+
+**Built so far.** The above. Tests: `server/tests/delete-forever.integration.test.ts` (on PostgreSQL, a second connection holds the deletion half-way while a hand-off's link, thread and run are written, under the chat and under a side thread of it) and `app/tests/delete-forever.test.tsx` (the dialog with and without a file service).
+
+**Not verified.** Not run live, and the dialog was not seen in a browser. The test writes the hand-off's rows itself; it does not run a real hand-off. The translations were written by the session, not by the local model, and no native reader checked them.
+
+## 416. The reel-study measuring script comes with the member computer (D485)
+
+**D485. Why.** The skill `reel-study` (D409, section 344) carried the text of `reel_measure.py` and told the member to save it in the workspace and run it. In three live runs of the team eval case `cam-12` on 31 December 2026, the last one on main 1fad6153, Cam wrote the whole script with `computer_write_file`. A script write whose action is longer than the reviewer reads (6000 characters) is a card with no "Always allow" (D77, D357), when the server would have the reviewer read it (auto-review on, or Full access with a reviewer model). The script is 6,020 characters and the write action about 6,500. The eval runner declines cards, so no measurement ran in those runs; in real use the person would get a card for each reel study. In the last run Cam then gave a table of planned numbers worked out from the request, which the case forbids.
+
+**Now.**
+
+1. The script is a file of the repository, `openbot/examples/freeduet/reel-study/reel_measure.py`, the same bytes the skill carried. The member computer image copies it to `/opt/reel-study/reel_measure.py`, read only, and the build fails if it is missing or Python cannot compile it. The COPY is after the FFmpeg steps.
+2. The skill no longer holds the script and no longer tells the member to write it. It gives three short commands (`measure` of the reference, `measure` of the member's cut, `compare`). If the file is not there, the member says so, measures nothing, gives no numbers and does not write the script.
+3. The skill says that when no measurement ran there are no numbers at all, also no planned, expected or worked-out ones, and that the member says what it would measure.
+
+No approval rule, limit or card changed. A short command is read whole by the reviewer, which can still ask for a card. The case `cam-12` is unchanged: its lines are still true.
+
+**Limits.**
+
+- A computer made from an older image has no script, so nothing is measured there until the image is rebuilt and the computer is made again.
+- The all-in-one image (`openbot/Dockerfile`) does not get the script and does not install ffmpeg. There the member says that the file is not there. Before, it could write the script there after a card, and measure only if ffmpeg had been installed.
+- The read-only mode is the one the starters have. It is not a barrier against a command that runs as root in the computer.
+- The script is unchanged, with one known fault: a command line it does not understand prints nothing and ends with exit code 0. D489 (section 420) repaired that fault.
+
+**Built so far.** The three points above. Tests: `server/tests/freeduet-package.test.ts` (the skill holds no script, names the file, and nothing it tells the member to run or write is too long for the reviewer) and `agent-computer/tests/reel-study.test.ts` (the Dockerfile lines, the script's parsing with fixed tool outputs, the comparison, and one real measurement of a 3-second clip where ffmpeg is installed).
+
+**Not verified.** The image was not built here (no Docker daemon). The real measurement ran with ffmpeg 6.1.1, not with the image's 8.1.4. The new skill text is not yet run live: run `cam-12` on a computer made from the new image. It was run live later the same day: section 420 says what it showed.
+
+## 417. What a run or the server adds to a conversation opens no "type with no card" turn (D486)
+
+**Why.** The last security review of D481 (section 412) passed it and left limits about which user-role messages can
+count as the person's. This closes those that need only a note in the server's own record. Each one only narrows what
+opens a turn. No approval, card, screen or seal changes.
+
+**What changed.**
+
+- A resumed run, and a run that carries a signed run, are now read for the user-role messages in their events. No call
+  of such a run is kept, as before. The decision moved from `copilot.ts` into `server/src/passwords/person-turns.ts`.
+- `index.ts` gives the server's own turns a runner that first notes each user-role message it is about to keep
+  (`noting`). That one place covers the turns that go through the turn runner: routines, triggers and responsibilities,
+  check-ins and research, tasks, a new channel's hello, deliveries, group turns, wake-ups, and the turns that carry on
+  after an answer or a decision. A hop's message is not noted and needs no note: its id already opens no turn.
+- The noted messages are keyed by message id alone, so one person's run also protects another's. In the code as it is
+  two people do not share a conversation (each has a thread of their own in a channel), so no case was found where
+  this mattered. The messages that already opened a turn stay keyed by person and message, for the same reason.
+- A tool result that names the user role is noted too. The app's AG-UI client refuses such an event today.
+- A full record writes one `configuration.changed` line (`password_no_card`, `no_card_record_full`) the first time a
+  person is left without turns in a process. It holds no message and no message id. That person gets the card from
+  their next message; a turn of theirs that is already open keeps its ten minutes.
+- The server's messages have a set of their own, of 50,000, so that routines do not use up the 5,000 of the members'
+  messages. The bound is chosen, not measured.
+
+**Limits that remain.**
+
+- The events of the runs the server starts by itself, and of a remote session's runs, are not read. A user-role message
+  that came that way can count as the person's where a later run of the app ends in it.
+- The notes are in memory, in one process. A restart loses them, and another server does not have them.
+- A conversation brought over from CopilotKit Intelligence holds messages that no note covers.
+- The other limits of section 412 stand.
+
+**Built so far.** All of the above. Verified by tests in `server/tests/passwords-no-card.integration.test.ts` and
+`passwords-person-turns.test.ts`: the server's real request agents and middleware with the member's endpoint stubbed,
+and the real turn runner over the wrapped runner, with the model and the thread platform stubbed. The check-in's,
+task's, delivery's and routine's messages are written in the test in the shape their callers use; those callers are not
+run. A check of the source holds the wiring in `index.ts`. **Not verified:** not run live, and no independent review
+of this change yet.
+
+## 418. Delete for good: the audit line reaches the taps, and no hand-off link is written past a deletion (D487)
+
+**D487. Why.** An independent review found two things left in D479 and D484.
+
+1. **The audit line did not reach the audit taps.** `channel.deleted_forever` was written straight into the table, so the trail and the file export taken from it had it, but what listens to the audit store as lines are written (the OpenTelemetry exporter for a SIEM, and Action Recording, which keeps only computer commands) never heard of a deletion for good. It is now written through the audit store, on the deletion's own transaction, as for an approval decision and D480. It is still one line for each use of the action that deletes something (a use that deletes nothing writes no line, as before): it names each deleted conversation once, with counts and no text. A tap hears the line before the commit: when the commit then fails, a tap has heard of a deletion that the trail does not hold and that did not happen.
+2. **A hand-off's side work could still be stored after the answer.** A side-thread link written after the links were removed was accepted, and the side thread was then made. Now a link and a deletion take one database lock (`freeduet/hop-threads.ts`). A deletion takes it just before it removes the links and keeps it until the commit. A link takes it shared, and is written only where the asking thread is not forgotten; otherwise it is refused, before any side thread is made. A link written before the deletion takes the lock is seen by the removal: when its side thread is not on the deletion's list the conversation is refused (D484), and a listed one is removed with the rest. When the deletion fails or keeps the conversation, the waiting link is written.
+
+**A refused hand-off ends.** The hop runner does not try it again and queues no notice: the conversation that would get it is gone, and a notice would store words about it again. The audit trail gets `agent.handoff_failed` with the reason, and the finished row is cleared with the other finished hand-offs, after about a day. The person is told nothing on a screen.
+
+**One lock, not one per thread.** A lock on the asking thread's row would miss a thread that has no row yet, such as a conversation where nothing has run. A lock for each thread would have no such gap, but each one takes a place in the database's lock table, which is limited, and one use of the action can delete many conversations. So there is one lock for the installation: while a deletion is at its removal, a hand-off from any conversation waits to start. The wait can be longer than one removal: when one use deletes several conversations, the lock is held from the first removal to the commit, through the checks of the conversations that come after. One server delivers hand-offs one at a time, so a hand-off that waits also holds back the items it claimed after that one, answers on their way home included. The wait has no time limit.
+
+**No deadlock.** A link takes the lock first, when it holds nothing else, and then waits for no row, so it cannot be one side of a circle of waits. Deletions also run one at a time, each taking a second lock before anything else. Without it, "delete all the hidden ones" and the deletion of one of them could wait for each other; a test shows this.
+
+**Built so far.** The above (`channels/delete-forever.ts`, `freeduet/hop-threads.ts`, `agents/handoff-runner.ts`). No migration. Tests: `server/tests/delete-forever.integration.test.ts` (on PostgreSQL, with a second connection), `server/tests/agent-handoff-runner.test.ts`, `server/tests/agent-handoff-delivery.test.ts`.
+
+**Limits.**
+
+- Queued work that arrives after the removal statements is not held back by these locks. Its row, with the words it carries, can stay in the queue. A forward hand-off in it is refused when it is taken: no model is asked and no side thread is made.
+- These locks cover hand-off links and deletions. Something else that makes the conversation's thread for the first time while it is being deleted is not held back: the thread can stay after the answer, and a run that was waiting for that thread's lock gets it after the commit and can store its words there. This is only for a thread that had no row when the deletion listed the threads. Seen at the store on PostgreSQL; the fault is older than this change (D479) and is not fixed here. Closed by D491, section 422.
+
+**Not verified.** Not run live. The tests call the link and the thread store directly and do not run a real hand-off during a deletion. The line was heard by a test's tap, not by a real exporter. An independent review is needed (stored data).
+
+## 419. A hand-off permission a person removed stays removed (D488)
+
+**D488. Why.** `seedHubGrants` (`openbot/server/src/freeduet/hub-grants.ts`, D14) runs at every start and writes every hub grant the package wants, under the mark `freeduet-package`. It could not tell a grant that was never written from one a person had removed. So a hand-off permission switched off on a member's page was back after the next start, with nothing said, and with the package's mark, which pre-approves hand-offs along it (D21). `docs/TEAM.md` described the return; it is changed now. A permission a person takes away must not come back by itself.
+
+**Decision.** (1) Removing a Bot-to-Bot grant leaves a row in the new table `removed_handoff_grants` (who holds it, the target, who removed it, when), written in the transaction that deletes the grant. (2) The seed does not write a pair that has a row, and it deletes a grant with the package's mark that stands for such a pair (the start of a build from before this change wrote it, or a second server that was seeding). A grant with any other mark is never deleted by the seed. (3) Granting the pair again deletes the row, in the transaction that writes the grant. The removal of a grant a person had made by hand is recorded too, or removing a restored pair would bring the package's grant back. (4) What the seed removes itself (a member that left the package) is not a person's removal and is not recorded. (5) No new audit line: the store already writes `configuration.changed` with `plugin_revoked` and `plugin_granted` (`plugins/plugin-store/grants.ts`, `revoke` and `grant`), and a start writes nothing, whether it skips a pair or deletes its own row for one.
+
+**Unchanged.** Who may: `DELETE` and `POST /api/plugins/grants` of kind `bot` need a signed-in administrator, as before (`plugins/route-groups/grants.ts`, not edited). A pair a person grants again carries that person's mark, not the package's, so as before this change a hand-off along it is not pre-approved: it meets the approval gate (D21). The restart leaves that row alone.
+
+**What changes for the person.** A switch turned off with this version on a member's page, under the members it can ask for help, stays off after a restart and after a later update. Turning it on brings the permission back. The screen already showed a removed grant as off, so no screen changed. A switch between Iris and a member that was turned off with an older version is on again after the update to this one: the person checks those switches once after updating, and turns them off again.
+
+**Limits.**
+- A hub grant removed with a build from before this change has no record, so it cannot be told from one that was never there. Either a start of that build already wrote it back, or the first start of this build does when the package still names both members, with the package's mark. It is on after the update and stays on until it is switched off again. Nothing reads old audit lines to find such removals.
+- A restored hub pair does not get its pre-approval back: there is no way to give a grant the package's mark again from the app.
+- The record is kept when a member leaves the package, so a removed pair is still removed if the member returns.
+- A build from before this change does not read the table: going back to one writes the removed grants again at its start, and they are on while that build runs. The first start after updating again deletes them (decision 2).
+- The seed runs before its own server takes requests. With a second server on the same database, a removal made while the other one is seeding could be written over: the grant is then on until the next start of either server, which deletes it (decision 2). That set-up has no test of its own.
+- As before, a member a person has hidden is listed on that page only while its grant is on, so restoring it needs the member unhidden first (read in `app/src/lib/agents/handoff-roster.ts`).
+
+**Built so far.** The above: `db/schema/hub-grants.ts`, migration `0094_removed_handoff_grants`, `freeduet/hub-grants.ts` and `plugins/plugin-store/grants.ts`; `removed_by` is listed with the other "who did it" columns for the move from single-user to sign-in (`freeduet/adopt/registry.ts`, and section 2.2 of `docs/design/single-user-to-sign-in.md`). Test `server/tests/freeduet-hub-removal.integration.test.ts` on PostgreSQL: the removal and the restore through the real routes, the seed as at a start, and a `message_bot` call through the coordination tools. Seven of its first eight cases failed before the change. Three cases were added after the independent review: restoring one pair keeps another removal of the same member, a grant with the package's mark beside a removal is deleted at the next start, and a grant with a person's mark beside a removal is not. Each fails with its protection undone.
+
+**Not verified.** Not run live, and no start of the whole server was made with a removed grant. The page was not opened in a browser.
+
+## 420. reel-study: what the numbers did not check is said in every answer, and the script prints its usage (D489)
+
+**D489. Why.** On 31 December 2026 the team eval case `cam-12` was run live on the eval stack, on main 81abd1d6, with a computer made from the image that has the script (D485, section 416). Cam ran `/opt/reel-study/reel_measure.py` with no card and gave the table from its output (600 frames over 20.0 s, -33.8 LUFS). The case still failed, on one line: Cam did not say what he could not see or hear. The skill asked for that sentence only in the note of Step 11, which the member writes at the end of a whole job, and this request ended before that step. In the same run Cam's first try was the script with `--help`. By the code, that printed nothing and ended with exit code 0, which is the fault section 416 lists.
+
+**Now.**
+
+1. The Rules of `reel-study` say that each time the member gives measured numbers to the person, in a chat answer as in the note, it adds one plain sentence on what it could not see or hear, so the person knows which part of the check was by numbers only.
+2. `reel_measure.py` prints two usage lines on the error stream and exits with 2 for a command line it does not understand: no command, an unknown word, too few or too many file names, and a `--scene` with no value or a value that is not a number. Exit code 1 stays what `compare` gives for NOT DONE and for STALE. Step 5 of the skill says so.
+
+No approval rule, limit or card changed. The case `cam-12` is unchanged.
+
+**Limits.**
+
+- The sentence is an instruction to a model. Whether a member says it is checked by the case, live, and by nothing in the server.
+- A computer made from an older image keeps the older script until the image is rebuilt and the computer is made again.
+- `measure` still takes words it does not know after the two file names, and reads `--scene` wherever it stands.
+- In that run a longer command of Cam (two renames, a new render, the measurement, a contact sheet) went to a card, which the eval runner declines. That is the reviewer's ordinary path for a command (D77) and is unchanged: the skill already asks for one short command at a time.
+
+**Built so far.** The two points above. Tests: `server/tests/freeduet-package.test.ts` (the two new sentences of the skill) and `agent-computer/tests/reel-study.test.ts` (eight wrong command lines print the usage on the error stream, nothing on the output, and exit with 2). Both fail on the code before this change.
+
+**Run live.** On 31 December 2026, on main fbb0649d and a computer made from the rebuilt image, `cam-12` passed: Cam ran the script with no card, measured his stand-in (2 cuts, at 5 and 12 seconds), gave the table from the script's output and said what the numbers cannot tell (one run). **Not verified.** A reference reel that a person gives, and Mark with the same skill.
+
+## 421. Automatic backups, and a restore that was tried (D490)
+
+**D490. Why.** D92 asked for automatic backups on a visible schedule, kept on the person's computer, and a restore written and tried from an empty machine; D199 asked for a copy on a second disk too. Until now only the update copied the data first, and going back was part of the update.
+
+**Now.** `openbot/scripts/backup.sh` makes a backup while FreeDuet runs: the database, `.env`, the database user's password hash, and the engine settings read by name (`engines.yaml`, the spend ledger, the keys typed on the Engines page). The copy is checked before older ones are deleted; the newest 7 are kept. `--also <folder>` puts a second copy elsewhere (D199). `openbot/scripts/restore.sh` checks a backup and brings it back; over data it needs `--replace` and a typed word, and saves what is there first. `openbot/scripts/install-backup.sh` turns on a daily systemd timer, which nothing else turns on. No CLI login folder and no store of sign-ins is opened; a line of `.env` with a Claude plan token, as the design document defines it, is left out of the copies. Before it writes, a restore says what comes back (engine settings and keys, permissions, routines and queued or approved work), and it refuses a backup of a newer version unless `--from-newer-version` is given. The design, the file list and the restore steps are in [design/backups.md](design/backups.md).
+
+**Limits.** Version 1 is for Linux and WSL 2. The members' files and browser profiles, the other data of agent-freeduet (lessons, notes, checkpoints, the masking, plan cap and learning switches) and voice models are not copied. A backup is not encrypted, and on a Windows drive under WSL 2 Windows accounts read it by the drive's permissions. A restore brings old permissions, routines and queued work back with the database; FreeDuet does not yet pause them.
+
+**Built so far.** The three scripts, `openbot/scripts/backup.test.ts` (fake Docker), and the CI job `backup and restore trial`, which restores into a real PostgreSQL after every volume was removed.
+
+**Not verified.** Not run live. Not run on a second disk. The timer was not run by a real systemd. A restore on a second physical machine was not tried. An independent review is needed (stored data and secrets).
+
+## 422. Delete for good: a thread first made during the deletion does not stay (D491)
+
+**D491. Why.** A conversation where nothing has run has a thread id and no thread row. A deletion for good forgot that id, but until it committed no other connection could see that. A run starting in that time made the thread, the thread stayed after the deletion, and the run could then store its words in it (sections 410 and 418, "Limits"). Also, a run that asked for the lock of a thread during its deletion got the lock row after the commit, also for a thread that had a row.
+
+**Now** (`freeduet/threads/store.ts`):
+
+1. **A thread that exists is answered with the same result as before**, now by one read and no lock. Every run starts here.
+2. **A thread with no row is made in a transaction of its own.** It first takes the lock of D487 shared, as a statement of its own, and then inserts only where the id is not forgotten. A deletion takes that lock exclusive before its last removals and keeps it to the commit.
+3. **A run's lock is checked after it is taken**, in the same transaction: where the id is forgotten, the row is taken back and the call is refused. A `where not exists` in the insert would not do: the insert can wait for the lock row the deletion holds, and it reads what was committed before the wait.
+4. **The refusal** is `ForgottenThreadError`. It is a kind of `ThreadOwnershipError`, so it is answered as "Thread not found" (404).
+5. **The wait has a bound:** 5 seconds (`lock_timeout`, on the creation's transaction only), under the 10 seconds after which `Bun.serve` closes a silent connection. Then the creation fails with `ThreadStartTimeoutError` (503, "Try again in a moment"), and nothing is made.
+
+The order of the deletion is unchanged. It removes threads and lock rows by every id it forgets, whether or not the id had a row when it was listed, and it removes the threads after it has the lock. A run's row needs its thread's row (a foreign key), so it goes with the thread.
+
+**The isolation level.** Four transactions state READ COMMITTED: the creation of a thread and the run's lock (`freeduet/threads/store.ts`), the hand-off's link (`freeduet/hop-threads.ts`) and the deletion (`channels/delete-forever.ts`, whose savepoints keep it). Each waits for a lock, or for another's row, and its next statements must see what was committed while it waited. Where a database's default is REPEATABLE READ, a transaction that states no level keeps the view taken by its first statement: a waiting creation, run's lock or link would go through, and the deletion would leave a thread committed after it began.
+
+**The interleavings.**
+
+| When a thread is first made, or a run asks for its lock | What happens |
+|---|---|
+| Thread committed after the threads were listed, before the deletion takes the lock | The removal takes it: it goes by id |
+| Creation still open when the deletion asks for the lock | The deletion waits for it, then removes the thread. The creation is answered with the thread, or with the refusal when the removal comes first |
+| Creation between the removal and the commit | It waits, then is refused |
+| Run's lock asked while the deletion holds that thread's lock row | It waits, then is refused and leaves no row |
+| After the commit | Both are refused |
+| Creation started before the commit, deletion fails or keeps the conversation | It waits, then the thread is made |
+| The wait passes 5 seconds | The creation fails and can be asked again |
+
+**What a refusal looks like, by caller.**
+
+| Caller | Forgotten thread | Wait too long |
+|---|---|---|
+| The chat's run route (`freeduet/thread-routes.ts`) | 404, "This conversation isn't available." A refusal at the run's lock ends the stream with "Thread not found" | 503 with the sentence of the error |
+| A hand-off's lock (`toolkit` `thread-lock.ts`) | Raised, not answered as busy. A new side thread is refused earlier, at its link (D487). An answer on its way home fails as before this change: tried again up to the attempt limit, with an `agent.handoff_failed` line each time; no notice is written where the thread is gone | Raised, and tried again later, up to the attempt limit |
+| A turn the server runs itself (`toolkit` `run-turn.ts`: routines, standing jobs, tasks, group replies, phone messages) | The turn fails as not found (404) before a model is asked | The turn fails with the sentence of the error, and is recorded as any failed turn of that kind is |
+
+**No deadlock.** A creation asks for the shared lock while it holds nothing, and afterwards waits at most for another creation of the same id, which holds the lock shared too. A run's lock waits holding no other row or lock.
+
+**Limits.**
+
+- The lock is one for the installation (D487): while a deletion is at its removal, the first message of any new conversation waits, and fails after 5 seconds. A routine that fails this way counts it as a failure.
+- A hand-off's answer on its way home to a deleted conversation is still tried more than once (the table above). Ending it at once needs a change in the hop runner.
+- A thread left behind by this fault before this change stays in the database. No run can take its lock. This change does not remove it.
+- Queued work that arrives after the removal statements can stay in the queue (section 410, "Limits").
+- Each request for a run's lock is now a transaction with one more read.
+
+**Built so far.** The above (`freeduet/threads/store.ts`; a helper in `freeduet/hop-threads.ts`; `freeduet/local-intelligence.ts` and `freeduet/thread-routes.ts` for the two refusals). No migration. Tests: `server/tests/delete-forever.integration.test.ts` and `server/tests/freeduet-threads-store.test.ts`, on PostgreSQL with further connections. Four of them run with the database's default set to repeatable read: a waiting creation and a run's lock are refused, a thread committed before the deletion takes its lock goes with it, and a hand-off link is refused. Each of the four fails when the level of its transaction is taken away.
+
+**Not verified.** Not run live. The tests call the thread store, the run route's guard, the runner and the hand-off's lock; they do not run a real turn with a model during a deletion. What the app shows for the 503 was not seen in a browser. An independent review is needed (stored data).
+
+## 423. A package skill a person took from a member stays taken (D492)
+
+**D492. Why.** `synchronizeTenantPackage` (`openbot/server/src/tenant-package.ts`) runs at every start. It takes back the skill grants the package made for its Bots, those with the mark `tenant-package`, and writes them again from the list in the package. It could not tell a grant it had never written from one a person had removed, so a skill taken from a member was back after the next start. It is the same fault D488 fixed for hand-off permissions (section 419).
+
+**Decision.** (1) A new table `removed_skill_grants` holds which member, which skill (by its slug), who removed it and when. (2) Removing a skill from a member of a package (`DELETE /api/plugins/grants` of kind `skill`) writes a row in the transaction that deletes the grant. Uninstalling a skill writes a row for each member of a package that held it, in the transaction that deletes the skill. (3) The sync leaves out of its list the members that have a row, so a grant with the package's mark that stands beside a row is taken back and not written again. A grant with any other mark is left alone. (4) Giving the skill back by hand deletes the row, in the transaction that writes the grant. The grant then carries the person's mark, not the package's, so it stays even if the package later stops listing the skill for that member. (5) The rows go with the member's `agents` row (foreign key, cascade). There is no foreign key to `skills`, so they stay when the skill is uninstalled. (6) The store's audit lines say what was kept: `plugin_revoked` carries `staysRemoved: true`, and `skill_uninstalled` lists the members in `takenFrom`. A start writes no audit line for a skill it leaves out.
+
+**Unchanged.** Who may remove or give a skill, and who may uninstall one (`plugins/route-groups/grants.ts` and `skills.ts`, not edited): a package skill has no owner, so it takes an administrator. A skill only gives a member instructions: tools, approvals and engines are not touched. Undo in chat (`settings-in-chat/changes.ts`) deletes the grants of a member the person added in chat, and such a member belongs to no package, so it writes no row.
+
+**What changes for the person.** A package skill switched off for a member on the admin's Skills page stays off after a restart and after a later update. Switching it on brings it back. No screen changed.
+
+**Limits.**
+- A skill removed with a build from before this change has no record. It is back after the update and stays until it is removed once more.
+- Uninstalling a package skill does not keep it out of the catalogue: the next start writes the skill again, as before. The members that held it when it was uninstalled do not get it. A listed member that held no grant of it at that moment, and has no record, does. One way to get there: a person edits a package skill, a start then takes the package's grants of it back (the skill is now theirs), and they uninstall it.
+- A person who writes a skill of their own under the slug of an uninstalled package skill keeps it, and the package grants nothing for that name, as before.
+- When the package stops shipping a skill, or stops listing it for a member, the record stays, so the member does not get it if the package lists it again. A skill the package renames has a new slug and is given.
+- The record is by slug and is written for any skill removed from a member of a package, also one a person wrote. If that skill is later uninstalled and the package ships a skill of the same name, that member does not get it until a person gives it.
+- A build from before this change does not read the table: going back to one gives the removed skills again at its start. The first start after updating again takes them back.
+- The sync runs before its own server takes requests. With a second server on the same database, a removal made while the other one is syncing can find no row to delete and record nothing; the skill then shows as on, and removing it again records it. That set-up has no test of its own.
+
+**Built so far.** The above: `db/schema/removed-skills.ts`, migration `0095_removed_skill_grants`, `freeduet/removed-skills.ts`, and calls to it from `plugins/plugin-store/grants.ts`, `plugins/plugin-store/skills.ts` and `tenant-package.ts`; `removed_by` is listed with the other "who did it" columns for the move from single-user to sign-in (`freeduet/adopt/registry.ts`, and section 2.2 of `docs/design/single-user-to-sign-in.md`). Test `server/tests/freeduet-skill-removal.integration.test.ts` on PostgreSQL: removal, giving back and uninstall through the real routes, the package sync as at a start, and Undo in chat.
+
+**Not verified.** Not run live, and no start of the whole server was made with a removed skill. The pages were not opened in a browser.
+
+## 424. The maintainer's answers of 31 December 2026, evening (D493 to D505)
+
+**Decision (the maintainer, 31 December 2026).** The coordinator brought eleven proposals, each with a recommendation, and the maintainer answered yes to all the recommendations. Nine proposals are approved, as twelve decisions (D493 to D504), and three groups are put off (D505). Nothing here is built yet. Each number is built in its own pull request, with its own section, its tests and, where it touches approvals, permissions or stored data, an independent review.
+
+| Decision | What was decided | Why | Limits |
+|---|---|---|---|
+| D493 | An outside agent connected from then on starts with its memory tools (look up, change) off. The person ticks them on the Bot's Setup page. | Memory is the person's own, and an outside agent is a Bot that FreeDuet does not run. Section 413 left this default to the maintainer. | Outside agents already connected are unchanged. Members and built-in Bots are unchanged. What a run is told is not changed by the list (section 413). |
+| D494 | After a restore, FreeDuet pauses the routines and switches Full access off. Both stay so until the person turns them on again. | A backup brings back the permissions of the day it was made, and a routine may send again what it already sent (`docs/design/backups.md`). | Server work. The restore goes on saying, before the confirmation word, what comes back. |
+| D495 | An installation whose `KEY_ENCRYPTION_KEY` is still the published example refuses to save a login. A setting lifts the refusal under the rule "The person decides": off by default, switched on only by the person after a clear warning, with an audit line at each use. | The example key is published in this repository. Today the installation is warned and saving goes on (D474, section 405). | Logins already saved under that key are not touched; `rekey-vault.ts` moves them to a new key. |
+| D496 | Three safety rules for Nerd, the member on the person's own screen: screen capture stops in front of password managers, the lock screen and system sign-in; the person moving the mouse ends Nerd's control at once; the first mode only points and does not click. | Nerd sees the person's own screen and, in a later step, acts on it. | Written from FreeDuet's own design. Built with Nerd, whose build waits for phase 4b. |
+| D497 | Run caps for each member over 24 hours and over 7 days, split by what started the run (typed, routine, hand-off, retry). | Rank 2 of the study of 18 December 2026; rank 1, the loop guard, is D392. | The person's own typed turn is never refused without a visible line. The numbers, and where the person changes them, are set in the design. |
+| D498 | "Always allow" and waiting approvals are bound to the tool's definition and to the account: a changed tool or a reconnected account asks again. | Rank 4 of the same study. An approval given for one tool or account must not pass to another. | Approvals only get stricter. Independent review. |
+| D499 | Claude's weekly and per-model limits are read through the CLI's own `/usage` screen. | Rank 6 of the same study. | The credentials are not read, and the CLI's login and config directories are not opened. |
+| D500 | Imported skills are checked at import and in CI: fetch-and-run, secret exfiltration, symlinks, binaries, size and pinned commits. | Rank 7 of the same study. | How a finding is shown, and what it stops, is set in the design. |
+| D501 | A read-only page of what is left on each plan: for each engine, what is left of each subscription window and what was spent. Preferring, among the person's own logins, the one whose window renews first is an option the person switches on. | The proposal of 19 December 2026. | One account for each subscription: several accounts of one subscription are not rotated. The page switches nothing by itself. |
+| D502 | A "find customers" recipe for Mark: he finds businesses that fit what the person sells and the person who decides, checks the address, and prepares the list and the drafts. | The proposal of 6 December 2026. | The recipe sends nothing. It says that in Italy and the rest of the EU unsolicited commercial email can need prior consent, and the person chooses how to contact them. |
+| D503 | Sofia: the "explain this software" skill and the "mini video course" recipe across members come first (parts 3 and 4 of the proposal of 10 December 2026). | Both serve the launch: one explains FreeDuet, the other makes videos. | The reading skill, formulas read aloud and the German voice come later. Sofia stays for adults and self-study. |
+| D504 | Conversation notes, decision 1 of the design: the first step is A, the index by code and the search, with no condensed notes. C, notes written by a model, only on the numbers of the design's section 7. | A invents nothing and stores nothing (`docs/design/conversation-notes.md`, section 8). | Decisions 2 to 5 of that table are not taken by this answer. The switch stays off (roadmap row 277). |
+| D505 | Put off, not for the launch: Blender for Lumi and Kai; ranks 5, 8, 9 and 10 of the study of 18 December 2026; and four gaps from the comparison (a shared library for an organisation across several computers, a public catalogue of ready teams, a model of its own that chooses which Bot answers, control from other tools and scripts). | None is needed for the launch. | Whether to build each one is not decided. Iris goes on choosing who answers. If Blender is built, it runs only inside the member's own computer with telemetry off. |
+
+**Roadmap.** Rows 304 to 314 for D493 to D503, row 277 for D504, and the entries of "Proposed, not yet decided" for the rest.
+
+**Built so far.** Nothing: this section records decisions.
+
+**Not verified.** Nothing was run.

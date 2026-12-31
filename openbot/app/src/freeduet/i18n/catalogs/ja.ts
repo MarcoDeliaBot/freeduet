@@ -864,6 +864,18 @@ export const ja: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "エージェントのURL",
   "bot.setup.builtInDescription":
     "{product}の中で動きます。接続するものはありません。",
+  "bot.tools.title": "組み込みツール",
+  "bot.tools.lead":
+    "ここのチェックは組み込みツールを外すことしかできません。このBotに新しいことは許可されず、会話ですでに伝わる内容も変わりません。",
+  "bot.tools.memoryRead": "あなたについて覚えた内容を読む",
+  "bot.tools.memoryWrite": "あなたについて覚えた内容を変える",
+  "bot.tools.followUps": "フォローアップを予定する",
+  "bot.tools.askPerson": "あなたに質問する",
+  "bot.tools.handOff": "ほかのBotに仕事を引き継ぐ",
+  "bot.tools.hostFiles":
+    "あなたのフォルダを使い、このパソコンでコマンドを実行する",
+  "bot.tools.other": "あなたに渡すページ、タスク、提案、ファイル",
+  "bot.tools.error": "一覧を保存できませんでした。もう一度お試しください。",
   "bot.sharing.published": "公開済み",
   "bot.sharing.toWholeTeam": "チーム全体へ",
   "bot.sharing.toPeople": "{who}へ",
@@ -1255,7 +1267,7 @@ export const ja: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "実行を表示",
   "responsibilities.hideRuns": "実行を隠す",
   "passwords.description":
-    "ウェブサイトにアシスタントをログインさせたときに保存したログイン情報です。使うたびにあなたが確認し、会話には入れられません。パスワードはアシスタントのコンピューターで入力されるため、そのアシスタントに任せてもよいログイン情報だけを保存してください。",
+    "ウェブサイトにアシスタントをログインさせたときに保存したログイン情報です。カードなしで入力するように設定したログイン以外は、使うたびにあなたが確認し、会話には入れられません。パスワードはアシスタントのコンピューターで入力されるため、そのアシスタントに任せてもよいログイン情報だけを保存してください。",
   "passwords.saved": "保存済みのログイン情報",
   "passwords.loadError":
     "パスワードを読み込めませんでした。ページを再読み込みしてください。",
@@ -1266,6 +1278,29 @@ export const ja: Catalog<typeof EN> = {
   "passwords.lastUsed": "最終使用 {date}",
   "passwords.neverUsed": "未使用",
   "passwords.deleteAria": "{origin} のログイン情報を削除",
+  "passwords.noCard.open": "カードなしで入力",
+  "passwords.noCard.title": "このログインをカードなしで入力",
+  "passwords.noCard.body":
+    "チャットであなたがメッセージを送ったあと、選んだメンバーが {origin} へのサインインを求めると、FreeDuet がこのログインを入力します。あなたは何も押しません。",
+  "passwords.noCard.cost":
+    "そのメンバーのコンピューターは今リセットされ、すべてのサイトからサインアウトします。オンの間は、コマンドを実行せず、ページの確認や描画もしません。これはメンバーを使う全員に当てはまり、サインインしたままのサイトは全員が使えます。",
+  "passwords.noCard.risk":
+    "パスワードはメンバーのコンピューター上で、メンバーが選んだページに入力されます。任せてもよいログインにだけオンにしてください。",
+  "passwords.noCard.member": "メンバー",
+  "passwords.noCard.confirm": "リセットしてオンにする",
+  "passwords.noCard.on": "{member} にはカードなしで入力します",
+  "passwords.noCard.unfinished":
+    "未完了です。やり直すかオフにするまで、{member} はコマンドを実行しません。",
+  "passwords.noCard.failed":
+    "{member} の前回の試行はサインインできなかったため、もう一度確認します。再試行するには、オフにしてからオンにしてください。",
+  "passwords.noCard.retry": "やり直す",
+  "passwords.noCard.off": "オフにする",
+  "passwords.noCard.offBody":
+    "{member} のコンピューターはリセットされ、すべてのサイトからサインアウトします。その後、再びコマンドを実行できます。",
+  "passwords.noCard.offConfirm": "リセットしてオフにする",
+  "passwords.noCard.orphan":
+    "保存したログインは削除されました。{member} はまだコマンドを実行しません。",
+  "passwords.noCard.loadError": "カードなし入力の設定を読み込めませんでした。",
   "settings.notificationsPage":
     "あなたが不在のとき、アシスタントの更新がどこに届くかです。各アシスタントがどれだけ送るかは、そのアシスタントのページで設定します。",
   "fullaccess.label.noPayments": "支払いなしのFull access",
@@ -1452,7 +1487,7 @@ export const ja: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "保存済みのログイン情報はhttpsのアドレスでのみ使われます。httpでは通信の途中でパスワードを読まれる可能性があるためです。",
   "passwords.exampleKey":
-    "このインストールはまだ公開されているサンプルキーを使っています。データベースのコピーを持つ人は、保存されたパスワードを読める可能性があります。キーを変更するには、FreeDuetを停止し、openbotフォルダーで bun scripts/rekey-vault.ts を実行して手順に従ってください。キーを手で書き換えないでください。保存済みのログイン情報が開けなくなります。",
+    "このインストールはまだ公開されているサンプルキーを使っています。新しいログイン情報は保存されず、データベースのコピーを持つ人は、保存されたパスワードを読める可能性があります。キーを変更するには、FreeDuetを停止し、openbotフォルダーで bun scripts/rekey-vault.ts を実行して手順に従ってください。キーを手で書き換えないでください。保存済みのログイン情報が開けなくなります。",
   "responsibilities.run.waitKind.approval": "あなたの承認",
   "responsibilities.run.waitKind.question": "あなたの回答",
   "responsibilities.run.waitKind.handoff": "あなたの引き継ぎ",
@@ -4238,6 +4273,45 @@ export const ja: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "週ごとの振り返り",
   "notebook.reviewsLead":
     "{name} は週に一度、見送ったアイデアを振り返ります。読むことも削除することもできます。",
+  "oldNotes.title": "パスワードが含まれているかもしれない古いメモ",
+  "oldNotes.lead":
+    "メンバーのメモ帳のメモには、特にパスワードのフィルターが変わる前に書かれたものに、パスワードが残っていることがあります。ここではその可能性があるメモを探し、1件ずつあなたが決めます。「削除」を押さない限り何も削除されません。",
+  "oldNotes.check": "メモを確認",
+  "oldNotes.checking": "{name} を確認しています（{n}/{total}）…",
+  "oldNotes.count": "パスワードが含まれているかもしれないメモ：{count}。",
+  "oldNotes.none": "確認の結果、表示するメモはありませんでした。",
+  "oldNotes.limits":
+    "この確認は完全ではありません。見つけられない書き方のパスワードもあります。",
+  "oldNotes.removes":
+    "削除すると、メンバーのファイルにあるメモの本文が上書きされ、サーバーのコピーが取り除かれます。学んだスキル内の引用は取り除かれ、このメモから作られて返事を待っているスキルは取り下げられます。",
+  "oldNotes.stays":
+    "次のものは削除されません：記憶（メモリー）、メモを書いたり読んだりした会話やタスクの記録、すでに下書きされた学んだスキルの文面、教訓、メモを繰り返している週ごとの振り返り、アクティビティログ、メンバーのファイル内に作られたコピー、バックアップ、エクスポート、AIの提供元にすでに送られた内容。",
+  "oldNotes.review": "週ごとの振り返り",
+  "oldNotes.show": "保存されている本文を表示",
+  "oldNotes.hide": "保存されている本文を隠す",
+  "oldNotes.inFile": "メンバーのファイル内",
+  "oldNotes.inServer": "サーバーのコピー内",
+  "oldNotes.keep": "残す",
+  "oldNotes.deleteAll": "表示中のすべてを削除",
+  "oldNotes.confirm":
+    "表示中のメモ（{count}件）をすべて削除しますか？元に戻せません。",
+  "oldNotes.confirmYes": "はい、削除します",
+  "oldNotes.unreadable":
+    "読み取れなかったメモのファイル：{count}。内容は表示されません。",
+  "oldNotes.unreached":
+    "ファイルの一覧を取得できず、確認していません：{names}。",
+  "oldNotes.partial": "すべてのファイルを一覧にできませんでした：{names}。",
+  "oldNotes.kept": "残すことにしたため、ここに表示していないメモ：{count}。",
+  "oldNotes.failed":
+    "削除できなかった件数：{count}。もう一度確認してください。",
+  "oldNotes.changed":
+    "表示後に変更されたため残した件数：{count}。もう一度確認してください。",
+  "oldNotes.error": "メモを確認できませんでした。",
+  "oldNotes.actionError": "うまくいきませんでした。もう一度確認してください。",
+  "oldNotes.busy":
+    "メモの確認はすでに実行中です。少し待ってからもう一度試してください。",
+  "oldNotes.unsure":
+    "応答がなかった件数：{count}。削除された場合もされていない場合もあります。もう一度確認してください。",
   // d267-end
   // D274-settings-start
   "about.title": "概要",
@@ -4612,6 +4686,53 @@ export const ja: Catalog<typeof EN> = {
   "roster.unpin": "会話のピン留めを外す",
   "roster.deleteMenu": "会話を削除…",
   "roster.deleteNote": "会話にいる全員から消えます。",
+  "roster.deleteForever.menu": "完全に削除…",
+  "roster.deleteForever.title": "「{name}」を完全に削除しますか？",
+  "roster.deleteForever.titleHidden":
+    "削除済みの会話{count}件を完全に削除しますか？",
+  "roster.deleteForever.undone": "この操作は取り消せません。",
+  "roster.deleteForever.removes":
+    "FreeDuetから削除されるもの：メッセージ、この会話のためにメンバーが行ったことや互いに引き継いだこと、添付ファイル、保存したメッセージ、承認とサインインの依頼、通話の文字起こし、そのターンについてのメンバーの作業チェックポイント、ログの行、ミスのメモ。あなたの回答を待っている質問と、まだ始まっていない引き継ぎは取り消されます。",
+  "roster.deleteForever.keeps":
+    "削除されないもの：バックアップとエクスポート、ダウンロードしたファイル、メンバーのコンピューター上のファイル（コピー、ホワイトボード、メモを含む）、メンバーのノートのメモとFreeDuetが持つその索引（依頼内容を引用していることがあります）、Daxの模擬注文の記録（そのメモも依頼内容を引用していることがあります）、ライブラリのページ・ドキュメント・スライド、ここから始めたタスク、記憶・有効なレッスン・スキルがすでに持っている内容、AIプロバイダーに送信済みの内容。",
+  "roster.deleteForever.log":
+    "アクティビティログの行は残り、一部には会話の文章が引用されています（メンバーが別のメンバーに渡したタスク、メンバーからあなたへの質問、ウェブアドレス、ファイル名、コマンドなど）。コンピューターのコマンド記録も、有効な場合は残ります。",
+  "roster.deleteForever.older":
+    "このバージョンより前にメンバーが別のメンバーのために行った作業は、どの会話のものかをFreeDuetが判別できない場合、残ることがあります。",
+  "roster.deleteForever.confirm": "完全に削除",
+  "roster.deleteForever.close": "閉じる",
+  "roster.deleteForever.done": "完全に削除した件数：{count}。",
+  "roster.deleteForever.kept": "残した件数：{count}。",
+  "roster.deleteForever.unclear":
+    "別の会話のものと区別できず残した、メンバーの作業の件数：{count}。",
+  "roster.deleteForever.filesLeft":
+    "メンバーの作業記録の一部がまだ削除されていません。FreeDuetが再試行します。消えるまで設定に表示されます。",
+  "roster.deleteForever.filesNoService":
+    "メンバーの作業記録の一部は削除されていません。それを保管するサービスがここでは設定されていないため、FreeDuetは今は削除できません。",
+  "roster.deleteForever.failed":
+    "完全に削除できませんでした。もう一度お試しください。",
+  "roster.deleteForever.section": "削除した会話",
+  "roster.deleteForever.stored":
+    "削除済みで本文がまだ保存されている会話：{count}件。",
+  "roster.deleteForever.why.notFound": "その会話はありません。",
+  "roster.deleteForever.why.package":
+    "この会話はインストールに含まれるもので、残ります。",
+  "roster.deleteForever.why.shared":
+    "この会話には別の人が参加しているか書き込んでいるため、完全には削除されません。",
+  "roster.deleteForever.why.running":
+    "メンバーがまだここで作業中です。終わるまで待ってから、もう一度お試しください。",
+  "roster.deleteForever.why.approval":
+    "この会話には未回答の承認依頼があります。先に回答してください。",
+  "roster.deleteForever.why.routine":
+    "ルーティンがこの会話に投稿しています。先に削除するか移動してください。",
+  "roster.deleteForever.why.standingJob":
+    "継続中の仕事がこの会話に報告しています。先に完了してください。",
+  "roster.deleteForever.why.checkIn":
+    "定期チェックがこの会話に報告しています。先にオフにしてください。",
+  "roster.deleteForever.why.connection":
+    "接続した電話やチャットがこの会話を使っています。先に接続を解除してください。",
+  "roster.deleteForever.why.noPairing":
+    "このインストールでは、あなたとメンバーのコンピューターを区別できません。先に起動スクリプトでFreeDuetを起動してください。",
   "roster.searchLabel": "会話を検索",
   "roster.searchPlaceholder": "検索…",
   "roster.noLoadedMatch": "読み込んだ会話に一致するものはありません",

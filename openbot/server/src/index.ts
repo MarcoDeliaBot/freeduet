@@ -98,8 +98,12 @@ import { pageCheckTools } from "./freeduet/page-check";
 import { createSkillCheckCompleter } from "./freeduet/learned-skills/check";
 import { createSkillDays } from "./freeduet/learned-skills/day";
 import { createLearnedSkills } from "./freeduet/learned-skills/store";
+import { packageSkillsReader } from "./freeduet/package-skills";
 import { createNoteIndex } from "./freeduet/notebook";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
+import { createDeleteForever } from "./channels/delete-forever";
+import { createForgetFiles } from "./freeduet/forget-files";
+import { createHopThreadLink } from "./freeduet/hop-threads";
 import { relayComputerTools } from "./freeduet/relay-computer";
 import {
   configureBotLifecycle,
@@ -269,6 +273,8 @@ import { reportModelAvailability } from "./model-availability-check";
 import { memoryTools } from "./memory/tools";
 import { appAccessTools } from "./plugins/app-access-tool";
 import { createSignInNotifier, createSignInResumer } from "./passwords/resume";
+import { appOrigins } from "./auth/same-origin";
+import { createNoCardSwitch, type NoCardSwitch } from "./passwords/no-card";
 import { createSignInService } from "./passwords/service";
 import { createPasswordStore } from "./passwords/store";
 import { createOnboardingStore } from "./people/onboarding";
@@ -448,6 +454,19 @@ const database = createDatabase(config.databaseUrl);
 configureBotLifecycle({ database });
 // FreeDuet: threads in Intelligence, or with FREEDUET_INTELLIGENCE=off in this database (#42).
 const threadBackend = await createThreadBackend(config, database);
+/*
+ * D479: delete a conversation for good. Only where conversations are kept here; with CopilotKit
+ * Intelligence on they are not, and nothing is offered. Files that could not be removed are tried again.
+ */
+const deleteForever =
+  threadBackend.mode === "local"
+    ? createDeleteForever(database, createForgetFiles(config.managedAgent))
+    : undefined;
+const forgetFilesSweep = deleteForever
+  ? repeatAfterEach(async () => {
+      await deleteForever.retryFiles();
+    }, 10 * 60_000)
+  : undefined;
 const learningSettingsStore = createLearningSettingsStore(
   database,
   config.learning,
@@ -937,9 +956,14 @@ const retentionSweeps = startRetentionSweeps(
   config.auditRetentionDays,
   pageFrameStore,
 );
+/** D481: whether any person has "type with no card" set for this member, asked before every command. */
+let noCardSwitch: NoCardSwitch | undefined;
 const computerGateway = computerProvider
   ? createComputerGateway({
       provider: computerProvider,
+      // Closed until the switch is built, a few lines below: nothing runs a command before that.
+      commandsOff: async (botId) =>
+        noCardSwitch ? noCardSwitch.commandsOff(botId) : true,
       auditStore: bootAuditStore,
       approvalGate: approvalService.gate,
       policy: () => policyStore.get(),
@@ -1019,14 +1043,34 @@ if (wiredProvider === "arcade") {
   console.warn(arcadeVerifierNotice(config.publicUrl));
 }
 
+const passwordStore = createPasswordStore(database);
+noCardSwitch = computerGateway
+  ? createNoCardSwitch({
+      database,
+      logins: passwordStore,
+      computer: computerGateway,
+      // Only the container supervisor makes a container per member that a reset removes.
+      containerPerMember: computerProvider?.name === "Docker supervisor",
+      encryptionKey: config.keyEncryptionKey,
+      passwordManagerEnabled: async (ownerUserId) =>
+        (await enterpriseControls()?.capabilityFor(
+          ownerUserId,
+          "passwordManager",
+        )) ?? true,
+      ownAddresses: [...appOrigins(config).origins],
+      audit: bootAuditStore,
+    })
+  : undefined;
+
 /**
  * The private sign-in form and the Passwords vault. A Bot asks to be signed in; the person answers
  * in a form outside the conversation; the computer types the login. See passwords/service.ts.
  */
 const signInService = computerGateway
   ? createSignInService({
-      store: createPasswordStore(database),
+      store: passwordStore,
       gateway: computerGateway,
+      noCard: noCardSwitch,
       // The admin switch, read at call time; installed further down, and absent in scripts.
       passwordManagerEnabled: async (ownerUserId) =>
         (await enterpriseControls()?.capabilityFor(
@@ -2113,7 +2157,10 @@ const buildAgentFor = async ({
   return agent;
 };
 // FreeDuet (#42): the same runner, or with FREEDUET_INTELLIGENCE=off the one the runtime shares.
-const routineAgentRunner = threadBackend.runner;
+// D486: what a turn of the server's own writes as a user message opens no "type with no card" turn.
+const routineAgentRunner = noCardSwitch
+  ? noCardSwitch.turns.noting(threadBackend.runner)
+  : threadBackend.runner;
 
 const routineRunner = createRoutineRunner({
   routineStore,
@@ -2158,13 +2205,17 @@ const baseAgentResolver = createActorAgentResolver({
   model: runtimeModel,
   resolveModelApiKey: resolveRuntimeModelApiKey,
   stallGuard,
+  auditStore: bootAuditStore,
   loadToolsForActor: (actorId, initiator) =>
     restrictToolsForRun(
       initiator,
       loadToolsForActor(actorId, initiator),
       proactiveReadOnlyRefs,
     ),
-  signRunForActor,
+  // D481: the same signer, which records the person's own live turns for "type with no card".
+  signRunForActor: noCardSwitch
+    ? noCardSwitch.turns.signing(signRunForActor)
+    : signRunForActor,
   computerGuidance: config.computer ? COMPUTER_GUIDANCE : undefined,
   loadVendors,
   selectionForActor,
@@ -2190,6 +2241,10 @@ const baseAgentResolver = createActorAgentResolver({
     personLanguageReaderFor(database, ownerUserId),
   // D454: Iris's day note and her two tools for learned skills.
   loadSkillDayForActor: skillDays.for,
+  // D475: a member's own package skills, so that it can read one without the person typing "/".
+  loadPackageSkills: packageSkillsReader(tenantPackage.skills, (botId) =>
+    pluginStore.listForAgent(botId),
+  ),
   // D185: the hand-offs this conversation has open, from the hop queue, for Iris's run.
   loadOpenHandoffsForActor: (ownerUserId) =>
     openHandoffsReaderFor(
@@ -2899,6 +2954,8 @@ if (config.handoff.maxDepth > 0 && config.handoff.maxPerRun > 0) {
     threadIdentity,
     groupConversations,
     channelStore,
+    // D479: which conversation a hop's scratch thread works for.
+    ...(deleteForever ? { hopThread: createHopThreadLink(database) } : {}),
     // FreeDuet (D22): a relay turn gets the computer an ordinary turn of that Bot would.
     toolsForTurn: serverRunComputerTools,
     offeredFiles: recordOfferedFiles,
@@ -3243,6 +3300,8 @@ const app = createApp(
       return {
         text: `${REFUSAL_MARKER} That host tool is not available for this Bot right now.`,
         isError: true,
+        // D482: nothing else records this one.
+        refusal: "host_tool_unavailable",
       };
     }
     const text = await tool.execute(args);
@@ -3275,6 +3334,7 @@ const app = createApp(
     ...(browserPairings ? { pairings: browserPairings } : {}),
     shared: { modes: accountModes, use: sharedUseStore },
     ...(signInService ? { passwords: signInService } : {}),
+    ...(noCardSwitch ? { passwordNoCard: noCardSwitch } : {}),
     demonstrations: {
       store: demonstrationStore,
       recorder: demonstrationRecorder,
@@ -3365,7 +3425,9 @@ const app = createApp(
     handoffFiles: handoffFileStore,
     handoffAnswers: handoffAnswerStore,
     savedMessages: createSavedMessageStore(database),
+    ...(deleteForever ? { deleteForever } : {}),
     noteIndex: createNoteIndex(database),
+    oldNotesDatabase: database,
     // D451: the person's learned skills. The completer is asked only when they press "check again".
     learnedSkills: {
       database,
@@ -3472,6 +3534,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     personResponseSweep.stop();
     groupSweep.stop();
     mailRuleSweep.stop();
+    forgetFilesSweep?.stop();
     for (const sweep of deliverySweeps) sweep.stop();
     void Promise.allSettled([
       channelActivityListener.stop(),

@@ -823,6 +823,17 @@ export const EN = {
   "bot.setup.agentUrl": "Agent URL",
   "bot.setup.builtInDescription":
     "Runs inside {product}. There's nothing to connect.",
+  "bot.tools.title": "Built-in tools",
+  "bot.tools.lead":
+    "These boxes can only take built-in tools away: they give this Bot nothing new, and what a conversation already tells it stays the same.",
+  "bot.tools.memoryRead": "Read what is remembered about you",
+  "bot.tools.memoryWrite": "Change what is remembered about you",
+  "bot.tools.followUps": "Plan follow-ups",
+  "bot.tools.askPerson": "Ask you a question",
+  "bot.tools.handOff": "Hand work to other Bots",
+  "bot.tools.hostFiles": "Use your folders and run commands on this computer",
+  "bot.tools.other": "Pages, tasks, suggestions and files it hands you",
+  "bot.tools.error": "Couldn't save the list. Try again.",
   "bot.sharing.published": "Published",
   "bot.sharing.toWholeTeam": "To the whole team",
   "bot.sharing.toPeople": "To {who}",
@@ -1199,7 +1210,7 @@ export const EN = {
   "responsibilities.viewRuns": "View runs",
   "responsibilities.hideRuns": "Hide runs",
   "passwords.description":
-    "Logins you saved when signing a member in to a website. You confirm each use, and they are not put into conversations. A password is typed on the member's computer, so save only logins you are ready to entrust to it.",
+    "Logins you saved when signing a member in to a website. You confirm each use, unless you switched a login to be typed with no card, and they are not put into conversations. A password is typed on the member's computer, so save only logins you are ready to entrust to it.",
   "passwords.saved": "Saved logins",
   "passwords.loadError": "Couldn't load your passwords. Reload the page.",
   "passwords.off":
@@ -1209,6 +1220,29 @@ export const EN = {
   "passwords.lastUsed": "last used {date}",
   "passwords.neverUsed": "never used",
   "passwords.deleteAria": "Delete login for {origin}",
+  "passwords.noCard.open": "Type with no card",
+  "passwords.noCard.title": "Type this login with no card",
+  "passwords.noCard.body":
+    "After a message you send in the chat, FreeDuet types this login at {origin} when the member you choose asks to sign in there. You press nothing.",
+  "passwords.noCard.cost":
+    "Its computer is reset now, which signs it out of every site. While this is on it runs no commands and does not check or render pages. This holds for everyone who uses the member, and they can use the sites it stays signed in to.",
+  "passwords.noCard.risk":
+    "The password is typed on the member's computer, on a page the member chose. Turn this on only for a login you are ready to entrust to it.",
+  "passwords.noCard.member": "Member",
+  "passwords.noCard.confirm": "Reset and switch on",
+  "passwords.noCard.on": "Typed with no card for {member}",
+  "passwords.noCard.unfinished":
+    "Not finished. {member} runs no commands until you try again or switch it off.",
+  "passwords.noCard.failed":
+    "The last try for {member} did not sign in, so you are asked again. Switch it off and on to try once more.",
+  "passwords.noCard.retry": "Try again",
+  "passwords.noCard.off": "Switch off",
+  "passwords.noCard.offBody":
+    "The computer of {member} is reset, which signs it out of every site. Then it can run commands again.",
+  "passwords.noCard.offConfirm": "Reset and switch off",
+  "passwords.noCard.orphan":
+    "The saved login was deleted. {member} still runs no commands.",
+  "passwords.noCard.loadError": "Could not load the no-card switches.",
   "settings.notificationsPage":
     "Where your members' updates reach you when you're away. Set how much each member sends on its own page.",
   "fullaccess.label.noPayments": "Full access without payments",
@@ -1398,7 +1432,7 @@ export const EN = {
   "passwords.httpsOnly":
     "Saved logins are used on https addresses only, because http sends a password where others on the way can read it.",
   "passwords.exampleKey":
-    "This installation still uses the public example key, so anyone with a copy of its database could read a saved password. To change it, stop FreeDuet, run bun scripts/rekey-vault.ts in the openbot folder and follow its steps. Do not edit the key by hand: saved logins would no longer open.",
+    "This installation still uses the public example key, so no new login is saved, and anyone with a copy of its database could read a password already saved. To change it, stop FreeDuet, run bun scripts/rekey-vault.ts in the openbot folder and follow its steps. Do not edit the key by hand: saved logins would no longer open.",
   "responsibilities.run.waitKind.approval": "your approval",
   "responsibilities.run.waitKind.question": "your answer",
   "responsibilities.run.waitKind.handoff": "you to take over",
@@ -4074,6 +4108,44 @@ export const EN = {
   "notebook.reviewsTitle": "Weekly look-backs",
   "notebook.reviewsLead":
     "Once a week {name} looks back at the ideas it dropped. You can read them and delete them.",
+  "oldNotes.title": "Old notes that may hold a password",
+  "oldNotes.lead":
+    "A member's notebook note can still hold a password, mostly one written before the password filter changed. This looks for notes that may hold one, and you decide for each. Nothing is deleted unless you press Delete.",
+  "oldNotes.check": "Check the notes",
+  "oldNotes.checking": "Checking {name} ({n} of {total})…",
+  "oldNotes.count": "Notes that may hold a password: {count}.",
+  "oldNotes.none": "The check found no note to show.",
+  "oldNotes.limits":
+    "The check is not a proof: a password can be written in a way it does not see.",
+  "oldNotes.removes":
+    "Delete overwrites the note's text in the member's files and removes the server's copy. Quotes of it in learned skills are removed, and a skill made from it that still waits for you is withdrawn.",
+  "oldNotes.stays":
+    "It does not remove: what is kept in memory, the conversations and task records where the note was written or read, the words of a learned skill already drafted, lessons, weekly look-backs that repeat it, the activity log, copies made in a member's files, backups, exports, or what was already sent to an AI provider.",
+  "oldNotes.review": "Weekly look-back",
+  "oldNotes.show": "Show stored text",
+  "oldNotes.hide": "Hide stored text",
+  "oldNotes.inFile": "In the member's file",
+  "oldNotes.inServer": "In the server's copy",
+  "oldNotes.keep": "Keep",
+  "oldNotes.deleteAll": "Delete all shown",
+  "oldNotes.confirm":
+    "Delete all the notes shown ({count})? This cannot be undone.",
+  "oldNotes.confirmYes": "Yes, delete them",
+  "oldNotes.unreadable":
+    "Note files that could not be read: {count}. Their content is not shown.",
+  "oldNotes.unreached":
+    "Not checked, because their files could not be listed: {names}.",
+  "oldNotes.partial": "Not all files could be listed for: {names}.",
+  "oldNotes.kept": "Notes you chose to keep, not shown here: {count}.",
+  "oldNotes.failed": "Not deleted: {count}. Check again.",
+  "oldNotes.changed":
+    "Changed since they were shown, and left: {count}. Check again.",
+  "oldNotes.error": "Couldn't check the notes.",
+  "oldNotes.actionError": "That didn't work. Check again.",
+  "oldNotes.busy":
+    "A check of the notes is already going. Try again in a moment.",
+  "oldNotes.unsure":
+    "No answer for: {count}. These may or may not have been deleted. Check again.",
   // d267-end
   // D274-settings-start
   "about.title": "About",
@@ -4435,6 +4507,52 @@ export const EN = {
   "roster.unpin": "Unpin conversation",
   "roster.deleteMenu": "Delete conversation…",
   "roster.deleteNote": "It disappears for everyone in the conversation.",
+  "roster.deleteForever.menu": "Delete for good…",
+  "roster.deleteForever.title": "Delete “{name}” for good?",
+  "roster.deleteForever.titleHidden":
+    "Delete {count} deleted conversations for good?",
+  "roster.deleteForever.undone": "This cannot be undone.",
+  "roster.deleteForever.removes":
+    "Removed from FreeDuet: the messages, what members did and handed to each other for it, attachments, saved messages, approval cards, sign-in requests, call transcripts and the members' work checkpoints, log lines and mistake notes for those turns. Questions still waiting for you and hand-offs not yet started are cancelled.",
+  "roster.deleteForever.keeps":
+    "Not removed: backups and exports, files you downloaded, files on members' computers (copies, whiteboards and notes too), the members' notebook notes and FreeDuet's index of them, which can quote what you asked, Dax's log of simulated orders, whose notes can quote it too, pages, documents and slides in your library, tasks started from here, what memory, lessons in effect and skills already hold, and what was already sent to an AI provider.",
+  "roster.deleteForever.log":
+    "The activity log keeps its lines, and some quote text from conversations, such as a task one member gave another, a question a member put to you, web addresses, file names and commands. The record of computer commands, if switched on, stays too.",
+  "roster.deleteForever.older":
+    "Work one member did for another before this version may stay, if FreeDuet can no longer tell which conversation it belongs to.",
+  "roster.deleteForever.confirm": "Delete for good",
+  "roster.deleteForever.close": "Close",
+  "roster.deleteForever.done": "Deleted for good: {count}.",
+  "roster.deleteForever.kept": "Kept: {count}.",
+  "roster.deleteForever.unclear":
+    "Pieces of members' side work that could not be told apart from another conversation's, and were kept: {count}.",
+  "roster.deleteForever.filesLeft":
+    "Some of the members' work records are not removed yet. FreeDuet tries again; Settings says so until they are gone.",
+  "roster.deleteForever.filesNoService":
+    "Some of the members' work records are not removed: the service that keeps them is not set up here, so FreeDuet cannot remove them now.",
+  "roster.deleteForever.failed": "Couldn't delete for good. Try again.",
+  "roster.deleteForever.section": "Deleted conversations",
+  "roster.deleteForever.stored":
+    "Deleted conversations whose text is still stored: {count}.",
+  "roster.deleteForever.why.notFound": "That conversation is not there.",
+  "roster.deleteForever.why.package":
+    "This conversation comes with the installation and stays.",
+  "roster.deleteForever.why.shared":
+    "Another person is in this conversation or wrote in it, so it is not deleted for good.",
+  "roster.deleteForever.why.running":
+    "A member is still working here. Wait until the work ends, then try again.",
+  "roster.deleteForever.why.approval":
+    "An approval card of this conversation is still open. Answer it first.",
+  "roster.deleteForever.why.routine":
+    "A routine posts into this conversation. Delete the routine or move it first.",
+  "roster.deleteForever.why.standingJob":
+    "A standing job reports into this conversation. Complete it first.",
+  "roster.deleteForever.why.checkIn":
+    "A check-in reports into this conversation. Switch it off first.",
+  "roster.deleteForever.why.connection":
+    "A phone or chat connection uses this conversation. Disconnect it first.",
+  "roster.deleteForever.why.noPairing":
+    "This installation cannot tell you from a member's computer. Start FreeDuet with its start script first.",
   "roster.searchLabel": "Search conversations",
   "roster.searchPlaceholder": "Search…",
   "roster.noLoadedMatch": "No loaded conversations match your search",

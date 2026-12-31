@@ -279,6 +279,14 @@ type HandoffDeliveryOptions = {
    * the rules of who). Absent, no hop gets it.
    */
   askIris?: (work: HandoffWork, hopKey: string) => Promise<HeadlessTool | null>;
+  /**
+   * D479: which conversation a forward hop's scratch thread works for, recorded before the run, so that
+   * deleting the conversation for good finds the thread. A hop whose link cannot be written is not run.
+   */
+  hopThread?: (input: {
+    threadId: string;
+    askedThreadId: string;
+  }) => Promise<void>;
 };
 
 export function createHandoffDelivery(
@@ -631,6 +639,14 @@ export function createHandoffDelivery(
          * gateway will check every streamed event against, so using the local one would be claiming to
          * be a run that does not exist.
          */
+        // D479: before the lock and before anything is stored, so no scratch thread exists without its link.
+        if (lightsAskingChannel) {
+          await options.hopThread?.({
+            threadId: where.threadId,
+            askedThreadId: work.threadId,
+          });
+        }
+
         const held = await lock.acquire({
           threadId: where.threadId,
           runId: newRunId(),

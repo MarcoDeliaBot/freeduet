@@ -1,5 +1,8 @@
 import type { AbstractAgent } from "@ag-ui/client";
-import type { AuditInitiator } from "../audit";
+import type { GrantedTool } from "@openbot/toolkit/granted-tool";
+import type { AuditInitiator, AuditStore } from "../audit";
+import { isOutsideEndpoint } from "./outside-tool-list";
+import { refusingWhilePaused } from "./paused-tools";
 import type { AgentFetch, StallGuard } from "../channels/stall-guard";
 import {
   type HandoffForRun,
@@ -16,6 +19,7 @@ import {
 import type { AcquireLearnedSkills } from "../learning/runtime";
 import type { LoadPersonLanguage } from "../freeduet/person-language-choice";
 import type { LoadSkillDay } from "../freeduet/learned-skills/day";
+import type { LoadPackageSkills } from "../freeduet/package-skills";
 import type { LoadOpenHandoffs } from "../freeduet/open-handoffs";
 import type { LoadPersonTone } from "../freeduet/person-tone";
 import type { LoadPersonalMemory } from "../memory/tools";
@@ -85,6 +89,10 @@ export type ActorAgentResolverDependencies = {
   loadOpenHandoffsForActor?: (actorId: string) => LoadOpenHandoffs;
   /** Iris's day note about learned skills (freeduet/learned-skills/day.ts, D454). */
   loadSkillDayForActor?: (actorId: string) => LoadSkillDay;
+  /** The member's package skills (freeduet/package-skills.ts, D475). */
+  loadPackageSkills?: LoadPackageSkills;
+  /** D482: where a tool refused because an outside agent is paused is recorded. */
+  auditStore?: AuditStore;
 };
 
 /**
@@ -108,13 +116,40 @@ export function createActorAgentResolver(
      */
     onlyAgentId?: string,
     context?: AgentResolutionContext,
-  ) =>
-    resolveRuntimeAgents(
+  ) => {
+    /*
+     * D482: for an outside agent, the loader's tools and the coordination tools each ask the pause before they run.
+     * Every other Bot gets them as they are (D227). Told from the address already loaded, so no read can fail here.
+     */
+    const outside = new Set(
+      registered
+        .filter(
+          (agent) => "endpoint" in agent && isOutsideEndpoint(agent.endpoint),
+        )
+        .map((agent) => agent.id),
+    );
+    function whilePaused<A extends unknown[], R extends readonly GrantedTool[]>(
+      load: ((botId: string, ...rest: A) => Promise<R>) | undefined,
+    ) {
+      if (!load) return undefined;
+      return async (botId: string, ...rest: A) => {
+        const tools = await load(botId, ...rest);
+        if (!outside.has(botId)) return tools;
+        return refusingWhilePaused(tools, {
+          actorId: actor.id,
+          botId,
+          initiator: context?.initiator,
+          auditStore: deps.auditStore,
+        });
+      };
+    }
+    return resolveRuntimeAgents(
       () => Promise.resolve(registered),
       deps.model,
       deps.resolveModelApiKey,
       deps.stallGuard,
-      deps.loadToolsForActor?.(actor.id, context?.initiator),
+      // D482: a paused outside agent runs none of these.
+      whilePaused(deps.loadToolsForActor?.(actor.id, context?.initiator)),
       deps.signRunForActor?.(
         actor.id,
         context?.initiator,
@@ -125,7 +160,9 @@ export function createActorAgentResolver(
       deps.loadVendors,
       deps.selectionForActor?.(actor.id),
       deps.agentFetch,
-      deps.handoffForActor?.(actor.id, context?.initiator, context?.depth),
+      whilePaused(
+        deps.handoffForActor?.(actor.id, context?.initiator, context?.depth),
+      ),
       onlyAgentId,
       deps.loadInstructionsForActor?.(actor.id),
       context?.initiator,
@@ -137,7 +174,9 @@ export function createActorAgentResolver(
       deps.loadPersonLanguageForActor?.(actor.id),
       deps.loadOpenHandoffsForActor?.(actor.id),
       deps.loadSkillDayForActor?.(actor.id),
+      deps.loadPackageSkills,
     );
+  };
 
   const resolveAgentsForActor = async (
     actor: AgentActor,

@@ -92,6 +92,7 @@ function registeredRoutes(): Route[] {
     "engineChoices",
     "programs",
     "pairings",
+    "deleteForever",
   ])
     coworker[key] = stub();
   coworker.responsibilities = {

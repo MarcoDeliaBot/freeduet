@@ -91,11 +91,21 @@ export const auditEventTypes = [
    */
   "channel.deleted",
   /**
+   * D479: the person deleted conversations for good, and their messages are no longer in the database.
+   * One row per use. Payload: the channel ids and counts, never any text.
+   */
+  "channel.deleted_forever",
+  /**
    * The person starred a message ("Salva", D262), or removed the star. Ids only: the saved text is the
    * person's own and is never written to the trail.
    */
   "saved_message.starred",
   "saved_message.removed",
+  /**
+   * D480: the person deleted one old note of a member from the check in Settings. One row per note. Payload: the
+   * member's id, note or look-back, and how many files and index rows went; never any text.
+   */
+  "note.old_deleted",
   /**
    * An address this deployment declined to dial for a Bot, and why.
    *
@@ -490,6 +500,7 @@ export const auditEventTypes = [
    */
   "bot.share_refused",
   "bot.callback_token_issued",
+  "bot.callback_tools_changed",
   "bot.callback_token_revoked",
   /*
    * A Bot's lifecycle as one person runs it: paused, resumed, reset, how loudly it may reach them,

@@ -765,6 +765,17 @@ export const zh: Catalog<typeof EN> = {
   "bot.setup.builtIn": "内置",
   "bot.setup.agentUrl": "Agent 网址",
   "bot.setup.builtInDescription": "在 {product} 内运行。无需连接任何内容。",
+  "bot.tools.title": "内置工具",
+  "bot.tools.lead":
+    "这些选项只能去掉内置工具：不会给这个 Bot 任何新的权限，对话中已经告诉它的内容也不会改变。",
+  "bot.tools.memoryRead": "读取记住的关于你的内容",
+  "bot.tools.memoryWrite": "修改记住的关于你的内容",
+  "bot.tools.followUps": "安排后续跟进",
+  "bot.tools.askPerson": "向你提问",
+  "bot.tools.handOff": "把工作交给其他 Bot",
+  "bot.tools.hostFiles": "使用你的文件夹并在这台电脑上运行命令",
+  "bot.tools.other": "交给你的页面、任务、建议和文件",
+  "bot.tools.error": "无法保存清单。请再试一次。",
   "bot.sharing.published": "已发布",
   "bot.sharing.toWholeTeam": "发给整个团队",
   "bot.sharing.toPeople": "发给 {who}",
@@ -1129,7 +1140,7 @@ export const zh: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "查看运行记录",
   "responsibilities.hideRuns": "隐藏运行记录",
   "passwords.description":
-    "你在让助理登录网站时保存的登录信息。每次使用都由你确认，它们不会被放进对话。密码会在助理的电脑上输入，因此只保存你愿意托付给它的登录信息。",
+    "你在让助理登录网站时保存的登录信息。除非你把某个登录信息设为免卡片输入，每次使用都由你确认，它们不会被放进对话。密码会在助理的电脑上输入，因此只保存你愿意托付给它的登录信息。",
   "passwords.saved": "已保存的登录信息",
   "passwords.loadError": "无法加载你的密码。请刷新页面。",
   "passwords.off":
@@ -1139,6 +1150,28 @@ export const zh: Catalog<typeof EN> = {
   "passwords.lastUsed": "上次使用 {date}",
   "passwords.neverUsed": "从未使用",
   "passwords.deleteAria": "删除 {origin} 的登录信息",
+  "passwords.noCard.open": "免卡片输入",
+  "passwords.noCard.title": "免卡片输入此登录信息",
+  "passwords.noCard.body":
+    "在你于对话中发送消息后，当你选择的成员请求登录 {origin} 时，FreeDuet 会输入此登录信息。你无需点击任何按钮。",
+  "passwords.noCard.cost":
+    "它的电脑现在会被重置，并从所有网站退出登录。开启期间，它不运行命令，也不检查或渲染页面。这适用于使用该成员的所有人，他们可以使用它保持登录的网站。",
+  "passwords.noCard.risk":
+    "密码会在成员的电脑上输入到成员所选的页面。只对你愿意托付给它的登录信息开启。",
+  "passwords.noCard.member": "成员",
+  "passwords.noCard.confirm": "重置并开启",
+  "passwords.noCard.on": "为 {member} 免卡片输入",
+  "passwords.noCard.unfinished":
+    "尚未完成。在你重试或关闭之前，{member} 不运行命令。",
+  "passwords.noCard.failed":
+    "{member} 上一次尝试未能登录，因此会再次询问你。要再试一次，请先关闭再开启。",
+  "passwords.noCard.retry": "重试",
+  "passwords.noCard.off": "关闭",
+  "passwords.noCard.offBody":
+    "{member} 的电脑会被重置，并从所有网站退出登录。之后它可以再次运行命令。",
+  "passwords.noCard.offConfirm": "重置并关闭",
+  "passwords.noCard.orphan": "已保存的登录信息已删除。{member} 仍不运行命令。",
+  "passwords.noCard.loadError": "无法加载免卡片设置。",
   "settings.notificationsPage":
     "你不在时，助理的更新通过哪里送达你。每位助理发送多少，在它自己的页面上设置。",
   "fullaccess.label.noPayments": "不含付款的 Full access",
@@ -1317,7 +1350,7 @@ export const zh: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "已保存的登录信息只用于 https 地址，因为通过 http 传输时，途中的其他人可以读到密码。",
   "passwords.exampleKey":
-    "此安装仍在使用公开的示例密钥，拿到其数据库副本的任何人都可能读出已保存的密码。要更换密钥，请停止 FreeDuet，在 openbot 文件夹中运行 bun scripts/rekey-vault.ts 并按步骤操作。不要手动修改密钥，否则已保存的登录信息将无法打开。",
+    "此安装仍在使用公开的示例密钥，不会保存新的登录信息，而且拿到其数据库副本的任何人都可能读出已保存的密码。要更换密钥，请停止 FreeDuet，在 openbot 文件夹中运行 bun scripts/rekey-vault.ts 并按步骤操作。不要手动修改密钥，否则已保存的登录信息将无法打开。",
   "responsibilities.run.waitKind.approval": "你的批准",
   "responsibilities.run.waitKind.question": "你的回答",
   "responsibilities.run.waitKind.handoff": "你接手",
@@ -3832,6 +3865,38 @@ export const zh: Catalog<typeof EN> = {
   "notebook.dropped": "放弃的想法：{text}",
   "notebook.reviewsTitle": "每周回顾",
   "notebook.reviewsLead": "{name} 每周回顾一次放弃的想法。你可以查看并删除。",
+  "oldNotes.title": "可能含有密码的旧笔记",
+  "oldNotes.lead":
+    "成员笔记本里的笔记仍可能含有密码，尤其是在密码过滤规则改变之前写下的。这里查找可能含有密码的笔记，每一条都由你决定。只有按下删除才会删除。",
+  "oldNotes.check": "检查笔记",
+  "oldNotes.checking": "正在检查 {name}（{n}/{total}）…",
+  "oldNotes.count": "可能含有密码的笔记：{count}。",
+  "oldNotes.none": "检查没有发现需要显示的笔记。",
+  "oldNotes.limits": "检查不能保证万无一失：密码可能以它识别不出的方式写下。",
+  "oldNotes.removes":
+    "删除会覆盖成员文件中的笔记文本，并移除服务器上的副本。已学技能中对它的引用会被移除，由它生成且仍在等你答复的技能会被撤回。",
+  "oldNotes.stays":
+    "以下内容不会移除：记忆、写下或读取过这条笔记的对话和任务记录、已经起草的已学技能的文字、经验教训、重复它内容的每周回顾、活动日志、在成员文件中做的副本、备份、导出，以及已经发送给 AI 服务商的内容。",
+  "oldNotes.review": "每周回顾",
+  "oldNotes.show": "显示保存的原文",
+  "oldNotes.hide": "隐藏保存的原文",
+  "oldNotes.inFile": "成员文件中",
+  "oldNotes.inServer": "服务器副本中",
+  "oldNotes.keep": "保留",
+  "oldNotes.deleteAll": "删除显示的全部",
+  "oldNotes.confirm": "删除显示的全部笔记（{count}）？此操作无法撤销。",
+  "oldNotes.confirmYes": "是的，删除",
+  "oldNotes.unreadable": "无法读取的笔记文件：{count}。其内容不会显示。",
+  "oldNotes.unreached": "因无法列出文件而未检查：{names}。",
+  "oldNotes.partial": "以下成员的文件未能全部列出：{names}。",
+  "oldNotes.kept": "你选择保留、未在此显示的笔记：{count}。",
+  "oldNotes.failed": "未删除：{count}。请重新检查。",
+  "oldNotes.changed": "显示之后有改动、已保留原样：{count}。请重新检查。",
+  "oldNotes.error": "无法检查笔记。",
+  "oldNotes.actionError": "操作没有成功。请重新检查。",
+  "oldNotes.busy": "笔记检查已在进行中。请稍后再试。",
+  "oldNotes.unsure":
+    "没有收到回应：{count}。它们可能已删除，也可能没有。请重新检查。",
   // d267-end
   // D274-settings-start
   "about.title": "关于",
@@ -4176,6 +4241,48 @@ export const zh: Catalog<typeof EN> = {
   "roster.unpin": "取消置顶对话",
   "roster.deleteMenu": "删除对话…",
   "roster.deleteNote": "对话中的所有人都会看不到它。",
+  "roster.deleteForever.menu": "永久删除…",
+  "roster.deleteForever.title": "要永久删除“{name}”吗？",
+  "roster.deleteForever.titleHidden": "要永久删除已删除的 {count} 个对话吗？",
+  "roster.deleteForever.undone": "此操作无法撤销。",
+  "roster.deleteForever.removes":
+    "将从 FreeDuet 中移除：消息、成员为此对话所做和相互交接的内容、附件、已保存的消息、审批和登录请求、通话文字记录，以及成员在这些轮次中的工作检查点、日志行和失误记录。仍在等你回答的问题和尚未开始的交接会被取消。",
+  "roster.deleteForever.keeps":
+    "不会移除：备份和导出文件、你下载的文件、成员电脑上的文件（包括副本、白板和笔记）、成员的笔记本条目及 FreeDuet 为其保存的索引（其中可能引用你的请求）、Dax 的模拟订单记录（其备注也可能引用你的请求）、你资料库中的页面、文档和幻灯片、从这里发起的任务、记忆、生效中的经验和技能已经保存的内容，以及已经发送给 AI 服务商的内容。",
+  "roster.deleteForever.log":
+    "活动日志会保留其记录，其中一些引用了对话中的文字，例如一个成员交给另一个成员的任务、成员向你提出的问题、网址、文件名和命令。电脑命令记录（如已开启）也会保留。",
+  "roster.deleteForever.older":
+    "在此版本之前，一个成员为另一个成员所做的工作，如果 FreeDuet 已无法判断它属于哪个对话，可能会保留。",
+  "roster.deleteForever.confirm": "永久删除",
+  "roster.deleteForever.close": "关闭",
+  "roster.deleteForever.done": "已永久删除：{count} 个。",
+  "roster.deleteForever.kept": "已保留：{count} 个。",
+  "roster.deleteForever.unclear":
+    "无法与其他对话区分而保留的成员工作内容：{count} 项。",
+  "roster.deleteForever.filesLeft":
+    "成员的部分工作记录尚未移除。FreeDuet 会再次尝试；在它们消失前，设置中会一直提示。",
+  "roster.deleteForever.filesNoService":
+    "成员的部分工作记录未被移除：保存它们的服务未在此处设置，因此 FreeDuet 现在无法移除它们。",
+  "roster.deleteForever.failed": "未能永久删除，请重试。",
+  "roster.deleteForever.section": "已删除的对话",
+  "roster.deleteForever.stored": "已删除但文字仍被保存的对话：{count} 个。",
+  "roster.deleteForever.why.notFound": "没有这个对话。",
+  "roster.deleteForever.why.package": "这个对话随安装提供，会保留。",
+  "roster.deleteForever.why.shared":
+    "这个对话里有其他人，或其他人在其中写过内容，因此不会永久删除。",
+  "roster.deleteForever.why.running":
+    "还有成员在这里工作。请等工作结束后再试。",
+  "roster.deleteForever.why.approval":
+    "这个对话还有未处理的审批请求，请先回复。",
+  "roster.deleteForever.why.routine":
+    "有例行任务向这个对话发布内容，请先删除或移走它。",
+  "roster.deleteForever.why.standingJob":
+    "有长期任务向这个对话汇报，请先完成它。",
+  "roster.deleteForever.why.checkIn": "有定期检查向这个对话汇报，请先关闭它。",
+  "roster.deleteForever.why.connection":
+    "有已连接的手机或聊天在使用这个对话，请先断开连接。",
+  "roster.deleteForever.why.noPairing":
+    "此安装无法区分你和成员的电脑。请先用启动脚本启动 FreeDuet。",
   "roster.searchLabel": "搜索对话",
   "roster.searchPlaceholder": "搜索…",
   "roster.noLoadedMatch": "已加载的对话中没有符合搜索的内容",

@@ -2,6 +2,14 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { recordAuditEvent } from "../../audit";
 import { mcpTools, pluginGrants, skills } from "../../db/schema";
 import {
+  forgetRemovedHandoff,
+  rememberRemovedHandoff,
+} from "../../freeduet/hub-grants";
+import {
+  forgetRemovedSkill,
+  rememberRemovedSkill,
+} from "../../freeduet/removed-skills";
+import {
   automaticServerAllowed,
   grantDeclaredAutomatically,
   isFreeDuetMember,
@@ -25,13 +33,21 @@ export function grantMethods(context: StoreContext) {
       agentId: string,
       by: string,
     ): Promise<void> {
-      await database
-        .insert(pluginGrants)
-        .values({ kind, ref, agentId, grantedBy: by })
-        .onConflictDoUpdate({
-          target: [pluginGrants.kind, pluginGrants.ref, pluginGrants.agentId],
-          set: { grantedBy: by, updatedAt: new Date() },
-        });
+      await database.transaction(async (transaction) => {
+        await transaction
+          .insert(pluginGrants)
+          .values({ kind, ref, agentId, grantedBy: by })
+          .onConflictDoUpdate({
+            target: [pluginGrants.kind, pluginGrants.ref, pluginGrants.agentId],
+            set: { grantedBy: by, updatedAt: new Date() },
+          });
+        // A hand-off permission given again is no longer one taken away (FreeDuet, D488).
+        if (kind === "bot")
+          await forgetRemovedHandoff(transaction, { agentId, ref });
+        // And the same for a skill (FreeDuet, D492).
+        if (kind === "skill")
+          await forgetRemovedSkill(transaction, ref, agentId);
+      });
 
       await recordAuditEvent(auditStore, {
         eventType: "configuration.changed",
@@ -88,15 +104,32 @@ export function grantMethods(context: StoreContext) {
       agentId: string,
       by: string,
     ): Promise<void> {
-      await database
-        .delete(pluginGrants)
-        .where(
-          and(
-            eq(pluginGrants.kind, kind),
-            eq(pluginGrants.ref, ref),
-            eq(pluginGrants.agentId, agentId),
-          ),
-        );
+      let staysRemoved = false;
+      await database.transaction(async (transaction) => {
+        const deleted = await transaction
+          .delete(pluginGrants)
+          .where(
+            and(
+              eq(pluginGrants.kind, kind),
+              eq(pluginGrants.ref, ref),
+              eq(pluginGrants.agentId, agentId),
+            ),
+          )
+          .returning({ ref: pluginGrants.ref });
+        // So that a start does not write a hub grant back (FreeDuet, D488).
+        if (kind === "bot" && deleted.length > 0)
+          await rememberRemovedHandoff(transaction, { agentId, ref }, by);
+        // So that a start does not give a package skill back (FreeDuet, D492).
+        if (kind === "skill" && deleted.length > 0) {
+          const recorded = await rememberRemovedSkill(
+            transaction,
+            ref,
+            [agentId],
+            by,
+          );
+          staysRemoved = recorded.length > 0;
+        }
+      });
       // A tool taken away by hand makes what is left of an automatic set a hand-made one.
       if (kind === "mcp")
         await keepTrimmedSetByHand(database, { agentId, ref, by });
@@ -111,6 +144,7 @@ export function grantMethods(context: StoreContext) {
           kind,
           ref,
           bot: agentId,
+          ...(staysRemoved ? { staysRemoved: true } : {}),
         },
       });
     },

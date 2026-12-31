@@ -50,6 +50,8 @@ export default defineConfig({
     "./src/db/schema/saved-messages.ts",
     "./src/db/schema/note-index.ts",
     "./src/db/schema/learned-skills.ts",
+    "./src/db/schema/hub-grants.ts",
+    "./src/db/schema/removed-skills.ts",
   ],
   out: "./drizzle",
   dbCredentials: {

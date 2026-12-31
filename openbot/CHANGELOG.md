@@ -8,6 +8,50 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A package skill a person took from a Bot stays taken (D492).** Before, the next start gave the Bot every skill the
+package lists for it again. Now a removal is recorded, and it holds until the skill is given back by hand. A skill
+removed with an older version is on again after this update: check once after you update. A database migration (0095)
+adds one table.
+
+**A conversation first started while it is being deleted for good does not stay (D491).** Before, its thread could be
+made during the deletion and keep what was then written in it. While a deletion is at its removal, the first message of
+a new conversation waits for it, and after 5 seconds fails with a sentence that says to try again. A thread left behind
+before this update is not removed.
+
+**Backups, and a restore (D490).** `bash openbot/scripts/backup.sh` copies the database, `.env` and the engine
+settings into `~/.freeduet/backups`, `install-backup.sh` turns on a daily run, and `restore.sh` brings one back.
+Nothing turns the daily run on by itself. Linux and WSL 2; built and tested in CI, not run live.
+
+**reel-study says what its numbers did not check, in every answer (D489).** Cam and Mark add one sentence on what they
+could not see or hear each time they give measured numbers, not only in the final note. The measuring script prints its
+usage and exits with 2 for a command line it does not understand. Rebuild the computer image to get the new script.
+
+**A hand-off permission a person removed stays removed (D488).** Before, the next start wrote FreeDuet's grant between
+Iris and a member again, with hand-offs along it pre-approved. A grant between Iris and a member that was removed with
+an older version is on again after this update, because that version kept no record of it: check those grants once after
+you update, and remove them once more. A database migration (0094) adds one table.
+
+**"Delete for good" is sent to the audit exporter, and a late hand-off makes no side thread (D487).** The line was in
+the activity log but did not reach the OpenTelemetry exporter. A hand-off that tries to start once the conversation's
+links are removed is refused. Queued work arriving in that last moment can still stay in the queue.
+
+**"Type with no card" ignores more messages that the person did not type (D486).** A user-role message from a resumed
+run of a member, or one the server wrote for a turn of its own, opens no such turn until the server restarts. When the
+record of these is full the card comes back, and the activity log gets one line per person. Not every case is closed.
+
+**The reel-study measuring script comes with the member computer (D485).** Cam and Mark no longer write it into their
+workspace, which stopped on an approval card. Rebuild the computer image and make the computers again: on an older one, and
+in the all-in-one image, they say that the script is not there and give no numbers.
+
+**"Delete for good" is refused when a hand-off's side work appears while it runs (D484).** It answers that a member is still
+working; ask again. Before, that side work stayed stored and nothing said so.
+
+**Pause stops an outside agent's calls to the server's tools, and it can be held to a list (D482).** For a Bot at another address,
+a pause refuses the server's tools, reads included, also for a run that was already authorised and when it answers a
+message its person types. The tools the open app runs itself in the browser are not covered. Members and built-in
+Bots are unchanged. The Setup page of such a Bot has boxes that take built-in tools away; with every box ticked nothing
+changes. The list does not cover connected apps or the computer. A database migration (0092) adds one column.
+
 **Saved logins are used on https only, and a sign-in form that posts to another origin is not filled in (D474).**
 A login saved earlier on an http address stays listed and deletable and is not typed; a login can still be typed
 once on such a site. `http://localhost`, `127.0.0.0/8` and `[::1]` count as secure. A site whose login form posts to
@@ -16,6 +60,11 @@ domain and its own `www.` host, both https, count as the same site. The address 
 carries its query or fragment. With the
 public example `KEY_ENCRYPTION_KEY` the form and the Passwords page warn you; `bun scripts/rekey-vault.ts` changes
 the key and keeps saved logins readable.
+
+**A member agent-freeduet serves uses its package skills without "/" (D475).** Its prompt lists them in one line each,
+and it reads a text when the job fits. Skills a person wrote or imported still need "/", as does a skill marked `only_when_picked` in `skills.yaml`.
+Run live once on 30 December 2026: 12 of 16 cases, not certified. D476 follows it: a correction is noted once in a turn, and
+Kai and the hook and title check answer what that run found missing (not yet run live).
 
 **More passwords and keys are now masked before a text leaves the computer (D470).** A setting such as
 `DB_PASSWORD=...` or `api_key: ...`, the password inside a connection string, an `Authorization: Basic` header and

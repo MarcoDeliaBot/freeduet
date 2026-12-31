@@ -894,6 +894,18 @@ export const fr: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "URL de l'agent",
   "bot.setup.builtInDescription":
     "Tourne dans {product}. Il n'y a rien à connecter.",
+  "bot.tools.title": "Outils intégrés",
+  "bot.tools.lead":
+    "Ces cases ne peuvent que retirer des outils intégrés : elles ne donnent rien de plus à ce Bot, et ce qu'une conversation lui dit déjà ne change pas.",
+  "bot.tools.memoryRead": "Lire ce qui est retenu sur toi",
+  "bot.tools.memoryWrite": "Modifier ce qui est retenu sur toi",
+  "bot.tools.followUps": "Programmer des relances",
+  "bot.tools.askPerson": "Te poser une question",
+  "bot.tools.handOff": "Confier du travail à d'autres Bots",
+  "bot.tools.hostFiles":
+    "Utiliser tes dossiers et lancer des commandes sur cet ordinateur",
+  "bot.tools.other": "Pages, tâches, suggestions et fichiers qu'il te remet",
+  "bot.tools.error": "Impossible d'enregistrer la liste. Réessaie.",
   "bot.sharing.published": "Publié",
   "bot.sharing.toWholeTeam": "À toute l'équipe",
   "bot.sharing.toPeople": "À {who}",
@@ -1302,7 +1314,7 @@ export const fr: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Voir les exécutions",
   "responsibilities.hideRuns": "Masquer les exécutions",
   "passwords.description":
-    "Identifiants que tu as enregistrés en connectant un membre à un site web. Tu confirmes chaque utilisation, et ils ne sont pas placés dans les conversations. Le mot de passe est saisi sur l'ordinateur du membre : n'enregistre que des identifiants que tu acceptes de lui confier.",
+    "Identifiants que tu as enregistrés en connectant un membre à un site web. Tu confirmes chaque utilisation, sauf si tu as réglé un identifiant pour être saisi sans carte, et ils ne sont pas placés dans les conversations. Le mot de passe est saisi sur l'ordinateur du membre : n'enregistre que des identifiants que tu acceptes de lui confier.",
   "passwords.saved": "Identifiants enregistrés",
   "passwords.loadError":
     "Impossible de charger tes mots de passe. Recharge la page.",
@@ -1313,6 +1325,30 @@ export const fr: Catalog<typeof EN> = {
   "passwords.lastUsed": "utilisé pour la dernière fois {date}",
   "passwords.neverUsed": "jamais utilisé",
   "passwords.deleteAria": "Supprimer l'identifiant pour {origin}",
+  "passwords.noCard.open": "Saisir sans carte",
+  "passwords.noCard.title": "Saisir cet identifiant sans carte",
+  "passwords.noCard.body":
+    "Après un message que vous envoyez dans la discussion, FreeDuet saisit cet identifiant sur {origin} lorsque le membre choisi demande à s'y connecter. Vous n'appuyez sur rien.",
+  "passwords.noCard.cost":
+    "Son ordinateur est réinitialisé maintenant, ce qui le déconnecte de tous les sites. Tant que c'est activé, il n'exécute aucune commande et ne vérifie ni n'affiche aucune page. Cela vaut pour tous ceux qui utilisent le membre, et ils peuvent utiliser les sites où il reste connecté.",
+  "passwords.noCard.risk":
+    "Le mot de passe est saisi sur l'ordinateur du membre, sur une page que le membre a choisie. N'activez ceci que pour un identifiant que vous acceptez de lui confier.",
+  "passwords.noCard.member": "Membre",
+  "passwords.noCard.confirm": "Réinitialiser et activer",
+  "passwords.noCard.on": "Saisi sans carte pour {member}",
+  "passwords.noCard.unfinished":
+    "Non terminé. {member} n'exécute aucune commande tant que vous n'avez pas réessayé ou désactivé.",
+  "passwords.noCard.failed":
+    "Le dernier essai pour {member} n'a pas permis la connexion, la demande vous est donc de nouveau présentée. Désactivez puis réactivez pour réessayer.",
+  "passwords.noCard.retry": "Réessayer",
+  "passwords.noCard.off": "Désactiver",
+  "passwords.noCard.offBody":
+    "L'ordinateur de {member} est réinitialisé, ce qui le déconnecte de tous les sites. Il peut ensuite exécuter de nouveau des commandes.",
+  "passwords.noCard.offConfirm": "Réinitialiser et désactiver",
+  "passwords.noCard.orphan":
+    "L'identifiant enregistré a été supprimé. {member} n'exécute toujours aucune commande.",
+  "passwords.noCard.loadError":
+    "Impossible de charger les réglages sans carte.",
   "settings.notificationsPage":
     "Où les mises à jour de tes membres t'arrivent quand tu es absent. Règle ce que chaque membre envoie sur sa propre page.",
   "fullaccess.label.noPayments": "Full access sans paiements",
@@ -1510,7 +1546,7 @@ export const fr: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Les identifiants enregistrés ne sont utilisés que sur des adresses https, car avec http d'autres peuvent lire le mot de passe en chemin.",
   "passwords.exampleKey":
-    "Cette installation utilise encore la clé d'exemple publique : quiconque a une copie de sa base de données pourrait lire un mot de passe enregistré. Pour la changer, arrête FreeDuet, lance bun scripts/rekey-vault.ts dans le dossier openbot et suis ses étapes. Ne modifie pas la clé à la main : les identifiants enregistrés ne s'ouvriraient plus.",
+    "Cette installation utilise encore la clé d'exemple publique : aucun nouvel identifiant n'est enregistré, et quiconque a une copie de sa base de données pourrait lire un mot de passe enregistré. Pour la changer, arrête FreeDuet, lance bun scripts/rekey-vault.ts dans le dossier openbot et suis ses étapes. Ne modifie pas la clé à la main : les identifiants enregistrés ne s'ouvriraient plus.",
   "responsibilities.run.waitKind.approval": "ton approbation",
   "responsibilities.run.waitKind.question": "ta réponse",
   "responsibilities.run.waitKind.handoff": "ta prise de relais",
@@ -4345,6 +4381,46 @@ export const fr: Catalog<typeof EN> = {
   "notebook.reviewsTitle": "Bilans hebdomadaires",
   "notebook.reviewsLead":
     "Une fois par semaine, {name} fait le point sur les idées qu’il a écartées. Tu peux les lire et les supprimer.",
+  "oldNotes.title": "Anciennes notes qui peuvent contenir un mot de passe",
+  "oldNotes.lead":
+    "Une note du carnet d'un membre peut encore contenir un mot de passe, surtout si elle a été écrite avant le changement du filtre des mots de passe. Ici, on cherche les notes qui peuvent en contenir un, et tu décides pour chacune. Rien n'est supprimé si tu n'appuies pas sur Supprimer.",
+  "oldNotes.check": "Vérifier les notes",
+  "oldNotes.checking": "Vérification de {name} ({n} sur {total})…",
+  "oldNotes.count": "Notes qui peuvent contenir un mot de passe : {count}.",
+  "oldNotes.none": "La vérification n'a trouvé aucune note à montrer.",
+  "oldNotes.limits":
+    "La vérification n'est pas une preuve : un mot de passe peut être écrit d'une façon qu'elle ne voit pas.",
+  "oldNotes.removes":
+    "Supprimer écrase le texte de la note dans les fichiers du membre et retire la copie du serveur. Les citations dans les compétences apprises sont retirées, et une compétence tirée de cette note qui attend encore ta réponse est annulée.",
+  "oldNotes.stays":
+    "Cela ne retire pas : la mémoire, les conversations et les journaux de tâches où la note a été écrite ou lue, le texte d'une compétence apprise déjà rédigée, les leçons, les bilans hebdomadaires qui la répètent, le journal d'activité, les copies faites dans les fichiers d'un membre, les sauvegardes, les exports, ni ce qui a déjà été envoyé à un fournisseur d'IA.",
+  "oldNotes.review": "Bilan hebdomadaire",
+  "oldNotes.show": "Afficher le texte enregistré",
+  "oldNotes.hide": "Masquer le texte enregistré",
+  "oldNotes.inFile": "Dans le fichier du membre",
+  "oldNotes.inServer": "Dans la copie du serveur",
+  "oldNotes.keep": "Garder",
+  "oldNotes.deleteAll": "Supprimer toutes les notes affichées",
+  "oldNotes.confirm":
+    "Supprimer toutes les notes affichées ({count}) ? C'est définitif.",
+  "oldNotes.confirmYes": "Oui, les supprimer",
+  "oldNotes.unreadable":
+    "Fichiers de notes illisibles : {count}. Leur contenu n'est pas affiché.",
+  "oldNotes.unreached":
+    "Non vérifiés, car leurs fichiers n'ont pas pu être listés : {names}.",
+  "oldNotes.partial":
+    "Tous les fichiers n'ont pas pu être listés pour : {names}.",
+  "oldNotes.kept":
+    "Notes que tu as choisi de garder, non affichées ici : {count}.",
+  "oldNotes.failed": "Non supprimées : {count}. Vérifie à nouveau.",
+  "oldNotes.changed":
+    "Modifiées depuis leur affichage et laissées : {count}. Vérifie à nouveau.",
+  "oldNotes.error": "Impossible de vérifier les notes.",
+  "oldNotes.actionError": "Ça n'a pas marché. Vérifie à nouveau.",
+  "oldNotes.busy":
+    "Une vérification des notes est déjà en cours. Réessaie dans un instant.",
+  "oldNotes.unsure":
+    "Pas de réponse pour : {count}. Elles ont peut-être été supprimées, ou pas. Vérifie à nouveau.",
   // d267-end
   // D274-settings-start
   "about.title": "À propos",
@@ -4724,6 +4800,53 @@ export const fr: Catalog<typeof EN> = {
   "roster.deleteMenu": "Supprimer la conversation…",
   "roster.deleteNote":
     "Elle disparaît pour tout le monde dans la conversation.",
+  "roster.deleteForever.menu": "Supprimer définitivement…",
+  "roster.deleteForever.title": "Supprimer définitivement « {name} » ?",
+  "roster.deleteForever.titleHidden":
+    "Supprimer définitivement les {count} conversations supprimées ?",
+  "roster.deleteForever.undone": "C'est irréversible.",
+  "roster.deleteForever.removes":
+    "Sont retirés de FreeDuet : les messages, ce que les membres ont fait et se sont transmis pour cette conversation, les pièces jointes, les messages enregistrés, les demandes d'approbation et de connexion, les transcriptions d'appels et les points de reprise, les lignes de journal et les notes d'erreurs des membres sur ces tours. Les questions qui attendent encore ta réponse et les relais pas encore commencés sont annulés.",
+  "roster.deleteForever.keeps":
+    "Ne sont pas retirés : les sauvegardes et exports, les fichiers téléchargés, les fichiers sur les ordinateurs des membres (copies, tableaux blancs et notes aussi), les notes des carnets des membres et l'index que FreeDuet en tient, qui peuvent citer ce que tu as demandé, le journal des ordres simulés de Dax, dont les notes peuvent le citer aussi, les pages, documents et diapos de ta bibliothèque, les tâches lancées d'ici, ce que la mémoire, les leçons en vigueur et les skills contiennent déjà, et ce qui a déjà été envoyé à un fournisseur d'IA.",
+  "roster.deleteForever.log":
+    "Le journal d'activité garde ses lignes, et certaines citent du texte des conversations, comme une tâche donnée par un membre à un autre, une question qu'un membre t'a posée, des adresses web, des noms de fichiers et des commandes. Le relevé des commandes sur l'ordinateur reste aussi, s'il est activé.",
+  "roster.deleteForever.older":
+    "Le travail qu'un membre a fait pour un autre avant cette version peut rester, si FreeDuet ne sait plus à quelle conversation il appartient.",
+  "roster.deleteForever.confirm": "Supprimer définitivement",
+  "roster.deleteForever.close": "Fermer",
+  "roster.deleteForever.done": "Supprimées définitivement : {count}.",
+  "roster.deleteForever.kept": "Conservées : {count}.",
+  "roster.deleteForever.unclear":
+    "Parties du travail des membres impossibles à distinguer de celui d'une autre conversation, donc conservées : {count}.",
+  "roster.deleteForever.filesLeft":
+    "Certaines traces de travail des membres ne sont pas encore retirées. FreeDuet réessaie ; les réglages le signalent tant qu'elles restent.",
+  "roster.deleteForever.filesNoService":
+    "Certaines traces de travail des membres ne sont pas retirées : le service qui les conserve n'est pas configuré ici, FreeDuet ne peut donc pas les retirer pour l'instant.",
+  "roster.deleteForever.failed":
+    "La suppression définitive a échoué. Réessaie.",
+  "roster.deleteForever.section": "Conversations supprimées",
+  "roster.deleteForever.stored":
+    "Conversations supprimées dont le texte est encore stocké : {count}.",
+  "roster.deleteForever.why.notFound": "Cette conversation n'existe pas.",
+  "roster.deleteForever.why.package":
+    "Cette conversation vient avec l'installation et reste.",
+  "roster.deleteForever.why.shared":
+    "Une autre personne est dans cette conversation ou y a écrit, elle n'est donc pas supprimée définitivement.",
+  "roster.deleteForever.why.running":
+    "Un membre travaille encore ici. Attends la fin du travail, puis réessaie.",
+  "roster.deleteForever.why.approval":
+    "Une demande d'approbation de cette conversation est encore ouverte. Réponds-y d'abord.",
+  "roster.deleteForever.why.routine":
+    "Une routine publie dans cette conversation. Supprime-la ou déplace-la d'abord.",
+  "roster.deleteForever.why.standingJob":
+    "Une mission permanente rend compte dans cette conversation. Termine-la d'abord.",
+  "roster.deleteForever.why.checkIn":
+    "Un point régulier rend compte dans cette conversation. Désactive-le d'abord.",
+  "roster.deleteForever.why.connection":
+    "Un téléphone ou une messagerie connectée utilise cette conversation. Déconnecte-le d'abord.",
+  "roster.deleteForever.why.noPairing":
+    "Cette installation ne peut pas te distinguer de l'ordinateur d'un membre. Démarre d'abord FreeDuet avec son script de démarrage.",
   "roster.searchLabel": "Rechercher des conversations",
   "roster.searchPlaceholder": "Rechercher…",
   "roster.noLoadedMatch":

@@ -29,7 +29,7 @@
 | [unclejobs-ai/motion-video-skill](https://github.com/unclejobs-ai/motion-video-skill) | MIT, © 2026 unclejobs-ai ([permission notice](#mit-permission-notice)) | Ideas and structure only (D398), commit e26b9d4 (2026-11-17), the folder `skills/motion-video-production` (its text is Korean): the staged order, a check after each stage, the beat grid, the mix at -14 LUFS with a true peak of at most -1 dBFS and the written review after a contact sheet. Cam's skill `motion-video` is written in English for what his computer has; no text, script, gate or engine file is copied. The Remotion engine in that folder is not used (its licence asks a paid company licence from for-profit organisations with four or more employees); the skill names HyperFrames only. |
 | [bradautomates/claude-video](https://github.com/bradautomates/claude-video) | MIT, © 2026 Bradley Bonanno ([permission notice](#mit-permission-notice)) | Method only (D406), commit 03ceb42 (2026-09-25), its `/watch` skill: ffmpeg frames at scene changes read together with a timestamped transcript. Our skill `reel-split` (Cam and Mark) is written here; no text or code of that repository is copied. Not taken: downloading with yt-dlp, the cloud transcription fallbacks and their keys, the Gemini engine, the setup scripts. |
 | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) (skills for Kai's `/` menu) | Apache-2.0, Copyright 2026 Abhishek Barali and contributors (its LICENSE and NOTICE are in `/opt/gamedev-skills` in the computer; both files are the same at commits c6ca6c4 and 2edd54a) | The skills `phaser-core`, `phaser-arcade-physics` and `game-feel` (D406), granted to Kai: the body of each upstream `skills/<group>/<name>/SKILL.md`, re-synced by D409 from commit c6ca6c4 to commit 2edd54a, unchanged, in `openbot/examples/freeduet/skills.yaml` behind one FreeDuet note that gives the source, the commit, the licence and the copyright line, says where the `references/` files are, and tells him not to install Playwright or a browser. Added by D409 with the same rules, commit 2edd54a, bodies unchanged: `game-loop` (Ultra only when the person asks in words, and the checkpoint helper is not in his computer) and `web-game-playtest` (no runner script, because `scripts/playtest.mjs` is not in his computer). The computer's copy stays at c6ca6c4 until its pin is moved in `openbot/agent-computer/Dockerfile`, which this change does not touch. Not carried: the other skills of the library (they stay readable at `/opt/gamedev-skills`). |
-| [unclejobs-ai/motion-video-skill](https://github.com/unclejobs-ai/motion-video-skill), reference analysis | MIT, © 2026 unclejobs-ai ([permission notice](#mit-permission-notice)) | Method only (D409), commit e26b9d4 (2026-11-17): measuring a reference video into numbers (`scripts/ref-analyze.py`, `references/reference-analysis.md`), taking the targets from the reference, measuring the finished file the same way, and refusing "done" outside the tolerances (`harness/gate.py`). Our skill `reel-study` (Cam and Mark) is written here with ffmpeg and the Python standard library, with its own numbers and tolerances. No script, text or OpenCV code of that repository is copied. Not taken: OpenCV, the Remotion and HyperFrames engines, the Korean documents. |
+| [unclejobs-ai/motion-video-skill](https://github.com/unclejobs-ai/motion-video-skill), reference analysis | MIT, © 2026 unclejobs-ai ([permission notice](#mit-permission-notice)) | Method only (D409), commit e26b9d4 (2026-11-17): measuring a reference video into numbers (`scripts/ref-analyze.py`, `references/reference-analysis.md`), taking the targets from the reference, measuring the finished file the same way, and refusing "done" outside the tolerances (`harness/gate.py`). Our skill `reel-study` (Cam and Mark) and its script `openbot/examples/freeduet/reel-study/reel_measure.py` (copied into the computer image at `/opt/reel-study`, D485) are written here with ffmpeg and the Python standard library, with their own numbers and tolerances. No script, text or OpenCV code of that repository is copied. Not taken: OpenCV, the Remotion and HyperFrames engines, the Korean documents. |
 | [fahniazz/claude-shorts-skills](https://github.com/fahniazz/claude-shorts-skills) | MIT, Copyright (c) 2026 Fahni ([permission notice](#mit-permission-notice)), as written in its LICENSE | Method only (D409), commit e744eb1: a format kept as numbers in a file per shipped video, a critic that scores against a written rubric, and a lessons file written from results. Used in `reel-study` (Cam and Mark) for the measured targets, the rubric scores and `lessons.md`. No text, rubric wording or script of that repository is copied. |
 | [Jakeschincariol/youtube-agent-skill](https://github.com/Jakeschincariol/youtube-agent-skill) | MIT, Copyright (c) 2026 Jake Schincariol ([permission notice](#mit-permission-notice)) | Method only (D409), commit a2feb21: a hook written in five versions and scored by fixed rules, keeping the top two; a title checked against the length at which desktop search and a phone feed cut it; dead air trimmed from the middle of a gap; the audience-retention chart read to find where viewers leave. Used in `hook-and-title-check` (Mark and Cam) and `reel-study` (Cam and Mark). No text, scoring table or script of that repository is copied. |
 | [cth9191/animate](https://github.com/cth9191/animate) | MIT, Copyright (c) 2026 cth9191 ([permission notice](#mit-permission-notice)) | Method only (D409), commit 7e5eb56: a look taken from one or two references (palette, line, texture, motion, cut rhythm), a test frame set beside the reference, the person's thumbs-up before a look is saved, and no more than three check-ins, each one skippable. Used in `reel-study` (Cam and Mark), step 10. No style, kit or text of that repository is copied. |
@@ -131,13 +131,14 @@ The Dockerfiles below install these packages and programs. Versions are given on
 
 | Image | Package or program | Version | Installed by | License |
 |---|---|---|---|---|
-| `agent-computer` | ca-certificates, curl, unzip, xz-utils | not pinned | `apt-get install`, lines 22-24 | licence in the package's own copyright file |
-| `agent-computer` | ffmpeg | not pinned | `apt-get install`, lines 22-24 | GPL-2.0-or-later: the Ubuntu 24.04 build has `--enable-gpl` (checked on 18 November 2026, see the Local Whisper section) |
-| `agent-computer` | git, python3, python3-venv | not pinned | `apt-get install`, lines 22-24 | licence in the package's own copyright file |
-| `agent-computer` | Node.js and npm | 24.18.1 (image tag, line 9) | copied from the `node` image, line 20 | MIT for Node.js's own code (© Node.js contributors); the components it bundles keep their own licences, listed in Node's LICENSE file |
-| `agent-computer` | Bun | 1.4.3 (image tag and digest, line 10) | copied from the `oven/bun` image, line 21 | to confirm |
-| `agent-computer` | Playwright | 1.62.1 (`PLAYWRIGHT_VERSION`, line 15; locked in `openbot/agent-computer/bun.lock`, line 109) | `bunx --bun "playwright@${PLAYWRIGHT_VERSION}"`, line 26 | Apache-2.0 (the LICENSE file in the npm package) |
-| `agent-computer` | Chromium | not pinned in the Dockerfile | `playwright install --with-deps chromium`, line 26 | to confirm |
+| `agent-computer` | ca-certificates, curl, unzip, xz-utils | not pinned | the first `apt-get install` of the final stage | licence in the package's own copyright file |
+| `agent-computer` | FFmpeg (`ffmpeg`, `ffprobe` and their libraries) | 8.1.4 (`FFMPEG_VERSION`, commit in `FFMPEG_SHA`) | built from the official source in the `ffmpeg-build` stage (D478) | GPL-2.0-or-later: built with `--enable-gpl`, without `--enable-version3` or `--enable-nonfree` (the section "FFmpeg in the member computer" below) |
+| `agent-computer` | the libraries that FFmpeg links | not pinned | the first `apt-get install` of the final stage, from the Ubuntu 24.04 archive | listed in the section "FFmpeg in the member computer" below |
+| `agent-computer` | git, python3, python3-venv | not pinned | the first `apt-get install` of the final stage | licence in the package's own copyright file |
+| `agent-computer` | Node.js and npm | 24.18.1 (image tag) | copied from the `node` image | MIT for Node.js's own code (© Node.js contributors); the components it bundles keep their own licences, listed in Node's LICENSE file |
+| `agent-computer` | Bun | 1.4.3 (image tag and digest) | copied from the `oven/bun` image | to confirm |
+| `agent-computer` | Playwright | 1.62.1 (`PLAYWRIGHT_VERSION`; locked in `openbot/agent-computer/bun.lock`) | `bunx --bun "playwright@${PLAYWRIGHT_VERSION}"` | Apache-2.0 (the LICENSE file in the npm package) |
+| `agent-computer` | Chromium | not pinned in the Dockerfile | `playwright install --with-deps chromium` | to confirm |
 | `agent-computer` | LibreOffice and two fonts | not pinned | the `apt-get install` step for LibreOffice, which also deletes its launcher links from `/usr/bin` (D85) | listed in the LibreOffice section above |
 | `agent-computer` | Python toolkit | pinned in `office-requirements.txt` | the `pip install --require-hashes` step for the office toolkit | listed in the Python section above |
 | all-in-one | ca-certificates, curl, unzip, xz-utils | not pinned | `apt-get install`, lines 34-35 | licence in the package's own copyright file |
@@ -181,7 +182,33 @@ Fetched or built on the person's own computer when they switch `FREEDUET_DICTATI
 
 The `whisper` image is listed in `openbot/.github/published-images.json`. Once an image is published, its FFmpeg (the Debian package, installed with `apt-get` in `openbot/whisper/Dockerfile`) brings GPL obligations that must be stated in this file at that time, if the Debian build is the GPL one (to confirm).
 
-Checked on 18 November 2026 in an `agent-computer` image built from this repository (Ubuntu 24.04 package `ffmpeg` 7:6.1.1-3ubuntu5): `ffmpeg -buildconf` shows `--enable-gpl`, and neither `--enable-nonfree` nor `--enable-version3`. So that FFmpeg is the GPL build (GPL version 2 or later). It is installed as a separate program from the distribution's archive, and it is not copied into or linked with FreeDuet's own code (D61). Its source is the distribution's source package (`apt-get source ffmpeg` on the same release). The `whisper` image installs the package of its own base image, and its build was not checked on that date.
+Until D478 the `agent-computer` image installed the Ubuntu 24.04 package `ffmpeg` 7:6.1.1-3ubuntu5 (checked on 18 November 2026 to be the GPL build). It now builds its own: see "FFmpeg in the member computer". The `whisper` and `voice` images install the `ffmpeg` package of their own base image, and their builds were not checked.
+
+## FFmpeg in the member computer (D478)
+
+The `agent-computer` image builds [FFmpeg](https://ffmpeg.org/) 8.1.4, unmodified, from [its source](https://github.com/FFmpeg/FFmpeg) at commit `b591b1fc0f69af869a2462963b96ef8aeeb456b6` (tag `n8.1.4`). It is a separate program the members run; no FreeDuet code is linked with it (D61). Built with `--enable-gpl`, because libx264, libx265 and vid.stab are GPL, so **these binaries and libraries are GPL version 2 or later**; without `--enable-gpl` FFmpeg's own code is mostly LGPL-2.1-or-later. No `--enable-nonfree`. The image holds `LICENSE.md`, `COPYING.GPLv2` and the source address and commit in `/usr/local/share/doc/ffmpeg/`. Whoever passes a built image on has the GPL's duties, including giving the corresponding source.
+
+The libraries it links are the Ubuntu 24.04 packages, installed and never modified. The licences below were read in each package's copyright file on 31 December 2026:
+
+| Library (package) | Licence | Used for |
+|---|---|---|
+| libx264 (`libx264-164`) | GPL-2.0-or-later | H.264 video |
+| libx265 (`libx265-199`) | GPL-2.0-or-later | H.265 video |
+| vid.stab (`libvidstab1.1`) | GPL-2.0-or-later | stabilizing |
+| libvpx (`libvpx9`) | BSD-3-Clause | VP8 and VP9 video |
+| SVT-AV1 (`libsvtav1enc1d1`) | BSD-3-Clause-Clear and BSD-2-Clause, with the AOM patent licence | AV1 encoding |
+| dav1d (`libdav1d7`) | BSD-2-Clause | AV1 decoding |
+| Opus (`libopus0`), Vorbis (`libvorbis0a`, `libvorbisenc2`) | BSD | audio |
+| LAME (`libmp3lame0`) | LGPL-2.0-or-later | MP3 |
+| libwebp (`libwebp7`, `libwebpmux3`) | BSD-3-Clause | WebP |
+| Snappy (`libsnappy1v5`) | BSD-3-Clause | the HAP codec |
+| libass (`libass9`) | ISC | burned-in subtitles |
+| FreeType (`libfreetype6`) | FreeType Licence or GPL-2.0-or-later | text in the picture |
+| HarfBuzz (`libharfbuzz0b`), Fontconfig (`libfontconfig1`) | MIT-style | text shaping, fonts |
+| FriBidi (`libfribidi0`) | LGPL-2.1-or-later | right-to-left text |
+| zimg (`libzimg2`) | WTFPL-2 | colour conversion (`zscale`) |
+| GnuTLS (`libgnutls30t64`) | LGPL-2.1-or-later | HTTPS |
+| zlib, bzip2, liblzma (`zlib1g`, `libbz2-1.0`, `liblzma5`) | Zlib, BSD-style, public domain | compression |
 
 ## Libraries added to the app for moving an engine by drag and drop (D275)
 

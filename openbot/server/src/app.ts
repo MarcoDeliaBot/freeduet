@@ -12,11 +12,19 @@ import {
   type RunAssertion,
   sameToken,
 } from "./agents/callback-token";
-import { computerAccessCheck } from "./agents/computer-access";
+import { canUseComputer, computerAccessCheck } from "./agents/computer-access";
 import {
   type BotLifecycleServices,
   createBotLifecycleRoutes,
 } from "./agents/lifecycle-routes";
+import { isBotPaused } from "./agents/lifecycle";
+import {
+  doorToolName,
+  isAppToolRef,
+  isOutsideEndpoint,
+  outsideToolList,
+} from "./agents/outside-tool-list";
+import { PAUSED_TOOL_REFUSAL, recordToolRefusal } from "./agents/paused-tools";
 import type { BotAccessCheck } from "./agents/profile-policy";
 import type { AgentProfileStore } from "./agents/profile-store";
 import { createAgentRoutes } from "./agents/routes";
@@ -64,6 +72,8 @@ import {
 } from "./channels/attachments";
 import type { ChannelEventHub } from "./channels/events";
 import { createGroupRoutes, type GroupConversations } from "./channels/group";
+import type { DeleteForever } from "./channels/delete-forever";
+import { createDeleteForeverRoutes } from "./channels/delete-forever-routes";
 import { type ChannelStore, createChannelRoutes } from "./channels/routes";
 import type { ThreadIdentity } from "./channels/thread-identity";
 import { createThreadRoutes } from "./channels/thread-routes";
@@ -96,6 +106,7 @@ import { createTranscriptionProvider } from "./dictation/provider";
 import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
 import { cleanedAnswer } from "./freeduet/outside-text-served";
+import { OUTSIDE_TOOL_GROUPS } from "@openbot/shared/outside-tools";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
 import { createLearnedSkillRoutes } from "./freeduet/learned-skills/routes";
 import type { LearnedSkills } from "./freeduet/learned-skills/store";
@@ -134,6 +145,8 @@ import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
 import { createBoardFiles } from "./freeduet/whiteboard-checkpoint";
 import { createNotebook, type NoteIndex } from "./freeduet/notebook";
 import { createNotebookRoutes } from "./freeduet/notebook-routes";
+import { createOldNotes } from "./freeduet/old-notes";
+import { createOldNotesRoutes } from "./freeduet/old-notes-routes";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
 import { identityRoutes } from "./identity/routes";
@@ -159,6 +172,7 @@ import {
 } from "./openduet/task-store";
 import { parsePageLimit } from "./paging";
 import { createPasswordRoutes, createSignInRoutes } from "./passwords/routes";
+import type { NoCardSwitch } from "./passwords/no-card";
 import type { SignInService } from "./passwords/service";
 import type { OnboardingStore } from "./people/onboarding";
 import { MAX_PAGE, type PeopleStore } from "./people/store";
@@ -264,9 +278,19 @@ export type DeploymentToolCallInput = {
   /** Full verified scope. A caller cannot choose a different source thread, depth or lease. */
   run: RunAssertion;
 };
-export type DeploymentToolCaller = (
-  input: DeploymentToolCallInput,
-) => Promise<{ text: string; isError: boolean } | null>;
+/** D482: built-in tools whose refusal writes no audit row where it happens. */
+const REFUSED_WITHOUT_ROW: ReadonlySet<string> = new Set([
+  ...OUTSIDE_TOOL_GROUPS.memoryRead,
+  ...OUTSIDE_TOOL_GROUPS.memoryWrite,
+  ...OUTSIDE_TOOL_GROUPS.followUps,
+]);
+
+export type DeploymentToolCaller = (input: DeploymentToolCallInput) => Promise<{
+  text: string;
+  isError: boolean;
+  /** D482: set for a refusal that leaves no audit row of its own, so the callback route writes it. */
+  refusal?: string;
+} | null>;
 
 async function recordPersonEvent(
   auditStore: AuditStore | undefined,
@@ -482,6 +506,8 @@ export function createApp(
     shared?: { modes: AccountModeSwitch; use: SharedUseStore };
     /** The private sign-in form and the Passwords vault. See passwords/service.ts. */
     passwords?: SignInService;
+    /** D481: typing a saved login with no card. See passwords/no-card.ts. */
+    passwordNoCard?: NoCardSwitch;
     delivery?: {
       authenticated: Omit<
         Parameters<typeof createDeliveryRoutes>[0],
@@ -517,11 +543,15 @@ export function createApp(
     handoffAnswers?: Pick<HandoffAnswerStore, "list">;
     /** D262: the person's starred messages, "Salvati". Absent: no route. */
     savedMessages?: Pick<SavedMessageStore, "save" | "list" | "remove">;
+    /** D479: delete a conversation for good. Absent with CopilotKit Intelligence on, where threads are not here. */
+    deleteForever?: DeleteForever;
     /**
      * D446: the server's copy of the notebook notes, for the list and the deletes. Required (`null`: the files only),
      * so the composition cannot lose it without the type checker.
      */
     noteIndex: NoteIndex | null;
+    /** D480: the database of the old-notes check (`/api/freeduet/old-notes`). Absent: no routes. */
+    oldNotesDatabase?: Database;
     /**
      * D451: the person's learned skills, for their own routes (`/api/freeduet/learned-skills`). Absent: no routes.
      */
@@ -1750,6 +1780,27 @@ export function createApp(
       ),
     );
 
+  // D480: the old notes that may hold a password, for the person to keep or delete; never a remote session or a tool.
+  if (computerGateway && agentProfileStore && coworker?.oldNotesDatabase)
+    app.route(
+      "/api/freeduet/old-notes",
+      createOldNotesRoutes(
+        requireUser,
+        createOldNotes(coworker.oldNotesDatabase, computerGateway),
+        {
+          members: async (actor) =>
+            [
+              ...(await agentProfileStore.list(actor)),
+              ...(await agentProfileStore.list(actor, true)),
+            ]
+              .filter((profile) => canUseComputer(profile, actor))
+              .map((profile) => ({ id: profile.id, name: profile.name })),
+          canUseBot: computerAccessCheck(agentProfileStore),
+          singleUserWithoutSecret: config.singleUser && !person.install,
+        },
+      ),
+    );
+
   if (hostAccessBroker) {
     app.route(
       "/api/host-access",
@@ -2013,6 +2064,14 @@ export function createApp(
       "/api/freeduet/handoff-answers",
       createHandoffAnswerRoutes(requireUser, coworker.handoffAnswers),
     );
+  // D479: delete a conversation for good; the signed-in person's own, never a remote session.
+  if (coworker?.deleteForever)
+    app.route(
+      "/api/freeduet/delete-forever",
+      createDeleteForeverRoutes(requireUser, coworker.deleteForever, {
+        singleUserWithoutSecret: config.singleUser && !person.install,
+      }),
+    );
   // D262: the signed-in person's own starred messages; never read by a member.
   if (coworker?.savedMessages)
     app.route(
@@ -2054,11 +2113,23 @@ export function createApp(
         requireUser,
         // A sign-in is typed into the Bot's computer, so it answers to the same rule.
         agentProfileStore ? computerAccessCheck(agentProfileStore) : canUseBot,
+        coworker.passwordNoCard?.turns,
       ),
     );
     app.route(
       "/api/passwords",
-      createPasswordRoutes(coworker.passwords, requireUser),
+      createPasswordRoutes(
+        coworker.passwords,
+        requireUser,
+        coworker.passwordNoCard
+          ? {
+              switch: coworker.passwordNoCard,
+              canUseBot: agentProfileStore
+                ? computerAccessCheck(agentProfileStore)
+                : canUseBot,
+            }
+          : undefined,
+      ),
     );
   }
   if (coworker?.proactive)
@@ -2286,6 +2357,47 @@ export function createApp(
       const answer = (body: { text: string; isError: boolean }) =>
         context.json(cleanedAnswer(body, endpoint));
 
+      /*
+       * FreeDuet (D482): what may stop the call before anything is dispatched. Both are asked of the Bot the signed
+       * run names, never of the token or the body.
+       */
+      const ref = parsedCall.value.ref;
+      const recordRefusal = (refusal: string) =>
+        recordToolRefusal(auditStore, {
+          actorId: verdict.actorId,
+          botId: verdict.botId,
+          tool: ref,
+          refusal,
+          initiator: verdict.initiator,
+        });
+      /*
+       * Both hold an outside agent only, and nothing is read here for another Bot: a member answers its person while
+       * paused, tools included (D227). Which it is was read above, and a failed read ended the call before any tool.
+       */
+      const outside = isOutsideEndpoint(endpoint);
+      // A paused outside agent uses no tool, reads included. A pause that cannot be read counts as on.
+      if (outside && (await isBotPaused(verdict.actorId, verdict.botId))) {
+        await recordRefusal("bot_paused");
+        return answer({ text: PAUSED_TOOL_REFUSAL, isError: true });
+      }
+      // An outside agent with a list uses only the built-in tools on it. A read that fails throws, before anything runs.
+      const list = outside
+        ? outsideToolList({
+            endpoint,
+            callbackTools:
+              (await agentProfileStore?.callbackToolsOf?.(verdict.botId)) ??
+              null,
+          })
+        : null;
+      const builtIn = doorToolName(ref);
+      if (list && !isAppToolRef(builtIn) && !list.has(builtIn)) {
+        await recordRefusal("not_on_agent_list");
+        return answer({
+          text: `${REFUSAL_MARKER} That tool is not on the list of tools this Bot may use.`,
+          isError: true,
+        });
+      }
+
       try {
         const deploymentResult = await deploymentToolCaller?.({
           name: parsedCall.value.ref,
@@ -2295,9 +2407,20 @@ export function createApp(
           initiator: verdict.initiator,
           run: verdict.run,
         });
-        if (deploymentResult) return answer(deploymentResult);
+        if (deploymentResult) {
+          const { refusal, ...result } = deploymentResult;
+          // D482: a refused memory or follow-up call leaves no row where it is refused.
+          const unrecorded =
+            refusal ??
+            (result.isError && REFUSED_WITHOUT_ROW.has(ref)
+              ? "tool_refused"
+              : undefined);
+          if (unrecorded) await recordRefusal(unrecorded);
+          return answer(result);
+        }
 
         if (!pluginStore) {
+          await recordRefusal("not_registered");
           return answer({
             text: `${REFUSAL_MARKER} That tool is not registered in this deployment.`,
             isError: true,
@@ -2352,6 +2475,8 @@ export function createApp(
          * outage, or a fault of this deployment's own, as a policy refusing.
          */
         if (error instanceof PluginRefusedError) {
+          // D482: the store records every refusal of a real tool; a name that is none never reached that.
+          if (!isAppToolRef(ref)) await recordRefusal("not_registered");
           return answer({
             text: `${REFUSAL_MARKER} ${withoutStatement(error)}`,
             isError: true,

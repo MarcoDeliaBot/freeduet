@@ -1,17 +1,58 @@
 # The Bot's computer installs the Playwright browsers (Chromium, Firefox, WebKit) and, for the member's shell, the
 # `playwright` package at the same version (D175), plus the command-line tools the video
-# maker (Cam) works with: ffmpeg, git and python3 with venv, plus the office toolkit (python-docx,
+# maker (Cam) works with: ffmpeg (built here from the official source, D478), git and python3 with venv, plus the office toolkit (python-docx,
 # openpyxl, python-pptx, pypdf, reportlab, pdfplumber, defusedxml) in its own virtual environment,
 # `office-inspect`, our own read-only inspector (docs/design/office-files.md, slices S1 and S2), and headless
 # LibreOffice with `office-convert`, our wrapper (slice S4, D61).
 #
 # The image tag and Playwright dependency must be pinned to the same exact version. Bump both or
 # neither.
+# D478 (docs/M1_PLAN.md section 409): the FFmpeg release the computer carries. The number and the commit of its tag
+# move together.
+ARG FFMPEG_VERSION=8.1.4
+
 FROM node:24.18.1-bookworm-slim AS node-toolchain
 FROM oven/bun:1.4.3@sha256:ec06c3b6cea04192ae6770c434f668ca41d343ad19fa6472216c7b48be39c598 AS bun-toolchain
 
+# D478: FFmpeg from the official source at one pinned commit, because the distribution's 6.1 package has CVE-2026-8461
+# (a heap write out of bounds in the MagicYUV decoder, fixed upstream from 8.1.2). Only what `make install` writes goes
+# into the image: no compiler and no header. No `--enable-nonfree`. `--enable-gpl` for libx264, libx265 and vid.stab, so
+# the binaries are GPL version 2 or later (NOTICE.md). `--disable-autodetect` means that the lines below are the whole
+# list of what it links. `.git` is removed before the build, or FFmpeg names itself by the commit and not by its release.
+FROM ubuntu:24.04 AS ffmpeg-build
+ARG FFMPEG_VERSION
+ARG FFMPEG_SHA=b591b1fc0f69af869a2462963b96ef8aeeb456b6
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates git build-essential nasm pkg-config \
+      libass-dev libbz2-dev libdav1d-dev libfontconfig-dev libfreetype-dev libfribidi-dev libgnutls28-dev \
+      libharfbuzz-dev liblzma-dev libmp3lame-dev libopus-dev libsnappy-dev libsvtav1enc-dev libvidstab-dev \
+      libvorbis-dev libvpx-dev libwebp-dev libx264-dev libx265-dev libzimg-dev zlib1g-dev
+RUN git init -q /tmp/ffmpeg-src \
+  && git -C /tmp/ffmpeg-src fetch -q --depth 1 https://github.com/FFmpeg/FFmpeg "${FFMPEG_SHA}" \
+  && git -C /tmp/ffmpeg-src checkout -q FETCH_HEAD \
+  && test "$(git -C /tmp/ffmpeg-src rev-parse HEAD)" = "${FFMPEG_SHA}" \
+  && cd /tmp/ffmpeg-src \
+  && test "$(cat RELEASE)" = "${FFMPEG_VERSION}" \
+  && rm -rf .git \
+  && ./configure --prefix=/usr/local --disable-autodetect --enable-gpl --enable-shared --disable-static \
+       --disable-doc --disable-debug --disable-ffplay \
+       --enable-pthreads --enable-iconv --enable-zlib --enable-bzlib --enable-lzma --enable-gnutls \
+       --enable-libx264 --enable-libx265 --enable-libvpx --enable-libsvtav1 --enable-libdav1d \
+       --enable-libopus --enable-libvorbis --enable-libmp3lame --enable-libwebp --enable-libsnappy \
+       --enable-libass --enable-libfreetype --enable-libharfbuzz --enable-libfontconfig --enable-libfribidi \
+       --enable-libzimg --enable-libvidstab \
+  && make -j"$(nproc)" \
+  && make install DESTDIR=/out \
+  && rm -rf /out/usr/local/include /out/usr/local/lib/pkgconfig /out/usr/local/share/ffmpeg/examples \
+  && mkdir -p /out/usr/local/share/doc/ffmpeg \
+  && cp LICENSE.md COPYING.GPLv2 /out/usr/local/share/doc/ffmpeg/ \
+  && echo "FFmpeg ${FFMPEG_VERSION}, unmodified: https://github.com/FFmpeg/FFmpeg commit ${FFMPEG_SHA}" \
+       > /out/usr/local/share/doc/ffmpeg/SOURCE
+
 FROM ubuntu:24.04
 
+ARG FFMPEG_VERSION
 # The Bun image digest pins the amd64/arm64 release bytes, including if its tag changes.
 ARG PLAYWRIGHT_VERSION=1.62.1
 ENV BUN_INSTALL=/usr/local
@@ -20,12 +61,27 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 COPY --from=node-toolchain /usr/local /usr/local
 COPY --from=bun-toolchain /usr/local/bin/bun /usr/local/bin/bun
+# The second group of packages is what the FFmpeg built above links (D478). Playwright's dependencies for Firefox and
+# WebKit bring the distribution's FFmpeg libraries with them (`libavcodec60`, `gstreamer1.0-libav`), which have the same
+# flaw, so they are removed again, and an apt preference keeps every later step from installing them. Firefox loads the
+# `libavcodec` of the build above; WebKit decodes H.264 and AAC with GStreamer's openh264 and faad plugins.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl unzip xz-utils \
-      ffmpeg git python3 python3-venv \
+      git python3 python3-venv \
+      libass9 libbz2-1.0 libdav1d7 libfontconfig1 libfreetype6 libfribidi0 libgnutls30t64 libharfbuzz0b liblzma5 \
+      libmp3lame0 libopus0 libsnappy1v5 libsvtav1enc1d1 libvidstab1.1 libvorbis0a libvorbisenc2 libvpx9 libwebp7 \
+      libwebpmux3 libx264-164 libx265-199 libzimg2 zlib1g \
   && ln -s bun /usr/local/bin/bunx \
   && bunx --bun "playwright@${PLAYWRIGHT_VERSION}" install --with-deps chromium firefox webkit \
+  && apt-get purge -y gstreamer1.0-libav libavcodec60 \
+  && printf 'Package: ffmpeg gstreamer1.0-libav libavcodec60 libavcodec-extra60\nPin: release *\nPin-Priority: -1\n' \
+       > /etc/apt/preferences.d/freeduet-no-distro-ffmpeg \
   && rm -rf /root/.cache /tmp/* /var/lib/apt/lists/*
+
+# D478: `ffmpeg`, `ffprobe` and their libraries from the build stage. The check of them is near the end of this file,
+# after every step that installs packages.
+COPY --from=ffmpeg-build /out/usr/local /usr/local
+RUN ldconfig && ffmpeg -version | head -n 1
 
 # Build check for the browsers: Chromium, Firefox and WebKit (the engine Safari uses) must each be in the image, or the
 # image fails to build. Playwright names each browser's folder after its revision, so this checks the folder names.
@@ -174,8 +230,8 @@ RUN chmod -R a-w /opt/diagrams \
   && rm -rf /tmp/diagrams
 
 # D423: ready editing tools for Cam (docs/M1_PLAN.md section 358): kajisho5/ffmpeg-skill (MIT), Python standard
-# library only, over the `ffmpeg` and `python3` installed above (it asks for FFmpeg 6.1 and Python 3.10 or later;
-# ubuntu:24.04 has 6.1 and 3.12). Fetched at one pinned commit, unmodified, into /opt/ffmpeg-skill. Only the parts
+# library only, over the `ffmpeg` and `python3` above (it asks for FFmpeg 6.1 or later and Python 3.10 or later; the
+# image has the FFmpeg built above and ubuntu:24.04's Python 3.12). Fetched at one pinned commit, unmodified, into /opt/ffmpeg-skill. Only the parts
 # that run are kept, plus package.json, which holds the version the tools report. The build fails if the fetched commit
 # is not the pinned one or if LICENSE differs from the text reviewed on 23 December 2026. Only Cam's prompt and skill
 # name this folder. Moving the pin needs the same review again.
@@ -196,6 +252,23 @@ RUN git init -q /tmp/ffmpeg-skill-src \
   && chmod -R a-w /opt/ffmpeg-skill \
   && PYTHONDONTWRITEBYTECODE=1 python3 /opt/ffmpeg-skill/scripts/probe.py --help > /dev/null \
   && cd / && rm -rf /tmp/ffmpeg-skill-src /root/.cache
+
+# D478: the build fails if `ffmpeg` or `ffprobe` is not the pinned release, if something the members use is missing, if a
+# test clip cannot be made and measured, or if a `libavcodec` other than ours is in the image.
+COPY agent-computer/image-check/ffmpeg-ready.sh /opt/image-check/ffmpeg-ready.sh
+RUN sh /opt/image-check/ffmpeg-ready.sh "${FFMPEG_VERSION}" \
+  && test "$(command -v ffmpeg)" = /usr/local/bin/ffmpeg \
+  && ! dpkg-query -W -f='${Status}\n' libavcodec60 libavcodec-extra60 gstreamer1.0-libav 2>/dev/null | grep -q 'ok installed' \
+  && test -z "$(find / -xdev -name 'libavcodec*.so*' ! -path '/usr/local/lib/libavcodec.so*')"
+
+# D485 (docs/M1_PLAN.md section 416): the measuring script of the `reel-study` skill (Cam, Mark), ours, copied from the
+# one source in the repository (examples/freeduet/reel-study/) to a fixed read-only path, so a member runs it with one
+# short command and does not write it. It uses the `python3` and the `ffmpeg` above. The build fails if the file is not
+# there or if Python cannot compile it. It is after the FFmpeg steps, so a change here leaves their layers cached.
+COPY examples/freeduet/reel-study/reel_measure.py /opt/reel-study/
+RUN test -s /opt/reel-study/reel_measure.py \
+  && python3 -I -c 'import sys; compile(open(sys.argv[1], "rb").read(), sys.argv[1], "exec")' /opt/reel-study/reel_measure.py \
+  && chmod 0444 /opt/reel-study/reel_measure.py && chmod 0555 /opt/reel-study
 
 WORKDIR /app
 # The lockfile as well as the manifest: `--frozen-lockfile` with no lockfile present resolves afresh
