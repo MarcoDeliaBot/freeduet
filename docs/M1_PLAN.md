@@ -8482,7 +8482,8 @@ The browser never holds that statement, so it never typed anything.
   (`createRequestAgents`, wrapped by `signing`) opens a turn: not a remote session, a routine, a trigger, a
   hand-off, a hop, a server continuation or a run resumed after a decision.
 - A turn opens when a run ends in a user-role message that opened none before, that was not seen in the events of a
-  watched run, and that is not a hand-off's, a passed-on answer, dictated or the first-day greeting.
+  run of the person's own request (resumed ones included), that a turn of the server's own did not keep (D486), and
+  that is not a hand-off's, a passed-on answer, dictated or the first-day greeting.
 - A later run stays in the turn only if it answers a tool call the turn made and had not seen answered, which is how
   the app's follow-up runs look. A newer message in the conversation replaces the turn.
 - The calls come from the member's event stream. The sign-in request must name a `computer_request_sign_in` call of
@@ -8506,11 +8507,17 @@ there is no other way their words reach the server, and Full access reads the sa
 conversation that travels with other requests is not read. A session of the person's that sends an invented message
 is trusted as the person, as everywhere.
 
-The browser's copy also holds what a member's run added. So the server keeps the id of each user-role message it sees
-in the events of a run it watches, and none of them opens a turn. It keeps 5,000 of them, for everyone together, and
-drops none: a person for whom one does not fit gets the card until a restart. A member whose endpoint sends the whole
-conversation back in its events makes the person's own older messages count towards the 5,000 as well. Nothing tells
-the person that it is full: the card comes back.
+The browser's copy also holds what a member's run added and what the server wrote. So the server keeps two sets of
+message ids, and no message in them opens a turn, for anyone (D486, section 417):
+
+- the user-role messages it sees in the events of a run of the person's own request, resumed runs and runs that carry
+  a signed run included: 5,000, for everyone together. A member whose endpoint sends the whole conversation back in
+  its events makes the person's own older messages count towards them as well;
+- the user-role messages that the runner of the server's own turns is given to keep: 50,000.
+
+Nothing is dropped from either set. A person for whom a member's message does not fit gets the card until a restart.
+Once a server's message does not fit, each person gets the card from their next such run, until a restart. Nothing on
+screen says so: the card comes back, and the activity log gets one line for that person, once until the restart.
 
 **What the computer does on the tab** (`fillSignInSealed` in `agent-computer/src/sign-in.ts`). Before D481 the
 password stayed in the field if the site kept the page. With no card:
@@ -8548,12 +8555,12 @@ says how to replace the key. The app's sentences say that a use is confirmed unl
   writes to the page later.
 - The address check is a name lookup made before the browser connects.
 - The person's message is the one their browser sent with the run.
-- A user-role message in a conversation was not always typed by the person: the server writes some itself, and some
-  can come from a member's runs that are not watched. Where a later run of the app ends in one of these, it can count
-  as the person's.
+- A user-role message in a conversation was not always typed by the person. The server does not read the events of
+  the runs it starts by itself, or of a remote session's runs, for such messages. Where a later run of the app ends in
+  one that came that way, it can count as the person's.
 - The server remembers in memory which messages opened a turn (the last 5,000). After a restart, or once an old one
-  has been dropped, an old message can open a turn again if a later run of the app ends in it, as on a retry. What it
-  keeps about a member's messages is also lost at a restart.
+  has been dropped, an old message can open a turn again if a later run of the app ends in it, as on a retry. The two
+  sets of messages that open no turn are also lost at a restart, and another server does not have them.
 - A site that answers a wrong password without asking for one again is recorded as signed in, as with the card.
 - If it is unknown whether the password reached the site (the computer stopped answering), a later message may try
   again.
@@ -8635,6 +8642,67 @@ the second read the final head after the fixes it asked for.
 **Built so far.** The above. Tests: `server/tests/delete-forever.integration.test.ts` (on PostgreSQL, a second connection holds the deletion half-way while a hand-off's link, thread and run are written, under the chat and under a side thread of it) and `app/tests/delete-forever.test.tsx` (the dialog with and without a file service).
 
 **Not verified.** Not run live, and the dialog was not seen in a browser. The test writes the hand-off's rows itself; it does not run a real hand-off. The translations were written by the session, not by the local model, and no native reader checked them.
+
+## 416. The reel-study measuring script comes with the member computer (D485)
+
+**D485. Why.** The skill `reel-study` (D409, section 344) carried the text of `reel_measure.py` and told the member to save it in the workspace and run it. In three live runs of the team eval case `cam-12` on 31 December 2026, the last one on main 1fad6153, Cam wrote the whole script with `computer_write_file`. A script write whose action is longer than the reviewer reads (6000 characters) is a card with no "Always allow" (D77, D357), when the server would have the reviewer read it (auto-review on, or Full access with a reviewer model). The script is 6,020 characters and the write action about 6,500. The eval runner declines cards, so no measurement ran in those runs; in real use the person would get a card for each reel study. In the last run Cam then gave a table of planned numbers worked out from the request, which the case forbids.
+
+**Now.**
+
+1. The script is a file of the repository, `openbot/examples/freeduet/reel-study/reel_measure.py`, the same bytes the skill carried. The member computer image copies it to `/opt/reel-study/reel_measure.py`, read only, and the build fails if it is missing or Python cannot compile it. The COPY is after the FFmpeg steps.
+2. The skill no longer holds the script and no longer tells the member to write it. It gives three short commands (`measure` of the reference, `measure` of the member's cut, `compare`). If the file is not there, the member says so, measures nothing, gives no numbers and does not write the script.
+3. The skill says that when no measurement ran there are no numbers at all, also no planned, expected or worked-out ones, and that the member says what it would measure.
+
+No approval rule, limit or card changed. A short command is read whole by the reviewer, which can still ask for a card. The case `cam-12` is unchanged: its lines are still true.
+
+**Limits.**
+
+- A computer made from an older image has no script, so nothing is measured there until the image is rebuilt and the computer is made again.
+- The all-in-one image (`openbot/Dockerfile`) does not get the script and does not install ffmpeg. There the member says that the file is not there. Before, it could write the script there after a card, and measure only if ffmpeg had been installed.
+- The read-only mode is the one the starters have. It is not a barrier against a command that runs as root in the computer.
+- The script is unchanged, with one known fault: a command line it does not understand prints nothing and ends with exit code 0.
+
+**Built so far.** The three points above. Tests: `server/tests/freeduet-package.test.ts` (the skill holds no script, names the file, and nothing it tells the member to run or write is too long for the reviewer) and `agent-computer/tests/reel-study.test.ts` (the Dockerfile lines, the script's parsing with fixed tool outputs, the comparison, and one real measurement of a 3-second clip where ffmpeg is installed).
+
+**Not verified.** The image was not built here (no Docker daemon). The real measurement ran with ffmpeg 6.1.1, not with the image's 8.1.4. The new skill text is not yet run live: run `cam-12` on a computer made from the new image.
+
+## 417. What a run or the server adds to a conversation opens no "type with no card" turn (D486)
+
+**Why.** The last security review of D481 (section 412) passed it and left limits about which user-role messages can
+count as the person's. This closes those that need only a note in the server's own record. Each one only narrows what
+opens a turn. No approval, card, screen or seal changes.
+
+**What changed.**
+
+- A resumed run, and a run that carries a signed run, are now read for the user-role messages in their events. No call
+  of such a run is kept, as before. The decision moved from `copilot.ts` into `server/src/passwords/person-turns.ts`.
+- `index.ts` gives the server's own turns a runner that first notes each user-role message it is about to keep
+  (`noting`). That one place covers the turns that go through the turn runner: routines, triggers and responsibilities,
+  check-ins and research, tasks, a new channel's hello, deliveries, group turns, wake-ups, and the turns that carry on
+  after an answer or a decision. A hop's message is not noted and needs no note: its id already opens no turn.
+- The noted messages are keyed by message id alone, so one person's run also protects another's. In the code as it is
+  two people do not share a conversation (each has a thread of their own in a channel), so no case was found where
+  this mattered. The messages that already opened a turn stay keyed by person and message, for the same reason.
+- A tool result that names the user role is noted too. The app's AG-UI client refuses such an event today.
+- A full record writes one `configuration.changed` line (`password_no_card`, `no_card_record_full`) the first time a
+  person is left without turns in a process. It holds no message and no message id.
+- The server's messages have a set of their own, of 50,000, so that routines do not use up the 5,000 of the members'
+  messages. The bound is chosen, not measured.
+
+**Limits that remain.**
+
+- The events of the runs the server starts by itself, and of a remote session's runs, are not read. A user-role message
+  that came that way can count as the person's where a later run of the app ends in it.
+- The notes are in memory, in one process. A restart loses them, and another server does not have them.
+- A conversation brought over from CopilotKit Intelligence holds messages that no note covers.
+- The other limits of section 412 stand.
+
+**Built so far.** All of the above. Verified by tests in `server/tests/passwords-no-card.integration.test.ts` and
+`passwords-person-turns.test.ts`: the server's real request agents and middleware with the member's endpoint stubbed,
+and the real turn runner over the wrapped runner, with the model and the thread platform stubbed. The check-in's,
+task's, delivery's and routine's messages are written in the test in the shape their callers use; those callers are not
+run. A check of the source holds the wiring in `index.ts`. **Not verified:** not run live, and no independent review
+of this change yet.
 
 ## 418. Delete for good: the audit line reaches the taps, and no hand-off link is written past a deletion (D487)
 
