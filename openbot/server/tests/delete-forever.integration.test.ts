@@ -1354,21 +1354,25 @@ describe("queued work is held still while its conversation is deleted", () => {
       for each row execute function stall_d491()
     `);
     const letGo = await hold(sql`select pg_advisory_xact_lock(491)`);
-    let made: Promise<string>;
-    let answer: ReturnType<ReturnType<typeof service>["one"]>;
+    let made: Promise<string> | undefined;
+    let answer: ReturnType<ReturnType<typeof service>["one"]> | undefined;
     try {
-      made = creation(channel.threadId);
-      await waiting("insert into freeduet_threads");
-      answer = service().one(owner.id, channel.id);
-      // It waits for the lock the creation holds, or (before D491) ends without it.
-      await Promise.race([answer, waiting("pg_advisory_xact_lock(")]);
+      try {
+        made = creation(channel.threadId);
+        await waiting("insert into freeduet_threads");
+        answer = service().one(owner.id, channel.id);
+        // It waits for the lock the creation holds, or (before D491) ends without it.
+        await Promise.race([answer, waiting("pg_advisory_xact_lock(")]);
+      } finally {
+        await letGo();
+      }
+      // The creation reads its row after its commit, and the deletion may have removed it by then.
+      expect(["made", "ForgottenThreadError"]).toContain((await made) ?? "");
+      expect((await answer)?.deleted).toEqual([channel.id]);
+      expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
     } finally {
-      await letGo();
       await database.execute(sql`drop trigger stall_d491 on freeduet_threads`);
     }
-    expect(await made).toBe("made");
-    expect((await answer).deleted).toEqual([channel.id]);
-    expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
   }, 20_000);
 
   test("after the commit a thread is not made and its lock is not taken (D479, D491)", async () => {

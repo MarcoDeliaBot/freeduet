@@ -8804,7 +8804,7 @@ The order of the deletion is unchanged. It removes threads and lock rows by ever
 | When a thread is first made, or a run asks for its lock | What happens |
 |---|---|
 | Thread committed after the threads were listed, before the deletion takes the lock | The removal takes it: it goes by id |
-| Creation still open when the deletion asks for the lock | The deletion waits for it, then removes the thread |
+| Creation still open when the deletion asks for the lock | The deletion waits for it, then removes the thread. The creation is answered with the thread, or with the refusal when the removal comes first |
 | Creation between the removal and the commit | It waits, then is refused |
 | Run's lock asked while the deletion holds that thread's lock row | It waits, then is refused and leaves no row |
 | After the commit | Both are refused |
