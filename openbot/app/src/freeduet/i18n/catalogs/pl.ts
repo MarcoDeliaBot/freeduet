@@ -4786,7 +4786,7 @@ export const pl: Catalog<typeof EN> = {
   "roster.deleteForever.removes":
     "Z FreeDuet znikają: wiadomości, to, co członkowie zrobili i przekazali sobie na potrzeby tej rozmowy, załączniki, zapisane wiadomości, prośby o zgodę i o logowanie, zapisy rozmów głosowych oraz punkty kontrolne, wpisy dziennika i notatki o błędach członków z tych tur. Pytania, które czekają na twoją odpowiedź, i nierozpoczęte przekazania zostają anulowane.",
   "roster.deleteForever.keeps":
-    "Nie znikają: kopie zapasowe i eksporty, pobrane pliki, pliki na komputerach członków (także kopie, tablice i notatki), zapiski z notatników członków i ich indeks w FreeDuet, które mogą cytować twoją prośbę, strony, dokumenty i slajdy w twojej bibliotece, zadania rozpoczęte stąd, to, co już zawierają pamięć, obowiązujące lekcje i skille, oraz to, co już wysłano do dostawcy AI.",
+    "Nie znikają: kopie zapasowe i eksporty, pobrane pliki, pliki na komputerach członków (także kopie, tablice i notatki), zapiski z notatników członków i ich indeks w FreeDuet, które mogą cytować twoją prośbę, dziennik symulowanych zleceń Daxa, którego notatki też mogą ją cytować, strony, dokumenty i slajdy w twojej bibliotece, zadania rozpoczęte stąd, to, co już zawierają pamięć, obowiązujące lekcje i skille, oraz to, co już wysłano do dostawcy AI.",
   "roster.deleteForever.log":
     "Dziennik aktywności zachowuje swoje wpisy, a niektóre cytują tekst z rozmów, np. zadanie od jednego członka dla drugiego, pytanie członka do ciebie, adresy stron, nazwy plików i polecenia. Rejestr poleceń na komputerze też zostaje, jeśli jest włączony.",
   "roster.deleteForever.older":
@@ -4798,9 +4798,9 @@ export const pl: Catalog<typeof EN> = {
   "roster.deleteForever.unclear":
     "Fragmenty pracy członków, których nie dało się odróżnić od innej rozmowy i zostały zachowane: {count}.",
   "roster.deleteForever.filesLeft":
-    "Część notatek roboczych członków nie została jeszcze usunięta. FreeDuet spróbuje ponownie; Ustawienia pokazują to, dopóki nie znikną.",
+    "Część zapisów z pracy członków nie została jeszcze usunięta. FreeDuet spróbuje ponownie; Ustawienia pokazują to, dopóki nie znikną.",
   "roster.deleteForever.filesNoService":
-    "Część notatek roboczych członków nie została usunięta: usługa, która je przechowuje, nie jest tu skonfigurowana, więc FreeDuet nie może ich teraz usunąć.",
+    "Część zapisów z pracy członków nie została usunięta: usługa, która je przechowuje, nie jest tu skonfigurowana, więc FreeDuet nie może ich teraz usunąć.",
   "roster.deleteForever.failed":
     "Nie udało się usunąć na zawsze. Spróbuj ponownie.",
   "roster.deleteForever.section": "Usunięte rozmowy",

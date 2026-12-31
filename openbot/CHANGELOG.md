@@ -8,6 +8,9 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**"Delete for good" is refused when a hand-off's side work appears while it runs (D484).** It answers that a member is still
+working; ask again. Before, that side work stayed stored and nothing said so.
+
 **Saved logins are used on https only, and a sign-in form that posts to another origin is not filled in (D474).**
 A login saved earlier on an http address stays listed and deletable and is not typed; a login can still be typed
 once on such a site. `http://localhost`, `127.0.0.0/8` and `[::1]` count as secure. A site whose login form posts to

@@ -411,6 +411,7 @@ describe("delete for good leaves the words nowhere but where section 410 says", 
       deleted: [seeded.channelId],
       refused: [],
       filesRemoved: true,
+      filesRemovable: true,
       unclear: 0,
     });
     expect(response.status).toBe(200);
@@ -474,7 +475,10 @@ describe("delete for good leaves the words nowhere but where section 410 says", 
     const channel = await channelStore.create(owner, [member]);
     await thread(channel.threadId, member, "x");
     const none = createDeleteForever(database, createForgetFiles(undefined));
-    expect((await none.one(owner.id, channel.id)).filesRemoved).toBe(false);
+    expect(await none.one(owner.id, channel.id)).toMatchObject({
+      filesRemoved: false,
+      filesRemovable: false,
+    });
     expect(await none.status(owner.id)).toMatchObject({
       filesPending: 1,
       filesRemovable: false,
@@ -876,6 +880,46 @@ describe("queued work is held still while its conversation is deleted", () => {
     expect(await threadsLeft([channel.threadId])).toBe(1);
     expect(await itemsLeft(key)).toBe(1);
   });
+
+  for (const under of ["the chat", "a side thread of it"] as const)
+    test(`a hand-off from ${under} that starts and finishes during the delete stops it (D484)`, async () => {
+      const channel = await fresh();
+      let asking = channel.threadId;
+      if (under === "a side thread of it") {
+        asking = randomUUID();
+        await createHopThreadLink(database)({
+          threadId: asking,
+          askedThreadId: channel.threadId,
+        });
+        await thread(asking, other, "kept");
+      }
+      const late = randomUUID();
+      const marker = `zq${randomUUID().replaceAll("-", "")}`;
+      // The delete has listed the threads and waits half-way; a second connection runs a whole hand-off.
+      const { answer } = await holding(pause, async () => {
+        const answer = service().one(owner.id, channel.id);
+        await waiting("model_usage");
+        await createHopThreadLink(database)({
+          threadId: late,
+          askedThreadId: asking,
+        });
+        await thread(late, member, marker);
+        await run(late, randomUUID(), marker);
+        return { answer };
+      });
+      expect(await answer).toMatchObject({
+        deleted: [],
+        refused: [{ channelId: channel.id, reason: "running" }],
+      });
+      const all = [...new Set([channel.threadId, asking, late])];
+      expect(await threadsLeft(all)).toBe(all.length);
+      // Asked again, the new side thread is listed and goes with the rest.
+      expect((await service().one(owner.id, channel.id)).deleted).toEqual([
+        channel.id,
+      ]);
+      expect(await threadsLeft(all)).toBe(0);
+      expect(await whereIs(marker)).toEqual([]);
+    });
 
   test("a claim that commits while the delete starts counts as running", async () => {
     const channel = await fresh();

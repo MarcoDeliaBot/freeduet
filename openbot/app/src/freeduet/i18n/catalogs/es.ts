@@ -4700,7 +4700,7 @@ export const es: Catalog<typeof EN> = {
   "roster.deleteForever.removes":
     "Se quitan de FreeDuet: los mensajes, lo que los miembros hicieron y se pasaron entre sí para esta conversación, los adjuntos, los mensajes guardados, las solicitudes de aprobación y de inicio de sesión, las transcripciones de llamadas y los puntos de control, las líneas de registro y las notas de errores de los miembros sobre esos turnos. Las preguntas que aún esperan tu respuesta y los traspasos sin empezar se cancelan.",
   "roster.deleteForever.keeps":
-    "No se quitan: copias de seguridad y exportaciones, archivos descargados, archivos en las computadoras de los miembros (también copias, pizarras y notas), las notas del cuaderno de los miembros y el índice que FreeDuet guarda de ellas, que pueden citar lo que pediste, páginas, documentos y diapositivas de tu biblioteca, tareas iniciadas desde aquí, lo que la memoria, las lecciones vigentes y las skills ya contienen, y lo que ya se envió a un proveedor de IA.",
+    "No se quitan: copias de seguridad y exportaciones, archivos descargados, archivos en las computadoras de los miembros (también copias, pizarras y notas), las notas del cuaderno de los miembros y el índice que FreeDuet guarda de ellas, que pueden citar lo que pediste, el registro de órdenes simuladas de Dax, cuyas notas también pueden citarlo, páginas, documentos y diapositivas de tu biblioteca, tareas iniciadas desde aquí, lo que la memoria, las lecciones vigentes y las skills ya contienen, y lo que ya se envió a un proveedor de IA.",
   "roster.deleteForever.log":
     "El registro de actividad conserva sus líneas, y algunas citan texto de las conversaciones, como una tarea que un miembro le dio a otro, una pregunta que un miembro te hizo, direcciones web, nombres de archivos y comandos. El registro de comandos en la computadora también queda, si está activado.",
   "roster.deleteForever.older":
@@ -4712,9 +4712,9 @@ export const es: Catalog<typeof EN> = {
   "roster.deleteForever.unclear":
     "Partes del trabajo de los miembros que no se distinguen del de otra conversación y se conservaron: {count}.",
   "roster.deleteForever.filesLeft":
-    "Algunas notas de trabajo de los miembros aún no se quitaron. FreeDuet vuelve a intentarlo; Ajustes lo muestra hasta que desaparezcan.",
+    "Algunos registros de trabajo de los miembros aún no se quitaron. FreeDuet vuelve a intentarlo; Ajustes lo muestra hasta que desaparezcan.",
   "roster.deleteForever.filesNoService":
-    "Algunas notas de trabajo de los miembros no se quitaron: el servicio que las guarda no está configurado aquí, así que FreeDuet no puede quitarlas ahora.",
+    "Algunos registros de trabajo de los miembros no se quitaron: el servicio que los guarda no está configurado aquí, así que FreeDuet no puede quitarlos ahora.",
   "roster.deleteForever.failed":
     "No se pudo eliminar para siempre. Vuelve a intentarlo.",
   "roster.deleteForever.section": "Conversaciones eliminadas",

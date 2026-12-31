@@ -9,10 +9,13 @@
  * `freeduet_forgotten_threads` until agent-freeduet says the files are gone, so a half-way failure is tried
  * again, and the answer says they are still there until then.
  *
- * WHAT HOLDS WHILE IT WORKS. Each thread's run lock is taken inside the transaction: a run that holds one makes
- * the conversation busy, and a run that asks meanwhile waits, then finds no thread. The queued work that names
- * the conversation is row-locked before the check, so a worker's claim passes it by. Work that arrives later
- * and is claimed before its removal refuses the conversation, and its savepoint is rolled back.
+ * THE ORDER, for each conversation. Its row is locked, then a savepoint of its own: a package's conversation is
+ * refused; its threads are listed, side work included; a shared one is refused. Then each listed thread's run
+ * lock is taken: a run that holds one makes the conversation busy, and a run that asks for one meanwhile waits.
+ * Then the unfinished queued work that goes with the conversation is row-locked, so a worker's claim passes it
+ * by, and what still stands in the way is checked. Then the rows are removed. Two things that arrive after the
+ * check refuse the conversation at their removal, and its savepoint is rolled back: queued work a worker holds by
+ * then, and a side thread that is not on the list (D484).
  */
 import { sql } from "drizzle-orm";
 import { redactAuditPayload } from "../audit";
@@ -39,6 +42,8 @@ export type ForeverResult = {
   refused: { channelId: string; reason: ForeverRefusal }[];
   /** False while agent-freeduet has not confirmed that its files of these conversations are gone. */
   filesRemoved: boolean;
+  /** False where no service is set up that could remove those files. */
+  filesRemovable: boolean;
   /**
    * Pieces of a member's side work from before D479 that match a task of a deleted conversation and also one of
    * another, so they could not be told apart and were kept.
@@ -489,9 +494,19 @@ async function erase(
     sql`update openduet_pages set channel_id = null where channel_id = ${channelId}`,
   );
 
-  await tx.execute(
-    sql`delete from freeduet_hop_threads where thread_id in ${ids(threads)} or asked_thread_id in ${ids(threads)}`,
+  /*
+   * D484: a hand-off that began after the threads were listed has a side thread this deletion does not hold.
+   * The removal itself returns what it took, so no link can arrive between a check and the delete. Throwing
+   * brings the links back; asked again, that side thread is listed with the rest.
+   */
+  const links = await rows<{ thread_id: string }>(
+    tx,
+    sql`delete from freeduet_hop_threads
+      where thread_id in ${ids(threads)} or asked_thread_id in ${ids(threads)}
+      returning thread_id`,
   );
+  if (links.some((link) => !threads.has(link.thread_id)))
+    throw new Kept("running");
   // The runs go with their thread.
   await tx.execute(
     sql`delete from freeduet_threads where thread_id in ${ids(threads)}`,
@@ -601,6 +616,7 @@ export function createDeleteForever(
       deleted: [],
       refused: [],
       filesRemoved: true,
+      filesRemovable: forgetFiles !== undefined,
       unclear: 0,
     };
     const threadIds: string[] = [];
