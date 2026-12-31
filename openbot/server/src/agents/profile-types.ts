@@ -37,6 +37,8 @@ export type AgentProfile = {
    * it. A surface only needs to know whether to offer "generate" or "rotate".
    */
   hasCallbackToken: boolean;
+  /** FreeDuet (D482): the built-in tools an outside agent is held to. Null or absent is no list. */
+  callbackTools?: string[] | null;
 };
 
 export type CreateAgentInput = Pick<

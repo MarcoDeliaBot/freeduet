@@ -44,6 +44,9 @@ function profile(overrides: Partial<AgentProfile> = {}): AgentProfile {
     systemOwned: false,
     hidden: false,
     pinned: false,
+    hasAuth: false,
+    hasCallbackToken: false,
+    endpoint: null,
     deletedAt: null,
     ...overrides,
   };
@@ -88,6 +91,14 @@ function fakeStore(
     },
     async softDelete(receivedActor, id) {
       calls.push(["softDelete", receivedActor, id]);
+    },
+    async issueCallbackToken() {
+      return "unused";
+    },
+    async revokeCallbackToken() {},
+    async setCallbackTools() {},
+    async agentForCallbackToken() {
+      return null;
     },
   };
 

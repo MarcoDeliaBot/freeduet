@@ -21,6 +21,10 @@ function profile(overrides: Partial<AgentProfile> = {}): AgentProfile {
     ownerUserId: creator.id,
     systemOwned: false,
     hidden: false,
+    pinned: false,
+    hasAuth: false,
+    hasCallbackToken: false,
+    endpoint: null,
     deletedAt: null,
     ...overrides,
   };

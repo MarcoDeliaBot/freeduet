@@ -35,6 +35,7 @@ import {
   type PlanModelConfig,
   planModelForEnvironment,
 } from "./agents/plan-model";
+import { mayOffer, outsideToolList } from "./agents/outside-tool-list";
 import type { AgentActor } from "./agents/profile-types";
 import { type AuditInitiator, REMOTE_INITIATOR } from "./audit";
 import { corsOrigin } from "./auth/same-origin";
@@ -147,6 +148,8 @@ type RegisteredRemoteAgentFacts = {
   standingMessage: StandingRoleMessage;
   /** The key this agent sits behind, resolved from the vault at load time. Never logged. */
   headers?: Record<string, string>;
+  /** FreeDuet (D482): the person's list of built-in tools for an outside agent; see agents/outside-tool-list.ts. */
+  callbackTools?: string[];
 };
 
 /**
@@ -1585,6 +1588,7 @@ function remoteAgentWithStandingRole(
    */
   // FreeDuet (D443): another harness gets the run without hidden characters; agent-freeduet cleans its own (D440).
   const outgoing = servedByFreeDuet(agent.endpoint) ? undefined : cleanedRun;
+  const list = outsideToolList(agent);
   const attach = (target: AbstractAgent) => {
     target.use((input, next) => {
       const stream = defer(() =>
@@ -1592,10 +1596,12 @@ function remoteAgentWithStandingRole(
           Promise.all([
             narrow ? narrow(input) : Promise.resolve(tools),
             coordination?.(agent.id, input) ?? Promise.resolve([]),
-          ]).then(([offered, coordinationTools]) => [
-            ...offered,
-            ...coordinationTools,
-          ]),
+          ]).then(([offered, coordinationTools]) =>
+            // FreeDuet (D482): an outside agent with a list is offered, and runs, only what is on it.
+            [...offered, ...coordinationTools].filter((tool) =>
+              mayOffer(tool, list),
+            ),
+          ),
         ).pipe(switchMap((offered) => runWith(offered, input, next))),
       );
       const owned =
@@ -1611,7 +1617,8 @@ function remoteAgentWithStandingRole(
         );
       return owned ? observeModelConnection(stream) : stream;
     });
-    if (acquireLearnedSkills)
+    // D482: the learned-skill tools are built-in ones too, and are on no list.
+    if (acquireLearnedSkills && !list)
       target.use(
         new RemoteLearnedSkillsMiddleware(agent.id, acquireLearnedSkills),
       );

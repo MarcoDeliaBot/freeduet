@@ -2175,6 +2175,7 @@ const baseAgentResolver = createActorAgentResolver({
   model: runtimeModel,
   resolveModelApiKey: resolveRuntimeModelApiKey,
   stallGuard,
+  auditStore: bootAuditStore,
   loadToolsForActor: (actorId, initiator) =>
     restrictToolsForRun(
       initiator,
@@ -3266,6 +3267,8 @@ const app = createApp(
       return {
         text: `${REFUSAL_MARKER} That host tool is not available for this Bot right now.`,
         isError: true,
+        // D482: nothing else records this one.
+        refusal: "host_tool_unavailable",
       };
     }
     const text = await tool.execute(args);

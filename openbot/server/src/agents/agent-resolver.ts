@@ -1,5 +1,6 @@
 import type { AbstractAgent } from "@ag-ui/client";
-import type { AuditInitiator } from "../audit";
+import type { AuditInitiator, AuditStore } from "../audit";
+import { refusingWhilePaused } from "./paused-tools";
 import type { AgentFetch, StallGuard } from "../channels/stall-guard";
 import {
   type HandoffForRun,
@@ -88,6 +89,8 @@ export type ActorAgentResolverDependencies = {
   loadSkillDayForActor?: (actorId: string) => LoadSkillDay;
   /** The member's package skills (freeduet/package-skills.ts, D475). */
   loadPackageSkills?: LoadPackageSkills;
+  /** D482: where a tool refused because the Bot is paused is recorded. */
+  auditStore?: AuditStore;
 };
 
 /**
@@ -111,13 +114,30 @@ export function createActorAgentResolver(
      */
     onlyAgentId?: string,
     context?: AgentResolutionContext,
-  ) =>
-    resolveRuntimeAgents(
+  ) => {
+    /** D482: the loader's tools and the coordination tools, each asking the pause before it runs. */
+    function whilePaused<
+      A extends unknown[],
+      T extends Parameters<typeof refusingWhilePaused>[0][number],
+    >(
+      load: ((botId: string, ...rest: A) => Promise<readonly T[]>) | undefined,
+    ) {
+      if (!load) return undefined;
+      return async (botId: string, ...rest: A) =>
+        refusingWhilePaused(await load(botId, ...rest), {
+          actorId: actor.id,
+          botId,
+          initiator: context?.initiator,
+          auditStore: deps.auditStore,
+        });
+    }
+    return resolveRuntimeAgents(
       () => Promise.resolve(registered),
       deps.model,
       deps.resolveModelApiKey,
       deps.stallGuard,
-      deps.loadToolsForActor?.(actor.id, context?.initiator),
+      // D482: a paused Bot runs none of these.
+      whilePaused(deps.loadToolsForActor?.(actor.id, context?.initiator)),
       deps.signRunForActor?.(
         actor.id,
         context?.initiator,
@@ -128,7 +148,9 @@ export function createActorAgentResolver(
       deps.loadVendors,
       deps.selectionForActor?.(actor.id),
       deps.agentFetch,
-      deps.handoffForActor?.(actor.id, context?.initiator, context?.depth),
+      whilePaused(
+        deps.handoffForActor?.(actor.id, context?.initiator, context?.depth),
+      ),
       onlyAgentId,
       deps.loadInstructionsForActor?.(actor.id),
       context?.initiator,
@@ -142,6 +164,7 @@ export function createActorAgentResolver(
       deps.loadSkillDayForActor?.(actor.id),
       deps.loadPackageSkills,
     );
+  };
 
   const resolveAgentsForActor = async (
     actor: AgentActor,
