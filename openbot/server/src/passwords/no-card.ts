@@ -21,7 +21,11 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { privateRangeOf } from "../../../agent-computer/src/private-network";
-import { type AuditStore, recordAuditEvent } from "../audit";
+import {
+  type AuditStore,
+  DEPLOYMENT_INITIATOR,
+  recordAuditEvent,
+} from "../audit";
 import type { ActionActor, ComputerGateway } from "../computer/gateway";
 import type { Database } from "../db/client";
 import { users } from "../db/schema";
@@ -201,7 +205,20 @@ export function createNoCardSwitch(deps: {
 
   return {
     /** Which sign-in calls came from the person's own live turn. */
-    turns: createPersonTurns(),
+    turns: createPersonTurns(Date.now, (userId) => {
+      // D486: the one sign that the record is full and the card is back. No message and no message id.
+      if (!deps.audit) return;
+      void recordAuditEvent(deps.audit, {
+        eventType: "configuration.changed",
+        targetType: "password_no_card",
+        targetId: userId,
+        actorUserId: userId,
+        initiator: DEPLOYMENT_INITIATOR,
+        payload: { change: "no_card_record_full" },
+      }).catch(() => {
+        console.error("The no-card record is full, and its audit line failed.");
+      });
+    }),
 
     /** Whether any person has the switch set for this member, in any state. Asked before every command. */
     async commandsOff(botId: string): Promise<boolean> {
