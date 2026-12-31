@@ -13,6 +13,7 @@ with the person's "apply alone" setting, the server's rule (apply_alone.py, D435
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 
@@ -229,18 +230,25 @@ class IrisTools:
 
     def _note_mistake(self, arguments: dict) -> ToolReply:
         # Member, thread, run, turn and time are the server's: the schema refuses any such key and none is read here.
-        latest = next((m for m in reversed(self.run.messages) if m.get("role") == "user"), {})
+        asked = [m for m in self.run.messages if m.get("role") == "user"]
+        turn = str(asked[-1].get("id") or "") if asked else ""
+        if asked and not turn:  # D483: no id: the same for the segments of a turn, different for a later message
+            digest = hashlib.sha256(origin.message_text(asked[-1]).encode("utf-8", "replace")).hexdigest()[:16]
+            turn = f"{len(asked)}:{digest}"
         found = mistakes.note(
             self.member_id, arguments.get("what"), arguments.get("correction"), arguments.get("confidence"),
             thread=self.run.thread_id, run=self.run.run_id, now=team_log.now_iso(),
-            turn=str(latest.get("id") or ""),
+            turn=turn,
         )
         if not found["stored"]:
             return ToolReply("Learning from mistakes is off. Nothing was stored. Carry on with your work.")
         if found.get("again"):
             return ToolReply(f"Already noted as {found['id']} in this turn. Nothing new was written; do not note it again. "
                 "For a different mistake, quote the words that correct that one.")
-        return ToolReply(f"Noted as {found['id']}. You may note {found['left']} more in this run. A note changes nothing by itself.")
+        # D483: no count of the notes left, which invited a second call for the same mistake.
+        waits = ", and a lesson waits for the person's approval" if mistakes.mode() == "propose" else ""
+        return ToolReply(f"Noted as {found['id']}. Do not note this mistake again. Tell the person it is written down "
+                         f"as a note for the team to review: it changes nothing yet{waits}.")
 
     def _review_mistakes(self, arguments: dict) -> ToolReply:
         found = mistakes.review(arguments.get("reviews"), now=team_log.now_iso(), run=self.run.run_id)

@@ -11,6 +11,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 import type { ZodType } from "zod";
 import { CallbackTokenPanel } from "@/components/agents/callback-token-panel";
+import { OutsideToolsPanel } from "@/components/agents/outside-tools-panel";
 import { PageRows, PageSection } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -382,6 +383,12 @@ function ConnectionSection({ agent }: { agent: AgentProfile }) {
         <CallbackTokenPanel
           agentId={agent.id}
           hasToken={agent.hasCallbackToken}
+        />
+      ) : null}
+      {agent.outsideAgent && agent.canManage ? (
+        <OutsideToolsPanel
+          agentId={agent.id}
+          tools={agent.callbackTools ?? null}
         />
       ) : null}
     </PageSection>

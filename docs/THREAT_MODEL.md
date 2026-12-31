@@ -158,6 +158,8 @@ Control (D442). Neither value opens a route of agent-freeduet by itself. Every r
 
 Residual risk. The containers can still reach `/health`. They keep their other secrets, among them `AGENT_TOOL_TOKEN` for the server's tool route, which this change does not touch. Code that reads `.env` on the host, or that controls Docker (the supervisor holds the Docker socket), can read the key. Not tried against a running Compose stack [not verified].
 
+Since D482 (added 31 December 2026; tests only, not run live) a paused outside agent (a Bot at an address agent-freeduet does not serve) is refused every server tool, at that route and in its runs, also for a run that was already authorised, and a person can narrow which built-in tools it may use. Members and built-in Bots are unchanged (M1 plan, section 173). Neither control covers the tools the open app runs itself in the browser (the computer's, drawn components, the Bot and skill builders); Pause does not refuse the skill tools of Automatic Learning (with CopilotKit Intelligence on only); and the list does not cover connected apps [code: openbot/server/src/app.ts, the callback route; openbot/server/src/agents/paused-tools.ts, outside-tool-list.ts] [test: openbot/server/tests/outside-agent-tools-d482.integration.test.ts].
+
 ### T14. A password typed with no press (D481)
 
 Off by default. The person can let one member have one saved login typed with no card, in a chat turn started by a message of the person's, for one https origin [code: openbot/server/src/passwords/person-turns.ts, openbot/server/src/passwords/no-card.ts]. The member chose the page and nobody looks at it.

@@ -184,10 +184,11 @@ def note(member, what, correction, confidence, *, thread: str, run: str, now: st
     Returns {"stored": False, "reason": "off"} when learning is off, else the stored row's id and the
     notes this run has left.
 
-    D476: `turn` is the id of the person's latest message, which the later segments of a turn share. The same
-    correction noted again for that message on the same day writes nothing: the first row's id comes back with
-    "again" and no "left": nothing was spent. The day is part of the rule because a check-in has no message
-    of its own, so the count of days never loses one to this."""
+    D476, D483: the same correction writes nothing when noted again in the same run and thread, or for the same
+    `turn` of the person on the same day (the caller's key, which the later segments of a turn share). The first
+    row's id comes back with "again" and no "left": nothing was spent. A later message, or another day, is noted
+    again: the day is part of the second rule because a check-in has no message of its own, so the count of
+    days never loses one to this."""
     if mode(root) == "off":
         return {"stored": False, "reason": "off"}
     member = _member(member)
@@ -201,7 +202,8 @@ def note(member, what, correction, confidence, *, thread: str, run: str, now: st
         rows = everything.get(member, [])
         used = sum(1 for row in rows if row.get("run") == run and row.get("thread") == thread)
         for row in rows:
-            if (turn and row.get("turn") == turn and row.get("thread") == thread and row.get("day") == _day(now)
+            if (row.get("thread") == thread
+                    and (row.get("run") == run or (turn and row.get("turn") == turn and row.get("day") == _day(now)))
                     and _same(row.get("correction", "")) == _same(correction)):
                 return {"stored": True, "id": row.get("id"), "again": True}
         if used >= MAX_PER_RUN:

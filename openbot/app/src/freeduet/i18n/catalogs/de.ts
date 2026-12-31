@@ -867,6 +867,20 @@ export const de: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "Agent-URL",
   "bot.setup.builtInDescription":
     "Läuft in {product}. Es gibt nichts zu verbinden.",
+  "bot.tools.title": "Eingebaute Werkzeuge",
+  "bot.tools.lead":
+    "Diese Kästchen können nur eingebaute Werkzeuge wegnehmen: Sie geben diesem Bot nichts Neues, und was ein Gespräch ihm schon mitteilt, bleibt gleich.",
+  "bot.tools.memoryRead": "Lesen, was über dich gespeichert ist",
+  "bot.tools.memoryWrite": "Ändern, was über dich gespeichert ist",
+  "bot.tools.followUps": "Wiedervorlagen planen",
+  "bot.tools.askPerson": "Dir eine Frage stellen",
+  "bot.tools.handOff": "Arbeit an andere Bots weitergeben",
+  "bot.tools.hostFiles":
+    "Deine Ordner nutzen und Befehle auf diesem Computer ausführen",
+  "bot.tools.other":
+    "Seiten, Aufgaben, Vorschläge und Dateien, die er dir übergibt",
+  "bot.tools.error":
+    "Die Liste konnte nicht gespeichert werden. Versuch es noch einmal.",
   "bot.sharing.published": "Veröffentlicht",
   "bot.sharing.toWholeTeam": "An das ganze Team",
   "bot.sharing.toPeople": "An {who}",
