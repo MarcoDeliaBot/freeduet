@@ -5,6 +5,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useOpeningCover } from "../opening/cover";
 import { useWideBand } from "./band";
 
 /**
@@ -40,11 +41,14 @@ export function usePinnedSlot(): HTMLElement | null {
 export function PinnedApprovalsSlot() {
   const band = useWideBand();
   const { setSlot } = useContext(PinContext);
+  // D506: under Chat's first screen the strip is covered, so it cannot be reached either.
+  const covered = useOpeningCover() !== null;
   if (band === "off") return null;
   return (
     <div
       className="mx-auto max-h-[60%] w-full max-w-[920px] shrink-0 space-y-3 overflow-y-auto px-6 pt-4 pb-3 empty:hidden"
       data-pinned-approvals=""
+      inert={covered}
       ref={setSlot}
     />
   );

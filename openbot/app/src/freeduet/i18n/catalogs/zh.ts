@@ -4771,4 +4771,29 @@ export const zh: Catalog<typeof EN> = {
   "learnedSkills.errorTrail": "无法记录这次操作，所以什么都没有改动。请重试。",
   "learnedSkills.errorSave": "没有成功，请重试。",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "等你处理的事",
+  "opening.waitingNamed": "{name}，等你处理",
+  "opening.toDecide": "项待决定",
+  "opening.first": "最早的请求：{ago}",
+  "opening.more": "在任务中查看全部（{count}）",
+  "opening.review": "查看",
+  "opening.reviewNamed": "查看：{title}",
+  "opening.answerButton": "回答",
+  "opening.back": "返回",
+  "opening.toChat": "打开对话",
+  "opening.setting.title": "打开聊天时",
+  "opening.setting.description":
+    "如果有事情等你同意，聊天可以先用大字显示出来。你的选择保存在这个浏览器中。",
+  "opening.setting.lake": "湖景",
+  "opening.setting.plain": "简洁",
+  "opening.setting.off": "对话",
+  "opening.answer.title": "邮件、付款和其他操作",
+  "opening.answer.reviewHint":
+    "每个请求都先看再允许。只有整理邮件可以立即允许。",
+  "opening.answer.directHint":
+    "第一屏就有“允许一次”，回复邮件也一样。新邮件和每次都要询问的请求仍会先打开。发出去的内容无法收回。",
+  "opening.answer.review": "先查看",
+  "opening.answer.direct": "立即允许",
+  // D506-opening-end
 };

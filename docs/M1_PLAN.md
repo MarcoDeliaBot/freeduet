@@ -8917,6 +8917,33 @@ The order of the deletion is unchanged. It removes threads and lock rows by ever
 
 **Not verified.** Not run live, with no real outside agent. The Setup page was not looked at in a browser.
 
+## 426. Chat opens on what waits for the person (D506)
+
+**D506. Decision (the maintainer, 31 December 2026).** When Chat opens and something waits for the person, it shows it first, large: how many decisions wait, and the first three with the member who raised each. Emails and payments are read before they are allowed. He then asked that the person can choose, so both parts are settings.
+
+**The two choices** (Settings, Preferences, "When you open Chat"), kept in the browser like the theme:
+
+| Choice | Values | Default |
+|---|---|---|
+| How Chat opens | With the lake; Plain (the same screen with no picture); The conversation (as before D506) | With the lake |
+| Emails, payments and other actions | Read first; Allow at once | Read first |
+
+**Why a list of what is light.** A payment can be a click on a page, and no text on this side can tell every one. So the screen does not look for heavy actions: with "Read first" it offers Allow once only for tidying the person's own mailbox (`canAllowFromOpening`: label, archive, mark, restore, create a label), and everything else opens first. With "Allow at once", Allow once is on the screen for the others too, except what the server hands to the person, what it asks every time and what its safety check named, which open first in both. A new email is asked every time (the private-share check), so it opens first in both; a reply does not carry that and can be allowed at once.
+
+**What does not change.** Which actions wait for a yes, and what a yes does: the server's, not edited. The screen reads the one inbox Tasks reads, answers through the one route, and Review opens the app's own `ApprovalCard`. No model, routine or hand-off can change the choices: they are in the browser's storage and no tool writes it.
+
+**How it behaves.** It covers the transcript, which is inert under it, and not the message box, which stays the real one. It goes when the person writes, closes it, or has answered everything, and does not come back in that tab for the same requests. A request that arrives while the person is in the conversation does not open it. The buttons rest while an answer is saved and for 0.7 seconds after the list changes, so a double tap does not answer the next request. With nothing waiting it is not drawn. The lake is by day in the light theme and by night in the dark one.
+
+**Limits.**
+- The clock does not turn the day into night: the theme does. With "Match phone" it follows the phone.
+- The line under the number says when the first request was made. No deadline is shown: a request does not carry one.
+- The choice is per browser: a phone and a computer are set apart.
+- The two pictures were drawn by a script for this screen; no third-party image is used.
+
+**Built so far.** `openbot/app/src/freeduet/opening/` (new), the words in the twelve languages, and the lines in `docs/UPSTREAM_TOUCHES.md`. Tests: `openbot/app/tests/opening-screen.test.tsx`.
+
+**Not verified.** Drawn and pressed in Chromium with a stand-in server, at 1920, 1440, 390 and 360 pixels, in Italian, English and German, in both themes. Not run on a real installation, nor in Safari or Firefox. The translations other than Italian and English were not read by a native speaker.
+
 ## 427. A package skill a person edited stays with the members that had it (D507)
 
 **D507. Why.** A save of a skill that is already there is also its edit (`installSkill`, `openbot/server/src/plugins/plugin-store/skills.ts`), and it sets `origin` to `yours`, so that the next start does not write the package's text over the person's. `synchronizeTenantPackage` (`openbot/server/src/tenant-package.ts`) took back every skill grant with the mark `tenant-package`, then skipped a skill whose `origin` is no longer `catalogue`, and so never wrote its grants again. A package skill that an administrator edited was taken from every member that held it through the package, at the next start. The test `server/tests/freeduet-skill-removal.integration.test.ts` showed it before the change.
@@ -8929,7 +8956,7 @@ The order of the deletion is unchanged. It removes threads and lock rows by ever
 - A skill nobody edited is taken back and written again at every start, so one the package stops listing for a member is still taken from it.
 - A removed skill stays removed, and giving it back by hand works (D492). Uninstalling deletes its grants. The start writes no declared tool on an edited skill, so the tools it declares stay as they were saved. They grant nothing: a skill a member holds only helps choose, for a run, among the tools the member already has (`selectTools`, called in `openbot/server/src/copilot.ts`; a routine keeps every granted tool), and feeds the list of tools its skills ask for (`wantedFor` in `plugins/plugin-store/app-access.ts`). Before this change both ended for an edited skill at the next start; now they last as long as the grant. Approvals and engines are not touched.
 
-**What changes for the person.** After editing a skill that came with the team, the members that had it still have it after a restart, with the edited text. As before, a skill whose title, summary or text is no longer the package's own is not read by a member on its own (D475, section 406, `packageSkillsReader` in `freeduet/package-skills.ts`, which compares the words and not `origin`); a save that changed no word leaves them equal, so the member goes on reading that skill on its own, and now keeps its grant. For a skill whose words changed, the person picks it with "/", and the "/" menu lists the skills the member holds (`app/src/components/channels/channel-chat.tsx`). No screen changed.
+**What changes for the person.** After editing a skill that came with the team, the members that had it still have it after a restart, with the edited text. As before, a skill whose title, summary or text is no longer the package's own is not read by a member on its own (D475, section 406, `packageSkillsReader` in `freeduet/package-skills.ts`, which compares the words and not `origin`); a save that changed no word usually leaves them equal (the save route trims the text, so a package text that ends in a line break no longer matches), and then the member goes on reading that skill on its own, and now keeps its grant. A skill marked `only_when_picked` is never read on its own. For a skill whose words changed, the person picks it with "/", and the "/" menu lists the skills the member holds (`app/src/components/channels/channel-chat.tsx`). No screen changed.
 
 **Limits.**
 - A member that lost an edited skill to a start before this change does not get it back by itself. The person gives it on the Skills page.
