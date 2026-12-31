@@ -4724,6 +4724,51 @@ export const fr: Catalog<typeof EN> = {
   "roster.deleteMenu": "Supprimer la conversation…",
   "roster.deleteNote":
     "Elle disparaît pour tout le monde dans la conversation.",
+  "roster.deleteForever.menu": "Supprimer définitivement…",
+  "roster.deleteForever.title": "Supprimer définitivement « {name} » ?",
+  "roster.deleteForever.titleHidden":
+    "Supprimer définitivement les {count} conversations supprimées ?",
+  "roster.deleteForever.undone": "C'est irréversible.",
+  "roster.deleteForever.removes":
+    "Sont retirés de FreeDuet : les messages, ce que les membres ont fait et se sont transmis pour cette conversation, les pièces jointes, les messages enregistrés, les demandes d'approbation et de connexion, les transcriptions d'appels et les notes de travail des membres sur ces tours. Les questions qui attendent encore ta réponse et les relais pas encore commencés sont annulés.",
+  "roster.deleteForever.keeps":
+    "Ne sont pas retirés : les sauvegardes et exports, les fichiers téléchargés, les fichiers sur les ordinateurs des membres (copies, tableaux blancs et notes aussi), les pages, documents et diapos de ta bibliothèque, les tâches lancées d'ici, ce que la mémoire, les leçons en vigueur et les skills contiennent déjà, et ce qui a déjà été envoyé à un fournisseur d'IA.",
+  "roster.deleteForever.log":
+    "Le journal d'activité garde ses lignes, et certaines citent de courts extraits, comme une tâche donnée par un membre à un autre, des adresses web, des noms de fichiers et des commandes. Le relevé des commandes sur l'ordinateur reste aussi, s'il est activé.",
+  "roster.deleteForever.older":
+    "Le travail qu'un membre a fait pour un autre avant cette version peut rester, si FreeDuet ne sait plus à quelle conversation il appartient.",
+  "roster.deleteForever.confirm": "Supprimer définitivement",
+  "roster.deleteForever.close": "Fermer",
+  "roster.deleteForever.done": "Supprimées définitivement : {count}.",
+  "roster.deleteForever.kept": "Conservées : {count}.",
+  "roster.deleteForever.unclear":
+    "Parties du travail des membres impossibles à distinguer de celui d'une autre conversation, donc conservées : {count}.",
+  "roster.deleteForever.filesLeft":
+    "Certaines notes de travail des membres ne sont pas encore retirées. FreeDuet réessaie ; les réglages le signalent tant qu'elles restent.",
+  "roster.deleteForever.failed":
+    "La suppression définitive a échoué. Réessaie.",
+  "roster.deleteForever.section": "Conversations supprimées",
+  "roster.deleteForever.stored":
+    "Conversations supprimées dont le texte est encore stocké : {count}.",
+  "roster.deleteForever.why.notFound": "Cette conversation n'existe pas.",
+  "roster.deleteForever.why.package":
+    "Cette conversation vient avec l'installation et reste.",
+  "roster.deleteForever.why.shared":
+    "Une autre personne est dans cette conversation ou y a écrit, elle n'est donc pas supprimée définitivement.",
+  "roster.deleteForever.why.running":
+    "Un membre travaille encore ici. Attends la fin du travail, puis réessaie.",
+  "roster.deleteForever.why.approval":
+    "Une demande d'approbation de cette conversation est encore ouverte. Réponds-y d'abord.",
+  "roster.deleteForever.why.routine":
+    "Une routine publie dans cette conversation. Supprime-la ou déplace-la d'abord.",
+  "roster.deleteForever.why.standingJob":
+    "Une mission permanente rend compte dans cette conversation. Termine-la d'abord.",
+  "roster.deleteForever.why.checkIn":
+    "Un point régulier rend compte dans cette conversation. Désactive-le d'abord.",
+  "roster.deleteForever.why.connection":
+    "Un téléphone ou une messagerie connectée utilise cette conversation. Déconnecte-le d'abord.",
+  "roster.deleteForever.why.noPairing":
+    "Cette installation ne peut pas te distinguer de l'ordinateur d'un membre. Démarre d'abord FreeDuet avec son script de démarrage.",
   "roster.searchLabel": "Rechercher des conversations",
   "roster.searchPlaceholder": "Rechercher…",
   "roster.noLoadedMatch":

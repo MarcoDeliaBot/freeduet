@@ -4696,6 +4696,51 @@ export const de: Catalog<typeof EN> = {
   "roster.unpin": "Unterhaltung nicht mehr anheften",
   "roster.deleteMenu": "Unterhaltung löschen…",
   "roster.deleteNote": "Für alle in der Unterhaltung verschwindet sie.",
+  "roster.deleteForever.menu": "Endgültig löschen…",
+  "roster.deleteForever.title": "„{name}“ endgültig löschen?",
+  "roster.deleteForever.titleHidden":
+    "{count} gelöschte Unterhaltungen endgültig löschen?",
+  "roster.deleteForever.undone": "Das lässt sich nicht rückgängig machen.",
+  "roster.deleteForever.removes":
+    "Aus FreeDuet entfernt werden: die Nachrichten, was die Mitglieder dafür getan und einander übergeben haben, Anhänge, gespeicherte Nachrichten, Freigabe- und Anmeldeanfragen, Anrufabschriften und die Arbeitsnotizen der Mitglieder zu diesen Runden. Noch offene Fragen an dich und noch nicht begonnene Übergaben werden abgebrochen.",
+  "roster.deleteForever.keeps":
+    "Nicht entfernt werden: Sicherungen und Exporte, heruntergeladene Dateien, Dateien auf den Computern der Mitglieder (auch Kopien, Whiteboards und Notizen), Seiten, Dokumente und Folien in deiner Bibliothek, hier gestartete Aufgaben, was Gedächtnis, geltende Lektionen und Skills schon enthalten, und was bereits an einen KI-Anbieter gesendet wurde.",
+  "roster.deleteForever.log":
+    "Das Aktivitätsprotokoll behält seine Zeilen, und einige zitieren kurze Stücke, etwa eine Aufgabe von einem Mitglied an ein anderes, Webadressen, Dateinamen und Befehle. Auch das Protokoll der Computerbefehle bleibt, falls eingeschaltet.",
+  "roster.deleteForever.older":
+    "Arbeit, die ein Mitglied vor dieser Version für ein anderes erledigt hat, kann bleiben, wenn FreeDuet nicht mehr erkennt, zu welcher Unterhaltung sie gehört.",
+  "roster.deleteForever.confirm": "Endgültig löschen",
+  "roster.deleteForever.close": "Schließen",
+  "roster.deleteForever.done": "Endgültig gelöscht: {count}.",
+  "roster.deleteForever.kept": "Behalten: {count}.",
+  "roster.deleteForever.unclear":
+    "Teile der Nebenarbeit von Mitgliedern, die sich nicht von einer anderen Unterhaltung unterscheiden ließen und behalten wurden: {count}.",
+  "roster.deleteForever.filesLeft":
+    "Einige Arbeitsnotizen der Mitglieder sind noch nicht entfernt. FreeDuet versucht es erneut; die Einstellungen zeigen das an, bis sie weg sind.",
+  "roster.deleteForever.failed":
+    "Endgültiges Löschen fehlgeschlagen. Versuch es noch einmal.",
+  "roster.deleteForever.section": "Gelöschte Unterhaltungen",
+  "roster.deleteForever.stored":
+    "Gelöschte Unterhaltungen, deren Text noch gespeichert ist: {count}.",
+  "roster.deleteForever.why.notFound": "Diese Unterhaltung gibt es nicht.",
+  "roster.deleteForever.why.package":
+    "Diese Unterhaltung gehört zur Installation und bleibt.",
+  "roster.deleteForever.why.shared":
+    "In dieser Unterhaltung ist eine andere Person oder hat darin geschrieben, daher wird sie nicht endgültig gelöscht.",
+  "roster.deleteForever.why.running":
+    "Ein Mitglied arbeitet hier noch. Warte, bis die Arbeit fertig ist, und versuch es dann erneut.",
+  "roster.deleteForever.why.approval":
+    "Eine Freigabeanfrage dieser Unterhaltung ist noch offen. Beantworte sie zuerst.",
+  "roster.deleteForever.why.routine":
+    "Eine Routine schreibt in diese Unterhaltung. Lösche oder verschiebe sie zuerst.",
+  "roster.deleteForever.why.standingJob":
+    "Eine Daueraufgabe berichtet in diese Unterhaltung. Schließe sie zuerst ab.",
+  "roster.deleteForever.why.checkIn":
+    "Ein Check-in berichtet in diese Unterhaltung. Schalte ihn zuerst aus.",
+  "roster.deleteForever.why.connection":
+    "Eine Telefon- oder Chat-Verbindung nutzt diese Unterhaltung. Trenne sie zuerst.",
+  "roster.deleteForever.why.noPairing":
+    "Diese Installation kann dich nicht vom Computer eines Mitglieds unterscheiden. Starte FreeDuet zuerst mit seinem Startskript.",
   "roster.searchLabel": "Unterhaltungen durchsuchen",
   "roster.searchPlaceholder": "Suchen…",
   "roster.noLoadedMatch": "Keine geladene Unterhaltung passt zu deiner Suche",

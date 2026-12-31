@@ -89,7 +89,11 @@ function appFor(who: AgentActor, options = {}) {
   );
   return app;
 }
-const post = (who: AgentActor, path: string, body: unknown = { confirm: true }) =>
+const post = (
+  who: AgentActor,
+  path: string,
+  body: unknown = { confirm: true },
+) =>
   appFor(who).request(`/forever${path}`, {
     method: "POST",
     body: JSON.stringify(body),
@@ -176,10 +180,16 @@ async function seed(marker: string): Promise<Seeded> {
   await approval(threadId, null);
 
   // A hop linked since D479, one known only by its card, one below the linked one, and one from before.
-  await createHopThreadLink(database)({ threadId: linked, askedThreadId: threadId });
+  await createHopThreadLink(database)({
+    threadId: linked,
+    askedThreadId: threadId,
+  });
   await thread(linked, other, text);
   await run(linked, id(), text);
-  await createHopThreadLink(database)({ threadId: nested, askedThreadId: linked });
+  await createHopThreadLink(database)({
+    threadId: nested,
+    askedThreadId: linked,
+  });
   await thread(nested, member, text);
   await run(nested, id(), text);
   await thread(carded, other, text);
@@ -251,7 +261,9 @@ async function seed(marker: string): Promise<Seeded> {
   `);
   const setting = id();
   const suggestion = id();
-  await database.execute(sql`delete from proactive_settings where owner_user_id = ${owner.id}`);
+  await database.execute(
+    sql`delete from proactive_settings where owner_user_id = ${owner.id}`,
+  );
   await database.execute(sql`
     insert into proactive_settings (id, owner_user_id, agent_id, channel_id, thread_id, focus, enabled)
     values (${setting}, ${owner.id}, ${member}, ${channel.id}, ${threadId}, ${text}, false)
@@ -444,9 +456,16 @@ describe("delete for good leaves the words nowhere but where section 410 says", 
       `);
     }
     await thread(side, other, "x");
-    await run(side, randomUUID(), `Jules asked Leo for this on your behalf: ${task}`);
+    await run(
+      side,
+      randomUUID(),
+      `Jules asked Leo for this on your behalf: ${task}`,
+    );
     const response = await post(owner, `/${one.id}`);
-    expect(await response.json()).toMatchObject({ deleted: [one.id], unclear: 1 });
+    expect(await response.json()).toMatchObject({
+      deleted: [one.id],
+      unclear: 1,
+    });
     expect(await threadsLeft([side])).toBe(1);
   });
 });
@@ -513,7 +532,10 @@ describe("what refuses", () => {
 
     const asked = await fresh();
     const side = randomUUID();
-    await createHopThreadLink(database)({ threadId: side, askedThreadId: asked.threadId });
+    await createHopThreadLink(database)({
+      threadId: side,
+      askedThreadId: asked.threadId,
+    });
     await lock(side);
     await refusedFor(asked, "running");
     // The refusal holds no lock behind it.
@@ -586,7 +608,10 @@ describe("what refuses", () => {
     await channelStore.softDelete(owner, free.id);
     const body = await (await post(owner, "/hidden")).json();
     expect(body.deleted).toContain(free.id);
-    expect(body.refused).toContainEqual({ channelId: busy.id, reason: "shared" });
+    expect(body.refused).toContainEqual({
+      channelId: busy.id,
+      reason: "shared",
+    });
     expect(await threadsLeft([busy.threadId])).toBe(1);
   });
 

@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { FreeDuetAbout } from "@/freeduet/about-section";
+import { DeleteForeverDialog } from "@/freeduet/delete-forever/dialog";
+import { DeletedConversationsSetting } from "@/freeduet/delete-forever/settings-section";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
 import { AppLanguageSetting } from "@/freeduet/i18n/language-setting";
 import { useT } from "@/freeduet/i18n/provider";
@@ -164,6 +166,9 @@ function RouteComponent() {
       <MaskingSetting />
       <PlanCapSetting />
       <LearningSetting />
+      {/* D479: conversations deleted from the list, still stored. */}
+      <DeletedConversationsSetting />
+      <DeleteForeverDialog />
     </>
   );
   const devicesAndInfo = (

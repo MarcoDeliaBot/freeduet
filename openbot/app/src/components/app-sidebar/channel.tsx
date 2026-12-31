@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { askDeleteForever } from "@/freeduet/delete-forever/store";
 import { useT } from "@/freeduet/i18n/provider";
 import { useOnScreen } from "@/hooks/use-on-screen";
 import {
@@ -196,6 +197,15 @@ export const Channel = memo(function Channel({
           >
             <DuetIcon name="trash" size={16} />
             {t("roster.deleteMenu")}
+          </ContextMenuItem>
+          <ContextMenuItem
+            variant="destructive"
+            onClick={() =>
+              askDeleteForever({ kind: "one", channelId, name: threadTitle })
+            }
+          >
+            <DuetIcon name="trash" size={16} />
+            {t("roster.deleteForever.menu")}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
