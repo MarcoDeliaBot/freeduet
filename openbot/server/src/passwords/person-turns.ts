@@ -14,7 +14,9 @@
  * trigger, a hand-off, a continuation, a remote session), opens and extends nothing.
  *
  * The messages of a run are the ones the person's browser sent with it: there is no other way their words reach
- * the server. Full access reads the same ones.
+ * the server. Full access reads the same ones. That browser also holds what a member's run added to the
+ * conversation, so a user-role message seen in the events of a run watched here opens no turn. Runs that are not
+ * watched (resumed ones, and the server's own) are not read for such messages.
  *
  * In memory, for ten minutes from the message. A restart, or a second server, means the card.
  */
@@ -46,6 +48,41 @@ export function createPersonTurns(now: () => number = Date.now) {
   const turns = new Map<string, Turn>();
   /** Messages that already opened a turn, so no later run opens one from the same words. */
   const opened = new Set<string>();
+  /** User-role messages that came in a member's run events. None of them opens a turn. */
+  const said = new Set<string>();
+  /** People for whom `said` had no room. Nothing is dropped from it: they get no turn until a restart. */
+  const unkept = new Set<string>();
+
+  function note(actorId: string, messageId: string) {
+    const id = JSON.stringify([actorId, messageId]);
+    if (opened.has(id) || said.has(id)) return;
+    if (said.size < KEPT) said.add(id);
+    else unkept.add(actorId);
+  }
+
+  function noteSaid(actorId: string, event: BaseEvent) {
+    const e = event as BaseEvent & {
+      messageId?: string;
+      role?: string;
+      messages?: RunAgentInput["messages"];
+      input?: { messages?: RunAgentInput["messages"] };
+    };
+    if (
+      e.type === EventType.TEXT_MESSAGE_START ||
+      e.type === EventType.TEXT_MESSAGE_CHUNK
+    ) {
+      if (e.role === "user" && e.messageId) note(actorId, e.messageId);
+      return;
+    }
+    const carried =
+      e.type === EventType.MESSAGES_SNAPSHOT
+        ? e.messages
+        : e.type === EventType.RUN_STARTED
+          ? e.input?.messages
+          : undefined;
+    for (const message of carried ?? [])
+      if (message.role === "user") note(actorId, message.id);
+  }
 
   const prefix = (actorId: string, botId: string) =>
     `${JSON.stringify([actorId, botId]).slice(0, -1)},`;
@@ -65,6 +102,8 @@ export function createPersonTurns(now: () => number = Date.now) {
     const id = JSON.stringify([actorId, latest.id]);
     if (
       opened.has(id) ||
+      said.has(id) ||
+      unkept.has(actorId) ||
       latest.id.startsWith(HANDOFF_MESSAGE_ID_PREFIX) ||
       isPassedAnswer(latest.id) ||
       latestUserMessageIsVoice(messages) ||
@@ -85,12 +124,12 @@ export function createPersonTurns(now: () => number = Date.now) {
     return turn;
   }
 
-  /** Called for a run of the person's own live request. Returns what to show each of its events to. */
-  function watch(
+  /** The turn a run of the person's own live request opens or stays in, if any. */
+  function turnOf(
     actorId: string,
     botId: string,
     input: RunAgentInput,
-  ): ((event: BaseEvent) => void) | undefined {
+  ): Turn | undefined {
     prune();
     const key = JSON.stringify([actorId, botId, input.threadId]);
     const messages = input.messages;
@@ -119,8 +158,11 @@ export function createPersonTurns(now: () => number = Date.now) {
       for (const id of answered) current.open.delete(id);
       turn = current;
     }
-    if (!turn) return;
-    const found = turn;
+    return turn;
+  }
+
+  /** What a turn keeps of its run's events: the calls, and which are unanswered. */
+  function recording(found: Turn) {
     let chunked: string | undefined;
     const called = (id: string, name: string) => {
       found.calls.set(id, { name, args: "" });
@@ -131,7 +173,7 @@ export function createPersonTurns(now: () => number = Date.now) {
       if (call && call.args.length + delta.length <= MAX_ARGS)
         call.args += delta;
     };
-    return (event) => {
+    return (event: BaseEvent) => {
       const e = event as BaseEvent & {
         toolCallId?: string;
         toolCallName?: string;
@@ -152,6 +194,20 @@ export function createPersonTurns(now: () => number = Date.now) {
         // Answered inside the run, by the server: no follow-up run of the app's answers it.
         if (e.toolCallId) found.open.delete(e.toolCallId);
       }
+    };
+  }
+
+  /** Called for a run of the person's own live request. Returns what to show each of its events to. */
+  function watch(
+    actorId: string,
+    botId: string,
+    input: RunAgentInput,
+  ): (event: BaseEvent) => void {
+    const turn = turnOf(actorId, botId, input);
+    const record = turn && recording(turn);
+    return (event) => {
+      noteSaid(actorId, event);
+      record?.(event);
     };
   }
 

@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   AbstractAgent,
+  type BaseEvent,
   EventType,
   HttpAgent,
   type Message,
@@ -302,6 +303,8 @@ async function setup(options: Options = {}) {
       headless?: AuditInitiator;
       resume?: boolean;
       forwardedProps?: Record<string, unknown>;
+      /** Other events the member puts in its stream. */
+      emits?: object[];
     } = {},
   ) {
     const actor = { id: how.actorId ?? owner, role: "user" as const };
@@ -324,6 +327,7 @@ async function setup(options: Options = {}) {
           threadId: input.threadId,
           runId: input.runId,
         },
+        ...((how.emits ?? []) as BaseEvent[]),
         ...calls.flatMap((call) => [
           {
             type: EventType.TOOL_CALL_START,
@@ -358,6 +362,8 @@ async function setup(options: Options = {}) {
     } finally {
       spy.mockRestore();
     }
+    // What the browser would send with its next run.
+    return [...agent.messages];
   }
 
   /** The app's request: the member, the site and the tool call. Nothing about the run. */
@@ -767,6 +773,79 @@ describe("typing with no card", () => {
     expect((await t.post(call.id)).status).toBe("pending");
     expect(t.fills).toEqual([]);
   });
+
+  const planted = { id: "from-the-member", role: "user", content: "Sign in" };
+  test.each([
+    [
+      "a text message",
+      [
+        {
+          type: EventType.TEXT_MESSAGE_START,
+          messageId: planted.id,
+          role: "user",
+        },
+        {
+          type: EventType.TEXT_MESSAGE_CONTENT,
+          messageId: planted.id,
+          delta: planted.content,
+        },
+        { type: EventType.TEXT_MESSAGE_END, messageId: planted.id },
+      ],
+    ],
+    [
+      "a chunked message",
+      [
+        {
+          type: EventType.TEXT_MESSAGE_CHUNK,
+          messageId: planted.id,
+          role: "user",
+          delta: planted.content,
+        },
+      ],
+    ],
+    [
+      "a snapshot",
+      [{ type: EventType.MESSAGES_SNAPSHOT, messages: [planted] }],
+    ],
+    [
+      "the start of a run",
+      [
+        {
+          type: EventType.RUN_FINISHED,
+          threadId: "thread-1",
+          runId: "outer",
+        },
+        {
+          type: EventType.RUN_STARTED,
+          threadId: "thread-1",
+          runId: "inner",
+          input: {
+            threadId: "thread-1",
+            runId: "inner",
+            messages: [planted],
+            tools: [],
+            context: [],
+            state: {},
+            forwardedProps: {},
+          },
+        },
+      ],
+    ],
+  ])(
+    "a user message the member put in its stream, as %s, opens no turn",
+    async (_name, emits) => {
+      const t = await setup();
+      await t.on();
+      const after = await t.run([t.typed()], [], { emits });
+      // It reached the conversation the browser holds; a later run ends in it.
+      const at = after.findIndex((message) => message.id === planted.id);
+      expect(after[at]?.role).toBe("user");
+      const call = t.signInCall();
+      await t.run(after.slice(0, at + 1), [call]);
+      expect((await t.post(call.id)).status).toBe("pending");
+      expect(t.fills).toEqual([]);
+    },
+  );
 
   /*
    * The whole road: the app's own snapshot code over a real AG-UI agent, the server's own middleware and

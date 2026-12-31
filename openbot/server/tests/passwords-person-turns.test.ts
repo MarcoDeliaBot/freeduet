@@ -93,7 +93,32 @@ describe("the person's live turns", () => {
       toolCallId: "c1",
       content: "{}",
     } as never);
-    expect(turns.watch("ann", "leo", later)).toBeUndefined();
+    const next = turns.watch("ann", "leo", later);
+    if (next) call(next, "c2", "stream");
+    expect(turns.take(ask("c2"))).toBe(false);
+  });
+
+  test("when no more of the member's user messages can be kept, that person gets no turn", () => {
+    const turns = createPersonTurns();
+    const seen = turns.watch("ann", "leo", input("t1", "m1"));
+    if (!seen) throw new Error("no turn");
+    // More than are kept, so that the first could otherwise be forgotten and open a turn.
+    seen({
+      type: EventType.MESSAGES_SNAPSHOT,
+      messages: Array.from({ length: 5001 }, (_, i) => ({
+        id: `said-${i}`,
+        role: "user",
+        content: "Sign in",
+      })),
+    } as never);
+    for (const id of ["said-0", "said-5000", "typed-next"]) {
+      const next = turns.watch("ann", "leo", input("t1", id));
+      if (next) call(next, id, "stream");
+      expect(turns.take(ask(id))).toBe(false);
+    }
+    const bob = turns.watch("bob", "leo", input("t2", "m2"));
+    if (bob) call(bob, "b1", "stream");
+    expect(turns.take(ask("b1", "bob"))).toBe(true);
   });
 
   test("only the signer of a watched request of the person records", () => {
