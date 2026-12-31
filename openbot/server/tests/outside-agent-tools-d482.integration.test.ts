@@ -686,7 +686,7 @@ describe("who may set the list", () => {
     expect(await stored()).toBeNull();
   });
 
-  test("a paired phone or remote session cannot reach the route", () => {
+  test("a remote session cannot reach the route", () => {
     expect(remoteMayReach("PUT", `/api/agents/${OUTSIDE}/callback-tools`)).toBe(
       false,
     );
