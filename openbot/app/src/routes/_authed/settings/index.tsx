@@ -32,6 +32,7 @@ import { AppLanguageSetting } from "@/freeduet/i18n/language-setting";
 import { useT } from "@/freeduet/i18n/provider";
 import { isFreeDuetApp } from "@/freeduet/manage-group";
 import { OldNotesSetting } from "@/freeduet/old-notes/settings-section";
+import { OpeningSetting } from "@/freeduet/opening/opening-setting";
 import type { SettingsPlace } from "@/freeduet/settings-directory";
 import { SettingsHome } from "@/freeduet/settings-home";
 import { WorkspaceShell, WorkspaceTabs } from "@/freeduet/workspace";
@@ -156,6 +157,8 @@ function RouteComponent() {
           />
         </div>
       </PageSection>
+      {/* D506: how Chat opens, and what can be allowed from its first screen. */}
+      <OpeningSetting />
       <PageSection title={t("language.section")}>
         <PageRows>
           <AppLanguageSetting />

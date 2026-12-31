@@ -428,6 +428,9 @@ describe("Chat on the first day", () => {
       async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = String(input);
         if (path === "/api/bots/attention") return Response.json({ bots: [] });
+        // D506: an ongoing Chat reads what waits for the person, to open on it.
+        if (path === "/api/approvals")
+          return Response.json({ enabled: true, requests: [], questions: [] });
         if (path === "/api/channels") return refresh.promise;
         if (path === "/api/channels?cursor=older") {
           if (!firstSignal) {

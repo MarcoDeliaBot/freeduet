@@ -5076,6 +5076,31 @@ export const EN = {
     "The record of this action could not be written, so nothing was changed. Try again.",
   "learnedSkills.errorSave": "That did not work. Try again.",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "What waits for you",
+  "opening.waitingNamed": "Waiting for you, {name}",
+  "opening.toDecide": "to decide",
+  "opening.first": "First request: {ago}",
+  "opening.more": "See all in Tasks ({count})",
+  "opening.review": "Review",
+  "opening.reviewNamed": "Review: {title}",
+  "opening.answerButton": "Answer",
+  "opening.back": "Back",
+  "opening.toChat": "Open the conversation",
+  "opening.setting.title": "When you open Chat",
+  "opening.setting.description":
+    "If something waits for your OK, Chat can show it first, large. The choice is kept in this browser.",
+  "opening.setting.lake": "With the lake",
+  "opening.setting.plain": "Plain",
+  "opening.setting.off": "The conversation",
+  "opening.answer.title": "Emails, payments and other actions",
+  "opening.answer.reviewHint":
+    "You read each one before you allow it. Only tidying your mail can be allowed at once.",
+  "opening.answer.directHint":
+    "Allow once is already on the first screen, for emails too. What is sent cannot be taken back. Some requests still open first.",
+  "opening.answer.review": "Read first",
+  "opening.answer.direct": "Allow at once",
+  // D506-opening-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

@@ -5308,4 +5308,29 @@ export const it: Catalog<typeof EN> = {
     "Non è stato possibile registrare l'azione, quindi non è cambiato niente. Riprova.",
   "learnedSkills.errorSave": "Non ha funzionato. Riprova.",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "Che cosa aspetta te",
+  "opening.waitingNamed": "In attesa di te, {name}",
+  "opening.toDecide": "da decidere",
+  "opening.first": "Prima richiesta: {ago}",
+  "opening.more": "Vedi tutto in Attività ({count})",
+  "opening.review": "Leggi",
+  "opening.reviewNamed": "Leggi: {title}",
+  "opening.answerButton": "Rispondi",
+  "opening.back": "Indietro",
+  "opening.toChat": "Apri la conversazione",
+  "opening.setting.title": "Quando apri la chat",
+  "opening.setting.description":
+    "Se qualcosa aspetta il tuo OK, la chat può mostrartelo subito, in grande. La scelta resta in questo browser.",
+  "opening.setting.lake": "Con il lago",
+  "opening.setting.plain": "Semplice",
+  "opening.setting.off": "La conversazione",
+  "opening.answer.title": "Email, pagamenti e altre azioni",
+  "opening.answer.reviewHint":
+    "Leggi ogni richiesta prima di consentirla. Si può consentire subito solo il riordino della posta.",
+  "opening.answer.directHint":
+    "«Consenti una volta» è già nella prima schermata, anche per le email. Ciò che parte non si può riprendere. Alcune richieste si aprono comunque prima.",
+  "opening.answer.review": "Prima leggo",
+  "opening.answer.direct": "Consento subito",
+  // D506-opening-end
 };

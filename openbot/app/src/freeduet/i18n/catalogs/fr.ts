@@ -5391,4 +5391,29 @@ export const fr: Catalog<typeof EN> = {
     "L'action n'a pas pu être enregistrée, donc rien n'a changé. Réessaie.",
   "learnedSkills.errorSave": "Ça n'a pas marché. Réessaie.",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "Ce qui t'attend",
+  "opening.waitingNamed": "En attente de toi, {name}",
+  "opening.toDecide": "à décider",
+  "opening.first": "Première demande : {ago}",
+  "opening.more": "Tout voir dans Tâches ({count})",
+  "opening.review": "Lire",
+  "opening.reviewNamed": "Lire : {title}",
+  "opening.answerButton": "Répondre",
+  "opening.back": "Retour",
+  "opening.toChat": "Ouvrir la conversation",
+  "opening.setting.title": "Quand tu ouvres le chat",
+  "opening.setting.description":
+    "Si quelque chose attend ton accord, le chat peut l'afficher d'abord, en grand. Le choix reste dans ce navigateur.",
+  "opening.setting.lake": "Avec le lac",
+  "opening.setting.plain": "Simple",
+  "opening.setting.off": "La conversation",
+  "opening.answer.title": "E-mails, paiements et autres actions",
+  "opening.answer.reviewHint":
+    "Tu lis chaque demande avant de l'autoriser. Seul le rangement de tes e-mails peut être autorisé tout de suite.",
+  "opening.answer.directHint":
+    "« Autoriser une fois » est déjà sur le premier écran, aussi pour les e-mails. Ce qui est envoyé ne peut pas être repris. Certaines demandes s'ouvrent quand même d'abord.",
+  "opening.answer.review": "Lire d'abord",
+  "opening.answer.direct": "Autoriser tout de suite",
+  // D506-opening-end
 };

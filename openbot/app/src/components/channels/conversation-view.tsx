@@ -35,6 +35,7 @@ import {
 } from "@/components/shell/chat-presence";
 import { ChatSuggestionCard } from "@/components/shell/chat-suggestion";
 import { useT } from "@/freeduet/i18n/provider";
+import { useOpeningCover } from "@/freeduet/opening/cover";
 import { useCardLanguage } from "@/freeduet/person-language/use-card-text";
 import { useWideBand } from "@/freeduet/wide/band";
 import { PinnedApprovalsSlot } from "@/freeduet/wide/pinned";
@@ -154,6 +155,8 @@ export function ConversationView({
   // D55: the width of the conversation on a wide screen; `off` below 1024 px and outside the frame.
   const activeBotId = useActiveBotId();
   const wide = useWideBand() !== "off";
+  // D506: Chat's first screen, over the transcript and under the composer; null everywhere else.
+  const opening = useOpeningCover();
   /*
    * THE QUEUE LIVES HERE BECAUSE BOTH HALVES OF IT DO.
    *
@@ -605,7 +608,8 @@ export function ConversationView({
     >
       {/* D55: where a waiting approval card is pinned on a wide screen; empty and absent otherwise. */}
       <PinnedApprovalsSlot />
-      <div className="flex flex-1 min-h-0">
+      {opening}
+      <div className="flex flex-1 min-h-0" inert={opening !== null}>
         {/* What the transcript draws can send as the person. See `conversation-send.tsx`. */}
         <ConversationSendContext.Provider value={conversationSend}>
           {/*

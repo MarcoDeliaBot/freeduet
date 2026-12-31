@@ -5273,4 +5273,29 @@ export const ja: Catalog<typeof EN> = {
     "操作を記録できなかったため、何も変更していません。もう一度お試しください。",
   "learnedSkills.errorSave": "うまくいきませんでした。もう一度お試しください。",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "あなたの対応待ち",
+  "opening.waitingNamed": "{name}さんの対応待ち",
+  "opening.toDecide": "件の判断",
+  "opening.first": "最初の依頼：{ago}",
+  "opening.more": "すべてタスクで見る（{count}）",
+  "opening.review": "確認する",
+  "opening.reviewNamed": "確認する：{title}",
+  "opening.answerButton": "答える",
+  "opening.back": "戻る",
+  "opening.toChat": "会話を開く",
+  "opening.setting.title": "チャットを開いたとき",
+  "opening.setting.description":
+    "あなたの許可を待つものがあれば、チャットの最初に大きく表示できます。選択はこのブラウザーに保存されます。",
+  "opening.setting.lake": "湖の画面",
+  "opening.setting.plain": "シンプル",
+  "opening.setting.off": "会話",
+  "opening.answer.title": "メール、支払い、その他の操作",
+  "opening.answer.reviewHint":
+    "許可する前に、依頼を一つずつ読みます。すぐに許可できるのは、メールの整理だけです。",
+  "opening.answer.directHint":
+    "「今回だけ許可」が最初の画面に表示されます。メールも対象です。送信したものは取り消せません。一部の依頼は、先に内容が開きます。",
+  "opening.answer.review": "先に読む",
+  "opening.answer.direct": "すぐに許可",
+  // D506-opening-end
 };

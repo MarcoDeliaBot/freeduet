@@ -1,0 +1,370 @@
+/*
+ * D506: Chat's first screen. Four sizes (72, 28, 17 and 13) and distances in multiples of 8. The lake is
+ * drawn fixed behind the whole window, so the header and the team's column sit on it as glass; every rule
+ * that reaches outside this folder starts from `[data-opening="lake"]`, so nothing else changes while the
+ * screen is closed.
+ */
+.fd-opening {
+  --fd-line: var(--duet-hair);
+  --fd-panel: var(--duet-card);
+  --fd-soft: var(--duet-ink-2);
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: var(--duet-surface);
+  color: var(--duet-ink);
+  animation: fd-opening-in 250ms var(--duet-ease-out);
+}
+.fd-opening[data-opening="lake"] {
+  --fd-line: rgb(24 24 27 / 12%);
+  --fd-panel: rgb(255 255 255 / 62%);
+  --fd-soft: #2d3444;
+  background: none;
+}
+.dark .fd-opening[data-opening="lake"] {
+  --fd-line: rgb(255 255 255 / 16%);
+  --fd-panel: rgb(22 28 68 / 62%);
+  --fd-soft: #d9def5;
+  --duet-accent: #ffb59b;
+}
+.fd-lake {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #b9d6f3 url("./lake-day.webp") center / cover;
+}
+.dark .fd-lake {
+  background: #0b1536 url("./lake-night.webp") center / cover;
+}
+.fd-opening-scroll {
+  position: absolute;
+  inset: 0 0 var(--duet-dock, 0px);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 104px 16px 8px;
+}
+.fd-opening-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+}
+.fd-opening h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin: 8px 0;
+  font-weight: 600;
+}
+.fd-opening-count {
+  font-size: 4.5rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.fd-opening-word {
+  font-size: 1.75rem;
+  line-height: 2rem;
+  letter-spacing: -0.02em;
+}
+.fd-opening-lead,
+.fd-opening-since,
+.fd-decision h2,
+.fd-pill,
+.fd-opening-link {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+}
+.fd-opening-lead {
+  color: var(--fd-soft);
+}
+.fd-opening-since {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fd-opening-since i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--duet-accent);
+}
+.fd-opening-link {
+  display: inline-flex;
+  flex: none;
+  min-height: 44px;
+  align-items: center;
+  gap: 4px;
+  border-radius: 22px;
+  font-weight: 500;
+}
+.fd-opening-stage {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+  padding: 32px 8px 0;
+}
+.fd-opening-stage[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fd-opening-stage[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fd-swimmer {
+  position: relative;
+  justify-self: center;
+  margin-bottom: 40px;
+}
+/* The reflection is the same drawing, turned over just under the feet and fading into the water. */
+.fd-reflection {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  opacity: 0.32;
+  filter: blur(1px);
+  transform: scaleY(-1);
+  -webkit-mask-image: linear-gradient(transparent 55%, #000);
+  mask-image: linear-gradient(transparent 55%, #000);
+}
+.fd-opening-panel {
+  position: relative;
+  margin-top: 32px;
+  padding: 8px 16px;
+  border-radius: 24px;
+  background: var(--fd-panel);
+}
+[data-opening="lake"] .fd-opening-panel {
+  margin-top: 0;
+  border: 1px solid rgb(255 255 255 / 75%);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+}
+.dark [data-opening="lake"] .fd-opening-panel {
+  border-color: rgb(255 255 255 / 20%);
+}
+.fd-decision {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+/* Two buttons take a line of their own on a phone. */
+.fd-decision[data-direct] {
+  flex-wrap: wrap;
+}
+.fd-decision[data-direct] > * {
+  flex: 1 1 100%;
+}
+li + li > .fd-decision {
+  border-top: 1px solid var(--fd-line);
+}
+.fd-decision-copy {
+  min-width: 0;
+  flex: 1;
+}
+.fd-decision h2 {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fd-decision-copy p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--fd-soft);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.fd-decision-buttons {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.fd-pill {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
+  padding: 8px 16px;
+  font-weight: 600;
+}
+.fd-pill[data-primary] {
+  background: var(--duet-black);
+  box-shadow: none;
+  color: var(--duet-on-black);
+}
+.dark [data-opening="lake"] .fd-pill[data-primary] {
+  background: #ffb59b;
+  color: #2a1210;
+}
+.fd-pill:disabled {
+  opacity: 0.5;
+}
+.fd-opening-more {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  border-top: 1px solid var(--fd-line);
+  color: var(--fd-soft);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+}
+.fd-pill:focus-visible,
+.fd-opening-link:focus-visible,
+.fd-opening-more:focus-visible {
+  outline: 3px solid var(--duet-accent);
+  outline-offset: 2px;
+}
+.fd-opening-read {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+  --duet-sticky-top: 0px;
+}
+
+/* Outside this folder, only while the lake is drawn. */
+.duet-face:has([data-opening="lake"]) > header {
+  z-index: 20;
+  border-color: transparent;
+  background: none;
+}
+/* The bar of the wide layout is in the flow, and needs a place in the stack to sit over the lake. */
+[data-wide-frame]:has([data-opening="lake"]) header:has(> a[href="/settings"]) {
+  position: relative;
+}
+[data-wide-frame]:has([data-opening="lake"]) > aside {
+  position: relative;
+  z-index: 10;
+  margin: 16px 0 16px 16px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 32px;
+  background: rgb(255 255 255 / 62%);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+}
+.dark [data-wide-frame]:has([data-opening="lake"]) > aside {
+  border-color: rgb(255 255 255 / 20%);
+  background: rgb(22 28 68 / 62%);
+}
+[data-wide-frame]:has([data-opening="lake"]) > aside {
+  --duet-ink-2: #33363f;
+  --duet-tile: rgb(255 255 255 / 60%);
+}
+/* "Waiting for you" under a name: the light theme's coral is too pale over the hills. */
+html:not(.dark) [data-wide-frame]:has([data-opening="lake"]) > aside li > a {
+  --wide-coral: #8f2414;
+}
+.dark [data-wide-frame]:has([data-opening="lake"]) > aside {
+  --duet-ink-2: #d3d7ee;
+  --duet-tile: rgb(255 255 255 / 14%);
+}
+
+/* On a phone the way to the conversation sits beside the first line, so the number has the whole width. */
+@media (max-width: 1023px) {
+  .fd-opening-head {
+    position: relative;
+  }
+  .fd-opening-head > .fd-opening-link {
+    position: absolute;
+    top: -10px;
+    right: 8px;
+  }
+  .fd-opening-lead {
+    padding-right: 88px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .fd-opening-scroll {
+    padding: 24px 32px 16px;
+  }
+  .fd-opening-panel {
+    padding: 24px 32px;
+    border-radius: 32px;
+  }
+  .fd-opening-panel ul,
+  .fd-opening-stage {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+  .fd-opening-panel ul[data-count="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fd-opening-panel ul[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fd-opening-stage {
+    padding: 32px 32px 0;
+  }
+  .fd-decision {
+    height: 100%;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    gap: 16px;
+    padding: 0;
+  }
+  li + li > .fd-decision {
+    border-top: 0;
+  }
+  .fd-decision[data-direct] > .fd-decision-copy {
+    flex: 1;
+  }
+  .fd-decision[data-direct] > .fd-decision-buttons {
+    flex: none;
+  }
+  .fd-decision-copy p {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+  }
+  .fd-decision-buttons {
+    justify-content: stretch;
+  }
+  .fd-pill {
+    min-height: 48px;
+    flex: 1 1 auto;
+  }
+  .fd-opening-more {
+    margin: 16px 0 -16px;
+  }
+  .fd-opening-head,
+  .fd-opening-stage,
+  .fd-opening-panel {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+  }
+}
+
+/* On a short screen the decisions come before the members. */
+@media (max-width: 1023px) and (max-height: 760px), (max-height: 680px) {
+  .fd-opening-stage {
+    display: none;
+  }
+  [data-opening="lake"] .fd-opening-panel {
+    margin-top: 24px;
+  }
+}
+
+@keyframes fd-opening-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-opening {
+    animation: none;
+  }
+}

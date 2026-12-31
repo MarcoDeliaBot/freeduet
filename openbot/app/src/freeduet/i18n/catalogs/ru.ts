@@ -5411,4 +5411,29 @@ export const ru: Catalog<typeof EN> = {
     "Действие не удалось записать в журнал, поэтому ничего не изменено. Попробуй ещё раз.",
   "learnedSkills.errorSave": "Не получилось. Попробуй ещё раз.",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "Что тебя ждёт",
+  "opening.waitingNamed": "Ждёт тебя, {name}",
+  "opening.toDecide": "на решение",
+  "opening.first": "Первый запрос: {ago}",
+  "opening.more": "Посмотреть всё в разделе «Задачи» ({count})",
+  "opening.review": "Просмотреть",
+  "opening.reviewNamed": "Просмотреть: {title}",
+  "opening.answerButton": "Ответить",
+  "opening.back": "Назад",
+  "opening.toChat": "Открыть разговор",
+  "opening.setting.title": "Когда ты открываешь чат",
+  "opening.setting.description":
+    "Если что-то ждёт твоего разрешения, чат может сначала показать это крупно. Выбор хранится в этом браузере.",
+  "opening.setting.lake": "С озером",
+  "opening.setting.plain": "Простой",
+  "opening.setting.off": "Разговор",
+  "opening.answer.title": "Письма, платежи и другие действия",
+  "opening.answer.reviewHint":
+    "Ты читаешь каждый запрос, прежде чем разрешить его. Сразу можно разрешить только наведение порядка в почте.",
+  "opening.answer.directHint":
+    "«Разрешить один раз» есть уже на первом экране, в том числе для писем. Отправленное нельзя вернуть. Некоторые запросы всё равно сначала открываются.",
+  "opening.answer.review": "Сначала читать",
+  "opening.answer.direct": "Разрешать сразу",
+  // D506-opening-end
 };
