@@ -9,8 +9,9 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 ## Unreleased
 
 **A hand-off permission a person removed stays removed (D488).** Before, the next start wrote FreeDuet's grant between
-Iris and a member again, with hand-offs along it pre-approved. A grant that had already come back cannot be told from one
-never removed: remove it once more. A database migration (0094) adds one table.
+Iris and a member again, with hand-offs along it pre-approved. A grant removed with an older version is on again after
+this update, because that version kept no record of it: check those grants once after you update, and remove them once
+more. A database migration (0094) adds one table.
 
 **"Delete for good" is sent to the audit exporter, and a late hand-off makes no side thread (D487).** The line was in
 the activity log but did not reach the OpenTelemetry exporter. A hand-off that tries to start once the conversation's
