@@ -107,7 +107,8 @@ export async function forgetRemovedHandoff(
  * Brings the hub grants in line with the package, in one transaction.
  *
  * Run after `synchronizeTenantPackage`, so every member it names has its agent row. Idempotent: a
- * second run with the same package changes nothing. A pair a person removed is not written.
+ * second run with the same package changes nothing. A pair a person removed is not written, and a row
+ * of ours that stands for such a pair is deleted. A row with another mark is never touched.
  */
 export async function seedHubGrants(
   database: Database,
@@ -125,7 +126,21 @@ export async function seedHubGrants(
           eq(pluginGrants.grantedBy, FREEDUET_GRANT),
         ),
       );
-    const stale = ours.filter((grant) => !wantedKeys.has(key(grant)));
+    const removed = new Set(
+      (
+        await transaction
+          .select({
+            agentId: removedHandoffGrants.agentId,
+            ref: removedHandoffGrants.ref,
+          })
+          .from(removedHandoffGrants)
+      ).map(key),
+    );
+    // Our own rows that go: a pair the package no longer wants, and one a person removed that stands
+    // again under our mark (a build from before D488 wrote it, or another server that was seeding).
+    const stale = ours.filter(
+      (grant) => !wantedKeys.has(key(grant)) || removed.has(key(grant)),
+    );
     for (const grant of stale) {
       await transaction
         .delete(pluginGrants)
@@ -138,16 +153,6 @@ export async function seedHubGrants(
           ),
         );
     }
-    const removed = new Set(
-      (
-        await transaction
-          .select({
-            agentId: removedHandoffGrants.agentId,
-            ref: removedHandoffGrants.ref,
-          })
-          .from(removedHandoffGrants)
-      ).map(key),
-    );
     const missing = wanted.filter((grant) => !removed.has(key(grant)));
     const added =
       missing.length === 0

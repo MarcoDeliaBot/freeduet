@@ -373,6 +373,70 @@ describe("a hub grant a person removed (D488)", () => {
     expect((await grants()).has(`${IRIS}>${PENNY}`)).toBe(false);
   });
 
+  test("restoring one pair keeps another removal of the same member", async () => {
+    await remove(IRIS, PENNY);
+    await remove(IRIS, OTTO);
+    await restore(IRIS, PENNY);
+
+    await restart();
+
+    const now = await grants();
+    expect(now.get(`${IRIS}>${PENNY}`)).toBe(ADMIN_EMAIL);
+    expect(now.has(`${IRIS}>${OTTO}`)).toBe(false);
+  });
+
+  test("a grant under the package's mark that stands beside a removal is taken out at the next start", async () => {
+    await remove(IRIS, PENNY);
+    // What the start of a build from before D488 does, or a second server that was seeding: it writes the pair.
+    await database.insert(pluginGrants).values({
+      kind: "bot",
+      ref: PENNY,
+      agentId: IRIS,
+      grantedBy: "freeduet-package",
+    });
+    // A pair the person removed and made again is theirs: no record, and their own mark.
+    await remove(IRIS, OTTO);
+    await restore(IRIS, OTTO);
+    const lines = async () =>
+      (
+        await database
+          .select({ id: auditEvents.id })
+          .from(auditEvents)
+          .where(
+            and(
+              eq(auditEvents.eventType, "configuration.changed"),
+              sql`${auditEvents.payload}->>'bot' = ${IRIS}`,
+            ),
+          )
+      ).length;
+    const before = await lines();
+
+    expect(await restart()).toEqual({ added: 0, removed: 1 });
+    expect(await restart()).toEqual({ added: 0, removed: 0 });
+
+    const now = await grants();
+    expect(now.has(`${IRIS}>${PENNY}`)).toBe(false);
+    expect(now.get(`${IRIS}>${OTTO}`)).toBe(ADMIN_EMAIL);
+    expect((await handOff(IRIS, PENNY)).hops).toBe(0);
+    // A start says nothing in the audit trail, as before.
+    expect(await lines()).toBe(before);
+  });
+
+  test("a grant with a person's mark is never taken out by a start, even beside a removal record", async () => {
+    await remove(IRIS, PENNY);
+    // Not reachable through the routes, where granting forgets the record: the row is planted.
+    await database.insert(pluginGrants).values({
+      kind: "bot",
+      ref: PENNY,
+      agentId: IRIS,
+      grantedBy: ADMIN_EMAIL,
+    });
+
+    expect(await restart()).toEqual({ added: 0, removed: 0 });
+
+    expect((await grants()).get(`${IRIS}>${PENNY}`)).toBe(ADMIN_EMAIL);
+  });
+
   test("leaves one audit line for the removal, one for the restore, none for a start", async () => {
     const lines = async () =>
       (
