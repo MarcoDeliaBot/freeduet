@@ -8,6 +8,11 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A new Bot at another address starts with the memory tools off (D493).** A Bot connected from now on has a list without
+the four memory tools, also when an edit moves a built-in Bot or a member's address to one of its own, and on a copy of
+an outside Bot that has no list. Tick the memory boxes on its Setup page to give them back. Outside Bots already
+connected keep what they have. What a run is told, remembered facts included, is not changed. No database migration.
+
 **A package skill a person took from a Bot stays taken (D492).** Before, the next start gave the Bot every skill the
 package lists for it again. Now a removal is recorded, and it holds until the skill is given back by hand. A skill
 removed with an older version is on again after this update: check once after you update. A database migration (0095)
