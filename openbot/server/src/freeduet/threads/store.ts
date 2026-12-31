@@ -103,6 +103,9 @@ function toThread(row: ThreadRow): StoredThread {
   };
 }
 
+/** D491: the transactions below wait for a deletion, and then must see what it committed. */
+const READ_COMMITTED = { isolationLevel: "read committed" } as const;
+
 const DEFAULT_LIST_LIMIT = 50;
 const MAX_LIST_LIMIT = 200;
 
@@ -189,6 +192,7 @@ export class PgLocalThreadStore implements LocalThreadStore {
     agentId: string;
   }): Promise<StoredThread> {
     try {
+      // READ COMMITTED, stated: another default would keep the view from before the wait for the lock.
       await this.database.transaction(async (tx) => {
         await tx.execute(
           sql`select set_config('lock_timeout', ${`${CREATE_WAIT_MS}ms`}, true)`,
@@ -203,7 +207,7 @@ export class PgLocalThreadStore implements LocalThreadStore {
           )
           on conflict (thread_id) do nothing
         `);
-      });
+      }, READ_COMMITTED);
     } catch (error) {
       if (lockTimedOut(error))
         throw new ThreadStartTimeoutError(params.threadId);
@@ -379,7 +383,7 @@ export class PgLocalThreadStore implements LocalThreadStore {
       if (await isForgotten(tx, params.threadId))
         throw new ForgottenThreadError(params.threadId);
       return rows.length > 0;
-    });
+    }, READ_COMMITTED);
   }
 
   async renewLock(params: {

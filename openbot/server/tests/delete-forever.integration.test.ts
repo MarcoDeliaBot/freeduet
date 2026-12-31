@@ -86,8 +86,8 @@ afterAll(async () => {
   await scratch?.drop();
 });
 
-const service = () =>
-  createDeleteForever(database, async (threads) => {
+const service = (on = database) =>
+  createDeleteForever(on, async (threads) => {
     agentFiles.asked.push(threads);
     return agentFiles.work;
   });
@@ -1463,7 +1463,11 @@ describe("queued work is held still while its conversation is deleted", () => {
     const [first, last] = pair as [(typeof pair)[0], (typeof pair)[0]];
     await channelStore.softDelete(owner, first.id);
     await channelStore.softDelete(owner, last.id);
+    // Words stored in one of the two, so that the sweep below has something to find.
     const marker = `zq${randomUUID().replaceAll("-", "")}`;
+    await thread(last.threadId, member, "kept");
+    await run(last.threadId, randomUUID(), marker);
+    expect(await whereIs(marker)).not.toEqual([]);
     const work = await holding(beforeCommit, async () => {
       const bulk = service().hidden(owner.id);
       await waiting("audit_events");
@@ -1560,5 +1564,108 @@ describe("queued work is held still while its conversation is deleted", () => {
       }),
     ).rejects.toMatchObject({ name: "ForgottenThreadError", status: 404 });
     expect(await rowsFor(threadId)).toEqual({ threads: 1, runs: 0, locks: 0 });
+  });
+
+  /*
+   * D491: the same guarantees where the database's default is REPEATABLE READ. There a transaction that states
+   * no level keeps the view of its first statement, so it cannot see what was committed while it waited.
+   */
+  describe("with a default isolation level of repeatable read (D491)", () => {
+    let strict: typeof database;
+    const setDefault = (to: string) => {
+      const name = new URL(scratch.url).pathname.slice(1);
+      return database.execute(sql.raw(`alter database "${name}" ${to}`));
+    };
+    beforeAll(async () => {
+      await setDefault("set default_transaction_isolation = 'repeatable read'");
+      // Its connections are opened after the change, so they take the new default.
+      strict = createDatabase(scratch.url, { max: 4 });
+      const [row] = [
+        ...(await strict.execute(sql`show default_transaction_isolation`)),
+      ];
+      expect(row).toEqual({
+        default_transaction_isolation: "repeatable read",
+      });
+    });
+    afterAll(async () => {
+      await setDefault("reset default_transaction_isolation");
+      await strict.$client.close();
+    });
+    const who = () => ({ userId: owner.id, agentId: member });
+
+    test("a creation that waits for a deletion is refused", async () => {
+      const channel = await bare();
+      const { answer, made } = await holding(beforeCommit, async () => {
+        const answer = service(strict).one(owner.id, channel.id);
+        await waiting("audit_events");
+        const made = nameOf(
+          createLocalThreadStore(strict).getOrCreateThread({
+            threadId: channel.threadId,
+            ...who(),
+          }),
+        );
+        await waiting("pg_advisory_xact_lock_shared");
+        return { answer, made };
+      });
+      expect((await answer).deleted).toEqual([channel.id]);
+      expect(await made).toBe("ForgottenThreadError");
+      expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    }, 20_000);
+
+    test("a run's lock asked during the removal is refused", async () => {
+      const channel = await fresh();
+      const { answer, taken } = await holding(beforeCommit, async () => {
+        const answer = service(strict).one(owner.id, channel.id);
+        await waiting("audit_events");
+        const taken = nameOf(
+          createLocalThreadStore(strict).acquireLock({
+            threadId: channel.threadId,
+            runId: randomUUID(),
+            ttlSeconds: 60,
+            ...who(),
+          }),
+        );
+        await waiting("insert into freeduet_thread_locks");
+        return { answer, taken };
+      });
+      expect((await answer).deleted).toEqual([channel.id]);
+      expect(await taken).toBe("ForgottenThreadError");
+      expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    }, 20_000);
+
+    test("a thread committed before the deletion takes its lock goes with it", async () => {
+      const channel = await bare();
+      const { answer } = await holding(pause, async () => {
+        const answer = service(strict).one(owner.id, channel.id);
+        await waiting("model_usage");
+        await createLocalThreadStore(strict).getOrCreateThread({
+          threadId: channel.threadId,
+          ...who(),
+        });
+        return { answer };
+      });
+      expect((await answer).deleted).toEqual([channel.id]);
+      expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    }, 20_000);
+
+    test("a hand-off link asked during the removal is refused", async () => {
+      const channel = await bare();
+      const late = randomUUID();
+      const { answer, linked } = await holding(beforeCommit, async () => {
+        const answer = service(strict).one(owner.id, channel.id);
+        await waiting("audit_events");
+        const linked = nameOf(
+          createHopThreadLink(strict)({
+            threadId: late,
+            askedThreadId: channel.threadId,
+          }),
+        );
+        await waiting("pg_advisory_xact_lock_shared");
+        return { answer, linked };
+      });
+      expect((await answer).deleted).toEqual([channel.id]);
+      expect(await linked).toBe("AskingThreadForgottenError");
+      expect(await linksOf(late)).toBe(0);
+    }, 20_000);
   });
 });
