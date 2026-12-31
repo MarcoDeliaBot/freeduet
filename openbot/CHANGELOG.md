@@ -13,6 +13,11 @@ package lists for it again. Now a removal is recorded, and it holds until the sk
 removed with an older version is on again after this update: check once after you update. A database migration (0095)
 adds one table.
 
+**A conversation first started while it is being deleted for good does not stay (D491).** Before, its thread could be
+made during the deletion and keep what was then written in it. While a deletion is at its removal, the first message of
+a new conversation waits for it, and after 5 seconds fails with a sentence that says to try again. A thread left behind
+before this update is not removed.
+
 **Backups, and a restore (D490).** `bash openbot/scripts/backup.sh` copies the database, `.env` and the engine
 settings into `~/.freeduet/backups`, `install-backup.sh` turns on a daily run, and `restore.sh` brings one back.
 Nothing turns the daily run on by itself. Linux and WSL 2; built and tested in CI, not run live.
@@ -28,8 +33,7 @@ you update, and remove them once more. A database migration (0094) adds one tabl
 
 **"Delete for good" is sent to the audit exporter, and a late hand-off makes no side thread (D487).** The line was in
 the activity log but did not reach the OpenTelemetry exporter. A hand-off that tries to start once the conversation's
-links are removed is refused. Queued work arriving in that last moment can still stay in the queue, and so can a thread of
-the conversation that is first made in that moment, with what is then written in it.
+links are removed is refused. Queued work arriving in that last moment can still stay in the queue.
 
 **"Type with no card" ignores more messages that the person did not type (D486).** A user-role message from a resumed
 run of a member, or one the server wrote for a turn of its own, opens no such turn until the server restarts. When the

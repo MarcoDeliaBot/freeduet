@@ -627,78 +627,83 @@ export function createDeleteForever(
       unclear: 0,
     };
     const threadIds: string[] = [];
-    await database.transaction(async (tx) => {
-      // D487: one deletion at a time, taken while nothing is held. Two could otherwise wait for each other: one
-      // holds the links' lock and reaches for a conversation the other has locked.
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtextextended('freeduet:delete-forever:deletions', 0))`,
-      );
-      const totals = { threads: 0, runs: 0, attachments: 0, approvals: 0 };
-      for (const channelId of await wanted(tx)) {
-        // The row lock holds back a new attachment or message while this conversation is checked and removed.
-        const [channel] = await rows<{
-          package_id: string | null;
-          deleted_at: unknown;
-        }>(
-          tx,
-          sql`
+    // D491: READ COMMITTED, stated. The removals after the links' lock must see what was committed while it was
+    // waited for, and another default would keep the view of the first statement. The savepoints keep this level.
+    await database.transaction(
+      async (tx) => {
+        // D487: one deletion at a time, taken while nothing is held. Two could otherwise wait for each other: one
+        // holds the links' lock and reaches for a conversation the other has locked.
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended('freeduet:delete-forever:deletions', 0))`,
+        );
+        const totals = { threads: 0, runs: 0, attachments: 0, approvals: 0 };
+        for (const channelId of await wanted(tx)) {
+          // The row lock holds back a new attachment or message while this conversation is checked and removed.
+          const [channel] = await rows<{
+            package_id: string | null;
+            deleted_at: unknown;
+          }>(
+            tx,
+            sql`
             select c.package_id, c.deleted_at from channels c
             where c.id = ${channelId} and exists (
               select 1 from channel_memberships m where m.channel_id = c.id and m.user_id = ${userId}
             )
             for update
           `,
-        );
-        const refuse = (reason: ForeverRefusal) =>
-          result.refused.push({ channelId, reason });
-        if (!channel) {
-          refuse("not_found");
-          continue;
-        }
-        let gone: Awaited<ReturnType<typeof remove>>;
-        try {
-          // A savepoint each: one that stays gives its locks back and keeps every row.
-          gone = await tx.transaction((one) =>
-            remove(one, userId, channelId, channel.package_id),
           );
-        } catch (error) {
-          if (!(error instanceof Kept)) throw error;
-          refuse(error.reason);
-          continue;
+          const refuse = (reason: ForeverRefusal) =>
+            result.refused.push({ channelId, reason });
+          if (!channel) {
+            refuse("not_found");
+            continue;
+          }
+          let gone: Awaited<ReturnType<typeof remove>>;
+          try {
+            // A savepoint each: one that stays gives its locks back and keeps every row.
+            gone = await tx.transaction((one) =>
+              remove(one, userId, channelId, channel.package_id),
+            );
+          } catch (error) {
+            if (!(error instanceof Kept)) throw error;
+            refuse(error.reason);
+            continue;
+          }
+          for (const key of Object.keys(totals) as (keyof typeof totals)[])
+            totals[key] += gone.counts[key];
+          threadIds.push(...gone.threadIds);
+          result.unclear += gone.unclear;
+          result.deleted.push(channelId);
+          // A hidden one is already off every list; a shown one has one member, the person.
+          if (channel.deleted_at === null)
+            await announceChannelActivity(tx, {
+              channelId,
+              memberIds: [userId],
+              lastMessage: null,
+              lastMessageAt: null,
+              lastMessageAgentId: null,
+              deleted: true,
+            });
         }
-        for (const key of Object.keys(totals) as (keyof typeof totals)[])
-          totals[key] += gone.counts[key];
-        threadIds.push(...gone.threadIds);
-        result.unclear += gone.unclear;
-        result.deleted.push(channelId);
-        // A hidden one is already off every list; a shown one has one member, the person.
-        if (channel.deleted_at === null)
-          await announceChannelActivity(tx, {
-            channelId,
-            memberIds: [userId],
-            lastMessage: null,
-            lastMessageAt: null,
-            lastMessageAgentId: null,
-            deleted: true,
-          });
-      }
-      if (result.deleted.length === 0) return;
-      // In the same transaction: nothing is deleted without its line. D487: through the audit store, so that the
-      // audit taps hear it; they hear it before the commit.
-      await recordAuditEvent(createAuditStore(tx as unknown as Database), {
-        eventType: "channel.deleted_forever",
-        targetType: "channel",
-        ...(bulk ? {} : { targetId: result.deleted[0] }),
-        actorUserId: userId,
-        payload: {
-          channelIds: result.deleted,
-          channels: result.deleted.length,
-          ...totals,
-          refused: result.refused.length,
-          unclear: result.unclear,
-        },
-      });
-    });
+        if (result.deleted.length === 0) return;
+        // In the same transaction: nothing is deleted without its line. D487: through the audit store, so that the
+        // audit taps hear it; they hear it before the commit.
+        await recordAuditEvent(createAuditStore(tx as unknown as Database), {
+          eventType: "channel.deleted_forever",
+          targetType: "channel",
+          ...(bulk ? {} : { targetId: result.deleted[0] }),
+          actorUserId: userId,
+          payload: {
+            channelIds: result.deleted,
+            channels: result.deleted.length,
+            ...totals,
+            refused: result.refused.length,
+            unclear: result.unclear,
+          },
+        });
+      },
+      { isolationLevel: "read committed" },
+    );
     result.filesRemoved = await filesGone(threadIds);
     return result;
   }

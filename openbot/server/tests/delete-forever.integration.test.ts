@@ -6,9 +6,10 @@ import {
   EventType,
   type RunAgentInput,
 } from "@ag-ui/client";
+import { createIntelligenceThreadLock } from "@openbot/toolkit/copilotkit/thread-lock";
 import { sql } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
-import { lastValueFrom, type Observable, of } from "rxjs";
+import { lastValueFrom, type Observable, of, toArray } from "rxjs";
 import { createAgentProfileStore } from "../src/agents/profile-store";
 import type { AgentActor } from "../src/agents/profile-types";
 import { type AuditTapEvent, addAuditTap } from "../src/audit";
@@ -18,11 +19,17 @@ import { createDeleteForever } from "../src/channels/delete-forever";
 import { createDeleteForeverRoutes } from "../src/channels/delete-forever-routes";
 import { createChannelStore } from "../src/channels/routes";
 import { createThreadIdentity } from "../src/channels/thread-identity";
+import { createDatabase } from "../src/db/client";
+import { LOCAL_ENTITLEMENTS } from "../src/freeduet/backend";
 import { createForgetFiles } from "../src/freeduet/forget-files";
 import { createHopThreadLink } from "../src/freeduet/hop-threads";
+import { LocalIntelligence } from "../src/freeduet/local-intelligence";
+import {
+  createThreadGuard,
+  runnerForRuntime,
+} from "../src/freeduet/thread-routes";
 import { createPgAgentRunner } from "../src/freeduet/threads/pg-runner";
 import { createLocalThreadStore } from "../src/freeduet/threads/store";
-import { createDatabase } from "../src/db/client";
 import { createWorkQueue } from "../src/work/queue";
 import {
   createScratchDatabase,
@@ -47,7 +54,8 @@ const guest: AgentActor = { id: "forever-guest", role: "user" };
 const agentFiles = { asked: [] as string[][], work: true };
 
 beforeAll(async () => {
-  scratch = await createScratchDatabase();
+  // D491: several writers wait on a deletion at once, each on a connection of its own.
+  scratch = await createScratchDatabase({ max: 12 });
   database = scratch.database;
   await database.execute(sql`
     insert into users (id, email) values
@@ -79,8 +87,8 @@ afterAll(async () => {
   await scratch?.drop();
 });
 
-const service = () =>
-  createDeleteForever(database, async (threads) => {
+const service = (on = database) =>
+  createDeleteForever(on, async (threads) => {
     agentFiles.asked.push(threads);
     return agentFiles.work;
   });
@@ -1234,4 +1242,444 @@ describe("queued work is held still while its conversation is deleted", () => {
       { channelId: last.id, reason: "not_found" },
     ]);
   }, 20_000);
+
+  /*
+   * D491: a thread made for the first time while its conversation is being deleted. `channelStore.create` gives
+   * the conversation a thread id and no thread row, which is a conversation where nothing has run yet.
+   */
+  const bare = () => channelStore.create(owner, [member]);
+  const store = () => createLocalThreadStore(database);
+  const nameOf = (made: Promise<unknown>) =>
+    made.then(
+      () => "made",
+      (error: Error) => error.name,
+    );
+  const creation = (threadId: string) =>
+    nameOf(
+      store().getOrCreateThread({
+        threadId,
+        userId: owner.id,
+        agentId: member,
+      }),
+    );
+  const lockRun = (threadId: string, runId: string = randomUUID()) =>
+    store().acquireLock({
+      threadId,
+      runId,
+      userId: owner.id,
+      agentId: member,
+      ttlSeconds: 60,
+    });
+  const rowsFor = async (threadId: string) => {
+    const [row] = [
+      ...(await database.execute(sql`
+        select
+          (select count(*)::int from freeduet_threads where thread_id = ${threadId}) as threads,
+          (select count(*)::int from freeduet_thread_runs where thread_id = ${threadId}) as runs,
+          (select count(*)::int from freeduet_thread_locks where thread_id = ${threadId}) as locks
+      `)),
+    ];
+    return row;
+  };
+  const NOTHING = { threads: 0, runs: 0, locks: 0 };
+
+  /** As `holding`, for two holds that do not nest: returns the call that lets go. */
+  async function hold(first: ReturnType<typeof sql>) {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let taken = () => {};
+    const held = new Promise<void>((resolve) => {
+      taken = resolve;
+    });
+    const second = createDatabase(scratch.url, { max: 1 });
+    const open = second.transaction(async (tx) => {
+      await tx.execute(first);
+      taken();
+      await released;
+    });
+    await held;
+    return async () => {
+      release();
+      await open;
+      await second.$client.end();
+    };
+  }
+
+  test("a thread first made after the removal, before the commit, waits and is refused (D491)", async () => {
+    const channel = await bare();
+    const marker = `zq${randomUUID().replaceAll("-", "")}`;
+    expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    const { answer, made } = await holding(beforeCommit, async () => {
+      const answer = service().one(owner.id, channel.id);
+      await waiting("audit_events");
+      // What a run does: the thread, then its lock, then its words.
+      const made = creation(channel.threadId).then(async (outcome) => {
+        if (outcome !== "made") return outcome;
+        await lockRun(channel.threadId);
+        await run(channel.threadId, randomUUID(), marker);
+        return outcome;
+      });
+      // It waits for the deletion, or (before D491) is made at once.
+      await Promise.race([made, waiting("pg_advisory_xact_lock_shared")]);
+      return { answer, made };
+    });
+    expect((await answer).deleted).toEqual([channel.id]);
+    expect(await made).toBe("ForgottenThreadError");
+    expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    expect(await whereIs(marker)).toEqual([]);
+  }, 20_000);
+
+  test("a thread first made after the threads were listed, before the deletion's lock, goes with it (D491)", async () => {
+    const channel = await bare();
+    const { answer } = await holding(pause, async () => {
+      const answer = service().one(owner.id, channel.id);
+      await waiting("model_usage");
+      expect(await creation(channel.threadId)).toBe("made");
+      return { answer };
+    });
+    expect((await answer).deleted).toEqual([channel.id]);
+    expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+  }, 20_000);
+
+  test("a creation still open when the deletion reaches its lock is waited for, then removed (D491)", async () => {
+    const channel = await bare();
+    // The creation stops inside its insert, holding the shared lock, while the deletion's removals stay free.
+    await database.execute(sql`
+      create or replace function stall_d491() returns trigger language plpgsql
+      as $$ begin perform pg_advisory_xact_lock(491); return new; end $$
+    `);
+    await database.execute(sql`
+      create trigger stall_d491 before insert on freeduet_threads
+      for each row execute function stall_d491()
+    `);
+    const letGo = await hold(sql`select pg_advisory_xact_lock(491)`);
+    let made: Promise<string> | undefined;
+    let answer: ReturnType<ReturnType<typeof service>["one"]> | undefined;
+    try {
+      try {
+        made = creation(channel.threadId);
+        await waiting("insert into freeduet_threads");
+        answer = service().one(owner.id, channel.id);
+        // It waits for the lock the creation holds, or (before D491) ends without it.
+        await Promise.race([answer, waiting("pg_advisory_xact_lock(")]);
+      } finally {
+        await letGo();
+      }
+      // The creation reads its row after its commit, and the deletion may have removed it by then.
+      expect(["made", "ForgottenThreadError"]).toContain((await made) ?? "");
+      expect((await answer)?.deleted).toEqual([channel.id]);
+      expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    } finally {
+      await database.execute(sql`drop trigger stall_d491 on freeduet_threads`);
+    }
+  }, 20_000);
+
+  test("after the commit a thread is not made and its lock is not taken (D479, D491)", async () => {
+    const channel = await bare();
+    await service().one(owner.id, channel.id);
+    expect(await creation(channel.threadId)).toBe("ForgottenThreadError");
+    expect(await nameOf(lockRun(channel.threadId))).toBe(
+      "ForgottenThreadError",
+    );
+    expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    await expect(
+      new LocalIntelligence(store()).getOrCreateThread({
+        threadId: channel.threadId,
+        userId: owner.id,
+        agentId: member,
+      }),
+    ).rejects.toMatchObject({ name: "PlatformRequestError", status: 404 });
+  });
+
+  for (const withRow of [true, false])
+    test(`a run's lock asked during the removal waits and is refused, thread ${withRow ? "with" : "without"} a row (D491)`, async () => {
+      const channel = withRow ? await fresh() : await bare();
+      const { answer, taken } = await holding(beforeCommit, async () => {
+        const answer = service().one(owner.id, channel.id);
+        await waiting("audit_events");
+        const taken = nameOf(lockRun(channel.threadId));
+        await waiting("insert into freeduet_thread_locks");
+        return { answer, taken };
+      });
+      expect((await answer).deleted).toEqual([channel.id]);
+      expect(await taken).toBe("ForgottenThreadError");
+      expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    }, 20_000);
+
+  test("a creation that waited for a deletion that then failed is made (D491)", async () => {
+    const channel = await bare();
+    const made = await failing(
+      sql.raw(`create trigger refuse_d487 before insert on audit_events
+        for each row when (new.event_type = 'channel.deleted_forever')
+        execute function refuse_d487()`),
+      "audit_events",
+      async () => {
+        const { answer, made } = await holding(beforeCommit, async () => {
+          const answer = nameOf(service().one(owner.id, channel.id));
+          await waiting("audit_events");
+          const made = creation(channel.threadId);
+          await waiting("pg_advisory_xact_lock_shared");
+          return { answer, made };
+        });
+        expect(await answer).not.toBe("made");
+        return made;
+      },
+    );
+    expect(await made).toBe("made");
+    expect(await rowsFor(channel.threadId)).toMatchObject({ threads: 1 });
+  }, 20_000);
+
+  test("a creation that waited for a deletion that keeps the conversation is made (D491)", async () => {
+    const channel = await bare();
+    const late = randomUUID();
+    const goOn = await hold(pause);
+    const answer = service().one(owner.id, channel.id);
+    await waiting("model_usage");
+    // A side thread the deletion did not list, so it will keep the conversation (D484); its row is held, so
+    // the deletion stops at the removal of the links with its lock taken.
+    await createHopThreadLink(database)({
+      threadId: late,
+      askedThreadId: channel.threadId,
+    });
+    const finish = await hold(
+      sql`select 1 from freeduet_hop_threads where thread_id = ${late} for update`,
+    );
+    await goOn();
+    await waiting("delete from freeduet_hop_threads");
+    const made = creation(channel.threadId);
+    await waiting("pg_advisory_xact_lock_shared");
+    await finish();
+    expect((await answer).refused).toEqual([
+      { channelId: channel.id, reason: "running" },
+    ]);
+    expect(await made).toBe("made");
+  }, 20_000);
+
+  test("two deletions, a creation, a run's lock and a hand-off link at once all end (D491)", async () => {
+    const pair = [await bare(), await bare()].sort((a, b) =>
+      a.id < b.id ? -1 : 1,
+    );
+    const [first, last] = pair as [(typeof pair)[0], (typeof pair)[0]];
+    await channelStore.softDelete(owner, first.id);
+    await channelStore.softDelete(owner, last.id);
+    // Words stored in one of the two, so that the sweep below has something to find.
+    const marker = `zq${randomUUID().replaceAll("-", "")}`;
+    await thread(last.threadId, member, "kept");
+    await run(last.threadId, randomUUID(), marker);
+    expect(await whereIs(marker)).not.toEqual([]);
+    const work = await holding(beforeCommit, async () => {
+      const bulk = service().hidden(owner.id);
+      await waiting("audit_events");
+      const one = service().one(owner.id, last.id);
+      await waiting("pg_advisory_xact_lock(");
+      const made = creation(first.threadId);
+      const linked = hop(last.threadId);
+      const taken = nameOf(lockRun(last.threadId));
+      await waiting("pg_advisory_xact_lock_shared");
+      await waiting("insert into freeduet_thread_locks");
+      return { bulk, one, made, linked, taken };
+    });
+    expect((await work.bulk).deleted).toEqual(
+      expect.arrayContaining([first.id, last.id]),
+    );
+    expect((await work.one).refused).toEqual([
+      { channelId: last.id, reason: "not_found" },
+    ]);
+    expect(await work.made).toBe("ForgottenThreadError");
+    expect(await work.linked.linked).toBe("AskingThreadForgottenError");
+    expect(await work.taken).toBe("ForgottenThreadError");
+    expect(await rowsFor(first.threadId)).toEqual(NOTHING);
+    expect(await rowsFor(last.threadId)).toEqual(NOTHING);
+    expect(await whereIs(marker)).toEqual([]);
+  }, 20_000);
+
+  test("the chat's run route answers 503 to a creation that waited too long (D491)", async () => {
+    const channel = await bare();
+    const threads = store();
+    const runner = createPgAgentRunner({ database, store: threads });
+    // A whole local backend, as the server builds one. The guard reads its store, client and runner.
+    const off = () => {
+      throw new Error("Intelligence is off in this test.");
+    };
+    const guard = createThreadGuard({
+      backend: {
+        mode: "local",
+        store: threads,
+        client: new LocalIntelligence(threads),
+        runner,
+        runtimeRunner: runnerForRuntime(runner),
+        memory: undefined,
+        entitlements: {
+          getRuntimeEntitlements: async () => LOCAL_ENTITLEMENTS,
+        },
+        learning: false,
+        learningProbe: { getLearnedSkillsSnapshot: off },
+        intelligence: off,
+      },
+      identifyUser: async () => ({ id: owner.id, name: "Owner" }),
+      basePath: "/api/copilotkit",
+      forward: async () => new Response("run"),
+    });
+    const letGo = await hold(
+      sql`select pg_advisory_xact_lock(hashtextextended('freeduet:delete-forever:links', 0))`,
+    );
+    try {
+      const response = await guard(
+        new Request(`http://local/api/copilotkit/agent/${member}/run`, {
+          method: "POST",
+          body: JSON.stringify({
+            threadId: channel.threadId,
+            runId: randomUUID(),
+          }),
+        }),
+      );
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({
+        message: expect.stringContaining("Try again"),
+      });
+    } finally {
+      await letGo();
+    }
+    expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+  }, 20_000);
+
+  test("a run and a hand-off on a forgotten thread that still has a row are told it is not there (D491)", async () => {
+    // A row an earlier fault left behind: the thread is forgotten and its row is still here.
+    const threadId = randomUUID();
+    await thread(threadId, member, "left");
+    await database.execute(
+      sql`insert into freeduet_forgotten_threads (thread_id, files_removed_at) values (${threadId}, now())`,
+    );
+    const threads = store();
+    const events = await lastValueFrom(
+      runnerForRuntime(createPgAgentRunner({ database, store: threads }))
+        .run({
+          threadId,
+          agent: {},
+          input: { threadId, runId: randomUUID(), messages: [] },
+        } as never)
+        .pipe(toArray()),
+    );
+    expect(events).toMatchObject([
+      { type: "RUN_ERROR", code: "THREAD_NOT_FOUND" },
+    ]);
+    // A hand-off's lock: raised, not answered as busy, so it is not treated as a conversation in use.
+    const lock = createIntelligenceThreadLock({
+      client: new LocalIntelligence(threads),
+    });
+    await expect(
+      lock.acquire({
+        threadId,
+        runId: randomUUID(),
+        userId: owner.id,
+        agentId: member,
+      }),
+    ).rejects.toMatchObject({ name: "ForgottenThreadError", status: 404 });
+    expect(await rowsFor(threadId)).toEqual({ threads: 1, runs: 0, locks: 0 });
+  });
+
+  /*
+   * D491: the same guarantees where the database's default is REPEATABLE READ. There a transaction that states
+   * no level keeps the view of its first statement, so it cannot see what was committed while it waited.
+   */
+  describe("with a default isolation level of repeatable read (D491)", () => {
+    let strict: typeof database;
+    const setDefault = (to: string) => {
+      const name = new URL(scratch.url).pathname.slice(1);
+      return database.execute(sql.raw(`alter database "${name}" ${to}`));
+    };
+    beforeAll(async () => {
+      await setDefault("set default_transaction_isolation = 'repeatable read'");
+      // Its connections are opened after the change, so they take the new default.
+      strict = createDatabase(scratch.url, { max: 4 });
+      const [row] = [
+        ...(await strict.execute(sql`show default_transaction_isolation`)),
+      ];
+      expect(row).toEqual({
+        default_transaction_isolation: "repeatable read",
+      });
+    });
+    afterAll(async () => {
+      await setDefault("reset default_transaction_isolation");
+      await strict.$client.close();
+    });
+    const who = () => ({ userId: owner.id, agentId: member });
+
+    test("a creation that waits for a deletion is refused", async () => {
+      const channel = await bare();
+      const { answer, made } = await holding(beforeCommit, async () => {
+        const answer = service(strict).one(owner.id, channel.id);
+        await waiting("audit_events");
+        const made = nameOf(
+          createLocalThreadStore(strict).getOrCreateThread({
+            threadId: channel.threadId,
+            ...who(),
+          }),
+        );
+        await waiting("pg_advisory_xact_lock_shared");
+        return { answer, made };
+      });
+      expect((await answer).deleted).toEqual([channel.id]);
+      expect(await made).toBe("ForgottenThreadError");
+      expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    }, 20_000);
+
+    test("a run's lock asked during the removal is refused", async () => {
+      const channel = await fresh();
+      const { answer, taken } = await holding(beforeCommit, async () => {
+        const answer = service(strict).one(owner.id, channel.id);
+        await waiting("audit_events");
+        const taken = nameOf(
+          createLocalThreadStore(strict).acquireLock({
+            threadId: channel.threadId,
+            runId: randomUUID(),
+            ttlSeconds: 60,
+            ...who(),
+          }),
+        );
+        await waiting("insert into freeduet_thread_locks");
+        return { answer, taken };
+      });
+      expect((await answer).deleted).toEqual([channel.id]);
+      expect(await taken).toBe("ForgottenThreadError");
+      expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    }, 20_000);
+
+    test("a thread committed before the deletion takes its lock goes with it", async () => {
+      const channel = await bare();
+      const { answer } = await holding(pause, async () => {
+        const answer = service(strict).one(owner.id, channel.id);
+        await waiting("model_usage");
+        await createLocalThreadStore(strict).getOrCreateThread({
+          threadId: channel.threadId,
+          ...who(),
+        });
+        return { answer };
+      });
+      expect((await answer).deleted).toEqual([channel.id]);
+      expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
+    }, 20_000);
+
+    test("a hand-off link asked during the removal is refused", async () => {
+      const channel = await bare();
+      const late = randomUUID();
+      const { answer, linked } = await holding(beforeCommit, async () => {
+        const answer = service(strict).one(owner.id, channel.id);
+        await waiting("audit_events");
+        const linked = nameOf(
+          createHopThreadLink(strict)({
+            threadId: late,
+            askedThreadId: channel.threadId,
+          }),
+        );
+        await waiting("pg_advisory_xact_lock_shared");
+        return { answer, linked };
+      });
+      expect((await answer).deleted).toEqual([channel.id]);
+      expect(await linked).toBe("AskingThreadForgottenError");
+      expect(await linksOf(late)).toBe(0);
+    }, 20_000);
+  });
 });

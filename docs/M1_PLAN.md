@@ -8366,7 +8366,7 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 **Limits.**
 
 - Queued work that arrives after the removal statements is not removed by this action, before the commit or after it: its row, with the words it carries, can stay in the queue. A hand-off's side-thread link that arrives then is refused and no side thread is made (D487, section 418).
-- A thread of the conversation that is made for the first time while the deletion runs is not held back: it can stay, with what a run then writes in it (section 418, Limits).
+- A thread of the conversation that is made for the first time while the deletion runs is not held back: it can stay, with what a run then writes in it (section 418, Limits). Closed by D491, section 422.
 - The count of pending files in Settings is for the installation, not for each person. The answer to a deletion is about its own threads.
 - Where no agent-freeduet is set up, the pending ids stay, and Settings says the files cannot be removed now.
 - A mistake note already dropped by the cap of 200 per member cannot be traced to its conversation, so its sentence can stay in a lesson that is not in effect.
@@ -8725,7 +8725,7 @@ of this change yet.
 **Limits.**
 
 - Queued work that arrives after the removal statements is not held back by these locks. Its row, with the words it carries, can stay in the queue. A forward hand-off in it is refused when it is taken: no model is asked and no side thread is made.
-- These locks cover hand-off links and deletions. Something else that makes the conversation's thread for the first time while it is being deleted is not held back: the thread can stay after the answer, and a run that was waiting for that thread's lock gets it after the commit and can store its words there. This is only for a thread that had no row when the deletion listed the threads. Seen at the store on PostgreSQL; the fault is older than this change (D479) and is not fixed here.
+- These locks cover hand-off links and deletions. Something else that makes the conversation's thread for the first time while it is being deleted is not held back: the thread can stay after the answer, and a run that was waiting for that thread's lock gets it after the commit and can store its words there. This is only for a thread that had no row when the deletion listed the threads. Seen at the store on PostgreSQL; the fault is older than this change (D479) and is not fixed here. Closed by D491, section 422.
 
 **Not verified.** Not run live. The tests call the link and the thread store directly and do not run a real hand-off during a deletion. The line was heard by a test's tap, not by a real exporter. An independent review is needed (stored data).
 
@@ -8784,6 +8784,56 @@ No approval rule, limit or card changed. The case `cam-12` is unchanged.
 **Built so far.** The three scripts, `openbot/scripts/backup.test.ts` (fake Docker), and the CI job `backup and restore trial`, which restores into a real PostgreSQL after every volume was removed.
 
 **Not verified.** Not run live. Not run on a second disk. The timer was not run by a real systemd. A restore on a second physical machine was not tried. An independent review is needed (stored data and secrets).
+
+## 422. Delete for good: a thread first made during the deletion does not stay (D491)
+
+**D491. Why.** A conversation where nothing has run has a thread id and no thread row. A deletion for good forgot that id, but until it committed no other connection could see that. A run starting in that time made the thread, the thread stayed after the deletion, and the run could then store its words in it (sections 410 and 418, "Limits"). Also, a run that asked for the lock of a thread during its deletion got the lock row after the commit, also for a thread that had a row.
+
+**Now** (`freeduet/threads/store.ts`):
+
+1. **A thread that exists is answered with the same result as before**, now by one read and no lock. Every run starts here.
+2. **A thread with no row is made in a transaction of its own.** It first takes the lock of D487 shared, as a statement of its own, and then inserts only where the id is not forgotten. A deletion takes that lock exclusive before its last removals and keeps it to the commit.
+3. **A run's lock is checked after it is taken**, in the same transaction: where the id is forgotten, the row is taken back and the call is refused. A `where not exists` in the insert would not do: the insert can wait for the lock row the deletion holds, and it reads what was committed before the wait.
+4. **The refusal** is `ForgottenThreadError`. It is a kind of `ThreadOwnershipError`, so it is answered as "Thread not found" (404).
+5. **The wait has a bound:** 5 seconds (`lock_timeout`, on the creation's transaction only), under the 10 seconds after which `Bun.serve` closes a silent connection. Then the creation fails with `ThreadStartTimeoutError` (503, "Try again in a moment"), and nothing is made.
+
+The order of the deletion is unchanged. It removes threads and lock rows by every id it forgets, whether or not the id had a row when it was listed, and it removes the threads after it has the lock. A run's row needs its thread's row (a foreign key), so it goes with the thread.
+
+**The isolation level.** Four transactions state READ COMMITTED: the creation of a thread and the run's lock (`freeduet/threads/store.ts`), the hand-off's link (`freeduet/hop-threads.ts`) and the deletion (`channels/delete-forever.ts`, whose savepoints keep it). Each waits for a lock, or for another's row, and its next statements must see what was committed while it waited. Where a database's default is REPEATABLE READ, a transaction that states no level keeps the view taken by its first statement: a waiting creation, run's lock or link would go through, and the deletion would leave a thread committed after it began.
+
+**The interleavings.**
+
+| When a thread is first made, or a run asks for its lock | What happens |
+|---|---|
+| Thread committed after the threads were listed, before the deletion takes the lock | The removal takes it: it goes by id |
+| Creation still open when the deletion asks for the lock | The deletion waits for it, then removes the thread. The creation is answered with the thread, or with the refusal when the removal comes first |
+| Creation between the removal and the commit | It waits, then is refused |
+| Run's lock asked while the deletion holds that thread's lock row | It waits, then is refused and leaves no row |
+| After the commit | Both are refused |
+| Creation started before the commit, deletion fails or keeps the conversation | It waits, then the thread is made |
+| The wait passes 5 seconds | The creation fails and can be asked again |
+
+**What a refusal looks like, by caller.**
+
+| Caller | Forgotten thread | Wait too long |
+|---|---|---|
+| The chat's run route (`freeduet/thread-routes.ts`) | 404, "This conversation isn't available." A refusal at the run's lock ends the stream with "Thread not found" | 503 with the sentence of the error |
+| A hand-off's lock (`toolkit` `thread-lock.ts`) | Raised, not answered as busy. A new side thread is refused earlier, at its link (D487). An answer on its way home fails as before this change: tried again up to the attempt limit, with an `agent.handoff_failed` line each time; no notice is written where the thread is gone | Raised, and tried again later, up to the attempt limit |
+| A turn the server runs itself (`toolkit` `run-turn.ts`: routines, standing jobs, tasks, group replies, phone messages) | The turn fails as not found (404) before a model is asked | The turn fails with the sentence of the error, and is recorded as any failed turn of that kind is |
+
+**No deadlock.** A creation asks for the shared lock while it holds nothing, and afterwards waits at most for another creation of the same id, which holds the lock shared too. A run's lock waits holding no other row or lock.
+
+**Limits.**
+
+- The lock is one for the installation (D487): while a deletion is at its removal, the first message of any new conversation waits, and fails after 5 seconds. A routine that fails this way counts it as a failure.
+- A hand-off's answer on its way home to a deleted conversation is still tried more than once (the table above). Ending it at once needs a change in the hop runner.
+- A thread left behind by this fault before this change stays in the database. No run can take its lock. This change does not remove it.
+- Queued work that arrives after the removal statements can stay in the queue (section 410, "Limits").
+- Each request for a run's lock is now a transaction with one more read.
+
+**Built so far.** The above (`freeduet/threads/store.ts`; a helper in `freeduet/hop-threads.ts`; `freeduet/local-intelligence.ts` and `freeduet/thread-routes.ts` for the two refusals). No migration. Tests: `server/tests/delete-forever.integration.test.ts` and `server/tests/freeduet-threads-store.test.ts`, on PostgreSQL with further connections. Four of them run with the database's default set to repeatable read: a waiting creation and a run's lock are refused, a thread committed before the deletion takes its lock goes with it, and a hand-off link is refused. Each of the four fails when the level of its transaction is taken away.
+
+**Not verified.** Not run live. The tests call the thread store, the run route's guard, the runner and the hand-off's lock; they do not run a real turn with a model during a deletion. What the app shows for the 503 was not seen in a browser. An independent review is needed (stored data).
 
 ## 423. A package skill a person took from a member stays taken (D492)
 
