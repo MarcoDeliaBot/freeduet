@@ -295,6 +295,13 @@ describe("OpenBot database schema", () => {
         hasDefault: false,
         primary: false,
       },
+      // D482: null is no list; it can only narrow what an outside agent may call.
+      {
+        name: "callback_tools",
+        notNull: false,
+        hasDefault: false,
+        primary: false,
+      },
       {
         name: "deleted_at",
         notNull: false,
