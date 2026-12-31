@@ -38,8 +38,8 @@ import { Hono } from "hono";
 import { catchError, defer, of, throwError } from "rxjs";
 import type { IdentifyUser } from "../copilot";
 import type { LocalThreadBackend, ThreadBackend } from "./backend";
-import { isThreadLockDenied, isUnknownThread } from "./local-intelligence";
 import { withKeepAlive } from "./keep-alive";
+import { isThreadLockDenied, isUnknownThread } from "./local-intelligence";
 import { ThreadStartTimeoutError } from "./threads";
 
 export const COPILOT_BASE_PATH = "/api/copilotkit";

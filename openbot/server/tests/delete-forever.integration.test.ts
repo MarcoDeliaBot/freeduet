@@ -19,6 +19,7 @@ import { createDeleteForever } from "../src/channels/delete-forever";
 import { createDeleteForeverRoutes } from "../src/channels/delete-forever-routes";
 import { createChannelStore } from "../src/channels/routes";
 import { createThreadIdentity } from "../src/channels/thread-identity";
+import { createDatabase } from "../src/db/client";
 import { createForgetFiles } from "../src/freeduet/forget-files";
 import { createHopThreadLink } from "../src/freeduet/hop-threads";
 import { LocalIntelligence } from "../src/freeduet/local-intelligence";
@@ -28,7 +29,6 @@ import {
 } from "../src/freeduet/thread-routes";
 import { createPgAgentRunner } from "../src/freeduet/threads/pg-runner";
 import { createLocalThreadStore } from "../src/freeduet/threads/store";
-import { createDatabase } from "../src/db/client";
 import { createWorkQueue } from "../src/work/queue";
 import {
   createScratchDatabase,
@@ -1364,9 +1364,7 @@ describe("queued work is held still while its conversation is deleted", () => {
       await Promise.race([answer, waiting("pg_advisory_xact_lock(")]);
     } finally {
       await letGo();
-      await database.execute(
-        sql`drop trigger stall_d491 on freeduet_threads`,
-      );
+      await database.execute(sql`drop trigger stall_d491 on freeduet_threads`);
     }
     expect(await made).toBe("made");
     expect((await answer).deleted).toEqual([channel.id]);

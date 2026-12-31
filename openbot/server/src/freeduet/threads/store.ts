@@ -17,8 +17,7 @@
  * does nothing otherwise. Postgres locks the conflicting row for the statement, so two runs asking
  * at once cannot both get it, and no read-then-write gap exists to race through.
  */
-import { type BaseEvent, EventType } from "@ag-ui/client";
-import { compactEvents } from "@ag-ui/client";
+import { type BaseEvent, compactEvents, EventType } from "@ag-ui/client";
 import { type SQL, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
 import { shareHopLinks } from "../hop-threads";
