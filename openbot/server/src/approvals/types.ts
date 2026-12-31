@@ -142,6 +142,12 @@ export type ApprovalCandidate = {
    */
   destructive?: true;
   /**
+   * D437: the private-share question that was answered before this card could be opened (which reader,
+   * which text), so that carrying the card out asks it again only if either has changed. Set by
+   * `agents/handoff-tool.ts` from what the server holds. Stored with the request; not part of the digest.
+   */
+  shareAnswered?: string;
+  /**
    * The call changes a mailbox (create a label, label, archive, mark: the four writes of
    * docs/design/mail-organise.md), read off the transport the row resolved to and the tool's name together.
    * `request` is the person's own typed words of this live turn as the server traced them
@@ -513,6 +519,30 @@ export function approvalAction(candidate: ApprovalCandidate): ApprovalAction {
   };
 }
 
+/**
+ * An approval's arguments as any answer may carry them: {@link approvalPreview}, and without the
+ * private-share check's `contentDigest`. That is a hash of the text before it was masked, so beside the
+ * masked text a short secret in it could be found by guessing (D437).
+ */
+export function shownArgs(
+  action: { effect: string; args: unknown },
+  options: { whole?: boolean } = {},
+): unknown {
+  let { args } = action;
+  if (
+    action.effect === "share_private" &&
+    args &&
+    typeof args === "object" &&
+    !Array.isArray(args)
+  ) {
+    const { contentDigest: _digest, ...shown } = args as Record<
+      string,
+      unknown
+    >;
+    args = shown;
+  }
+  return approvalPreview(args, 0, options);
+}
 /**
  * What an approval shows the person: its arguments with secrets masked.
  *
