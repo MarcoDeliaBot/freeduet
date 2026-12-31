@@ -6,6 +6,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+- **FreeDuet's cells in the comparison checked against the code.** In `docs/COMPARISON.md` several cells said "not built" for things that are built, many not yet run live; one row left the table of what FreeDuet lacks, and the same sentences in the README are corrected. Documents only.
 - **The reel-study measuring script comes with the member computer (D485).** It is at `/opt/reel-study/reel_measure.py`, so Cam and Mark run it with one short command instead of writing a long script that stops on a card. When no measurement ran, they give no numbers. Needs a rebuilt computer image; built and tested, not run live.
 ### Added
 
