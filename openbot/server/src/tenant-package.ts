@@ -1072,7 +1072,7 @@ export async function synchronizeTenantPackage(
         wantedBy.set(slug, [...(wantedBy.get(slug) ?? []), agent.id]);
       }
     }
-    // Not the grants of a skill a person edited, which is theirs now (FreeDuet, D507).
+    // Not the grants of a package skill a person edited, which is theirs now (FreeDuet, D507).
     await transaction
       .delete(pluginGrants)
       .where(
