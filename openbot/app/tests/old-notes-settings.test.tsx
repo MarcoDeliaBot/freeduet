@@ -35,10 +35,16 @@ const note = (id: string, asked: string) => ({
 let notes: ReturnType<typeof note>[];
 let calls: { url: string; method: string; body?: string }[];
 let available: boolean;
+/** After this many starts of a check, the next one fails. */
+let checksThatWork: number;
+/** The ids whose delete gets no answer. */
+let silent: string[];
 
 beforeEach(() => {
   calls = [];
   available = true;
+  checksThatWork = 99;
+  silent = [];
   notes = [note("one", "the wifi [hidden]"), note("two", "the mail [hidden]")];
   global.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -48,14 +54,32 @@ beforeEach(() => {
       return available
         ? Response.json({ available: true })
         : Response.json({ error: "no" }, { status: 403 });
-    if (url.endsWith("/check"))
+    if (url.endsWith("/check")) {
+      checksThatWork -= 1;
+      return checksThatWork < 0
+        ? Response.json({ error: "down" }, { status: 500 })
+        : Response.json({
+            walk: "w",
+            members: [
+              { id: "ada", name: "Ada" },
+              { id: "leo", name: "Leo" },
+            ],
+          });
+    }
+    // One member for each request: Ada has the notes, in two pages; Leo does not answer.
+    if (url.endsWith("/check/ada")) {
+      const { after } = JSON.parse(String(init?.body)) as { after?: string };
       return Response.json({
-        notes,
+        notes: after ? notes.slice(1) : notes.slice(0, 1),
         kept: 0,
         unreadable: 0,
-        unreached: [],
-        partial: [],
+        unreached: false,
+        partial: false,
+        next: after ? null : "one",
       });
+    }
+    if (url.endsWith("/check/leo"))
+      return Response.json({ error: "cut" }, { status: 502 });
     if (url.endsWith("/stored"))
       return Response.json({ file: { asked: "stored-value-9" }, row: null });
     if (url.endsWith("/keep")) {
@@ -63,11 +87,10 @@ beforeEach(() => {
       return Response.json({ outcome: "kept" });
     }
     if (url.endsWith("/delete")) {
-      const gone = (
-        JSON.parse(String(init?.body)) as { notes: { id: string }[] }
-      ).notes.map((each) => each.id);
-      notes = notes.filter((each) => !gone.includes(each.id));
-      return Response.json({ deleted: gone.length, changed: 0, failed: 0 });
+      const id = url.split("/").at(-2) as string;
+      if (silent.includes(id)) throw new TypeError("connection reset");
+      notes = notes.filter((each) => each.id !== id);
+      return Response.json({ outcome: "deleted" });
     }
     return Response.json({}, { status: 404 });
   }) as unknown as typeof fetch;
@@ -90,6 +113,7 @@ function draw() {
   );
 }
 const posts = () => calls.filter((call) => call.method === "POST");
+const deletes = () => posts().filter((call) => call.url.endsWith("/delete"));
 
 test("checks on a press, shows a stored text on a press, and deletes all only after a confirmation", async () => {
   const page = draw();
@@ -102,22 +126,53 @@ test("checks on a press, shows a stored text on a press, and deletes all only af
   fireEvent.click(page.getByText("Hide stored text"));
   expect(page.queryByText("stored-value-9")).toBeNull();
 
+  await page.findByText(
+    "Not checked, because their files could not be listed: Leo.",
+  );
+
   fireEvent.click(page.getByText("Delete all shown"));
   await page.findByText(
     "Delete all the notes shown (2)? This cannot be undone.",
   );
-  expect(posts().some((call) => call.url.endsWith("/delete"))).toBe(false);
+  expect(deletes()).toEqual([]);
   fireEvent.click(page.getByText("Yes, delete them"));
   await page.findByText("The check found no note to show.");
-  const sent = posts().find((call) => call.url.endsWith("/delete"));
-  expect(JSON.parse(sent?.body ?? "{}")).toEqual({
-    confirm: true,
-    notes: ["one", "two"].map((id) => ({
-      member: "ada",
-      id,
-      version: "a".repeat(64),
-    })),
-  });
+  expect(
+    deletes().map((call) => [call.url, JSON.parse(call.body ?? "{}")]),
+  ).toEqual(
+    ["one", "two"].map((id) => [
+      `/api/freeduet/old-notes/ada/${id}/delete`,
+      { confirm: true, version: "a".repeat(64) },
+    ]),
+  );
+});
+
+test("a delete says what its own answer says, with no new check to fail", async () => {
+  checksThatWork = 1;
+  const page = draw();
+  fireEvent.click(await page.findByText("Check the notes"));
+  await page.findByText("Notes that may hold a password: 2.");
+  fireEvent.click(page.getAllByText("Delete")[0] as HTMLElement);
+  await page.findByText("Notes that may hold a password: 1.");
+  await settleReactWork();
+  expect(page.queryByRole("alert")).toBeNull();
+  expect(page.queryByText("the wifi [hidden]")).toBeNull();
+  expect(posts().filter((call) => call.url.endsWith("/check"))).toHaveLength(1);
+  // A check the person presses that fails says it could not check, and nothing about deleting.
+  fireEvent.click(page.getByText("Check the notes"));
+  await page.findByText("Couldn't check the notes.");
+});
+
+test("a delete with no answer is said as not known, and the note stays listed", async () => {
+  silent = ["one"];
+  const page = draw();
+  fireEvent.click(await page.findByText("Check the notes"));
+  await page.findByText("Notes that may hold a password: 2.");
+  fireEvent.click(page.getAllByText("Delete")[0] as HTMLElement);
+  await page.findByText(
+    "No answer for: 1. These may or may not have been deleted. Check again.",
+  );
+  expect(page.queryByText("the wifi [hidden]")).not.toBeNull();
 });
 
 test("keep takes one off the list; delete sends only that one", async () => {
@@ -128,10 +183,7 @@ test("keep takes one off the list; delete sends only that one", async () => {
   await page.findByText("Notes you chose to keep, not shown here: 1.");
   fireEvent.click(page.getByText("Delete"));
   await page.findByText("The check found no note to show.");
-  const sent = posts().find((call) => call.url.endsWith("/delete"));
-  expect(
-    (JSON.parse(sent?.body ?? "{}") as { notes: { id: string }[] }).notes,
-  ).toHaveLength(1);
+  expect(deletes()).toHaveLength(1);
 });
 
 test("draws nothing where the server refuses the feature", async () => {
