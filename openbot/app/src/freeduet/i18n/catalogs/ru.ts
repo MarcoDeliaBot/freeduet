@@ -906,6 +906,19 @@ export const ru: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "Адрес агента",
   "bot.setup.builtInDescription":
     "Работает внутри {product}. Подключать ничего не нужно.",
+  "bot.tools.title": "Встроенные инструменты",
+  "bot.tools.lead":
+    "Эти галочки могут только убирать встроенные инструменты: ничего нового этот Bot не получает, а то, что ему уже сообщает разговор, остаётся прежним.",
+  "bot.tools.memoryRead": "Читать то, что о тебе запомнено",
+  "bot.tools.memoryWrite": "Менять то, что о тебе запомнено",
+  "bot.tools.followUps": "Планировать возвращение к делу",
+  "bot.tools.askPerson": "Задать тебе вопрос",
+  "bot.tools.handOff": "Передавать работу другим Bot",
+  "bot.tools.hostFiles":
+    "Пользоваться твоими папками и выполнять команды на этом компьютере",
+  "bot.tools.other":
+    "Страницы, задачи, подсказки и файлы, которые он тебе передаёт",
+  "bot.tools.error": "Не получилось сохранить список. Попробуй ещё раз.",
   "bot.sharing.published": "Опубликован",
   "bot.sharing.toWholeTeam": "Всей команде",
   "bot.sharing.toPeople": "Кому: {who}",

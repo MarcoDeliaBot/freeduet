@@ -46,6 +46,10 @@ export type AgentProfile = {
    * surface needs this only to decide between offering "generate" and "rotate".
    */
   hasCallbackToken: boolean;
+  /** D482: at an address that FreeDuet's own agent service does not serve. Absent from an older server. */
+  outsideAgent?: boolean;
+  /** D482: the built-in tools it is held to. Null is no list. */
+  callbackTools?: string[] | null;
   hidden: boolean;
   /** Whether the signed-in person pinned it to the top of their Bots list. Nobody else's. */
   pinned: boolean;

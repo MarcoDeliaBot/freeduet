@@ -1,5 +1,5 @@
 {
-  "id": "5f528d27-fec8-4c4a-a271-f618c34468fd",
+  "id": "93088573-85c3-415b-8676-bc9ead21cf7f",
   "prevId": "f58b3b25-46b8-4621-9f52-dc3fc32799da",
   "version": "7",
   "dialect": "postgresql",
@@ -1997,6 +1997,12 @@
         "callback_token_issued_at": {
           "name": "callback_token_issued_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "callback_tools": {
+          "name": "callback_tools",
+          "type": "text[]",
           "primaryKey": false,
           "notNull": false
         },
@@ -11863,73 +11869,6 @@
       "compositePrimaryKeys": {
         "note_index_owner_user_id_member_bot_id_note_id_pk": {
           "name": "note_index_owner_user_id_member_bot_id_note_id_pk",
-          "columns": [
-            "owner_user_id",
-            "member_bot_id",
-            "note_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.old_note_keeps": {
-      "name": "old_note_keeps",
-      "schema": "",
-      "columns": {
-        "owner_user_id": {
-          "name": "owner_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "member_bot_id": {
-          "name": "member_bot_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note_id": {
-          "name": "note_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version": {
-          "name": "version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kept_at": {
-          "name": "kept_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "old_note_keeps_owner_user_id_users_id_fk": {
-          "name": "old_note_keeps_owner_user_id_users_id_fk",
-          "tableFrom": "old_note_keeps",
-          "tableTo": "users",
-          "columnsFrom": [
-            "owner_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "old_note_keeps_owner_user_id_member_bot_id_note_id_pk": {
-          "name": "old_note_keeps_owner_user_id_member_bot_id_note_id_pk",
           "columns": [
             "owner_user_id",
             "member_bot_id",

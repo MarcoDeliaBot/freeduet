@@ -500,6 +500,7 @@ export const auditEventTypes = [
    */
   "bot.share_refused",
   "bot.callback_token_issued",
+  "bot.callback_tools_changed",
   "bot.callback_token_revoked",
   /*
    * A Bot's lifecycle as one person runs it: paused, resumed, reset, how loudly it may reach them,

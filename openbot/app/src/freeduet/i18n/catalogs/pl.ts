@@ -913,6 +913,19 @@ export const pl: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "Adres URL agenta",
   "bot.setup.builtInDescription":
     "Działa wewnątrz {product}. Nie ma nic do połączenia.",
+  "bot.tools.title": "Wbudowane narzędzia",
+  "bot.tools.lead":
+    "Te pola mogą tylko odbierać wbudowane narzędzia: nic temu Botowi nie dodają, a to, co rozmowa już mu przekazuje, się nie zmienia.",
+  "bot.tools.memoryRead": "Czytać, co jest o Tobie zapamiętane",
+  "bot.tools.memoryWrite": "Zmieniać, co jest o Tobie zapamiętane",
+  "bot.tools.followUps": "Planować powroty do sprawy",
+  "bot.tools.askPerson": "Zadać Ci pytanie",
+  "bot.tools.handOff": "Przekazywać pracę innym Botom",
+  "bot.tools.hostFiles":
+    "Korzystać z Twoich folderów i uruchamiać polecenia na tym komputerze",
+  "bot.tools.other":
+    "Strony, zadania, podpowiedzi i pliki, które Ci przekazuje",
+  "bot.tools.error": "Nie udało się zapisać listy. Spróbuj ponownie.",
   "bot.sharing.published": "Opublikowany",
   "bot.sharing.toWholeTeam": "Dla całego zespołu",
   "bot.sharing.toPeople": "Dla: {who}",

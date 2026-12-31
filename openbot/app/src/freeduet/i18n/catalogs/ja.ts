@@ -864,6 +864,18 @@ export const ja: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "エージェントのURL",
   "bot.setup.builtInDescription":
     "{product}の中で動きます。接続するものはありません。",
+  "bot.tools.title": "組み込みツール",
+  "bot.tools.lead":
+    "ここのチェックは組み込みツールを外すことしかできません。このBotに新しいことは許可されず、会話ですでに伝わる内容も変わりません。",
+  "bot.tools.memoryRead": "あなたについて覚えた内容を読む",
+  "bot.tools.memoryWrite": "あなたについて覚えた内容を変える",
+  "bot.tools.followUps": "フォローアップを予定する",
+  "bot.tools.askPerson": "あなたに質問する",
+  "bot.tools.handOff": "ほかのBotに仕事を引き継ぐ",
+  "bot.tools.hostFiles":
+    "あなたのフォルダを使い、このパソコンでコマンドを実行する",
+  "bot.tools.other": "あなたに渡すページ、タスク、提案、ファイル",
+  "bot.tools.error": "一覧を保存できませんでした。もう一度お試しください。",
   "bot.sharing.published": "公開済み",
   "bot.sharing.toWholeTeam": "チーム全体へ",
   "bot.sharing.toPeople": "{who}へ",

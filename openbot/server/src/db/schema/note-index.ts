@@ -43,7 +43,7 @@ export const noteIndex = pgTable(
 /**
  * D480: an old note the person looked at and chose to keep (freeduet/old-notes.ts). `version` is a hash of the
  * note's stored texts at that moment, so the note is shown again only when they change. It holds no text. A trigger
- * removes the mark when the note's index row is deleted (migration 0092).
+ * removes the mark when the note's index row is deleted (migration 0093).
  */
 export const oldNoteKeeps = pgTable(
   "old_note_keeps",
