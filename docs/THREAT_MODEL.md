@@ -158,7 +158,7 @@ Control (D442). Neither value opens a route of agent-freeduet by itself. Every r
 
 Residual risk. The containers can still reach `/health`. They keep their other secrets, among them `AGENT_TOOL_TOKEN` for the server's tool route, which this change does not touch. Code that reads `.env` on the host, or that controls Docker (the supervisor holds the Docker socket), can read the key. Not tried against a running Compose stack [not verified].
 
-Since D482 (added 31 December 2026; tests only, not run live) a paused Bot is refused every tool at that route and in its runs' server tools, and a person can narrow which built-in tools an outside agent may use. Neither covers the computer tools of an open chat, and the list does not cover connected apps [code: openbot/server/src/app.ts, the callback route; openbot/server/src/agents/paused-tools.ts, outside-tool-list.ts] [test: openbot/server/tests/outside-agent-tools-d482.integration.test.ts].
+Since D482 (added 31 December 2026; tests only, not run live) a paused outside agent (a Bot at an address agent-freeduet does not serve) is refused every tool at that route and in its runs' server tools, also for a run that was already authorised, and a person can narrow which built-in tools it may use. Members and built-in Bots are unchanged (M1 plan, section 173). Neither control covers the computer tools of an open chat, and the list does not cover connected apps [code: openbot/server/src/app.ts, the callback route; openbot/server/src/agents/paused-tools.ts, outside-tool-list.ts] [test: openbot/server/tests/outside-agent-tools-d482.integration.test.ts].
 
 ## 5. What this model leaves out
 
