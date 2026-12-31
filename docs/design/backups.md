@@ -132,7 +132,7 @@ Exit codes of `restore.sh`: 0 restored; 1 refused, database and settings unchang
 
 ## What comes next
 
-- After a restore, FreeDuet itself pauses routines and switches Full access off until the person turns them on again. That needs server work and the maintainer's decision.
+- After a restore, FreeDuet itself pauses routines and switches Full access off until the person turns them on again. Decided by the maintainer on 31 December 2026 (D494, [M1 plan, section 424](../M1_PLAN.md)); it is server work and is not built yet.
 - The installers offer the daily backup at install.
 - The app shows the last backup and its age.
 - The members' files.
