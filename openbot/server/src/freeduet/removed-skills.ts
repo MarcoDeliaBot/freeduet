@@ -21,12 +21,7 @@ import {
   or,
 } from "drizzle-orm";
 import type { Database } from "../db/client";
-import {
-  agents,
-  pluginGrants,
-  removedSkillGrants,
-  skills,
-} from "../db/schema";
+import { agents, pluginGrants, removedSkillGrants, skills } from "../db/schema";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
