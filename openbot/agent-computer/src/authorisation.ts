@@ -82,6 +82,7 @@ const ACTING_PATHS = new Set([
   "/files/delete-whiteboard",
   // Typing a person's login into the page. Refused while they hold the wheel, like any other typing.
   "/sign-in/fill",
+  "/sign-in/fill-sealed",
   "/sign-in/code",
 ]);
 

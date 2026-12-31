@@ -123,6 +123,10 @@ export type PasswordStore = {
   deleteLogin(ownerUserId: string, id: string): Promise<boolean>;
 };
 
+/** What a command of a member answers while the switch is on. */
+export const COMMANDS_OFF_REFUSAL =
+  "Commands are switched off for this member, because the person switched on typing a saved password with no card. Do not try another command. The person can switch it off in Settings, Passwords.";
+
 export class SignInRefusedError extends Error {
   constructor(
     message: string,

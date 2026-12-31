@@ -68,6 +68,8 @@ const TURN_ROUTES = new Set([
   "POST /select",
   "POST /key",
   "POST /scroll",
+  // Typing a saved password with no card (D481): nothing reads or acts on the page while it is typed.
+  "POST /sign-in/fill-sealed",
 ]);
 
 export function takesATurn(method: string, pathname: string): boolean {
