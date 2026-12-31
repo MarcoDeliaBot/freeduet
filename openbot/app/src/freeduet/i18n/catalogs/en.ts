@@ -823,6 +823,17 @@ export const EN = {
   "bot.setup.agentUrl": "Agent URL",
   "bot.setup.builtInDescription":
     "Runs inside {product}. There's nothing to connect.",
+  "bot.tools.title": "Built-in tools",
+  "bot.tools.lead":
+    "These boxes can only take built-in tools away: they give this Bot nothing new, and what a conversation already tells it stays the same.",
+  "bot.tools.memoryRead": "Read what is remembered about you",
+  "bot.tools.memoryWrite": "Change what is remembered about you",
+  "bot.tools.followUps": "Plan follow-ups",
+  "bot.tools.askPerson": "Ask you a question",
+  "bot.tools.handOff": "Hand work to other Bots",
+  "bot.tools.hostFiles": "Use your folders and run commands on this computer",
+  "bot.tools.other": "Pages, tasks, suggestions and files it hands you",
+  "bot.tools.error": "Couldn't save the list. Try again.",
   "bot.sharing.published": "Published",
   "bot.sharing.toWholeTeam": "To the whole team",
   "bot.sharing.toPeople": "To {who}",

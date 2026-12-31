@@ -43,6 +43,9 @@ export function createRuntimeAgentLoader(
       if (!agent) continue;
       const isRemoteAgent =
         agent.type === "remote_ag_ui" || agent.type === "remote_mastra";
+      // FreeDuet (D482): the person's list for an outside agent, read per load for the reason the key is.
+      if (isRemoteAgent && row.callbackTools)
+        agent.callbackTools = row.callbackTools;
       // The key is resolved per load, rather than being cached on the row: revoking a
       // credential then takes effect on the next run rather than on the next restart.
       if (isRemoteAgent && vault) {
@@ -105,6 +108,7 @@ function selectActiveAgents(database: Database, actor: AgentActor) {
       configuration: agents.configuration,
       title: agentProfiles.title,
       roleDescription: agentProfiles.roleDescription,
+      callbackTools: agentProfiles.callbackTools,
     })
     .from(agents)
     .innerJoin(agentProfiles, eq(agentProfiles.agentId, agents.id))

@@ -64,6 +64,11 @@ export const agentProfiles = pgTable(
     callbackTokenIssuedAt: timestamp("callback_token_issued_at", {
       withTimezone: true,
     }),
+    /*
+     * FreeDuet (D482): for an outside agent, which of the server's own built-in tools it may use. Null is no
+     * list, as before it existed; an empty array is none. It only narrows (agents/outside-tool-list.ts).
+     */
+    callbackTools: text("callback_tools").array(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

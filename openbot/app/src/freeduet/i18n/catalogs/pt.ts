@@ -887,6 +887,18 @@ export const pt: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "URL do agente",
   "bot.setup.builtInDescription":
     "Roda dentro do {product}. Não há nada para conectar.",
+  "bot.tools.title": "Ferramentas integradas",
+  "bot.tools.lead":
+    "Estas caixas só podem tirar ferramentas integradas: não dão nada de novo a este Bot, e o que uma conversa já conta a ele continua igual.",
+  "bot.tools.memoryRead": "Ler o que fica guardado sobre você",
+  "bot.tools.memoryWrite": "Mudar o que fica guardado sobre você",
+  "bot.tools.followUps": "Programar retornos",
+  "bot.tools.askPerson": "Fazer uma pergunta a você",
+  "bot.tools.handOff": "Passar trabalho para outros Bots",
+  "bot.tools.hostFiles": "Usar suas pastas e rodar comandos neste computador",
+  "bot.tools.other":
+    "Páginas, tarefas, sugestões e arquivos que ele entrega a você",
+  "bot.tools.error": "Não foi possível salvar a lista. Tente de novo.",
   "bot.sharing.published": "Publicado",
   "bot.sharing.toWholeTeam": "Para toda a equipe",
   "bot.sharing.toPeople": "Para {who}",

@@ -44,6 +44,9 @@ function profile(overrides: Partial<AgentProfile> = {}): AgentProfile {
     systemOwned: false,
     hidden: false,
     pinned: false,
+    hasAuth: false,
+    hasCallbackToken: false,
+    endpoint: null,
     deletedAt: null,
     ...overrides,
   };
@@ -88,6 +91,14 @@ function fakeStore(
     },
     async softDelete(receivedActor, id) {
       calls.push(["softDelete", receivedActor, id]);
+    },
+    async issueCallbackToken() {
+      return "unused";
+    },
+    async revokeCallbackToken() {},
+    async setCallbackTools() {},
+    async agentForCallbackToken() {
+      return null;
     },
   };
 
@@ -382,6 +393,11 @@ describe("agent lifecycle routes", () => {
           canManage: true,
           mine: true,
           builtIn: false,
+          endpoint: null,
+          hasAuth: false,
+          hasCallbackToken: false,
+          outsideAgent: false,
+          callbackTools: null,
         },
         {
           id: "agent-2",
@@ -398,6 +414,11 @@ describe("agent lifecycle routes", () => {
           canManage: false,
           mine: false,
           builtIn: false,
+          endpoint: null,
+          hasAuth: false,
+          hasCallbackToken: false,
+          outsideAgent: false,
+          callbackTools: null,
         },
         {
           id: "system-agent",
@@ -414,6 +435,11 @@ describe("agent lifecycle routes", () => {
           canManage: false,
           mine: false,
           builtIn: false,
+          endpoint: null,
+          hasAuth: false,
+          hasCallbackToken: false,
+          outsideAgent: false,
+          callbackTools: null,
         },
       ],
     });

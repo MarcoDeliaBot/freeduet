@@ -838,6 +838,17 @@ export const ko: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "에이전트 URL",
   "bot.setup.builtInDescription":
     "{product} 안에서 실행됩니다. 연결할 것은 없습니다.",
+  "bot.tools.title": "기본 도구",
+  "bot.tools.lead":
+    "이 체크 항목은 기본 도구를 빼는 것만 할 수 있습니다. 이 Bot에게 새로 허용하는 것은 없으며, 대화에서 이미 전달되는 내용은 그대로입니다.",
+  "bot.tools.memoryRead": "나에 대해 기억한 내용 읽기",
+  "bot.tools.memoryWrite": "나에 대해 기억한 내용 바꾸기",
+  "bot.tools.followUps": "후속 작업 예약하기",
+  "bot.tools.askPerson": "나에게 질문하기",
+  "bot.tools.handOff": "다른 Bot에게 일 넘기기",
+  "bot.tools.hostFiles": "내 폴더를 사용하고 이 컴퓨터에서 명령 실행하기",
+  "bot.tools.other": "나에게 건네는 페이지, 할 일, 제안, 파일",
+  "bot.tools.error": "목록을 저장하지 못했습니다. 다시 시도해 주세요.",
   "bot.sharing.published": "게시됨",
   "bot.sharing.toWholeTeam": "팀 전체에",
   "bot.sharing.toPeople": "{who}에게",
