@@ -1227,7 +1227,7 @@ export const tr: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Çalıştırmaları gör",
   "responsibilities.hideRuns": "Çalıştırmaları gizle",
   "passwords.description":
-    "Bir asistanı bir web sitesinde oturum açtırırken kaydettiğin girişler. Her kullanımı sen onaylarsın ve bunlar konuşmalara eklenmez. Parola asistanın bilgisayarında yazılır; yalnızca ona emanet etmeye razı olduğun girişleri kaydet.",
+    "Bir asistanı bir web sitesinde oturum açtırırken kaydettiğin girişler. Bir girişi kartsız yazılacak şekilde ayarlamadıysan her kullanımı sen onaylarsın ve bunlar konuşmalara eklenmez. Parola asistanın bilgisayarında yazılır; yalnızca ona emanet etmeye razı olduğun girişleri kaydet.",
   "passwords.saved": "Kayıtlı girişler",
   "passwords.loadError": "Parolaların yüklenemedi. Sayfayı yenile.",
   "passwords.off":
@@ -1237,6 +1237,29 @@ export const tr: Catalog<typeof EN> = {
   "passwords.lastUsed": "son kullanım {date}",
   "passwords.neverUsed": "hiç kullanılmadı",
   "passwords.deleteAria": "{origin} için girişi sil",
+  "passwords.noCard.open": "Kartsız yaz",
+  "passwords.noCard.title": "Bu girişi kartsız yaz",
+  "passwords.noCard.body":
+    "Sohbette gönderdiğiniz bir mesajdan sonra, seçtiğiniz üye {origin} sitesine giriş yapmak istediğinde bu girişi FreeDuet yazar. Siz hiçbir şeye basmazsınız.",
+  "passwords.noCard.cost":
+    "Bilgisayarı şimdi sıfırlanır ve tüm sitelerden çıkış yapar. Bu açıkken komut çalıştırmaz, sayfa denetlemez ve sayfa oluşturmaz. Bu, üyeyi kullanan herkes için geçerlidir ve onlar da üyenin açık kalan oturumlarını kullanabilir.",
+  "passwords.noCard.risk":
+    "Parola üyenin bilgisayarında, üyenin seçtiği bir sayfaya yazılır. Bunu yalnızca ona emanet etmeye hazır olduğunuz bir giriş için açın.",
+  "passwords.noCard.member": "Üye",
+  "passwords.noCard.confirm": "Sıfırla ve aç",
+  "passwords.noCard.on": "{member} için kartsız yazılıyor",
+  "passwords.noCard.unfinished":
+    "Tamamlanmadı. Yeniden deneyene ya da kapatana kadar {member} komut çalıştırmaz.",
+  "passwords.noCard.failed":
+    "{member} için son deneme giriş yapamadı, bu yüzden size yeniden soruluyor. Bir kez daha denemek için kapatıp açın.",
+  "passwords.noCard.retry": "Yeniden dene",
+  "passwords.noCard.off": "Kapat",
+  "passwords.noCard.offBody":
+    "{member} adlı üyenin bilgisayarı sıfırlanır ve tüm sitelerden çıkış yapar. Sonra yeniden komut çalıştırabilir.",
+  "passwords.noCard.offConfirm": "Sıfırla ve kapat",
+  "passwords.noCard.orphan":
+    "Kayıtlı giriş silindi. {member} hâlâ komut çalıştırmıyor.",
+  "passwords.noCard.loadError": "Kartsız yazma ayarları yüklenemedi.",
   "settings.notificationsPage":
     "Yanında olmadığında asistanlarının güncellemelerinin sana nereden ulaştığı. Her asistanın ne kadar gönderdiğini kendi sayfasında ayarlarsın.",
   "fullaccess.label.noPayments": "Ödemesiz Full access",
@@ -1424,7 +1447,7 @@ export const tr: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Kayıtlı girişler yalnızca https adreslerinde kullanılır, çünkü http ile parolayı yol üzerindeki başkaları okuyabilir.",
   "passwords.exampleKey":
-    "Bu kurulum hâlâ herkese açık örnek anahtarı kullanıyor: veritabanının bir kopyasına sahip olan herkes kayıtlı bir parolayı okuyabilir. Anahtarı değiştirmek için FreeDuet'i durdur, openbot klasöründe bun scripts/rekey-vault.ts komutunu çalıştır ve adımlarını izle. Anahtarı elle değiştirme: kayıtlı girişler artık açılmaz.",
+    "Bu kurulum hâlâ herkese açık örnek anahtarı kullanıyor: yeni giriş kaydedilmez ve veritabanının bir kopyasına sahip olan herkes kayıtlı bir parolayı okuyabilir. Anahtarı değiştirmek için FreeDuet'i durdur, openbot klasöründe bun scripts/rekey-vault.ts komutunu çalıştır ve adımlarını izle. Anahtarı elle değiştirme: kayıtlı girişler artık açılmaz.",
   "responsibilities.run.waitKind.approval": "Onayını",
   "responsibilities.run.waitKind.question": "Yanıtını",
   "responsibilities.run.waitKind.handoff": "Devralmanı",

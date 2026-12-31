@@ -175,6 +175,14 @@ jobs:
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
+      # A sealed computer over HTTP (D481): no command and no page render, and no screenshot while a password is
+      # typed. By itself: it imports the computer's process and sets its environment.
+      - run: bun test --timeout 60000 tests/command-seal-http.test.ts
+        working-directory: openbot/agent-computer
+        env:
+          OPENBOT_LIVE_SCREEN: '1'
+          OPENBOT_COMPUTER_BROWSER: '1'
+          COMPUTER_BROWSER_MODE: headless
       # The renderer (D416) starts a browser for every frame it checks, so it runs by itself and does
       # not crowd the eight files above.
       - run: bun test --timeout 60000 tests/render-page-browser.test.ts

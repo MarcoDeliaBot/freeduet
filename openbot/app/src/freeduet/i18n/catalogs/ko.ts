@@ -1237,7 +1237,7 @@ export const ko: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "실행 보기",
   "responsibilities.hideRuns": "실행 숨기기",
   "passwords.description":
-    "웹사이트에 비서를 로그인시킬 때 저장한 로그인 정보입니다. 사용할 때마다 내가 확인하며, 대화에는 넣지 않습니다. 비밀번호는 비서의 컴퓨터에서 입력되므로, 비서에게 맡겨도 되는 로그인 정보만 저장하세요.",
+    "웹사이트에 비서를 로그인시킬 때 저장한 로그인 정보입니다. 카드 없이 입력하도록 설정한 로그인이 아니면 사용할 때마다 내가 확인하며, 대화에는 넣지 않습니다. 비밀번호는 비서의 컴퓨터에서 입력되므로, 비서에게 맡겨도 되는 로그인 정보만 저장하세요.",
   "passwords.saved": "저장된 로그인 정보",
   "passwords.loadError":
     "비밀번호를 불러오지 못했습니다. 페이지를 새로고침하세요.",
@@ -1248,6 +1248,29 @@ export const ko: Catalog<typeof EN> = {
   "passwords.lastUsed": "마지막 사용 {date}",
   "passwords.neverUsed": "사용한 적 없음",
   "passwords.deleteAria": "{origin}의 로그인 정보 삭제",
+  "passwords.noCard.open": "카드 없이 입력",
+  "passwords.noCard.title": "이 로그인을 카드 없이 입력",
+  "passwords.noCard.body":
+    "대화에서 당신이 메시지를 보낸 뒤, 선택한 멤버가 {origin} 로그인을 요청하면 FreeDuet가 이 로그인 정보를 입력합니다. 당신은 아무것도 누르지 않습니다.",
+  "passwords.noCard.cost":
+    "해당 컴퓨터가 지금 초기화되어 모든 사이트에서 로그아웃됩니다. 켜져 있는 동안에는 명령을 실행하지 않고 페이지를 검사하거나 렌더링하지 않습니다. 이 멤버를 사용하는 모든 사람에게 적용되며, 로그인 상태로 남은 사이트를 함께 사용할 수 있습니다.",
+  "passwords.noCard.risk":
+    "비밀번호는 멤버의 컴퓨터에서, 멤버가 고른 페이지에 입력됩니다. 맡겨도 되는 로그인에만 켜세요.",
+  "passwords.noCard.member": "멤버",
+  "passwords.noCard.confirm": "초기화하고 켜기",
+  "passwords.noCard.on": "{member}에게 카드 없이 입력",
+  "passwords.noCard.unfinished":
+    "완료되지 않았습니다. 다시 시도하거나 끌 때까지 {member}은(는) 명령을 실행하지 않습니다.",
+  "passwords.noCard.failed":
+    "{member}의 마지막 시도가 로그인되지 않아 다시 묻습니다. 한 번 더 시도하려면 껐다가 켜세요.",
+  "passwords.noCard.retry": "다시 시도",
+  "passwords.noCard.off": "끄기",
+  "passwords.noCard.offBody":
+    "{member}의 컴퓨터가 초기화되어 모든 사이트에서 로그아웃됩니다. 그 뒤에는 다시 명령을 실행할 수 있습니다.",
+  "passwords.noCard.offConfirm": "초기화하고 끄기",
+  "passwords.noCard.orphan":
+    "저장된 로그인이 삭제되었습니다. {member}은(는) 여전히 명령을 실행하지 않습니다.",
+  "passwords.noCard.loadError": "카드 없이 입력 설정을 불러오지 못했습니다.",
   "settings.notificationsPage":
     "자리를 비웠을 때 비서의 업데이트가 어디로 도착하는지입니다. 각 비서가 얼마나 보낼지는 해당 비서의 페이지에서 설정합니다.",
   "fullaccess.label.noPayments": "결제 제외 Full access",
@@ -1432,7 +1455,7 @@ export const ko: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "저장된 로그인 정보는 https 주소에서만 사용됩니다. http에서는 전송 중에 다른 사람이 비밀번호를 읽을 수 있기 때문입니다.",
   "passwords.exampleKey":
-    "이 설치는 아직 공개된 예시 키를 사용하고 있어, 데이터베이스 사본을 가진 사람은 저장된 비밀번호를 읽을 수 있습니다. 키를 바꾸려면 FreeDuet를 중지하고 openbot 폴더에서 bun scripts/rekey-vault.ts를 실행한 뒤 안내를 따르세요. 키를 직접 수정하지 마세요. 저장된 로그인 정보가 더 이상 열리지 않습니다.",
+    "이 설치는 아직 공개된 예시 키를 사용하고 있어, 새 로그인 정보는 저장되지 않으며, 데이터베이스 사본을 가진 사람은 저장된 비밀번호를 읽을 수 있습니다. 키를 바꾸려면 FreeDuet를 중지하고 openbot 폴더에서 bun scripts/rekey-vault.ts를 실행한 뒤 안내를 따르세요. 키를 직접 수정하지 마세요. 저장된 로그인 정보가 더 이상 열리지 않습니다.",
   "responsibilities.run.waitKind.approval": "내 승인",
   "responsibilities.run.waitKind.question": "내 답변",
   "responsibilities.run.waitKind.handoff": "내가 넘겨받기",

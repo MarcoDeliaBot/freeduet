@@ -1254,7 +1254,7 @@ export const it: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Mostra le esecuzioni",
   "responsibilities.hideRuns": "Nascondi le esecuzioni",
   "passwords.description":
-    "Gli accessi che hai salvato quando hai fatto entrare un membro in un sito. Confermi tu ogni uso, e non vengono inseriti nelle conversazioni. La password viene digitata sul computer del membro: salva solo accessi che sei disposto ad affidargli.",
+    "Gli accessi che hai salvato quando hai fatto entrare un membro in un sito. Confermi tu ogni uso, a meno che tu non abbia impostato un accesso da digitare senza scheda, e non vengono inseriti nelle conversazioni. La password viene digitata sul computer del membro: salva solo accessi che sei disposto ad affidargli.",
   "passwords.saved": "Accessi salvati",
   "passwords.loadError":
     "Non sono riuscito a caricare le tue password. Ricarica la pagina.",
@@ -1265,6 +1265,30 @@ export const it: Catalog<typeof EN> = {
   "passwords.lastUsed": "ultimo uso {date}",
   "passwords.neverUsed": "mai usato",
   "passwords.deleteAria": "Elimina l'accesso per {origin}",
+  "passwords.noCard.open": "Digita senza scheda",
+  "passwords.noCard.title": "Digita questo accesso senza scheda",
+  "passwords.noCard.body":
+    "Dopo un messaggio che invii in chat, FreeDuet digita questo accesso su {origin} quando il membro che scegli chiede di accedere lì. Tu non premi nulla.",
+  "passwords.noCard.cost":
+    "Il suo computer viene reimpostato ora, e così esce da tutti i siti. Finché è attivo non esegue comandi e non controlla né disegna pagine. Vale per tutti quelli che usano il membro, che possono usare i siti in cui resta collegato.",
+  "passwords.noCard.risk":
+    "La password viene digitata sul computer del membro, in una pagina scelta dal membro. Attivalo solo per un accesso che sei disposto ad affidargli.",
+  "passwords.noCard.member": "Membro",
+  "passwords.noCard.confirm": "Reimposta e attiva",
+  "passwords.noCard.on": "Digitato senza scheda per {member}",
+  "passwords.noCard.unfinished":
+    "Non completato. {member} non esegue comandi finché non riprovi o lo disattivi.",
+  "passwords.noCard.failed":
+    "L'ultimo tentativo per {member} non è riuscito, quindi ti viene chiesto di nuovo. Disattivalo e riattivalo per riprovare.",
+  "passwords.noCard.retry": "Riprova",
+  "passwords.noCard.off": "Disattiva",
+  "passwords.noCard.offBody":
+    "Il computer di {member} viene reimpostato, e così esce da tutti i siti. Poi può di nuovo eseguire comandi.",
+  "passwords.noCard.offConfirm": "Reimposta e disattiva",
+  "passwords.noCard.orphan":
+    "L'accesso salvato è stato eliminato. {member} non esegue ancora comandi.",
+  "passwords.noCard.loadError":
+    "Impossibile caricare gli interruttori senza scheda.",
   "settings.notificationsPage":
     "Dove ti raggiungono gli aggiornamenti dei tuoi membri quando non ci sei. Quanto invia ogni membro lo imposti nella sua pagina.",
   "fullaccess.label.noPayments": "Accesso completo senza pagamenti",
@@ -1456,7 +1480,7 @@ export const it: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Gli accessi salvati si usano solo su indirizzi https, perché con http la password può essere letta lungo il percorso.",
   "passwords.exampleKey":
-    "Questa installazione usa ancora la chiave di esempio pubblica: chi ha una copia del suo database potrebbe leggere una password salvata. Per cambiarla, ferma FreeDuet, esegui bun scripts/rekey-vault.ts nella cartella openbot e segui i passaggi. Non modificare la chiave a mano: gli accessi salvati non si aprirebbero più.",
+    "Questa installazione usa ancora la chiave di esempio pubblica: non vengono salvati nuovi accessi, e chi ha una copia del suo database potrebbe leggere una password già salvata. Per cambiarla, ferma FreeDuet, esegui bun scripts/rekey-vault.ts nella cartella openbot e segui i passaggi. Non modificare la chiave a mano: gli accessi salvati non si aprirebbero più.",
   "responsibilities.run.waitKind.approval": "della tua approvazione",
   "responsibilities.run.waitKind.question": "della tua risposta",
   "responsibilities.run.waitKind.handoff": "del tuo intervento",

@@ -4,6 +4,7 @@ import type { ActionActor, ComputerGateway } from "../computer/gateway";
 import type { SignInCodeResult, SignInFillResult } from "../computer/schema";
 import { decryptSecret, encryptSecret } from "../credentials";
 import { isPublishedExampleKey } from "../freeduet/vault-rekey";
+import { EXAMPLE_KEY_REFUSAL, type NoCardSwitch } from "./no-card";
 import {
   isSecureOrigin,
   originOf,
@@ -44,7 +45,10 @@ export type SignInService = ReturnType<typeof createSignInService>;
 
 export type SignInServiceDependencies = {
   store: PasswordStore;
-  gateway: Pick<ComputerGateway, "signIn" | "signInCode" | "requestHelp">;
+  gateway: Pick<ComputerGateway, "signIn" | "signInCode" | "requestHelp"> &
+    Partial<Pick<ComputerGateway, "signInSealed">>;
+  /** D481: the person's switch for typing a saved login with no card. Absent, every use takes the card. */
+  noCard?: NoCardSwitch;
   /** The deployment's KEY_ENCRYPTION_KEY, the same one `credentials.ts` encrypts under. */
   encryptionKey: string;
   auditStore?: AuditStore;
@@ -444,7 +448,13 @@ export function createSignInService(deps: SignInServiceDependencies) {
     actor: ActionActor,
     credential: { username?: string; password: string },
     method: "typed" | "saved",
-    extra: { loginId?: string; save?: boolean },
+    extra: {
+      loginId?: string;
+      save?: boolean;
+      noCardKey?: string;
+      /** The site was sent the password and still asks for one. */
+      refused?: () => Promise<void>;
+    },
   ): Promise<SignInRequestRecord> {
     const request = await load(owner, id);
     if (request.status !== "pending")
@@ -465,6 +475,11 @@ export function createSignInService(deps: SignInServiceDependencies) {
       );
     if ((saving || method === "saved") && !isSecureOrigin(request.origin))
       throw new SignInRefusedError(HTTPS_ONLY, 403);
+    // D481: under the public example key a saved password is as good as written down.
+    if (saving && isPublishedExampleKey(deps.encryptionKey))
+      throw new SignInRefusedError(EXAMPLE_KEY_REFUSAL, 403);
+    // The trail says which uses nobody pressed anything for.
+    const noCard = extra.noCardKey ? { noCard: true } : {};
     const claimed = await store.transition(owner, id, ["pending"], {
       status: "filling",
       fillingUntil: new Date(Date.now() + FILLING_LEASE_MS),
@@ -483,12 +498,22 @@ export function createSignInService(deps: SignInServiceDependencies) {
     let result: SignInFillResult | undefined;
     let failure: string | undefined;
     try {
-      result = await gateway.signIn(claimed.botId, {
-        origin: claimed.origin,
-        ...(credential.username ? { username: credential.username } : {}),
-        password: credential.password,
-        ...pairFor(claimed.origin),
-      });
+      if (extra.noCardKey) {
+        if (!gateway.signInSealed || !credential.username)
+          throw new Error("This computer cannot type a login with no card.");
+        result = await gateway.signInSealed(claimed.botId, {
+          origin: claimed.origin,
+          username: credential.username,
+          password: credential.password,
+          key: extra.noCardKey,
+        });
+      } else
+        result = await gateway.signIn(claimed.botId, {
+          origin: claimed.origin,
+          ...(credential.username ? { username: credential.username } : {}),
+          password: credential.password,
+          ...pairFor(claimed.origin),
+        });
       if (result.error) failure = scrub(result.error, secrets);
       else if (!result.submitted)
         failure = "The sign-in form could not be submitted.";
@@ -507,6 +532,8 @@ export function createSignInService(deps: SignInServiceDependencies) {
       ? scrub(pageAddress(result.url), secrets)
       : undefined;
     if (failure) {
+      if (result?.submitted && result.passwordFieldVisible)
+        await extra.refused?.();
       // Back to pending, so the person can correct a mistyped password. The Bot keeps waiting.
       const reopened = await store.transition(owner, id, ["filling"], {
         status: "pending",
@@ -518,6 +545,7 @@ export function createSignInService(deps: SignInServiceDependencies) {
         request: id,
         site: claimed.origin,
         method,
+        ...noCard,
         step: "login",
         ...(extra.loginId ? { savedLogin: extra.loginId } : {}),
         failure,
@@ -552,6 +580,7 @@ export function createSignInService(deps: SignInServiceDependencies) {
           request: id,
           site: waiting.origin,
           method,
+          ...noCard,
           ...(extra.loginId ? { savedLogin: extra.loginId } : {}),
         },
       );
@@ -577,7 +606,7 @@ export function createSignInService(deps: SignInServiceDependencies) {
       status: "signed_in",
       method,
       fillingUntil: null,
-      outcome: `Signed in to ${claimed.origin}${page ? `; the page is now ${page}` : ""}.`,
+      outcome: `Signed in to ${claimed.origin}${extra.noCardKey ? " with the saved login the person lets this member use with no card" : ""}${page ? `; the page is now ${page}` : ""}.`,
       resolvedAt: new Date(),
     });
     if (!done)
@@ -589,6 +618,7 @@ export function createSignInService(deps: SignInServiceDependencies) {
       request: id,
       site: done.origin,
       method,
+      ...noCard,
       ...(extra.loginId ? { savedLogin: extra.loginId } : {}),
     });
     await resolved(done);
@@ -657,6 +687,45 @@ export function createSignInService(deps: SignInServiceDependencies) {
         }
       }
       return request;
+    },
+
+    /**
+     * D481: type the login the person switched on for this member and this exact site, with no card. Called
+     * only for a request made in the person's own live turn (`person-turns.ts`). Anything that stops it leaves
+     * the request waiting for the person's form, as with the switch off.
+     */
+    async typeWithNoCard(owner: string, id: string, actor: ActionActor) {
+      const request = await load(owner, id);
+      if (request.status !== "pending" || !(await managerOn(owner))) return;
+      const bound = await deps.noCard?.typingFor(
+        owner,
+        request.botId,
+        request.origin,
+      );
+      if (!bound) return;
+      try {
+        await fill(
+          owner,
+          id,
+          actor,
+          {
+            username: bound.login.username,
+            password: await decryptSecret(
+              deps.encryptionKey,
+              bound.login.encryptedPassword,
+            ),
+          },
+          "saved",
+          {
+            loginId: bound.login.id,
+            noCardKey: bound.key,
+            refused: async () =>
+              deps.noCard?.noteFailure(owner, request.botId, bound.since),
+          },
+        );
+      } catch (error) {
+        if (!(error instanceof SignInRefusedError)) throw error;
+      }
     },
 
     async get(owner: string, id: string) {

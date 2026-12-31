@@ -533,6 +533,14 @@ export type SignInFillResult = {
 };
 
 /** The verification code a site asked for, typed into the page that is waiting for it. */
+/** D481: a saved login typed with no card, on a computer sealed with `key` (command-seal.ts). */
+export type SignInSealedInput = {
+  origin: string;
+  username: string;
+  password: string;
+  key: string;
+};
+
 export type SignInCodeInput = {
   origin: string;
   code: string;

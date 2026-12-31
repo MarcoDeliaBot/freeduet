@@ -1295,7 +1295,7 @@ export const es: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Ver ejecuciones",
   "responsibilities.hideRuns": "Ocultar ejecuciones",
   "passwords.description":
-    "Accesos que guardaste cuando hiciste que un asistente iniciara sesión en un sitio web. Tú confirmas cada uso, y no se introducen en las conversaciones. La contraseña se escribe en el ordenador del asistente: guarda solo accesos que estés dispuesto a confiarle.",
+    "Accesos que guardaste cuando hiciste que un asistente iniciara sesión en un sitio web. Tú confirmas cada uso, salvo que hayas configurado un acceso para escribirse sin tarjeta, y no se introducen en las conversaciones. La contraseña se escribe en el ordenador del asistente: guarda solo accesos que estés dispuesto a confiarle.",
   "passwords.saved": "Accesos guardados",
   "passwords.loadError":
     "No se han podido cargar tus contraseñas. Recarga la página.",
@@ -1306,6 +1306,30 @@ export const es: Catalog<typeof EN> = {
   "passwords.lastUsed": "último uso: {date}",
   "passwords.neverUsed": "sin usar",
   "passwords.deleteAria": "Eliminar el acceso de {origin}",
+  "passwords.noCard.open": "Escribir sin tarjeta",
+  "passwords.noCard.title": "Escribir este acceso sin tarjeta",
+  "passwords.noCard.body":
+    "Después de un mensaje que envías en el chat, FreeDuet escribe este acceso en {origin} cuando el miembro que elijas pide entrar allí. Tú no pulsas nada.",
+  "passwords.noCard.cost":
+    "Su ordenador se restablece ahora, y así se cierra su sesión en todos los sitios. Mientras esté activado no ejecuta comandos ni comprueba o renderiza páginas. Vale para todos los que usan al miembro, que pueden usar los sitios en los que sigue conectado.",
+  "passwords.noCard.risk":
+    "La contraseña se escribe en el ordenador del miembro, en una página que el miembro eligió. Actívalo solo para un acceso que estés dispuesto a confiarle.",
+  "passwords.noCard.member": "Miembro",
+  "passwords.noCard.confirm": "Restablecer y activar",
+  "passwords.noCard.on": "Se escribe sin tarjeta para {member}",
+  "passwords.noCard.unfinished":
+    "Sin terminar. {member} no ejecuta comandos hasta que lo intentes de nuevo o lo desactives.",
+  "passwords.noCard.failed":
+    "El último intento para {member} no inició sesión, así que se te vuelve a preguntar. Desactívalo y actívalo para probar otra vez.",
+  "passwords.noCard.retry": "Reintentar",
+  "passwords.noCard.off": "Desactivar",
+  "passwords.noCard.offBody":
+    "El ordenador de {member} se restablece, y así se cierra su sesión en todos los sitios. Después puede volver a ejecutar comandos.",
+  "passwords.noCard.offConfirm": "Restablecer y desactivar",
+  "passwords.noCard.orphan":
+    "El acceso guardado se eliminó. {member} sigue sin ejecutar comandos.",
+  "passwords.noCard.loadError":
+    "No se pudieron cargar los interruptores sin tarjeta.",
   "settings.notificationsPage":
     "Por dónde te llegan las novedades de tus asistentes cuando estás fuera. Ajusta cuánto envía cada asistente en su propia página.",
   "fullaccess.label.noPayments": "Full access sin pagos",
@@ -1498,7 +1522,7 @@ export const es: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Los accesos guardados solo se usan en direcciones https, porque con http otros pueden leer la contraseña por el camino.",
   "passwords.exampleKey":
-    "Esta instalación todavía usa la clave de ejemplo pública: quien tenga una copia de su base de datos podría leer una contraseña guardada. Para cambiarla, detén FreeDuet, ejecuta bun scripts/rekey-vault.ts en la carpeta openbot y sigue sus pasos. No cambies la clave a mano: los accesos guardados dejarían de abrirse.",
+    "Esta instalación todavía usa la clave de ejemplo pública: no se guardan accesos nuevos, y quien tenga una copia de su base de datos podría leer una contraseña guardada. Para cambiarla, detén FreeDuet, ejecuta bun scripts/rekey-vault.ts en la carpeta openbot y sigue sus pasos. No cambies la clave a mano: los accesos guardados dejarían de abrirse.",
   "responsibilities.run.waitKind.approval": "tu aprobación",
   "responsibilities.run.waitKind.question": "tu respuesta",
   "responsibilities.run.waitKind.handoff": "que tomes el relevo",

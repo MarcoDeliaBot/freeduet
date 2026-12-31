@@ -22,6 +22,7 @@ import { isPlainBotId } from "./bot-id";
 import { parseEngine } from "./browser-engine";
 import { browserRuntimeFromEnv } from "./browser-runtime";
 import { raiseChallenge, readChallengeSignal } from "./challenge";
+import { createCommandSeal, SEALED_REFUSAL } from "./command-seal";
 import {
   ControlError,
   ControlRequestError,
@@ -89,8 +90,10 @@ import { createShell } from "./shell";
 import {
   fillSignIn,
   fillSignInCode,
+  fillSignInSealed,
   parseSignInCode,
   parseSignInFill,
+  parseSignInSealed,
   withoutTypedAddresses,
 } from "./sign-in";
 import {
@@ -394,6 +397,21 @@ const DEFAULT_BOT_ID = (() => {
   }
   return configured;
 })();
+
+/** D481: whether this computer runs no commands, so a saved password may be typed with no card. */
+const commandSeal = createCommandSeal({
+  profilesDirectory: process.env.PROFILES_DIR?.trim() || "/profiles",
+  ownContainer:
+    RUNTIME.backend === "managed" &&
+    RUNTIME.allowExec &&
+    Boolean(process.env.COMPUTER_BOT_ID?.trim()),
+  closeBrowsers: async () => {
+    for (const id of new Set([DEFAULT_BOT_ID, ...(await profiles.known())]))
+      await profiles.reset(id);
+  },
+});
+/** Set while a password is typed with no card, so no screenshot is taken of a page that may show it back. */
+let typingWithNoCard = false;
 
 async function currentPage(
   botId: string,
@@ -1357,6 +1375,62 @@ serve<StreamData>({
         return json({ reset: true, botId });
       }
 
+      // D481: the seal that switches commands off, and the typing that only a sealed computer does.
+      if (url.pathname === "/computers/seal" && request.method === "GET") {
+        return json(commandSeal.status());
+      }
+      if (
+        (url.pathname === "/computers/seal" ||
+          url.pathname === "/computers/unseal") &&
+        request.method === "POST"
+      ) {
+        const body = (await request.json().catch(() => null)) as {
+          key?: unknown;
+        } | null;
+        if (typeof body?.key !== "string" || body.key.length < 32)
+          return json({ error: "A key is required." }, 400);
+        if (botId !== DEFAULT_BOT_ID)
+          return json(
+            { error: "This computer belongs to another member." },
+            400,
+          );
+        const done =
+          url.pathname === "/computers/seal"
+            ? await commandSeal.seal(body.key)
+            : await commandSeal.unseal(body.key);
+        if (!done.ok) return json({ error: done.error }, 409);
+        session.control.interrupt(
+          "The computer was reset; the previous task was interrupted.",
+        );
+        sessions.renewRun(botId);
+        return json(done);
+      }
+      if (
+        url.pathname === "/sign-in/fill-sealed" &&
+        request.method === "POST"
+      ) {
+        const input = parseSignInSealed(await request.json().catch(() => null));
+        if (typeof input === "string") return json({ error: input }, 400);
+        if (botId !== DEFAULT_BOT_ID || !commandSeal.holds(input.key))
+          return json(
+            {
+              error:
+                "This computer does not have its commands switched off, so the password was not typed.",
+            },
+            409,
+          );
+        typingWithNoCard = true;
+        try {
+          const target = await currentPage(botId);
+          const result = await fillSignInSealed(target, input);
+          // The page was loaded again, so every ref handed out before is retired.
+          session.snapshotId += 1;
+          return json(result);
+        } finally {
+          typingWithNoCard = false;
+        }
+      }
+
       if (url.pathname === "/navigate" && request.method === "POST") {
         const body = (await request.json().catch(() => null)) as {
           url?: unknown;
@@ -1648,6 +1722,8 @@ serve<StreamData>({
       }
 
       if (url.pathname === "/screenshot" && request.method === "GET") {
+        if (typingWithNoCard)
+          return json({ error: "A sign-in is being typed. Try again." }, 503);
         try {
           const target = await currentPage(botId);
           // Sensitive fields are masked in the picture the Bot is handed. See secret-masking.ts.
@@ -1698,6 +1774,8 @@ serve<StreamData>({
 
       // Render one workspace page and report on it (D416). It reads a file; the member's browser is not used.
       if (url.pathname === "/render" && request.method === "POST") {
+        // A rendered page runs the scripts the member wrote, so a sealed computer renders none.
+        if (commandSeal.sealed()) return json({ error: SEALED_REFUSAL }, 403);
         const parsed = parseRenderRequest(
           await request.json().catch(() => null),
         );
@@ -1829,6 +1907,9 @@ serve<StreamData>({
         if (!timeout.ok) {
           return json({ error: timeout.error }, 400);
         }
+        // D481. Asked and noted with no await before the shell starts, so a seal cannot fall between.
+        if (commandSeal.sealed()) return json({ error: SEALED_REFUSAL }, 403);
+        commandSeal.noteCommand();
         try {
           return verbatim(
             await shell.run({
