@@ -7336,6 +7336,7 @@ Two older defects found by the second review of section 363's work; both are als
 **Tests.** `server/tests/handoff-share-and-gate.integration.test.ts` (14 cases, real coordination tool, share check, `service.resume`, executor and, for five of them, the real desk): without the change 9 fail. `server/tests/approvals-public-answers.integration.test.ts` (3 cases: the inbox route, a task's report, the chat card): without the change 3 fail.
 
 **Built so far / not verified.** Built and tested as above; nothing was run live, and the app was not opened against the smaller answer (its type already named only the fields kept). Needs an independent security review.
+
 ## 369. Making something public asks every time (D438)
 
 **What was wrong.** The security-settings words know the phrase "make public", not the structure of a call. `composio/GITHUB_UPDATE_REPOSITORY_SETTINGS` with `{visibility: "public"}` or `{private: false}` was `allow` under both Full access settings and under a saved "Always allow". Nothing later stopped it, checked through the real plugin store: the destructive mark applies only where the app marks the tool, and the private-share check asks only for names that read as a send. Making something public is hard to undo.
