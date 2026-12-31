@@ -33,7 +33,16 @@ Moved out of `CLAUDE.md`. Read it before running tests in a worktree or a sandbo
 - In this sandbox Playwright needs `PLAYWRIGHT_BROWSERS_PATH=/tmp/pn-pw-browsers`: `/opt/pw-browsers` holds Chromium 1243, and Playwright 1.62 asks for revision 1234, which only the shim maps.
 - CI runs the `agent-freeduet` and `python harness regressions` jobs on Python 3.12; this sandbox's default `python3` is 3.13.
 - `bun test <x>` filters by a substring of the file path, run from `openbot/`: `bun test freeduet-team-file` runs every test file whose path contains that text, the `-export` files included, so one name can run more than one file.
-- `bun run typecheck:tests` covers `server/tests` only.
+- `bun run typecheck:tests` covers `server/tests` only, and for all but a few named files it is the one check that sees a type error
+  there: `bun test` erases types, and the server's `typecheck` covers `src`, `scripts` and those few test files. Run it from `openbot/` before a pull request that adds
+  or changes a server test is opened. PR #1094 was red in CI for a typed object that a test built with only part of its fields
+  (31 December 2026); the fix was the whole object, not a cast.
+- Do not copy `.env.example` to `openbot/.env` in a worktree that runs the server tests: leave the file out, or leave it empty. Three tests
+  start a child `bun` in `openbot/` with only a few settings (two in `single-user-adoption-plan.test.ts`, under "the script itself, run the
+  way the person runs it", and one in `single-user-adoption-apply.test.ts`, under "a process killed in the middle of the move"). Bun loads
+  `openbot/.env` in that child by itself, so the copy gives the child settings the tests leave out. Measured 31 December 2026 with
+  `bun test single-user-adoption` (122 tests in 7 files): 116 pass and 3 fail with the copy; 119 pass and 0 fail with an empty file, and the
+  same with no file.
 - The Python harness (`openbot/agent-microsoft/requirements.txt`) is pinned since 2026-11-12: an
   unpinned upstream release turned `python harness regressions` red on every pull request. A red job
   in a service the diff does not touch may be dependency drift: compare the installed versions in
