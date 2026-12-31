@@ -1535,9 +1535,9 @@ jobs:
             values ('c1', 'u1', 'a.bin', 'application/octet-stream', 4, '\x00ff10fe');
           SQL
 
-          docker compose up -d --no-deps agent-freeduet
-          for _ in $(seq 60); do docker compose exec -T agent-freeduet true && break; sleep 2; done
-          docker compose exec -T agent-freeduet sh -c 'printf "engines: {}\n" > /data/engines.yaml; mkdir -p -m 700 /data/keys; printf "not-a-real-key-for-the-trial\n" > /data/keys/groq'
+          # Healthy first: the service reads its engines file while it starts. The seeded one is the shipped example.
+          docker compose up -d --wait --no-deps agent-freeduet
+          docker compose exec -T agent-freeduet sh -c 'cp /app/engines.example.yaml /data/engines.yaml; mkdir -p -m 700 /data/keys; printf "not-a-real-key-for-the-trial\n" > /data/keys/groq'
 
           seeded > "$RUNNER_TEMP/rows.before"
           cp .env "$RUNNER_TEMP/env.before"
