@@ -8635,3 +8635,25 @@ the second read the final head after the fixes it asked for.
 **Built so far.** The above. Tests: `server/tests/delete-forever.integration.test.ts` (on PostgreSQL, a second connection holds the deletion half-way while a hand-off's link, thread and run are written, under the chat and under a side thread of it) and `app/tests/delete-forever.test.tsx` (the dialog with and without a file service).
 
 **Not verified.** Not run live, and the dialog was not seen in a browser. The test writes the hand-off's rows itself; it does not run a real hand-off. The translations were written by the session, not by the local model, and no native reader checked them.
+
+## 419. A hand-off permission a person removed stays removed (D488)
+
+**D488. Why.** `seedHubGrants` (`openbot/server/src/freeduet/hub-grants.ts`, D14) runs at every start and writes every hub grant the package wants, under the mark `freeduet-package`. It could not tell a grant that was never written from one a person had removed. So a hand-off permission switched off on a member's page was back after the next start, with nothing said, and with the package's mark, which pre-approves hand-offs along it (D21). `docs/TEAM.md` described the return; it is changed now. A permission a person takes away must not come back by itself.
+
+**Decision.** (1) Removing a Bot-to-Bot grant leaves a row in the new table `removed_handoff_grants` (who holds it, the target, who removed it, when), written in the transaction that deletes the grant. (2) The seed does not write a pair that has a row. (3) Granting the pair again deletes the row, in the transaction that writes the grant. The removal of a grant a person had made by hand is recorded too, or removing a restored pair would bring the package's grant back. (4) What the seed removes itself (a member that left the package) is not a person's removal and is not recorded. (5) No new audit line: the routes already write `configuration.changed` with `plugin_revoked` and `plugin_granted`, and a start that skips a pair writes nothing.
+
+**Unchanged.** Who may: `DELETE` and `POST /api/plugins/grants` of kind `bot` need a signed-in administrator, as before (`plugins/route-groups/grants.ts`, not edited). A pair a person grants again carries that person's mark, not the package's, so as before this change a hand-off along it is not pre-approved: it meets the approval gate (D21). The restart leaves that row alone.
+
+**What changes for the person.** A switch turned off on a member's page, under the members it can ask for help, stays off after a restart or an update. Turning it on brings the permission back. The screen already showed a removed grant as off, so no screen changed.
+
+**Limits.**
+- A grant removed before this change and already written back by a start cannot be told from one that was never removed. It stays on until it is switched off again.
+- A restored hub pair does not get its pre-approval back: there is no way to give a grant the package's mark again from the app.
+- The record is kept when a member leaves the package, so a removed pair is still removed if the member returns.
+- A build from before this change does not read the table: going back to one writes the removed grants again at its start.
+- The seed runs before its own server takes requests. With a second server on the same database, a removal made while the other one is seeding could be written over. That set-up was not tested.
+- As before, a member a person has hidden is listed on that page only while its grant is on, so restoring it needs the member unhidden first (read in `app/src/lib/agents/handoff-roster.ts`).
+
+**Built so far.** The above: `db/schema/hub-grants.ts`, migration `0094_removed_handoff_grants`, `freeduet/hub-grants.ts` and `plugins/plugin-store/grants.ts`. Test `server/tests/freeduet-hub-removal.integration.test.ts` on PostgreSQL: the removal and the restore through the real routes, the seed as at a start, and a `message_bot` call through the coordination tools. Seven of its eight cases failed before the change.
+
+**Not verified.** Not run live, and no start of the whole server was made with a removed grant. The page was not opened in a browser.

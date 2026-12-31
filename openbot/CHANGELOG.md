@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A hand-off permission a person removed stays removed (D488).** Before, the next start wrote FreeDuet's grant between
+Iris and a member again, with hand-offs along it pre-approved. A grant that had already come back cannot be told from one
+never removed: remove it once more. A database migration (0094) adds one table.
+
 **"Delete for good" is refused when a hand-off's side work appears while it runs (D484).** It answers that a member is still
 working; ask again. Before, that side work stayed stored and nothing said so. Side work that arrives in the last moment
 of the deletion is still not noticed.

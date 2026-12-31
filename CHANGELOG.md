@@ -16,6 +16,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Fixed
 
+- **A hand-off permission you removed stays removed (D488).** If you switched off which member another one can ask for help, the next start switched it on again, with hand-offs along it pre-approved. Now it stays off until you switch it on; switched on by you, a hand-off along it goes through the approval check like any permission you made. One that had already come back before this update looks like any other: switch it off once more. A database migration (0094) adds one table. Built and tested, not run live.
 - **A hand-off that starts and finishes during "Delete for good" is now noticed and stops it (D484).** Before, its side work could stay stored while the answer said nothing about it. Now the conversation is kept and you can ask again. Side work that arrives in the last moment of the deletion is still not noticed (M1 plan, section 415). The dialog no longer promises a retry where nothing can retry, and it names Dax's log of simulated orders among what stays. Built and tested, not run live.
 - **A login is no longer saved while the installation uses the public example key (D481).** Before, you were only warned. The message says how to replace the key; signing in without saving still works.
 - **One correction gives one mistake note (D483).** A live run wrote two for one correction. A repeat in the same run now writes nothing. The cause in the live run is not established. Built and tested, not run live.
