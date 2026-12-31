@@ -8363,3 +8363,30 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 
 **Not verified.** Not run live, and the dialog was not seen in a browser. With CopilotKit Intelligence on, the routes are not mounted (the threads are not in this database), so the menu item answers with its general failure sentence; this was not tried. An independent review is needed (stored data).
 
+
+## 413. Pause refuses every tool, and a list for an outside agent (D482)
+
+**Decision (the maintainer, 31 December 2026).** "A list of allowed tools for each outside agent: yes, only to restrict", with a switch. It closes the last line of section 371. An outside agent is a Bot at an address that agent-freeduet does not serve (`servedByFreeDuet`). FreeDuet's members and built-in Bots are not.
+
+### Built so far
+
+- **The switch is Pause.** It holds every Bot, FreeDuet's members included, and the whole-team pause of D227 too. The callback route (`POST /api/agent-tools/call`, `app.ts`) asks `isBotPaused` for the Bot and the person of the signed run, and refuses every tool, reads included. A paused Bot still answers a message its person types (D227), so the server's tools of such a run ask the pause again as each one is about to run (`agents/paused-tools.ts`, wrapped around the loader and the coordination tools in `agents/agent-resolver.ts`). A pause is one person's: it holds the runs made for that person.
+- **The list.** `agent_profiles.callback_tools` (migration 0092), null by default. Null changes nothing; an empty list is none of the built-in tools. The names are in `shared/outside-tools.ts`: memory (look up, change), follow-ups, asking the person, handing work on, the folders and commands the person granted on this computer, and the pages, tasks, suggestions, app cards and files. The list only narrows: a name on it grants nothing. It applies at the callback route, read from the Bot the signed run names before anything is dispatched, and to what a run offers and runs (`copilot.ts`). A connected app's tool is not on it: its grant decides (`GRANT_COVERED`). A Bot that agent-freeduet serves ignores it.
+- **Who sets it.** `PUT /api/agents/:agentId/callback-tools`, with the person's signed-in session and the same right to manage the Bot as its key asks. A paired phone or remote session is refused. The boxes are on the Bot's Setup page, for outside agents only. A copy of a Bot carries the list. Each change writes `bot.callback_tools_changed`.
+- **Audit.** A refusal by the pause or the list writes `mcp.call_rejected` with `bot_paused` or `not_on_agent_list`: the person, the Bot and the tool's name, never the arguments. So do refusals at the callback route that left no row: a name that is no tool, the read-only guard of background research, a host tool that is not available, and a refused memory or follow-up call.
+
+**Tests.** `server/tests/outside-agent-tools-d482.integration.test.ts`, through the callback route, the resolver that builds a run and the real stores: 22 cases, of which 15 fail without the enforcement and the route, and 7 guard unchanged behaviour. `app/tests/outside-tools-d482.test.tsx` for the boxes.
+
+**Limits.**
+
+- The list is about tools. What a run is told, the person's remembered facts included, is not changed by it.
+- There is no list for connected-app tools or computer tools, and no classes such as read, draft or send.
+- Pause and the list do not reach the computer tools that an open chat runs in the browser.
+- Tools that a run started by the server adds for itself (the computer's, a responsibility's progress, a question to Iris) are not filtered by the list. Pause stops or does not start such runs, as before.
+- The skill tools of CopilotKit's Automatic Learning (only with Intelligence on) are not offered to an agent with a list, and Pause does not refuse them.
+- A change of the list reaches the callback route at once, and a run's own offer at its next run.
+- A request to hand work on, or to ask the person, whose arguments are not in the right shape is answered and may leave no row.
+- A stricter default for outside agents (changing memory off until the person ticks it) is not built: it changes behaviour, so it is the maintainer's question.
+- A row for each allowed memory call is a proposal, not built.
+
+**Not verified.** Not run live, with no real outside agent. The two refusal sentences a model reads are new and not yet run live. The words in the eleven other languages were written by the author, not read by native speakers. The boxes were not looked at in a browser. Needs an independent security review.
