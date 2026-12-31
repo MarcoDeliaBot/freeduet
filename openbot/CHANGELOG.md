@@ -10,7 +10,8 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 **"Delete for good" is sent to the audit exporter, and a late hand-off makes no side thread (D487).** The line was in
 the activity log but did not reach the OpenTelemetry exporter. A hand-off that tries to start once the conversation's
-links are removed is refused. Queued work arriving in that last moment can still stay in the queue.
+links are removed is refused. Queued work arriving in that last moment can still stay in the queue, and so can a thread of
+the conversation that is first made in that moment, with what is then written in it.
 
 **"Type with no card" ignores more messages that the person did not type (D486).** A user-role message from a resumed
 run of a member, or one the server wrote for a turn of its own, opens no such turn until the server restarts. When the
