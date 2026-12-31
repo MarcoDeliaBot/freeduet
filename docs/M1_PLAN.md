@@ -8365,7 +8365,7 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 
 **Limits.**
 
-- Queued work, or the link of a hand-off's side thread, that arrives after the removal statements is not removed by this action, before the commit or after it. Such side work can be stored after the answer (section 415).
+- Queued work that arrives after the removal statements is not removed by this action, before the commit or after it: its row, with the words it carries, can stay in the queue. A hand-off's side-thread link that arrives then is refused and no side thread is made (D487, section 418).
 - The count of pending files in Settings is for the installation, not for each person. The answer to a deletion is about its own threads.
 - Where no agent-freeduet is set up, the pending ids stay, and Settings says the files cannot be removed now.
 - A mistake note already dropped by the cap of 200 per member cannot be traced to its conversation, so its sentence can stay in a lesson that is not in effect.
@@ -8482,7 +8482,8 @@ The browser never holds that statement, so it never typed anything.
   (`createRequestAgents`, wrapped by `signing`) opens a turn: not a remote session, a routine, a trigger, a
   hand-off, a hop, a server continuation or a run resumed after a decision.
 - A turn opens when a run ends in a user-role message that opened none before, that was not seen in the events of a
-  watched run, and that is not a hand-off's, a passed-on answer, dictated or the first-day greeting.
+  run of the person's own request (resumed ones included), that a turn of the server's own did not keep (D486), and
+  that is not a hand-off's, a passed-on answer, dictated or the first-day greeting.
 - A later run stays in the turn only if it answers a tool call the turn made and had not seen answered, which is how
   the app's follow-up runs look. A newer message in the conversation replaces the turn.
 - The calls come from the member's event stream. The sign-in request must name a `computer_request_sign_in` call of
@@ -8506,11 +8507,17 @@ there is no other way their words reach the server, and Full access reads the sa
 conversation that travels with other requests is not read. A session of the person's that sends an invented message
 is trusted as the person, as everywhere.
 
-The browser's copy also holds what a member's run added. So the server keeps the id of each user-role message it sees
-in the events of a run it watches, and none of them opens a turn. It keeps 5,000 of them, for everyone together, and
-drops none: a person for whom one does not fit gets the card until a restart. A member whose endpoint sends the whole
-conversation back in its events makes the person's own older messages count towards the 5,000 as well. Nothing tells
-the person that it is full: the card comes back.
+The browser's copy also holds what a member's run added and what the server wrote. So the server keeps two sets of
+message ids, and no message in them opens a turn, for anyone (D486, section 417):
+
+- the user-role messages it sees in the events of a run of the person's own request, resumed runs and runs that carry
+  a signed run included: 5,000, for everyone together. A member whose endpoint sends the whole conversation back in
+  its events makes the person's own older messages count towards them as well;
+- the user-role messages that the runner of the server's own turns is given to keep: 50,000.
+
+Nothing is dropped from either set. A person for whom a member's message does not fit gets the card until a restart.
+Once a server's message does not fit, each person gets the card from their next such run, until a restart. Nothing on
+screen says so: the card comes back, and the activity log gets one line for that person, once until the restart.
 
 **What the computer does on the tab** (`fillSignInSealed` in `agent-computer/src/sign-in.ts`). Before D481 the
 password stayed in the field if the site kept the page. With no card:
@@ -8548,12 +8555,12 @@ says how to replace the key. The app's sentences say that a use is confirmed unl
   writes to the page later.
 - The address check is a name lookup made before the browser connects.
 - The person's message is the one their browser sent with the run.
-- A user-role message in a conversation was not always typed by the person: the server writes some itself, and some
-  can come from a member's runs that are not watched. Where a later run of the app ends in one of these, it can count
-  as the person's.
+- A user-role message in a conversation was not always typed by the person. The server does not read the events of
+  the runs it starts by itself, or of a remote session's runs, for such messages. Where a later run of the app ends in
+  one that came that way, it can count as the person's.
 - The server remembers in memory which messages opened a turn (the last 5,000). After a restart, or once an old one
-  has been dropped, an old message can open a turn again if a later run of the app ends in it, as on a retry. What it
-  keeps about a member's messages is also lost at a restart.
+  has been dropped, an old message can open a turn again if a later run of the app ends in it, as on a retry. The two
+  sets of messages that open no turn are also lost at a restart, and another server does not have them.
 - A site that answers a wrong password without asking for one again is recorded as signed in, as with the card.
 - If it is unknown whether the password reached the site (the computer stopped answering), a later message may try
   again.
@@ -8630,7 +8637,7 @@ the second read the final head after the fixes it asked for.
 4. The two sentences about records left behind said "work notes" in ten languages; they now say what the English says. Chinese already did.
 5. `paper_ledger` can quote the person's words and is not removed. Section 410 says so, and the confirmation now names Dax's log of simulated orders among what stays, in twelve languages. No data is removed.
 
-**Limits.** A hand-off whose queued work or side-thread link arrives after the removal statements is not caught, before the commit or after it: its side work can then be stored after the answer says the conversation is gone (section 410, "Limits"). Read in the code, no ordinary path adds such work in that last moment; that none can is not proved.
+**Limits.** Queued work that arrives after the removal statements is not caught, before the commit or after it (section 410, "Limits"). A side-thread link that late was not caught either, until D487 (section 418).
 
 **Built so far.** The above. Tests: `server/tests/delete-forever.integration.test.ts` (on PostgreSQL, a second connection holds the deletion half-way while a hand-off's link, thread and run are written, under the chat and under a side thread of it) and `app/tests/delete-forever.test.tsx` (the dialog with and without a file service).
 
@@ -8658,6 +8665,88 @@ No approval rule, limit or card changed. A short command is read whole by the re
 **Built so far.** The three points above. Tests: `server/tests/freeduet-package.test.ts` (the skill holds no script, names the file, and nothing it tells the member to run or write is too long for the reviewer) and `agent-computer/tests/reel-study.test.ts` (the Dockerfile lines, the script's parsing with fixed tool outputs, the comparison, and one real measurement of a 3-second clip where ffmpeg is installed).
 
 **Not verified.** The image was not built here (no Docker daemon). The real measurement ran with ffmpeg 6.1.1, not with the image's 8.1.4. The new skill text is not yet run live: run `cam-12` on a computer made from the new image. It was run live later the same day: section 420 says what it showed.
+
+## 417. What a run or the server adds to a conversation opens no "type with no card" turn (D486)
+
+**Why.** The last security review of D481 (section 412) passed it and left limits about which user-role messages can
+count as the person's. This closes those that need only a note in the server's own record. Each one only narrows what
+opens a turn. No approval, card, screen or seal changes.
+
+**What changed.**
+
+- A resumed run, and a run that carries a signed run, are now read for the user-role messages in their events. No call
+  of such a run is kept, as before. The decision moved from `copilot.ts` into `server/src/passwords/person-turns.ts`.
+- `index.ts` gives the server's own turns a runner that first notes each user-role message it is about to keep
+  (`noting`). That one place covers the turns that go through the turn runner: routines, triggers and responsibilities,
+  check-ins and research, tasks, a new channel's hello, deliveries, group turns, wake-ups, and the turns that carry on
+  after an answer or a decision. A hop's message is not noted and needs no note: its id already opens no turn.
+- The noted messages are keyed by message id alone, so one person's run also protects another's. In the code as it is
+  two people do not share a conversation (each has a thread of their own in a channel), so no case was found where
+  this mattered. The messages that already opened a turn stay keyed by person and message, for the same reason.
+- A tool result that names the user role is noted too. The app's AG-UI client refuses such an event today.
+- A full record writes one `configuration.changed` line (`password_no_card`, `no_card_record_full`) the first time a
+  person is left without turns in a process. It holds no message and no message id.
+- The server's messages have a set of their own, of 50,000, so that routines do not use up the 5,000 of the members'
+  messages. The bound is chosen, not measured.
+
+**Limits that remain.**
+
+- The events of the runs the server starts by itself, and of a remote session's runs, are not read. A user-role message
+  that came that way can count as the person's where a later run of the app ends in it.
+- The notes are in memory, in one process. A restart loses them, and another server does not have them.
+- A conversation brought over from CopilotKit Intelligence holds messages that no note covers.
+- The other limits of section 412 stand.
+
+**Built so far.** All of the above. Verified by tests in `server/tests/passwords-no-card.integration.test.ts` and
+`passwords-person-turns.test.ts`: the server's real request agents and middleware with the member's endpoint stubbed,
+and the real turn runner over the wrapped runner, with the model and the thread platform stubbed. The check-in's,
+task's, delivery's and routine's messages are written in the test in the shape their callers use; those callers are not
+run. A check of the source holds the wiring in `index.ts`. **Not verified:** not run live, and no independent review
+of this change yet.
+
+## 418. Delete for good: the audit line reaches the taps, and no hand-off link is written past a deletion (D487)
+
+**D487. Why.** An independent review found two things left in D479 and D484.
+
+1. **The audit line did not reach the audit taps.** `channel.deleted_forever` was written straight into the table, so the trail and the file export taken from it had it, but what listens to the audit store as lines are written (the OpenTelemetry exporter for a SIEM, and Action Recording, which keeps only computer commands) never heard of a deletion for good. It is now written through the audit store, on the deletion's own transaction, as for an approval decision and D480. It is still one line for each use of the action: it names each deleted conversation once, with counts and no text. A tap hears the line before the commit: when the commit then fails, a tap has heard of a deletion that the trail does not hold and that did not happen.
+2. **A hand-off's side work could still be stored after the answer.** A side-thread link written after the links were removed was accepted, and the side thread was then made. Now a link and a deletion take one database lock (`freeduet/hop-threads.ts`). A deletion takes it just before it removes the links and keeps it until the commit. A link takes it shared, and is written only where the asking thread is not forgotten; otherwise it is refused, before any side thread is made. A link written before the deletion takes the lock is seen by the removal and refuses the conversation (D484). When the deletion fails or keeps the conversation, the waiting link is written.
+
+**A refused hand-off ends.** The hop runner does not try it again and queues no notice: the conversation that would get it is gone, and a notice would store words about it again. The audit trail gets `agent.handoff_failed` with the reason, and the finished row is cleared with the other finished hand-offs, after about a day. The person is told nothing on a screen.
+
+**One lock, not one per thread.** A lock on the asking thread's row would miss a thread that has no row yet, such as a conversation where nothing has run. A lock for each thread would have no such gap, but each one takes a place in the database's lock table, which is limited, and one use of the action can delete many conversations. So there is one lock for the installation: while a deletion is at its removal, a hand-off from any conversation waits to start.
+
+**No deadlock.** A link takes the lock first, when it holds nothing else, and then waits for no row, so it cannot be one side of a circle of waits. Deletions also run one at a time, each taking a second lock before anything else. Without it, "delete all the hidden ones" and the deletion of one of them could wait for each other; a test shows this.
+
+**Built so far.** The above (`channels/delete-forever.ts`, `freeduet/hop-threads.ts`, `agents/handoff-runner.ts`). No migration. Tests: `server/tests/delete-forever.integration.test.ts` (on PostgreSQL, with a second connection), `server/tests/agent-handoff-runner.test.ts`, `server/tests/agent-handoff-delivery.test.ts`.
+
+**Limits.**
+
+- Queued work that arrives after the removal statements is not held back by these locks. Its row, with the words it carries, can stay in the queue. A forward hand-off in it is refused when it is taken: no model is asked and no side thread is made.
+- These locks cover hand-off links and deletions. Something else that makes the conversation's thread for the first time while it is being deleted is not held back, and the thread can stay after the answer. Seen at the store on PostgreSQL; not fixed here.
+
+**Not verified.** Not run live. The tests call the link and the thread store directly and do not run a real hand-off during a deletion. The line was heard by a test's tap, not by a real exporter. An independent review is needed (stored data).
+
+## 419. A hand-off permission a person removed stays removed (D488)
+
+**D488. Why.** `seedHubGrants` (`openbot/server/src/freeduet/hub-grants.ts`, D14) runs at every start and writes every hub grant the package wants, under the mark `freeduet-package`. It could not tell a grant that was never written from one a person had removed. So a hand-off permission switched off on a member's page was back after the next start, with nothing said, and with the package's mark, which pre-approves hand-offs along it (D21). `docs/TEAM.md` described the return; it is changed now. A permission a person takes away must not come back by itself.
+
+**Decision.** (1) Removing a Bot-to-Bot grant leaves a row in the new table `removed_handoff_grants` (who holds it, the target, who removed it, when), written in the transaction that deletes the grant. (2) The seed does not write a pair that has a row, and it deletes a grant with the package's mark that stands for such a pair (the start of a build from before this change wrote it, or a second server that was seeding). A grant with any other mark is never deleted by the seed. (3) Granting the pair again deletes the row, in the transaction that writes the grant. The removal of a grant a person had made by hand is recorded too, or removing a restored pair would bring the package's grant back. (4) What the seed removes itself (a member that left the package) is not a person's removal and is not recorded. (5) No new audit line: the store already writes `configuration.changed` with `plugin_revoked` and `plugin_granted` (`plugins/plugin-store/grants.ts`, `revoke` and `grant`), and a start writes nothing, whether it skips a pair or deletes its own row for one.
+
+**Unchanged.** Who may: `DELETE` and `POST /api/plugins/grants` of kind `bot` need a signed-in administrator, as before (`plugins/route-groups/grants.ts`, not edited). A pair a person grants again carries that person's mark, not the package's, so as before this change a hand-off along it is not pre-approved: it meets the approval gate (D21). The restart leaves that row alone.
+
+**What changes for the person.** A switch turned off with this version on a member's page, under the members it can ask for help, stays off after a restart and after a later update. Turning it on brings the permission back. The screen already showed a removed grant as off, so no screen changed. A switch between Iris and a member that was turned off with an older version is on again after the update to this one: the person checks those switches once after updating, and turns them off again.
+
+**Limits.**
+- A hub grant removed with a build from before this change has no record, so it cannot be told from one that was never there. Either a start of that build already wrote it back, or the first start of this build does when the package still names both members, with the package's mark. It is on after the update and stays on until it is switched off again. Nothing reads old audit lines to find such removals.
+- A restored hub pair does not get its pre-approval back: there is no way to give a grant the package's mark again from the app.
+- The record is kept when a member leaves the package, so a removed pair is still removed if the member returns.
+- A build from before this change does not read the table: going back to one writes the removed grants again at its start, and they are on while that build runs. The first start after updating again deletes them (decision 2).
+- The seed runs before its own server takes requests. With a second server on the same database, a removal made while the other one is seeding could be written over: the grant is then on until the next start of either server, which deletes it (decision 2). That set-up has no test of its own.
+- As before, a member a person has hidden is listed on that page only while its grant is on, so restoring it needs the member unhidden first (read in `app/src/lib/agents/handoff-roster.ts`).
+
+**Built so far.** The above: `db/schema/hub-grants.ts`, migration `0094_removed_handoff_grants`, `freeduet/hub-grants.ts` and `plugins/plugin-store/grants.ts`; `removed_by` is listed with the other "who did it" columns for the move from single-user to sign-in (`freeduet/adopt/registry.ts`, and section 2.2 of `docs/design/single-user-to-sign-in.md`). Test `server/tests/freeduet-hub-removal.integration.test.ts` on PostgreSQL: the removal and the restore through the real routes, the seed as at a start, and a `message_bot` call through the coordination tools. Seven of its first eight cases failed before the change. Three cases were added after the independent review: restoring one pair keeps another removal of the same member, a grant with the package's mark beside a removal is deleted at the next start, and a grant with a person's mark beside a removal is not. Each fails with its protection undone.
+
+**Not verified.** Not run live, and no start of the whole server was made with a removed grant. The page was not opened in a browser.
 
 ## 420. reel-study: what the numbers did not check is said in every answer, and the script prints its usage (D489)
 

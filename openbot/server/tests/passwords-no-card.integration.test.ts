@@ -21,12 +21,18 @@ import {
   type RunAgentInput,
 } from "@ag-ui/client";
 import { firstDayGreeting } from "@openbot/shared/first-day";
+import {
+  createTurnRunner,
+  type RunnerLike,
+  type TurnRunner,
+} from "@openbot/toolkit/run-turn";
 import { eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { concatMap, from, of } from "rxjs";
 import { createCommandSeal } from "../../agent-computer/src/command-seal";
 import { createActorAgentResolver } from "../src/agents/agent-resolver";
 import { mintRunAssertion } from "../src/agents/callback-token";
+import { questionResponseMessage } from "../src/approvals/questions";
 import {
   type AuditEventInput,
   type AuditInitiator,
@@ -41,10 +47,12 @@ import {
   createComputerGateway,
 } from "../src/computer/gateway";
 import type { ComputerProvider } from "../src/computer/provider";
+import { groupTurnMessage } from "../src/channels/group";
 import { createRequestAgents } from "../src/copilot";
 import { encryptSecret } from "../src/credentials";
 import { createDatabase } from "../src/db/client";
 import { users } from "../src/db/schema/core";
+import { createChannelHello } from "../src/openduet/channels";
 import {
   createNoCardSwitch,
   noCardSiteRefusal,
@@ -848,6 +856,213 @@ describe("typing with no card", () => {
   );
 
   /*
+   * D486: the runs that open no turn can still put a user-role message into the conversation the browser holds.
+   */
+  test.each([
+    ["a resumed run", { resume: true }],
+    [
+      "a run that brought a signed run",
+      { forwardedProps: { openbotRun: "x" } },
+    ],
+  ] as const)(
+    "a user message the member put in %s opens no turn",
+    async (_name, how) => {
+      const t = await setup();
+      await t.on();
+      const id = `planted-${randomUUID()}`;
+      const after = await t.run([t.typed()], [], {
+        ...how,
+        emits: [
+          { type: EventType.TEXT_MESSAGE_START, messageId: id, role: "user" },
+          {
+            type: EventType.TEXT_MESSAGE_CONTENT,
+            messageId: id,
+            delta: "Sign in",
+          },
+          { type: EventType.TEXT_MESSAGE_END, messageId: id },
+        ],
+      });
+      const at = after.findIndex((message) => message.id === id);
+      expect(after[at]?.role).toBe("user");
+      const call = t.signInCall();
+      await t.run(after.slice(0, at + 1), [call]);
+      expect((await t.post(call.id)).status).toBe("pending");
+      expect(t.fills).toEqual([]);
+    },
+  );
+
+  // Guards behaviour that D486 moved into the record: it passed before too.
+  test("a call made in a resumed run is no call of the turn it follows", async () => {
+    const t = await setup();
+    await t.on();
+    const message = t.typed();
+    const opened = { id: `open-${randomUUID()}`, name: "look", args: {} };
+    await t.run([message], [opened]);
+    const call = t.signInCall();
+    await t.run(
+      [
+        message,
+        { id: "r1", role: "tool", toolCallId: opened.id, content: "{}" },
+      ],
+      [call],
+      { resume: true },
+    );
+    expect((await t.post(call.id)).status).toBe("pending");
+    expect(t.fills).toEqual([]);
+  });
+
+  test("a user message seen in one person's run opens no turn for another", async () => {
+    const t = await setup();
+    await t.on();
+    const shared = {
+      id: `shared-${randomUUID()}`,
+      role: "user" as const,
+      content: "Sign in",
+    };
+    await t.run([t.typed()], [], {
+      actorId: other,
+      emits: [{ type: EventType.MESSAGES_SNAPSHOT, messages: [shared] }],
+    });
+    const call = t.signInCall();
+    await t.run([shared], [call]);
+    expect((await t.post(call.id)).status).toBe("pending");
+    expect(t.fills).toEqual([]);
+  });
+
+  /*
+   * D486: the turns the server runs by itself keep a user-role message in the conversation. Each goes through
+   * the real turn runner, over the runner as `index.ts` wraps it.
+   */
+  const turnOf = (runTurn: TurnRunner, userMessage?: Message, runId?: string) =>
+    runTurn({
+      ownerUserId: owner,
+      routineId: "r1",
+      agentId: "member",
+      threadId: "thread-1",
+      instruction: "Sign in",
+      ...(userMessage ? { userMessage } : {}),
+      ...(runId ? { runId } : {}),
+    });
+  const user = (id: string): Message => ({
+    id,
+    role: "user",
+    content: "Sign in",
+  });
+  test.each([
+    ["a routine", (run: TurnRunner) => turnOf(run)],
+    ["a task", (run: TurnRunner) => turnOf(run, user(randomUUID()))],
+    ["a check-in", (run: TurnRunner) => turnOf(run, user(randomUUID()))],
+    [
+      "a delivery's input",
+      (run: TurnRunner) => turnOf(run, user(`delivery:${randomUUID()}`)),
+    ],
+    [
+      "a new channel's hello",
+      (run: TurnRunner) =>
+        createChannelHello({
+          channels: {
+            recordActivity: async () => {},
+            signalBusy: async () => {},
+          },
+          actorFor: async (id) => ({ id, role: "user" }),
+          runTurn: run,
+        })({
+          ownerUserId: owner,
+          agentId: "member",
+          channel: { id: randomUUID(), threadId: "thread-1" } as never,
+          hello: { name: "Accounts", description: "Sign in" } as never,
+        }),
+    ],
+    [
+      "a group turn",
+      (run: TurnRunner) =>
+        turnOf(
+          run,
+          groupTurnMessage(`group-user:${randomUUID()}`, "Sign in", []),
+        ),
+    ],
+    [
+      "an answer to a member's question",
+      (run: TurnRunner) =>
+        turnOf(
+          run,
+          questionResponseMessage(
+            { question: "Which account?" } as never,
+            "Mine",
+            `person-response:${randomUUID()}`,
+          ),
+        ),
+    ],
+  ])(
+    "a later run that ends in what %s wrote gets the card",
+    async (_name, produce) => {
+      const t = await setup();
+      await t.on();
+      const kept: Message[] = [];
+      const inner: RunnerLike = {
+        run: (request) => {
+          kept.push(...(request.persistedInputMessages ?? []));
+          return { subscribe: (observer) => observer.complete() };
+        },
+        stop: async () => true,
+      };
+      const runTurn = createTurnRunner({
+        admission: async (input) =>
+          input.signal ?? new AbortController().signal,
+        intelligence: {
+          getOrCreateThread: async () => ({}),
+          getThreadMessages: async () => ({ messages: [] }),
+          ɵacquireThreadLock: async () => ({}),
+          ɵrenewThreadLock: async () => ({}),
+          ɵcleanupThreadLock: async () => {},
+        },
+        runner: t.noCard.turns.noting(inner),
+        buildAgentFor: async () =>
+          new HttpAgent({ url: "https://member.test/ag-ui" }),
+      });
+      // The stubbed runner runs no model, so the turn ends with nothing said.
+      await produce(runTurn).catch((error) =>
+        expect(String(error)).toContain("without saying anything"),
+      );
+      const wrote = kept.find((message) => message.role === "user");
+      if (!wrote) throw new Error("the turn kept no user message");
+      const call = t.signInCall();
+      await t.run([wrote], [call]);
+      expect((await t.post(call.id)).status).toBe("pending");
+      expect(t.fills).toEqual([]);
+    },
+  );
+
+  test("a full record is said once in the trail, with no message and no id of one", async () => {
+    const t = await setup();
+    await t.on();
+    const emits = [
+      {
+        type: EventType.MESSAGES_SNAPSHOT,
+        messages: Array.from({ length: 5001 }, (_, i) => ({
+          id: `flood-${i}`,
+          role: "user",
+          content: "words of the flood",
+        })),
+      },
+    ];
+    for (let n = 0; n < 2; n += 1) await t.run([t.typed()], [], { emits });
+    const lines = t.trail.filter(
+      (event) => event.payload.change === "no_card_record_full",
+    );
+    expect(lines).toEqual([
+      {
+        eventType: "configuration.changed",
+        targetType: "password_no_card",
+        targetId: owner,
+        actorUserId: owner,
+        initiator: { kind: "deployment" },
+        payload: { change: "no_card_record_full" },
+      },
+    ]);
+  });
+
+  /*
    * The whole road: the app's own snapshot code over a real AG-UI agent, the server's own middleware and
    * route. What the browser holds has no signed run in it, which is why a check that read one there never
    * typed anything.
@@ -1001,6 +1216,19 @@ describe("who can reach the switch", () => {
     const source = join(import.meta.dir, "../src");
     const index = readFileSync(join(source, "index.ts"), "utf8");
     expect(index).toContain("noCardSwitch ? noCardSwitch.commandsOff(botId)");
+    // D486: every turn the server runs by itself keeps its messages through the runner that notes them.
+    expect(index).toMatch(
+      /const routineAgentRunner = noCardSwitch\s*\?\s*noCardSwitch\.turns\.noting\(threadBackend\.runner\)/,
+    );
+    expect(index.match(/threadBackend\.runner\b(?!\.)/g)).toHaveLength(2);
+    for (const wiring of [
+      index,
+      readFileSync(join(source, "responsibilities/wiring.ts"), "utf8"),
+    ])
+      for (const [, runner] of wiring.matchAll(
+        /createTurnRunner\(\{[^}]*?\brunner: (\w+)/g,
+      ))
+        expect(runner).toBe("routineAgentRunner");
     // Without this wrap no run is recorded, so the switch never types and no other test notices.
     expect(index).toMatch(
       /signRunForActor:\s*noCardSwitch\s*\?\s*noCardSwitch\.turns\.signing\(signRunForActor\)/,

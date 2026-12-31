@@ -11,9 +11,16 @@
  * and brings the answers back, and the handoff depth cap stays at 1 so there are no chains.
  *
  * WRITTEN UNDER ITS OWN MARK. Every row this writes carries `granted_by = freeduet-package`, which no
- * person's id can be. A sync removes only rows with that mark that the package no longer wants (a
- * member taken out of `agents.yaml`), and never a grant somebody made by hand, even one for the same
- * pair: that one keeps the admin's credit and survives the member's removal.
+ * person's id can be. A sync removes only rows with that mark: those the package no longer wants (a
+ * member taken out of `agents.yaml`) and those for a pair a person removed (D488). It never removes a
+ * grant somebody made by hand, even one for the same pair: that one keeps the admin's credit and
+ * survives the member's removal.
+ *
+ * WHAT A PERSON TOOK AWAY STAYS AWAY (D488). Removing a hand-off permission leaves a row in
+ * `removed_handoff_grants`, and the seed does not write that pair while the row is there; a row
+ * under the package's mark that stands for such a pair (an older build wrote it) is deleted. Granting
+ * the pair again removes the row. Without it, the next start wrote a removed hub grant back, under
+ * the package's mark and so pre-approved.
  *
  * The mark is also what makes a hand-off along these grants pre-approved (`hub-handoffs.ts`, D21): a
  * grant an admin made by hand does not carry it, so it keeps the approval gate's behaviour.
@@ -21,7 +28,7 @@
 import { and, eq } from "drizzle-orm";
 import { HANDOFF_GRANT } from "../agents/handoff";
 import type { Database } from "../db/client";
-import { pluginGrants } from "../db/schema";
+import { pluginGrants, removedHandoffGrants } from "../db/schema";
 import type { TenantPackage } from "../tenant-package";
 import { markFreeDuetPackage } from "./coordination";
 
@@ -63,11 +70,47 @@ export function hubGrants(tenantPackage: TeamPackage): HubGrant[] {
 
 const key = (grant: HubGrant) => `${grant.agentId}\u0000${grant.ref}`;
 
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/**
+ * Records that a person took this hand-off permission away. Called by the plugin store's `revoke`,
+ * in the transaction that deletes the grant, so there is never one without the other.
+ */
+export async function rememberRemovedHandoff(
+  transaction: Transaction,
+  grant: HubGrant,
+  by: string,
+): Promise<void> {
+  await transaction
+    .insert(removedHandoffGrants)
+    .values({ agentId: grant.agentId, ref: grant.ref, removedBy: by })
+    .onConflictDoUpdate({
+      target: [removedHandoffGrants.agentId, removedHandoffGrants.ref],
+      set: { removedBy: by, removedAt: new Date() },
+    });
+}
+
+/** Forgets the removal, because a person granted the pair again. Called by the store's `grant`. */
+export async function forgetRemovedHandoff(
+  transaction: Transaction,
+  grant: HubGrant,
+): Promise<void> {
+  await transaction
+    .delete(removedHandoffGrants)
+    .where(
+      and(
+        eq(removedHandoffGrants.agentId, grant.agentId),
+        eq(removedHandoffGrants.ref, grant.ref),
+      ),
+    );
+}
+
 /**
  * Brings the hub grants in line with the package, in one transaction.
  *
  * Run after `synchronizeTenantPackage`, so every member it names has its agent row. Idempotent: a
- * second run with the same package changes nothing.
+ * second run with the same package changes nothing. A pair a person removed is not written, and a row
+ * of ours that stands for such a pair is deleted. A row with another mark is never touched.
  */
 export async function seedHubGrants(
   database: Database,
@@ -85,7 +128,21 @@ export async function seedHubGrants(
           eq(pluginGrants.grantedBy, FREEDUET_GRANT),
         ),
       );
-    const stale = ours.filter((grant) => !wantedKeys.has(key(grant)));
+    const removed = new Set(
+      (
+        await transaction
+          .select({
+            agentId: removedHandoffGrants.agentId,
+            ref: removedHandoffGrants.ref,
+          })
+          .from(removedHandoffGrants)
+      ).map(key),
+    );
+    // Our own rows that go: a pair the package no longer wants, and one a person removed that stands
+    // again under our mark (a build from before D488 wrote it, or another server that was seeding).
+    const stale = ours.filter(
+      (grant) => !wantedKeys.has(key(grant)) || removed.has(key(grant)),
+    );
     for (const grant of stale) {
       await transaction
         .delete(pluginGrants)
@@ -98,13 +155,14 @@ export async function seedHubGrants(
           ),
         );
     }
+    const missing = wanted.filter((grant) => !removed.has(key(grant)));
     const added =
-      wanted.length === 0
+      missing.length === 0
         ? []
         : await transaction
             .insert(pluginGrants)
             .values(
-              wanted.map((grant) => ({
+              missing.map((grant) => ({
                 kind: HANDOFF_GRANT,
                 ref: grant.ref,
                 agentId: grant.agentId,
