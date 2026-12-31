@@ -8772,3 +8772,15 @@ No approval rule, limit or card changed. The case `cam-12` is unchanged.
 **Built so far.** The two points above. Tests: `server/tests/freeduet-package.test.ts` (the two new sentences of the skill) and `agent-computer/tests/reel-study.test.ts` (eight wrong command lines print the usage on the error stream, nothing on the output, and exit with 2). Both fail on the code before this change.
 
 **Run live.** On 31 December 2026, on main fbb0649d and a computer made from the rebuilt image, `cam-12` passed: Cam ran the script with no card, measured his stand-in (2 cuts, at 5 and 12 seconds), gave the table from the script's output and said what the numbers cannot tell (one run). **Not verified.** A reference reel that a person gives, and Mark with the same skill.
+
+## 421. Automatic backups, and a restore that was tried (D490)
+
+**D490. Why.** D92 asked for automatic backups on a visible schedule, kept on the person's computer, and a restore written and tried from an empty machine; D199 asked for a copy on a second disk too. Until now only the update copied the data first, and going back was part of the update.
+
+**Now.** `openbot/scripts/backup.sh` makes a backup while FreeDuet runs: the database, `.env`, the database user's password hash, and the engine settings read by name (`engines.yaml`, the spend ledger, the keys typed on the Engines page). The copy is checked before older ones are deleted; the newest 7 are kept. `--also <folder>` puts a second copy elsewhere (D199). `openbot/scripts/restore.sh` checks a backup and brings it back; over data it needs `--replace` and a typed word, and saves what is there first. `openbot/scripts/install-backup.sh` turns on a daily systemd timer, which nothing else turns on. No CLI login folder and no store of sign-ins is opened; a line of `.env` with a Claude plan token, as the design document defines it, is left out of the copies. Before it writes, a restore says what comes back (engine settings and keys, permissions, routines and queued or approved work), and it refuses a backup of a newer version unless `--from-newer-version` is given. The design, the file list and the restore steps are in [design/backups.md](design/backups.md).
+
+**Limits.** Version 1 is for Linux and WSL 2. The members' files and browser profiles, the other data of agent-freeduet (lessons, notes, checkpoints, the masking, plan cap and learning switches) and voice models are not copied. A backup is not encrypted, and on a Windows drive under WSL 2 Windows accounts read it by the drive's permissions. A restore brings old permissions, routines and queued work back with the database; FreeDuet does not yet pause them.
+
+**Built so far.** The three scripts, `openbot/scripts/backup.test.ts` (fake Docker), and the CI job `backup and restore trial`, which restores into a real PostgreSQL after every volume was removed.
+
+**Not verified.** Not run live. Not run on a second disk. The timer was not run by a real systemd. A restore on a second physical machine was not tried. An independent review is needed (stored data and secrets).

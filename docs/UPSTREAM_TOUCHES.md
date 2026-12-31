@@ -1313,3 +1313,8 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/server/tests/agent-handoff-runner.test.ts`, `openbot/server/tests/agent-handoff-delivery.test.ts` | D487: one case each, the hop ends with no notice, and a refused link takes no lock | Guards D487 | D487 | No |
 | `openbot/server/src/plugins/plugin-store/grants.ts` | D488: `grant` and `revoke` run in a transaction; for kind `bot`, `revoke` records the removal and `grant` forgets it | A start wrote a removed hub grant back | D488 | No |
 | `openbot/server/src/db/schema/index.ts`, `openbot/server/drizzle.config.ts`, `openbot/server/drizzle/0094_removed_handoff_grants.sql` and its snapshot and journal | D488: one line each for the new schema file `db/schema/hub-grants.ts`, and the table `removed_handoff_grants` | The removal has to outlive a restart | D488 | No |
+| `openbot/scripts/backup.sh` | D490: new file, one backup of the database, `.env` and the engine settings | Backups and a tried restore (D92, D199) | D490 | No |
+| `openbot/scripts/restore.sh` | D490: new file, the person's restore command | Backups and a tried restore (D92, D199) | D490 | No |
+| `openbot/scripts/install-backup.sh` | D490: new file, the daily systemd timer | Backups and a tried restore (D92, D199) | D490 | No |
+| `openbot/scripts/backup.test.ts` | D490: new file, their tests | Backups and a tried restore (D92, D199) | D490 | No |
+| `.github/workflows/ci.yml` | D490: new job `backup and restore trial`, added to `verify` | Backups and a tried restore (D92, D199) | D490 | No |
