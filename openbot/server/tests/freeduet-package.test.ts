@@ -2175,11 +2175,11 @@ describe("Office files: Penny's spreadsheets and Wren's Word documents", () => {
     );
     expect(wrapper).toContain('exec /opt/office/bin/python "$@"');
     expect(dockerfile).toContain("reportlab/fonts/DarkGarden*' -delete");
-    // The first apt-get line is the one it was. LibreOffice (D61) has an apt line of its own: the three
+    // The first apt-get line, without the distribution's ffmpeg (D478 builds its own). LibreOffice (D61) has an apt line of its own: the three
     // cores and two fonts, no recommended packages, no Java; nothing else of the office stack (no Tesseract,
     // no poppler, no pypdfium2).
     expect(dockerfile).toContain(
-      "ca-certificates curl unzip xz-utils \\\n      ffmpeg git python3 python3-venv \\",
+      "ca-certificates curl unzip xz-utils \\\n      git python3 python3-venv \\",
     );
     expect(dockerfile).toContain(
       "apt-get install -y --no-install-recommends \\\n      libreoffice-writer libreoffice-calc libreoffice-impress fonts-liberation fonts-dejavu-core \\",

@@ -1197,7 +1197,7 @@ skills:
       title film, an infographic or a motion piece with no footage) and wants the Lemo-Opuscar
       library for it, or says yes when you offer it. First look at what is there: a folder named
       lemo-opuscar in your workspace, then node -v (20 or later), ffmpeg -version (the library wants
-      7 or later, newer than the package in your computer), python3 --version (3.11 or later, with
+      7 or later), python3 --version (3.11 or later, with
       venv) and git --version. Report what is missing and stop: install nothing until the person
       agrees, and show the commands first. Say what it costs: its own setup downloads a headless
       browser and Node and Python packages (several hundred megabytes, more with its optional voice

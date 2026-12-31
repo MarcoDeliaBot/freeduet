@@ -3158,7 +3158,7 @@ Ported by hand, as D150 says: upstream commits `c0fa0f78` (PR #904, "treat refun
 **Reach.** "refund" is matched anywhere in the action's words (name, target and arguments), so a note or an email body that mentions a refund policy now hands off too, as upstream does: one more card, and plain Full access still lifts it. "Archive" counts as the first action verb found in the tool's name, so a name such as `zip_archive_download` asks, because `archive` is found before `download`. The 32 expectations of the new test file are the count `bun test` reports (8 tests).
 
 **Not ported, and why.**
-- The plugin-store wiring of the destructive mark (`ApprovalCandidate.destructive` in `approvals/types.ts`, and two spreads in `plugins/plugin-store/calls.ts` that read `advertised[0]?.destructive`). It is outside this pull request's files. Until a follow-up adds it, nothing sets the mark in production: only the archive rule and the refund word are live, and the destructive rule is built and tested at the gate but not run live. The mark is typed here as `DestructiveMarkable`.
+- The plugin-store wiring of the destructive mark (`ApprovalCandidate.destructive` in `approvals/types.ts`, and two spreads in `plugins/plugin-store/calls.ts` that read `advertised[0]?.destructive`). It is outside this pull request's files. Until a follow-up adds it, nothing sets the mark in production: only the archive rule and the refund word are live, and the destructive rule is built and tested at the gate but not run live. The mark is typed here as `DestructiveMarkable`. Section 363 (D432) wired it: the mark is now `ApprovalCandidate.destructive`, set by the plugin store (Arcade excepted).
 - Upstream's delete words (delete, trash, destroy, erase, purge, wipe, discard, remove as a first verb) as an always-ask rule: FreeDuet has no such rule today (a delete under a saved allow rule or Full access still runs), so "archive counts like delete" is implemented as "archive asks", not as a change to deletes. Whether deletes should always ask too is a decision for the maintainer.
 - Italian and other-language words for a refund ("rimborso"): the other-language lists already read Japanese 払い戻し; Italian was not added (it would be a separate list change).
 - The card text is English only, a constant like `PROGRAMS_REASON`, not yet in the per-language catalogue.
@@ -7244,6 +7244,28 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 
 **Not verified.** No image was built and nothing was run live. The new sentence a member reads and Cam's clause have **not been run live**: no eval case has an element that never gets ready; run `cam-1` to `cam-10`.
 
+## 363. A tool its app marks destructive asks in production (D432)
+
+**What was wrong.** Section 153 built the rule at the gate and left it unwired: nothing set the mark, so a tool its app marks destructive ran with no card under a saved "Always allow", under Full access and in a routine switched to act without asking (D408).
+
+**The change.** `ApprovalCandidate.destructive` (`approvals/types.ts`; `DestructiveMarkable` is gone) is set by `callTool` in `plugins/plugin-store/calls.ts` from the stored tool record (`mcp_tools.destructive`, written when the app listed the tool). It is never read from the model or the arguments, and is not part of the digest. The gate's rule is unchanged: the answer is an `ask` that can only be allowed once, a hand-off still comes first, and a read is not asked about.
+
+**Candidate builders.** A connected app's tool reaches the gate from one place, `callTool`: the person's live turn, a routine, a trigger, a hand-off, the signed callback door (`app.ts`), the grants route, the memory's reads, the OpenDuet wiring and brief, and the carrying out of an approved action (`approvals/execute.ts`) all go through it. It carries the mark. The other builders are not connected apps and have no stored mark: the computer gateway, host access, programs, the hand-off tool (`bot/...`), and the private-share re-check in `approvals/execute.ts`. Calls that go to a transport without the gate (the memory's automatic reads, the check of a new connection) already skip a tool marked destructive; a standing mail rule calls FreeDuet's own Gmail connectors, which set no mark.
+
+**Arcade is left out, on purpose.** `plugins/arcade.ts` `classify` stores `{ write, destructive: true }` for an action whose metadata is missing, empty or unreadable, so in that column "the app marked it" and "the app said nothing" look the same. Read as it is, every unannotated Arcade write (and every action of a toolkit that annotates none) would ask every time, over "Always allow" and Full access. So the mark is not read on an Arcade row, which behaves as before. The cost: an Arcade action that the app itself marks destructive does not get this card yet. Closing that needs the listing to record a stated mark apart from an assumed one (a column, or a changed listing and a Refresh of every Arcade app). Open, for the maintainer.
+
+**A send that meets two cards (found by the review).** A tool whose name reads as a send (`delete_message`: `plugins/share-target.ts`) meets the private-share card first and the gate's card second. The share check spends its "Allow once" permit when it lets the call through, and carrying out the gate's approval called `callTool` again, which asked the share check again: the permit was spent, so the call was refused as "Not sent again" and nothing was sent. With no `text` or `body` the refusal was "The approved action has changed": the share check compares the arguments as text, and the stored copy gives the keys back in another order. **This is older than D432**: on main the same happens whenever the gate asks after a share card (a team or personal "ask" rule, "ask before making changes"); D432 made it reachable for every marked send. The fix: `callTool` does not ask the share check again while it carries out an action the person allowed on the gate's card (`carryingOutApproved`, `approvals/service.ts`: the re-check, which sends nothing, or the execution of exactly the approved digest). That card is only opened after the share check let that very call through. A call that differs in any part is asked both questions as before; the permit is still spent at the check, so two calls at once get one permit, and the other is asked on a share card of its own, or is refused as already used, depending on when it reads the records. A decline on the second card sends nothing and the permit stays spent: once the person speaks, the share card asks again. Until then the same call is refused with the share check's sentence, which says the permission "was already used to send it", though nothing was sent (older too, not changed here). `server/tests/destructive-mark-private-share.integration.test.ts`, 15 cases through the real share check, `service.resume` and the executor: without the fix 8 fail, with it all pass; on main, where 10 of the 15 fail, three of the four "ask rule" cases fail the same way.
+
+**What the other sources record.** An MCP server: only `destructiveHint: true` (an omitted hint is not a mark, although the MCP specification's default is `true`). Composio: only the `destructiveHint` label. FreeDuet's own connectors (Gmail, Calendar, Drive over their APIs, Routines, Settings) set no mark, so nothing changes for them, the person's typed request (D27) included.
+
+**Effect on an installation.** Rows already listed from an MCP server or Composio hold the mark, so it applies at upgrade with no Refresh. A marked tool that ran unasked now shows a card each time; a routine that reaches one waits for the person. Under plain Full access, a marked tool whose words are those of a payment changes from running to a hand-off (the person does it): a card every time means Full access is not looked at, so the payments requirement it lifts stands. How many real tools are marked was not counted: no vendor was asked.
+
+**Limits.** The mark is read from the dialled row's stored listing. A duplicate brokered row with an older listing, and a granted tool that the app has since withdrawn from its listing, have no mark, and behave as before.
+
+**Tests.** `server/tests/destructive-mark-plugin-store.integration.test.ts`, through the real plugin store and gate: 15 cases. Without the change 7 fail (Always allow, Full access, Full access without payments, allow once, the D408 routine, no conversation, the payment under plain Full access) and 8 pass, which guard what is unchanged (an unmarked write and a read, the D408 routine on an unmarked write, a payment handed to the person, Arcade under the three settings).
+
+**Built so far / not verified.** Built and tested as above; not run live against any app. The card's sentence is English only, as section 153 says. Needs an independent security review.
+
 ## 364. Cam checks a video that code draws: text, first frame, sound (D433)
 
 **Decision (D433).** The maintainer said yes on 23 December 2026 to three ideas for Cam (`docs/ROADMAP.md`, "Three ideas for Cam from a public video skill"); a fourth rule was added with them: the first frame already moves, with no still opening card, for Cam and for Mark when he writes a video brief. Our own text and code: nothing is copied from the public skill that gave the idea, so `NOTICE.md` has no new line. No new package, service or network access.
@@ -7289,6 +7311,61 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 **Limits.** A member run as a built-in Bot (`FREEDUET_ROUTER=off`) does not get `WORK_RULES`, only the sentences in the prompts. Nothing enforces any of the six: they are words a model reads, not a gate. No approval changes.
 
 **Not verified.** Nothing was run live, and the new texts have **not been run live**: run `penny-8`, `iris-65`, `ada-9`, `jules-10`, then `iris-31`, `iris-32`, `iris-64` and `--member freeduet`, and `--member webdev` and `--member gamedev`. No eval case covers rules 4 and 5.
+
+## 368. The approval answers carry only named fields, and a hand-off asks its share question first (D437)
+
+Two older defects found by the second review of section 363's work; both are also on main.
+
+**1. An answer gave a short secret away.** `publicApproval` (`approvals/service.ts`) spread the stored record, so `GET /api/approvals` sent `actionDigest` beside the masked arguments. Every other input of that hash is in the same answer, so a masked four-digit value could be found in 10,000 tries. The share check's arguments also held `contentDigest`, a hash of the text before masking, with the same effect.
+
+- The inbox now names each field it sends: `id`, `status`, `decision`, `createdAt`, `decidedAt`, `completedAt`, `result` (the error only) and `action`. `ownerUserId`, `runId`, the digest and `consumedAt` are gone. `scope`, `details`, the policy's reason and the error are masked as `args` and `target` are.
+- `shownArgs` (`approvals/types.ts`) is what every answer draws arguments with: `approvalPreview`, without the share check's `contentDigest`.
+- **A task's report was worse:** `GET /api/openduet/tasks/:id/report` sent the arguments and target of each decision **unmasked**. It now masks them (`openduet/task-report.ts`).
+- The card sent to a chat channel used the masked arguments, and now leaves out `contentDigest` too (`delivery/opentag-agent.ts`).
+- Looked at and unchanged: the decision route answers `id` and `status`; activity and the task list read no arguments; the audit rows for a policy verdict, a person's decision and a denial hold no arguments and no action digest. The app, the mobile screen and the team eval runner read none of the removed fields, so none of them changed.
+- **Limit.** Masking is by the key's name and by a few patterns in text (`approvalPreview`). A secret it does not recognise is shown as before, to the person who owns the request. The `scope` of a saved rule is not masked.
+
+**2. A hand-off that needed two answers was never sent.** `agents/handoff-tool.ts` asked the gate first and the share check second. Both requests are stored under the run and tool call, so after the person allowed the gate's card the share check could not open its own: "The approved action has changed", nothing sent, no card left.
+
+- The order is now the share check, then the gate, as in `callTool`.
+- `callTool`'s way of not asking the share again (`carryingOutApproved`, section 363) is not enough here. A connector's share question is read from the call's own arguments, which the action's digest covers. A hand-off's reader is resolved from the roster, which it does not cover: a Bot can have become another person's between the card and the answer, and a card opened before this change was never preceded by the share question. So the gate's request records which share question had been answered (`shareAnswered`: a hash of the reader and the text, never sent in an answer), and the share check is skipped on execution only when the same question holds now (`shareAnsweredBeforeCard`). Otherwise it is asked, finds the card's place taken, and nothing is sent, as before.
+- The desk resolves the target's name again when it sends, after the check and the gate. The reader that was checked goes with the send (`reader`, `agents/handoff.ts`), and a name that now means a Bot somebody else reads is refused (`reader_changed`), with a card or without one.
+- Nothing is asked less: the share question for another person's Bot comes first, and a changed reader, a changed brief or a second identical hand-off is asked again or refused. A no on the second card sends nothing; once the person speaks, the share card asks again.
+- As in section 363: a standing "Always allow" for the share that is revoked while the gate's card waits is not looked at again when that card is allowed; and a repeat before the person speaks is refused with the share check's "already used" sentence, although after a no nothing was sent.
+
+**Tests.** `server/tests/handoff-share-and-gate.integration.test.ts` (14 cases, real coordination tool, share check, `service.resume`, executor and, for five of them, the real desk): without the change 9 fail. `server/tests/approvals-public-answers.integration.test.ts` (3 cases: the inbox route, a task's report, the chat card): without the change 3 fail.
+
+**Built so far / not verified.** Built and tested as above; nothing was run live, and the app was not opened against the smaller answer (its type already named only the fields kept). Needs an independent security review.
+## 369. Making something public asks every time (D438)
+
+**What was wrong.** The security-settings words know the phrase "make public", not the structure of a call. `composio/GITHUB_UPDATE_REPOSITORY_SETTINGS` with `{visibility: "public"}` or `{private: false}` was `allow` under both Full access settings and under a saved "Always allow". Nothing later stopped it, checked through the real plugin store: the destructive mark applies only where the app marks the tool, and the private-share check asks only for names that read as a send. Making something public is hard to undo.
+
+**The change.** `publicAskReason` (`approvals/policy.ts`) reads the argument names and values and the tool's own name. A match takes the always-ask path of D206 (`alwaysAsk`, `source: "always_ask"`): one card each time, under both Full access settings, a saved "Always allow" and a D408 routine, with "Always allow" not offered. The card's sentence says what becomes public and by which argument (English only, as D206's). It is not a hand-off: the member can do it once the person says yes, because FreeDuet advises and does not forbid. A hand-off still comes first, and a reason the server already holds (D35, a deletion) is kept. Everything that was a hand-off before, "make public" words included, still is. Names are compared in lower case without separators; arguments are read at any depth up to 8.
+
+- Yes (true, 1, "yes") under `public`, `is_public`, `make_public`, `public_access`, `allow_public_access`, `publicly_accessible`, `is_publicly_accessible`, `publicly_visible`, `public_sharing`, `share_publicly`, `public_read`, `anyone_with_link`, `anyone_can_view`, `allow_unauthenticated`, `link_sharing_enabled`, `public_sharing_enabled`, `public_access_enabled`.
+- No (false, 0, "no") under `private`, `is_private`, `repo_private`, `repository_private`, `block_public_acls`, `ignore_public_acls`, `block_public_policy`, `restrict_public_buckets`, `block_public_access`.
+- A name ending in `visibility`, `privacy`, `privacy status`, `privacy level`, `privacy setting` or `audience`, or one of `access`, `access_level`, `access_type`, `general_access`, `link_access`, `link_sharing`, `link_scope`, `sharing`, `sharing_access`, `sharing_scope`, `share_access`, `acl`, `canned_acl`, `predefined_acl`, `public_access`, `permission(s)`, with the value public, public read, read-write or read-only, public to everyone, public on the web, anyone (with the link, can view), anonymous, everyone, world (readable), unlisted, anybody, all users or all authenticated users; also wrapped as `{value: ...}` or `{type: ...}`, and under a privacy name as `{view: ...}`. `public_access` also takes `blob` and `container`.
+- Fewer values count where a word says other things too: `scope` takes only anyone, anonymous and all (authenticated) users; `permission(s)` those and public. On a tool whose name has `share`, `sharing`, `link`, `visibility` or `privacy`, `scope` also takes public and everyone. So "delete for everyone" and a database's `public` schema show no card.
+- `entity`, `grantee`, `member(s)` or `principal` of all users; `type: "anyone"` (a drive permission), and the same with "anybody".
+- On a tool whose name holds `acl`: a scope of type `default` (a calendar's public rule).
+- A tool name that opens something: `make ... public`, `make ... public link`, `set|toggle ... public`, `create|generate|enable|allow ... public|anyone|anonymous ... link|url|access|sharing`, `share ... publicly`, `publish ... to web`.
+- Not read: filters (`filter(s)`, `where`, `criteria`, `search`, `filter_*`) and what was there before (`previous`, `old`, `before`, `previous_*`, `old_*`).
+
+Free text is never read. A read, a hand-off to a colleague and the member's own computer are skipped.
+
+**The card.** It says the thing becomes public and by which argument. When the tool's name deletes, removes, revokes, disables, unshares, unpublishes or toggles, or only the name matched and an argument closes, it says only "This changes who can see ...": refusing a card that wrongly said "makes public" would leave the thing public. A channel or conversation is not called visible to anyone. The thing is named only when the call holds one id-like value (no spaces, since it comes from the model) under a repository, name, resource, file, calendar, page, bucket, path or id argument.
+
+**Publishing is not a visibility setting.** A tool whose name publishes something new (create, post, publish, upload, schedule, reply or submit, with post, tweet, toot, video, reel, story, photo or article), speaks of no change and no access (update, edit, set, make, permission, sharing, setting, acl, access, link, privacy, visibility, repository), names no container (album, library, room, folder, collection, list, template, showcase, playlist, channel) and no existing item (a top-level `id` or `ids`; anywhere, `video_id(s)`, `video_urn` and the same for post, photo, reel, story, article, tweet, status, file and draft, `media_id`, or such an object holding an `id` or `urn`) has its audience arguments (`visibility`, `privacy...`, `audience`) left alone. `media_ids` are the attachments of a new post and do not count. A link, an access list, a person given access, `type: anyone` and a public flag still ask. Checked with argument shapes written from memory: LinkedIn post and article share, X post, Mastodon status, YouTube upload, TikTok publish, Instagram and Facebook post, Reddit post, a scheduled post.
+
+**Effect on an installation.** A call above that ran (under Full access, "Always allow", a routine or nothing at all) now shows a card. A `private: false` sent as a default when something is created (a repository, a chat channel) asks too. Because Full access is not looked at for these, three cases can still end as a hand-off under it, as for a marked tool (section 363): words of a payment in the call, the person's own rule that hands the tool off, and a reviewer (auto-review on) that names a safety category or answers hand-off, which a live one may well do for this kind of change. The reviewed write tools of the shipped connectors (56 entries): none changes; the arguments of Gmail, Routines and Settings hold no matched name. Notion's arguments are Notion's and were not read.
+
+A remote session (a phone channel) can answer this card with "Allow once" unless the tool's name or target is on the list `remote-answer.ts` keeps for the computer, as with D206's cards. Open, for the maintainer.
+
+**Tests.** `server/tests/approvals-public-exposure.test.ts` (the gate's decision) and `server/tests/public-exposure-plugin-store.integration.test.ts` (the real plugin store and gate). The first compares every case with the base branch's answers, recorded from its `decideAction` in `tests/support/public-exposure-base.json`, under each setting, with no reviewer, each reviewer answer and two reviewer failures. Without the change 56 of the first version's 94 cases failed; without the fixes of the first independent review 42 of 111 cases of the first file failed, and without those of the second 21 of 139; with them all pass.
+
+**Built so far / not verified.** Built and tested as above; not run against any app. Needs an independent security review.
+
+**Limits.** The check knows names and values, so much can still pass. Examples: an opaque `role` or `level` number; a JSON string inside one argument; another word for open (`access: "open"`, `status: "publish"`, `published: true`, `scope: "public"` or `"everyone"` where it really opens and the tool's name does not speak of sharing); a new argument or tool name; a filter-like key that is really the change; an item that exists, named some other way (an `asset_id`, a `media_ids` or `media: {id}`, a URL), or a container with another noun, on a tool named as publishing; a browser click whose label does not say it; a command. Removing public access still shows a card when a value names the public. It can also ask where nothing becomes public (a record's `public` field, an audience of a message, a new post that replies to another by `post_id` or `tweet_id`, a sharing tool whose `scope: "everyone"` means something else).
 
 ## 370. A clear diagram as one file, for Ada, Vera and Sofia (D439)
 
@@ -8191,6 +8268,59 @@ besides English and Italian were not reviewed by a native reader.
 **Built so far.** The five above; tests in `evals/team/live-handoff.test.ts`.
 
 **Not verified.** Not run live. Cases to run: wren-docx-1, kai-7, cam-10, cam-11, iris-68. Two things to watch in iris-68: when Penny's own words are already shown in the chat, the relay asks Iris not to repeat them, and the grader does not see those words; and an answer that arrived before the runner began to wait would make it wait to the limit.
+
+## 409. A fixed FFmpeg in the member computer (D478)
+
+Decided by the maintainer on 31 December 2026, as recommended: FFmpeg 8.1.2 or newer, pinned with its checksum. It settles "Cam's FFmpeg" of section 360 and the `doctor` warning of section 358.
+
+**D478.** The member computer image builds FFmpeg **8.1.4** from the official source at commit `b591b1fc0f69af869a2462963b96ef8aeeb456b6` (tag `n8.1.4`), and no `libavcodec` of the distribution stays in the image.
+
+**What the sources say (read on 31 December 2026).**
+- The fix for CVE-2026-8461 is the commit "avcodec/magicyuv: reject slice_height misaligned with chroma vshift" (`9516e6900a` on the 8.1 branch). In the official repository it is in the tags `n8.1.2`, `n8.1.3` and `n8.1.4`, and not in `n8.1.1`. JFrog, who reported the flaw, [names 8.1.2 as a fixed release](https://jfrog.com/blog/pixelsmash-critical-ffmpeg-vulnerability-turns-media-files-into-weapons/). 8.1.4 is the newest of the 8.1 series.
+- Ubuntu 24.04 has no fixed package: `apt-get update` gave `7:6.1.1-3ubuntu5` as the newest in `noble`, `noble-updates` and `noble-security`, and [USN-8750-1](https://ubuntu.com/security/notices/USN-8750-1) lists the fix for 22.04 and 20.04 only, through Ubuntu Pro.
+- The pages of ffmpeg.org (security, download) and Ubuntu's page for the CVE itself could not be opened by the session that wrote this.
+
+**Source, not a binary.** The commit is checked with `rev-parse` and the release number with the `RELEASE` file, as for the other pinned sources of this Dockerfile. A build stage compiles it; the image gets what `make install` writes, without headers or compiler. `.git` is removed first, or FFmpeg names itself by the commit.
+
+**What is enabled.** `--disable-autodetect`, so this is the whole list: `--enable-gpl`, shared libraries, pthreads, iconv, zlib, bzip2, lzma, and
+- video: libx264 and libx265 (H.264, the format of every export; H.265), libvpx (VP8, VP9), SVT-AV1 and dav1d (AV1 out and in: FFmpeg has no software AV1 decoder of its own), libwebp;
+- audio: AAC (FFmpeg's own), libopus, libvorbis, libmp3lame;
+- picture and text: libass (`subtitles`, `ass`), FreeType, HarfBuzz, Fontconfig and FriBidi (`drawtext`, right-to-left text), zimg (`zscale`, HDR), vid.stab (the stabilizing script), Snappy (HAP);
+- network: GnuTLS, because the distribution's build could read an `https` address.
+
+The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechaincompress`, `silencedetect`, `scdet`, `select`, `signalstats`, `palettegen`, `tile`, ProRes and the rest) come with FFmpeg.
+
+**Not enabled, although the distribution's build had it.** Hardware encoders and decoders and their filters (NVENC, QSV, VAAPI, Vulkan, OpenCL; the computer has no GPU); libaom, librav1e, OpenJPEG, JPEG XL, Theora, Xvid, Speex, GSM, TwoLAME, Shine, Codec 2; SVG input through librsvg (`rsvg-convert` is the members' tool for that); the filters `rubberband`, `flite`, `frei0r`, `ladspa`, `lv2`, `bs2b`, `sofalizer`; DASH and tracker-music input; the SRT, RIST, SFTP, AMQP and ZeroMQ protocols; the capture devices that need a library (ALSA, PulseAudio, JACK and others). No skill or script that was read names one of them as required.
+
+**Devices that are built.** `--disable-autodetect` does not switch off FFmpeg's own device code. The image's build log lists the inputs `fbdev`, `lavfi`, `oss` and `v4l2`, and the outputs `fbdev`, `oss` and `v4l2`. The build check uses `lavfi`; no skill or script that was read asks for one of the others.
+
+**The browsers' copy.** Playwright's dependencies install the distribution's `libavcodec60` for Firefox and `gstreamer1.0-libav` for WebKit, with the same flaw, and a page can hand either a file. Removing the `ffmpeg` package alone would have left them. They are purged (with `libavformat60` and `libavfilter9`), and an apt preference keeps them and `ffmpeg` out. What follows:
+- Firefox loads the system's `libavcodec`, which is now the 8.1.4 one in `/usr/local/lib`.
+- WebKit loses GStreamer's libav plugin. `gstreamer1.0-plugins-bad` stays, with openh264 (H.264) and faad (AAC). A format that only libav decoded no longer plays in WebKit.
+- Chromium, which the member's own browser is, carries its own FFmpeg and is not touched, and Playwright's recording FFmpeg has the MJPEG and VP8 decoders only.
+
+**The build check** (`image-check/ffmpeg-ready.sh`, run after the image's last `apt-get install`; step 35 of 41 in the build of 31 December 2026): the release of `ffmpeg` and `ffprobe`, no nonfree, the encoders, decoders, muxers, demuxers and filters listed in the script, a one-second H.264 and AAC MP4 read back, measured with `ebur128` and cut at its scene change, and one frame with `subtitles` and `drawtext`. Then: no `libavcodec*.so*` anywhere but in `/usr/local/lib`.
+
+**Other images, not changed.**
+- `whisper`: the flaw would be reachable in kind, because `--convert` gives a browser's upload to `ffmpeg`. Its base (`oven/bun:1.4.3`) is Debian trixie, where [Debian's tracker](https://security-tracker.debian.org/tracker/CVE-2026-8461) lists `7:7.1.5-0+deb13u1` and later as fixed. An image built before that fix has to be rebuilt. The built image was not inspected.
+- `voice`: its base is Debian bookworm, listed as vulnerable. It reads only the reference WAV files its own model wrote, so no outside file reaches the decoder. Left as it is.
+
+**Cost.** Money: none. Build time: the compile took 6 minutes on the 2 cores of the machine that wrote this; the downloads of the build stage come on top. Size: `make install` is 30 MB; apt metadata puts the packages at about 35 MB fewer than before, so the image should be about the same size. No image was measured.
+
+**Limits.**
+- A computer built from an earlier image keeps FFmpeg 6.1 until the image is rebuilt and the computer is recreated.
+- The pin does not move by itself: a later FFmpeg security fix needs a new commit here, where apt would have brought the distribution's.
+- The linked libraries are the distribution's and are not pinned, as before.
+- The purge leaves four libraries of the distribution's FFmpeg 6.1 that apt reports as no longer required: `libavutil58`, `libswresample4`, `libswscale7` and `libpostproc57`. None of them is `libavcodec`. Whether something in the image still loads one was not checked.
+- The apt preference and the build check cover the image as built. An FFmpeg that comes inside something installed later (a Python wheel such as PyAV, OpenCV or imageio-ffmpeg) is covered by neither.
+
+**Built so far.** The Dockerfile, the check, `agent-computer/tests/ffmpeg-build.test.ts`, the pin in `server/tests/freeduet-package.test.ts`, and one sentence of the `film-in-code` skill (the computer's FFmpeg is no longer older than the 7 its library wants).
+
+**Verified** on Ubuntu 24.04 outside an image, with the Dockerfile's `configure` line: it builds; the check script passes on it and refuses the distribution's 6.1.1; the library's `doctor` reports no required capability missing; `probe`, `cut`, `caption`, `fit`, `loudness`, `silence`, `join`, `audio --duck`, `export`, `check` and `scenes` ran (an earlier build, without Snappy); the measurement scripts of `reel-study` and `reel-split` ran; the five sound and motion tests of `video-check` passed.
+
+**Verified in the image** by the `component dockerfiles` job on 31 December 2026 (amd64): the image builds; the purge removes `gstreamer1.0-libav`, `libavcodec60`, `libavfilter9` and `libavformat60`; the build check prints `ffmpeg-ready: 8.1.4`.
+
+**Not verified.** Firefox and WebKit playing H.264 and AAC, the arm64 build, and a member at work are not seen. Nothing was run live.
 
 ## 410. Delete a conversation for good (D479)
 
