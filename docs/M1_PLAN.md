@@ -8428,13 +8428,15 @@ The browser never holds that statement, so it never typed anything.
 - The record is written while the server serves a run. Only the signer of the person's own live chat request
   (`createRequestAgents`, wrapped by `signing`) opens a turn: not a remote session, a routine, a trigger, a
   hand-off, a hop, a server continuation or a run resumed after a decision.
-- A turn opens when a run ends in a message of the person's that opened none before, and that is not a hand-off's, a
-  passed-on answer, dictated or the first-day greeting.
+- A turn opens when a run ends in a user-role message that opened none before, that was not seen in a member's run
+  events, and that is not a hand-off's, a passed-on answer, dictated or the first-day greeting.
 - A later run stays in the turn only if it answers a tool call the turn made and had not seen answered, which is how
   the app's follow-up runs look. A newer message in the conversation replaces the turn.
 - The calls come from the member's event stream. The sign-in request must name a `computer_request_sign_in` call of
-  this person and member for this exact site. A call is used once, within ten minutes of the message.
-- The record is in memory: after a restart, or on another server, the card is shown.
+  this person and member for this exact site. A call is used once, within ten minutes of the message. The
+  conversation that the sign-in request names is stored with the request; the decision to type does not read it.
+- The record is in memory: after a restart, or on another server, it holds no calls and the card is shown (for old
+  messages, see Limits).
 
 This is stricter than Full access, which also accepts a hand-off the server traced to a typed message.
 
@@ -8450,6 +8452,10 @@ for Full access.
 there is no other way their words reach the server, and Full access reads the same messages. The copy of the
 conversation that travels with other requests is not read. A session of the person's that sends an invented message
 is trusted as the person, as everywhere.
+
+The browser's copy also holds what a member's run added. So the server keeps the id of each user-role message it sees
+in the events of a run it watches, and none of them opens a turn. It keeps 5,000 of them, for everyone together, and
+drops none: a person for whom one does not fit gets the card until a restart.
 
 **What the computer does on the tab** (`fillSignInSealed` in `agent-computer/src/sign-in.ts`). Before D481 the
 password stayed in the field if the site kept the page. With no card:
@@ -8487,6 +8493,12 @@ says how to replace the key. The app's sentences say that a use is confirmed unl
   writes to the page later.
 - The address check is a name lookup made before the browser connects.
 - The person's message is the one their browser sent with the run.
+- A user-role message in a conversation was not always typed by the person: the server writes some itself, and some
+  can come from a member's runs that are not watched. Where a later run of the app ends in one of these, it can count
+  as the person's.
+- The server remembers in memory which messages opened a turn (the last 5,000). After a restart, or once an old one
+  has been dropped, an old message can open a turn again if a later run of the app ends in it, as on a retry. What it
+  keeps about a member's messages is also lost at a restart.
 - A site that answers a wrong password without asking for one again is recorded as signed in, as with the card.
 - If it is unknown whether the password reached the site (the computer stopped answering), a later message may try
   again.
@@ -8500,4 +8512,5 @@ the server's real request agents and middleware, with the member's endpoint stub
 app's own snapshot code; the typing in a real Chromium against a local site (with the address check replaced); the
 seal and the screenshot refusal over the computer's HTTP service, now a step of the `computer (real browser)` job; and
 the screen in a DOM. **Not verified:** not run live, so no member's model has made the call through a real engine; no
-real container was reset or sealed; not tried on a real site. It needs an independent review.
+real container was reset or sealed; not tried on a real site. Two independent security reviews were made; the fixes
+the second asked for have not had a review of their own.
