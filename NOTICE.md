@@ -131,13 +131,14 @@ The Dockerfiles below install these packages and programs. Versions are given on
 
 | Image | Package or program | Version | Installed by | License |
 |---|---|---|---|---|
-| `agent-computer` | ca-certificates, curl, unzip, xz-utils | not pinned | `apt-get install`, lines 22-24 | licence in the package's own copyright file |
-| `agent-computer` | ffmpeg | not pinned | `apt-get install`, lines 22-24 | GPL-2.0-or-later: the Ubuntu 24.04 build has `--enable-gpl` (checked on 18 November 2026, see the Local Whisper section) |
-| `agent-computer` | git, python3, python3-venv | not pinned | `apt-get install`, lines 22-24 | licence in the package's own copyright file |
-| `agent-computer` | Node.js and npm | 24.18.1 (image tag, line 9) | copied from the `node` image, line 20 | MIT for Node.js's own code (© Node.js contributors); the components it bundles keep their own licences, listed in Node's LICENSE file |
-| `agent-computer` | Bun | 1.4.3 (image tag and digest, line 10) | copied from the `oven/bun` image, line 21 | to confirm |
-| `agent-computer` | Playwright | 1.62.1 (`PLAYWRIGHT_VERSION`, line 15; locked in `openbot/agent-computer/bun.lock`, line 109) | `bunx --bun "playwright@${PLAYWRIGHT_VERSION}"`, line 26 | Apache-2.0 (the LICENSE file in the npm package) |
-| `agent-computer` | Chromium | not pinned in the Dockerfile | `playwright install --with-deps chromium`, line 26 | to confirm |
+| `agent-computer` | ca-certificates, curl, unzip, xz-utils | not pinned | the first `apt-get install` of the final stage | licence in the package's own copyright file |
+| `agent-computer` | FFmpeg (`ffmpeg`, `ffprobe` and their libraries) | 8.1.4 (`FFMPEG_VERSION`, commit in `FFMPEG_SHA`) | built from the official source in the `ffmpeg-build` stage (D478) | GPL-2.0-or-later: built with `--enable-gpl`, without `--enable-version3` or `--enable-nonfree` (the section "FFmpeg in the member computer" below) |
+| `agent-computer` | the libraries that FFmpeg links | not pinned | the first `apt-get install` of the final stage, from the Ubuntu 24.04 archive | listed in the section "FFmpeg in the member computer" below |
+| `agent-computer` | git, python3, python3-venv | not pinned | the first `apt-get install` of the final stage | licence in the package's own copyright file |
+| `agent-computer` | Node.js and npm | 24.18.1 (image tag) | copied from the `node` image | MIT for Node.js's own code (© Node.js contributors); the components it bundles keep their own licences, listed in Node's LICENSE file |
+| `agent-computer` | Bun | 1.4.3 (image tag and digest) | copied from the `oven/bun` image | to confirm |
+| `agent-computer` | Playwright | 1.62.1 (`PLAYWRIGHT_VERSION`; locked in `openbot/agent-computer/bun.lock`) | `bunx --bun "playwright@${PLAYWRIGHT_VERSION}"` | Apache-2.0 (the LICENSE file in the npm package) |
+| `agent-computer` | Chromium | not pinned in the Dockerfile | `playwright install --with-deps chromium` | to confirm |
 | `agent-computer` | LibreOffice and two fonts | not pinned | the `apt-get install` step for LibreOffice, which also deletes its launcher links from `/usr/bin` (D85) | listed in the LibreOffice section above |
 | `agent-computer` | Python toolkit | pinned in `office-requirements.txt` | the `pip install --require-hashes` step for the office toolkit | listed in the Python section above |
 | all-in-one | ca-certificates, curl, unzip, xz-utils | not pinned | `apt-get install`, lines 34-35 | licence in the package's own copyright file |
@@ -181,7 +182,33 @@ Fetched or built on the person's own computer when they switch `FREEDUET_DICTATI
 
 The `whisper` image is listed in `openbot/.github/published-images.json`. Once an image is published, its FFmpeg (the Debian package, installed with `apt-get` in `openbot/whisper/Dockerfile`) brings GPL obligations that must be stated in this file at that time, if the Debian build is the GPL one (to confirm).
 
-Checked on 18 November 2026 in an `agent-computer` image built from this repository (Ubuntu 24.04 package `ffmpeg` 7:6.1.1-3ubuntu5): `ffmpeg -buildconf` shows `--enable-gpl`, and neither `--enable-nonfree` nor `--enable-version3`. So that FFmpeg is the GPL build (GPL version 2 or later). It is installed as a separate program from the distribution's archive, and it is not copied into or linked with FreeDuet's own code (D61). Its source is the distribution's source package (`apt-get source ffmpeg` on the same release). The `whisper` image installs the package of its own base image, and its build was not checked on that date.
+Until D478 the `agent-computer` image installed the Ubuntu 24.04 package `ffmpeg` 7:6.1.1-3ubuntu5 (checked on 18 November 2026 to be the GPL build). It now builds its own: see "FFmpeg in the member computer". The `whisper` and `voice` images install the `ffmpeg` package of their own base image, and their builds were not checked.
+
+## FFmpeg in the member computer (D478)
+
+The `agent-computer` image builds [FFmpeg](https://ffmpeg.org/) 8.1.4, unmodified, from [its source](https://github.com/FFmpeg/FFmpeg) at commit `b591b1fc0f69af869a2462963b96ef8aeeb456b6` (tag `n8.1.4`). It is a separate program the members run; no FreeDuet code is linked with it (D61). Built with `--enable-gpl`, because libx264, libx265 and vid.stab are GPL, so **these binaries and libraries are GPL version 2 or later**; without `--enable-gpl` FFmpeg's own code is mostly LGPL-2.1-or-later. No `--enable-nonfree`. The image holds `LICENSE.md`, `COPYING.GPLv2` and the source address and commit in `/usr/local/share/doc/ffmpeg/`. Whoever passes a built image on has the GPL's duties, including giving the corresponding source.
+
+The libraries it links are the Ubuntu 24.04 packages, installed and never modified. The licences below were read in each package's copyright file on 31 December 2026:
+
+| Library (package) | Licence | Used for |
+|---|---|---|
+| libx264 (`libx264-164`) | GPL-2.0-or-later | H.264 video |
+| libx265 (`libx265-199`) | GPL-2.0-or-later | H.265 video |
+| vid.stab (`libvidstab1.1`) | GPL-2.0-or-later | stabilizing |
+| libvpx (`libvpx9`) | BSD-3-Clause | VP8 and VP9 video |
+| SVT-AV1 (`libsvtav1enc1d1`) | BSD-3-Clause-Clear and BSD-2-Clause, with the AOM patent licence | AV1 encoding |
+| dav1d (`libdav1d7`) | BSD-2-Clause | AV1 decoding |
+| Opus (`libopus0`), Vorbis (`libvorbis0a`, `libvorbisenc2`) | BSD | audio |
+| LAME (`libmp3lame0`) | LGPL-2.0-or-later | MP3 |
+| libwebp (`libwebp7`, `libwebpmux3`) | BSD-3-Clause | WebP |
+| Snappy (`libsnappy1v5`) | BSD-3-Clause | the HAP codec |
+| libass (`libass9`) | ISC | burned-in subtitles |
+| FreeType (`libfreetype6`) | FreeType Licence or GPL-2.0-or-later | text in the picture |
+| HarfBuzz (`libharfbuzz0b`), Fontconfig (`libfontconfig1`) | MIT-style | text shaping, fonts |
+| FriBidi (`libfribidi0`) | LGPL-2.1-or-later | right-to-left text |
+| zimg (`libzimg2`) | WTFPL-2 | colour conversion (`zscale`) |
+| GnuTLS (`libgnutls30t64`) | LGPL-2.1-or-later | HTTPS |
+| zlib, bzip2, liblzma (`zlib1g`, `libbz2-1.0`, `liblzma5`) | Zlib, BSD-style, public domain | compression |
 
 ## Libraries added to the app for moving an engine by drag and drop (D275)
 
