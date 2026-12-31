@@ -8191,3 +8191,45 @@ besides English and Italian were not reviewed by a native reader.
 **Built so far.** The five above; tests in `evals/team/live-handoff.test.ts`.
 
 **Not verified.** Not run live. Cases to run: wren-docx-1, kai-7, cam-10, cam-11, iris-68. Two things to watch in iris-68: when Penny's own words are already shown in the chat, the relay asks Iris not to repeat them, and the grader does not see those words; and an answer that arrived before the runner began to wait would make it wait to the limit.
+
+## 410. Delete a conversation for good (D479)
+
+**D479. Why.** "Delete conversation" only hides a conversation (`channels.deletedAt`): its words stay in the database. The maintainer decided on 31 December 2026 to add "delete forever", with a confirmation.
+
+**Who and when.** The signed-in person, from their own session, on this computer. There is no tool for it. A remote session is refused (the `conversations` family of `auth/remote-limits.ts`), and so is a single-user server with no install secret, which cannot tell the person from a member's computer (the rule of D62). Every request carries `confirm: true`. The action is in the conversation's menu ("Delete for good…"), and in Settings for the ones already deleted from the list, with their count.
+
+**A shared conversation** is refused whole: any other person's membership, message, thread, file, call, star, phone link, routine, task or page in it. One member's wish never removes another's words. This protects other people, so it has no switch. A conversation that came with a package is refused too.
+
+**Refused, with a plain reason:** something is running in it (a run of the conversation or of a member's side work, a claimed job, a routine or a delivery in progress); an approval card is open, or was allowed in the last hour and may still be acting; a routine posts into it (enabled or not); a standing job that is not finished; a check-in the person switched on; a connected messaging app. FreeDuet stops nothing on its own: the person stops it, then deletes. Hand-offs not yet started and questions still waiting for the person are cancelled with the conversation.
+
+**Every place that holds a conversation's words, and what "delete forever" does.**
+
+| Store | What happens |
+|---|---|
+| `channels` and what cascades from it: memberships, members added, thread mappings, group messages and group threads, attachments with their bytes, saved messages, call transcripts, phone links with their inbox and outbox, task links | Deleted |
+| `freeduet_threads`, `freeduet_thread_runs` (messages, tool arguments and results), run locks, the side threads of hand-offs | Deleted. The thread ids stay in `freeduet_forgotten_threads`, and no thread can be made again under one |
+| `approval_requests` (with their arguments), `sign_in_requests`, `handoff_answers`, `handoff_file_offers` (the rows), `learning_thread_bindings`, `computer_page_frame` | Deleted |
+| `model_usage` | The thread id is emptied; the counts stay |
+| `work_items`: hand-offs, questions, briefs, proactive tasks, deliveries | Deleted |
+| Suggestions made from it, a check-in that is off or the deployment's own | Deleted; a check-in the person switched off stays switched off |
+| Finished standing jobs, their events | Deleted, trigger keys revoked |
+| Past runs of a routine since moved elsewhere | The row stays, without conversation, error or waiting text |
+| Pages, documents and slides in the library; tasks started from the conversation | **Stay**, unlinked from it |
+| agent-freeduet: hand-off checkpoints, team log, local evaluation trace, mistake notes, lessons not in effect and their evidence | Removed (`POST /conversations/forget`) |
+| agent-freeduet: lessons in effect | **Stay** |
+| Personal memory, notes and the note index, learned skills | **Stay** |
+| `audit_events` | **Stays**: it is append-only. See below |
+| Computer command records (`action_records`, when switched on) and computer snapshots | **Stay**: they are not kept by conversation |
+| Files on members' computers (copies of offered files, whiteboard files, work notes), downloads, exports, backups, what was already sent to an AI provider | **Stay**: outside this action |
+| The search of earlier messages (D463, D471), the live mirror and the board state | Nothing to delete: held in memory only |
+
+**The activity log quotes some text.** The brief expected ids and counts only. That holds for the new line, `channel.deleted_forever`, but lines written before by other features quote short pieces: the task of a hand-off (up to 500 characters) and its "done when", web addresses, file names, commands. The log is append-only, so they stay, and the confirmation says so. Whether the log should stop quoting task text is a decision for the maintainer.
+
+**Order.** One transaction for the database, with the audit line inside it. Each thread's run lock is taken first, so no run writes meanwhile. agent-freeduet's files come after. Until it confirms, the ids stay pending: the answer says the files are still there, and the removal is tried again when the count is read, at the next deletion and every ten minutes.
+
+**Side work from before this change.** A side thread written since D479 is linked to the conversation that asked for it (`freeduet_hop_threads`); a hop whose link cannot be written is not run. An older one is found by its approval card, or by matching its first line against the task in the audit trail. When the same task was also given from another conversation the two cannot be told apart: the thread is kept and counted in the answer (`unclear`). One whose audit line was already removed by retention is not found. The confirmation says that older side work may stay.
+
+**Built so far.** The server (`channels/delete-forever.ts` and its routes, migration `0001_freeduet_delete_forever`), agent-freeduet (`forget.py`), the menu item, the dialog and the Settings action, in twelve languages. Tests: `server/tests/delete-forever.integration.test.ts` (a marker is written into a conversation, deleted for good, then searched for in every text and JSON column; the four places it may stay are named), `agent-freeduet/tests/test_forget_d479.py` (the same for its data folder), `app/tests/delete-forever.test.tsx`.
+
+**Not verified.** Not run live, and the dialog was not seen in a browser. With CopilotKit Intelligence on, the routes are not mounted (the threads are not in this database), so the menu item answers with its general failure sentence; this was not tried. An independent review is needed (stored data).
+
