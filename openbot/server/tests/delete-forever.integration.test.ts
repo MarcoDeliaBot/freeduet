@@ -40,8 +40,7 @@ let other = "";
 const owner: AgentActor = { id: "forever-owner", role: "user" };
 const guest: AgentActor = { id: "forever-guest", role: "user" };
 /** The thread lists the server asked agent-freeduet to forget, and whether it says it did. */
-const forgotten: string[][] = [];
-let filesWork = true;
+const agentFiles = { asked: [] as string[][], work: true };
 
 beforeAll(async () => {
   scratch = await createScratchDatabase();
@@ -78,8 +77,8 @@ afterAll(async () => {
 
 const service = () =>
   createDeleteForever(database, async (threads) => {
-    forgotten.push(threads);
-    return filesWork;
+    agentFiles.asked.push(threads);
+    return agentFiles.work;
   });
 
 function appFor(who: AgentActor, options = {}) {
@@ -367,7 +366,7 @@ async function threadsLeft(threads: string[]) {
 async function sweep(marker: string, seeded: Seeded) {
   expect(await whereIs(marker)).toEqual(KEPT);
   expect(await threadsLeft(seeded.threads)).toBe(0);
-  expect(forgotten.flat().sort()).toEqual(
+  expect(agentFiles.asked.flat().sort()).toEqual(
     expect.arrayContaining([...seeded.threads].sort()),
   );
   const [line] = [
@@ -437,14 +436,14 @@ describe("delete for good leaves the words nowhere but where section 410 says", 
   test("files that could not be removed are said, kept on record and tried again", async () => {
     const channel = await channelStore.create(owner, [member]);
     await thread(channel.threadId, member, "x");
-    filesWork = false;
+    agentFiles.work = false;
     const response = await post(owner, `/${channel.id}`);
     expect((await response.json()).filesRemoved).toBe(false);
     expect((await service().status(owner.id)).filesPending).toBe(1);
-    filesWork = true;
-    forgotten.length = 0;
+    agentFiles.work = true;
+    agentFiles.asked.length = 0;
     expect((await service().status(owner.id)).filesPending).toBe(0);
-    expect(forgotten.flat()).toEqual([channel.threadId]);
+    expect(agentFiles.asked.flat()).toEqual([channel.threadId]);
   });
 
   test("a side thread from before D479, as the real runner stored it, is found by its first line", async () => {

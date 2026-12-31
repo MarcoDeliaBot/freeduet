@@ -9,7 +9,6 @@
 
 CREATE TABLE "freeduet_forgotten_threads" (
 	"thread_id" text PRIMARY KEY NOT NULL,
-	"user_id" text NOT NULL,
 	"forgotten_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"files_removed_at" timestamp with time zone
 );

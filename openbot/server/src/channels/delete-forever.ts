@@ -347,8 +347,8 @@ async function erase(
   );
 
   await tx.execute(sql`
-    insert into freeduet_forgotten_threads (thread_id, user_id)
-    select id, ${userId} from ${ids(threads)} as wanted(id)
+    insert into freeduet_forgotten_threads (thread_id)
+    select id from ${ids(threads)} as wanted(id)
     on conflict (thread_id) do nothing
   `);
 
