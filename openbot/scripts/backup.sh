@@ -410,11 +410,14 @@ copy_engines() {
   case "$how" in
     exec|run) ;;
     none) ENGINES_STATE=none; return 0 ;;
-    *) return 0 ;;
+    *) red "  engine settings: the agent-freeduet service is not running"; return 0 ;;
   esac
   for name in $ENGINE_FILES; do paths+=("$DATA_DIR/$name"); done
-  answer="$(in_agent "$how" "$PROBE" "${paths[@]}" </dev/null 2>/dev/null | tr -d '\r')" || return 0
-  [ "$(printf '%s\n' "$answer" | tail -1)" = end ] || return 0
+  answer="$(in_agent "$how" "$PROBE" "${paths[@]}" </dev/null 2>/dev/null | tr -d '\r')" || answer=""
+  if [ "$(printf '%s\n' "$answer" | tail -1)" != end ]; then
+    red "  engine settings: the agent-freeduet service did not answer"
+    return 0
+  fi
   for name in $ENGINE_FILES; do
     if printf '%s\n' "$answer" | grep -Fx "other $DATA_DIR/$name" >/dev/null; then
       red "  engine settings: $name is not a plain file, so it was not read"
@@ -425,6 +428,7 @@ copy_engines() {
     ( umask 077; mkdir -p "$into/keys" ) || return 0
     if ! ( umask 077; in_agent "$how" 'exec cat -- "$1"' "$DATA_DIR/$name" </dev/null > "$into/$name" 2>/dev/null ); then
       rm -f "$into/$name"
+      red "  engine settings: $name could not be read"
       bad=$((bad + 1))
       continue
     fi
@@ -740,7 +744,7 @@ main() {
   green "Backup made and checked: $BACKUP_DIR ($(human_size "$(backup_bytes "$BACKUP_DIR")"))"
   say "It holds all your secrets. Keep it private."
   if [ "$ENGINES_STATE" = not-read ]; then
-    red "Your engine settings could not all be read, so this backup is without some of them. Is the agent-freeduet service running?"
+    red "Your engine settings could not all be read, so this backup is without some of them."
     status=3
   fi
   prune_backups "$parent" "$KEEP" "$BACKUP_DIR"

@@ -1564,7 +1564,9 @@ jobs:
           ls -d "$HOME"/.freeduet/backups/before-restore-*
           seeded | diff "$RUNNER_TEMP/rows.before" -
       - if: failure()
-        run: docker compose logs --tail 100 postgres || true
+        run: |
+          docker compose ps --all || true
+          docker compose logs --tail 100 postgres agent-freeduet || true
       - if: always()
         run: docker compose down --volumes >/dev/null 2>&1 || true
 
