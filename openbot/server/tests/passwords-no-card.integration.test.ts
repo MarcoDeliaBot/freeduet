@@ -922,6 +922,10 @@ describe("who can reach the switch", () => {
     const source = join(import.meta.dir, "../src");
     const index = readFileSync(join(source, "index.ts"), "utf8");
     expect(index).toContain("noCardSwitch ? noCardSwitch.commandsOff(botId)");
+    // Without this wrap no run is recorded, so the switch never types and no other test notices.
+    expect(index).toMatch(
+      /signRunForActor:\s*noCardSwitch\s*\?\s*noCardSwitch\.turns\.signing\(signRunForActor\)/,
+    );
     expect(
       readFileSync(join(source, "computer/headless-tools.ts"), "utf8"),
     ).not.toContain("typeWithNoCard");
