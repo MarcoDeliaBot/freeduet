@@ -6,6 +6,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+- **The reel-study measuring script comes with the member computer (D485).** It is at `/opt/reel-study/reel_measure.py`, so Cam and Mark run it with one short command instead of writing a long script that stops on a card. When no measurement ran, they give no numbers. Needs a rebuilt computer image; built and tested, not run live.
 ### Added
 
 - **Typing with no card ignores more messages that you did not type (D486).** A message with your role that a resumed run of a member puts in the conversation, or that the server writes for a turn of its own, no longer counts as yours until the server restarts. Some cases remain (section 412 of the plan). Built and tested, not run live.
