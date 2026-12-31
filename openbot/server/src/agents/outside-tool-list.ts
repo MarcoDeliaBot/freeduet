@@ -12,6 +12,19 @@ import { servedByFreeDuet } from "../freeduet/outside-text-served";
  */
 export const GRANT_COVERED: unique symbol = Symbol("freeduet.grant-covered");
 
+/**
+ * An outside agent: a Bot at an address that agent-freeduet does not serve. Pause holds its tool calls and it may
+ * have a list. A member (served by agent-freeduet) and a built-in Bot (no address) are neither.
+ */
+export function isOutsideEndpoint(
+  endpoint: string | null | undefined,
+  environment: Record<string, string | undefined> = process.env,
+): boolean {
+  return (
+    Boolean(endpoint) && !servedByFreeDuet(endpoint as string, environment)
+  );
+}
+
 /** The names this Bot is held to, or null when it has no list or is not an outside agent. */
 export function outsideToolList(
   agent: { endpoint: string | null; callbackTools?: readonly string[] | null },

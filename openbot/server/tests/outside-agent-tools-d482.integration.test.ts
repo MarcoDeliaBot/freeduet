@@ -60,6 +60,7 @@ const OWNER = `d482_owner_${suite}`;
 const STRANGER = `d482_stranger_${suite}`;
 const OUTSIDE = `d482_outside_${suite}`;
 const MEMBER = `d482_member_${suite}`;
+const BUILT_IN = `d482_builtin_${suite}`;
 const serverId = `d482mail_${suite}`;
 const grantedRef = `${serverId}/read_mail`;
 const ungrantedRef = `${serverId}/send_mail`;
@@ -198,7 +199,7 @@ const allRows = async (botId: string) =>
     .from(auditEvents)
     .where(sql`${auditEvents.payload}->>'bot' = ${botId}`);
 async function forgetRows() {
-  for (const botId of [OUTSIDE, MEMBER])
+  for (const botId of [OUTSIDE, MEMBER, BUILT_IN])
     for (const row of await allRows(botId)) seen.add(row.id);
 }
 /** The rows about this bot's tool calls written since the last `forgetRows`. */
@@ -320,6 +321,20 @@ beforeAll(async () => {
       visibility: "public",
     });
   }
+  await database.insert(agents).values({
+    id: BUILT_IN,
+    name: BUILT_IN,
+    type: "built_in",
+    configuration: {},
+  });
+  await database.insert(agentProfiles).values({
+    agentId: BUILT_IN,
+    ownerUserId: OWNER,
+    title: "Helper",
+    roleDescription: "Helps.",
+    avatarSeed: BUILT_IN,
+    visibility: "public",
+  });
   outsideKey = await profiles.issueCallbackToken(owner, OUTSIDE);
   await database.insert(mcpServers).values({
     id: serverId,
@@ -344,6 +359,7 @@ beforeEach(async () => {
   await setList(MEMBER, null);
   await lifecycle.resume(OWNER, OUTSIDE);
   await lifecycle.resume(OWNER, MEMBER);
+  await lifecycle.resume(OWNER, BUILT_IN);
   await forgetRows();
 });
 
@@ -355,7 +371,9 @@ afterAll(async () => {
   await database.delete(pluginGrants).where(eq(pluginGrants.ref, grantedRef));
   await database.delete(mcpTools).where(eq(mcpTools.serverId, serverId));
   await database.delete(mcpServers).where(eq(mcpServers.id, serverId));
-  await database.delete(agents).where(inArray(agents.id, [OUTSIDE, MEMBER]));
+  await database
+    .delete(agents)
+    .where(inArray(agents.id, [OUTSIDE, MEMBER, BUILT_IN]));
   await database.delete(users).where(inArray(users.id, [OWNER, STRANGER]));
 });
 
@@ -470,14 +488,44 @@ describe("Pause, at the callback route", () => {
     expect((await call(OUTSIDE, "recall_personal_memory")).isError).toBe(false);
   });
 
-  test("it holds FreeDuet's members too, and the whole-team pause", async () => {
+  test("the whole-team pause holds an outside agent too", async () => {
     await lifecycle.pauseAll(OWNER);
     try {
-      const answer = await call(MEMBER, "recall_personal_memory");
+      const answer = await call(OUTSIDE, "recall_personal_memory");
       expect(answer.text).toContain("paused");
+      expect(await refusals(OUTSIDE)).toEqual(["bot_paused"]);
     } finally {
       await lifecycle.resumeAll(OWNER);
     }
+  });
+
+  for (const which of ["its own pause", "the whole-team pause"] as const) {
+    test(`a member keeps its tools in the person's own run under ${which}, as D227 says`, async () => {
+      if (which === "its own pause") await lifecycle.pause(OWNER, MEMBER);
+      else await lifecycle.pauseAll(OWNER);
+      try {
+        const item = await aMemory();
+        const read = await call(MEMBER, "recall_personal_memory");
+        expect(read.isError).toBe(false);
+        expect(read.text).toContain(item.id);
+
+        const got = await run(MEMBER, {
+          name: "forget_personal_memory",
+          args: { id: item.id },
+        });
+        expect(got.results.join(" ")).not.toContain("paused");
+        expect(await remembered(item.id)).toBe(false);
+        expect(await refusals(MEMBER)).not.toContain("bot_paused");
+      } finally {
+        await lifecycle.resumeAll(OWNER);
+      }
+    });
+  }
+
+  test("a built-in Bot is not held at the callback route", async () => {
+    await lifecycle.pause(OWNER, BUILT_IN);
+    const answer = await call(BUILT_IN, "recall_personal_memory");
+    expect(answer.isError).toBe(false);
   });
 });
 
@@ -544,22 +592,19 @@ describe("in-band", () => {
     expect(member.offered).toContain("recall_personal_memory");
   });
 
-  test.each([OUTSIDE, MEMBER])(
-    "a paused Bot answering the person runs no tool (%s)",
-    async (botId) => {
-      await lifecycle.pause(OWNER, botId);
-      const item = await aMemory();
+  test("a paused outside agent answering the person runs no tool", async () => {
+    await lifecycle.pause(OWNER, OUTSIDE);
+    const item = await aMemory();
 
-      const got = await run(botId, {
-        name: "forget_personal_memory",
-        args: { id: item.id },
-      });
+    const got = await run(OUTSIDE, {
+      name: "forget_personal_memory",
+      args: { id: item.id },
+    });
 
-      expect(await remembered(item.id)).toBe(true);
-      expect(got.results.join(" ")).toContain("paused");
-      expect(await refusals(botId)).toEqual(["bot_paused"]);
-    },
-  );
+    expect(await remembered(item.id)).toBe(true);
+    expect(got.results.join(" ")).toContain("paused");
+    expect(await refusals(OUTSIDE)).toEqual(["bot_paused"]);
+  });
 });
 
 describe("who may set the list", () => {

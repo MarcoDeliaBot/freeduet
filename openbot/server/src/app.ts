@@ -1,4 +1,5 @@
 import { MAX_IMAGE_BYTES } from "@openbot/shared/attachments";
+import { OUTSIDE_TOOL_GROUPS } from "@openbot/shared/outside-tools";
 import type { Hono as HonoApp, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -13,14 +14,15 @@ import {
   sameToken,
 } from "./agents/callback-token";
 import { computerAccessCheck } from "./agents/computer-access";
+import { isBotPaused } from "./agents/lifecycle";
 import {
   type BotLifecycleServices,
   createBotLifecycleRoutes,
 } from "./agents/lifecycle-routes";
-import { isBotPaused } from "./agents/lifecycle";
 import {
   doorToolName,
   isAppToolRef,
+  isOutsideEndpoint,
   outsideToolList,
 } from "./agents/outside-tool-list";
 import { PAUSED_TOOL_REFUSAL, recordToolRefusal } from "./agents/paused-tools";
@@ -69,10 +71,10 @@ import {
   createAttachmentRoutes,
   createChannelAttachmentRoutes,
 } from "./channels/attachments";
-import type { ChannelEventHub } from "./channels/events";
-import { createGroupRoutes, type GroupConversations } from "./channels/group";
 import type { DeleteForever } from "./channels/delete-forever";
 import { createDeleteForeverRoutes } from "./channels/delete-forever-routes";
+import type { ChannelEventHub } from "./channels/events";
+import { createGroupRoutes, type GroupConversations } from "./channels/group";
 import { type ChannelStore, createChannelRoutes } from "./channels/routes";
 import type { ThreadIdentity } from "./channels/thread-identity";
 import { createThreadRoutes } from "./channels/thread-routes";
@@ -104,32 +106,27 @@ import { mountDesktopConnectionFailure } from "./desktop-connection-failure";
 import { createTranscriptionProvider } from "./dictation/provider";
 import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
-import { cleanedAnswer } from "./freeduet/outside-text-served";
-import { OUTSIDE_TOOL_GROUPS } from "@openbot/shared/outside-tools";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
-import { createLearnedSkillRoutes } from "./freeduet/learned-skills/routes";
-import type { LearnedSkills } from "./freeduet/learned-skills/store";
-import { createLearningSettingRoutes } from "./freeduet/mistake-lessons";
-import { createUpdatesRoutes } from "./freeduet/updates-routes";
-import { readTtsSetting } from "./freeduet/tts";
-import { createLocalTtsRoutes } from "./freeduet/tts-routes";
-import { readVoiceSetting } from "./freeduet/voice";
-import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
-import { isHosted } from "./freeduet/deployment";
-import type { EngineChoices } from "./freeduet/engine-choices";
 import { createClaudeSignInRoutes } from "./freeduet/claude-sign-in-routes";
 import { createConnectionsRoutes } from "./freeduet/connections-routes";
+import { isHosted } from "./freeduet/deployment";
+import type { EngineChoices } from "./freeduet/engine-choices";
 import { createEnginesRoutes } from "./freeduet/engines-routes";
-import { createImportPreviewRoutes } from "./freeduet/import/preview-routes";
-import { createTeamFileRoutes } from "./freeduet/team-file-routes";
-import {
-  createHandoffFileRoutes,
-  type HandoffFileStore,
-} from "./freeduet/handoff-files";
 import {
   createHandoffAnswerRoutes,
   type HandoffAnswerStore,
 } from "./freeduet/handoff-answers";
+import {
+  createHandoffFileRoutes,
+  type HandoffFileStore,
+} from "./freeduet/handoff-files";
+import { createImportPreviewRoutes } from "./freeduet/import/preview-routes";
+import { createLearnedSkillRoutes } from "./freeduet/learned-skills/routes";
+import type { LearnedSkills } from "./freeduet/learned-skills/store";
+import { createLearningSettingRoutes } from "./freeduet/mistake-lessons";
+import { createNotebook, type NoteIndex } from "./freeduet/notebook";
+import { createNotebookRoutes } from "./freeduet/notebook-routes";
+import { cleanedAnswer } from "./freeduet/outside-text-served";
 import {
   createSavedMessageRoutes,
   type SavedMessageStore,
@@ -138,12 +135,16 @@ import {
   createTakeBackControlRoutes,
   type TakeBackControlServices,
 } from "./freeduet/take-back-control-routes";
-import { createTeamDashboardRoutes } from "./freeduet/team-dashboard-routes";
 import type { TeamSources } from "./freeduet/team-dashboard";
-import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
+import { createTeamDashboardRoutes } from "./freeduet/team-dashboard-routes";
+import { createTeamFileRoutes } from "./freeduet/team-file-routes";
+import { readTtsSetting } from "./freeduet/tts";
+import { createLocalTtsRoutes } from "./freeduet/tts-routes";
+import { createUpdatesRoutes } from "./freeduet/updates-routes";
+import { readVoiceSetting } from "./freeduet/voice";
+import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
 import { createBoardFiles } from "./freeduet/whiteboard-checkpoint";
-import { createNotebook, type NoteIndex } from "./freeduet/notebook";
-import { createNotebookRoutes } from "./freeduet/notebook-routes";
+import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
 import { identityRoutes } from "./identity/routes";
@@ -2329,17 +2330,25 @@ export function createApp(
           refusal,
           initiator: verdict.initiator,
         });
-      // A paused Bot uses no tool, reads included.
-      if (await isBotPaused(verdict.actorId, verdict.botId)) {
+      /*
+       * Both hold an outside agent only, and nothing is read here for another Bot: a member answers its person while
+       * paused, tools included (D227). Which it is was read above, and a failed read ended the call before any tool.
+       */
+      const outside = isOutsideEndpoint(endpoint);
+      // A paused outside agent uses no tool, reads included. A pause that cannot be read counts as on.
+      if (outside && (await isBotPaused(verdict.actorId, verdict.botId))) {
         await recordRefusal("bot_paused");
         return answer({ text: PAUSED_TOOL_REFUSAL, isError: true });
       }
       // An outside agent with a list uses only the built-in tools on it. A read that fails throws, before anything runs.
-      const list = outsideToolList({
-        endpoint,
-        callbackTools:
-          (await agentProfileStore?.callbackToolsOf?.(verdict.botId)) ?? null,
-      });
+      const list = outside
+        ? outsideToolList({
+            endpoint,
+            callbackTools:
+              (await agentProfileStore?.callbackToolsOf?.(verdict.botId)) ??
+              null,
+          })
+        : null;
       const builtIn = doorToolName(ref);
       if (list && !isAppToolRef(builtIn) && !list.has(builtIn)) {
         await recordRefusal("not_on_agent_list");

@@ -1,6 +1,5 @@
 import type { AbstractAgent } from "@ag-ui/client";
 import type { AuditInitiator, AuditStore } from "../audit";
-import { refusingWhilePaused } from "./paused-tools";
 import type { AgentFetch, StallGuard } from "../channels/stall-guard";
 import {
   type HandoffForRun,
@@ -14,13 +13,15 @@ import {
   type SignRun,
   type ToolSelection,
 } from "../copilot";
-import type { AcquireLearnedSkills } from "../learning/runtime";
-import type { LoadPersonLanguage } from "../freeduet/person-language-choice";
 import type { LoadSkillDay } from "../freeduet/learned-skills/day";
-import type { LoadPackageSkills } from "../freeduet/package-skills";
 import type { LoadOpenHandoffs } from "../freeduet/open-handoffs";
+import type { LoadPackageSkills } from "../freeduet/package-skills";
+import type { LoadPersonLanguage } from "../freeduet/person-language-choice";
 import type { LoadPersonTone } from "../freeduet/person-tone";
+import type { AcquireLearnedSkills } from "../learning/runtime";
 import type { LoadPersonalMemory } from "../memory/tools";
+import { isOutsideEndpoint } from "./outside-tool-list";
+import { refusingWhilePaused } from "./paused-tools";
 import type { AgentActor } from "./profile-types";
 
 export type AgentResolutionContext = {
@@ -89,7 +90,7 @@ export type ActorAgentResolverDependencies = {
   loadSkillDayForActor?: (actorId: string) => LoadSkillDay;
   /** The member's package skills (freeduet/package-skills.ts, D475). */
   loadPackageSkills?: LoadPackageSkills;
-  /** D482: where a tool refused because the Bot is paused is recorded. */
+  /** D482: where a tool refused because an outside agent is paused is recorded. */
   auditStore?: AuditStore;
 };
 
@@ -115,28 +116,39 @@ export function createActorAgentResolver(
     onlyAgentId?: string,
     context?: AgentResolutionContext,
   ) => {
-    /** D482: the loader's tools and the coordination tools, each asking the pause before it runs. */
+    /*
+     * D482: for an outside agent, the loader's tools and the coordination tools each ask the pause before they run.
+     * Every other Bot gets them as they are (D227). Told from the address already loaded, so no read can fail here.
+     */
+    const outside = new Set(
+      registered
+        .filter(
+          (agent) => "endpoint" in agent && isOutsideEndpoint(agent.endpoint),
+        )
+        .map((agent) => agent.id),
+    );
     function whilePaused<
       A extends unknown[],
       T extends Parameters<typeof refusingWhilePaused>[0][number],
-    >(
-      load: ((botId: string, ...rest: A) => Promise<readonly T[]>) | undefined,
-    ) {
+    >(load: ((botId: string, ...rest: A) => Promise<T[]>) | undefined) {
       if (!load) return undefined;
-      return async (botId: string, ...rest: A) =>
-        refusingWhilePaused(await load(botId, ...rest), {
+      return async (botId: string, ...rest: A) => {
+        const tools = await load(botId, ...rest);
+        if (!outside.has(botId)) return tools;
+        return refusingWhilePaused(tools, {
           actorId: actor.id,
           botId,
           initiator: context?.initiator,
           auditStore: deps.auditStore,
         });
+      };
     }
     return resolveRuntimeAgents(
       () => Promise.resolve(registered),
       deps.model,
       deps.resolveModelApiKey,
       deps.stallGuard,
-      // D482: a paused Bot runs none of these.
+      // D482: a paused outside agent runs none of these.
       whilePaused(deps.loadToolsForActor?.(actor.id, context?.initiator)),
       deps.signRunForActor?.(
         actor.id,

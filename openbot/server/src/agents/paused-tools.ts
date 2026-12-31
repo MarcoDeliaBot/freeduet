@@ -1,7 +1,7 @@
 /**
- * D482. A paused Bot runs none of the server's tools, in-band ones included. A person's own typed message is
- * still answered while the Bot is paused (D227), so that turn needs this: the pause is asked again as each tool
- * is about to run.
+ * D482. A paused outside agent runs none of the server's tools, in-band ones included. A person's own typed message
+ * is still answered while the Bot is paused (D227), so that turn needs this: the pause is asked again as each tool
+ * is about to run. Members and built-in Bots are not wrapped (agent-resolver.ts).
  */
 import {
   type AuditInitiator,
@@ -13,7 +13,7 @@ import { isBotPaused } from "./lifecycle";
 
 export const PAUSED_TOOL_REFUSAL = `${REFUSAL_MARKER} This Bot is paused, so it may not use any tool until the person resumes it.`;
 
-/** The row every refusal of a paused Bot, and of an unlisted tool, leaves: names only, never arguments. */
+/** The row a refusal of a paused outside agent, and of an unlisted tool, leaves: names only, never arguments. */
 export async function recordToolRefusal(
   auditStore: AuditStore | undefined,
   input: {

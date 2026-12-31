@@ -1,3 +1,4 @@
+import { OUTSIDE_TOOL_NAMES } from "@openbot/shared/outside-tools";
 import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import type { AuditEventType, AuditStore } from "../audit";
@@ -5,11 +6,10 @@ import { recordAuditEvent } from "../audit";
 import type { AppVariables } from "../auth/guards";
 import { afterExposureChange } from "../plugins/exposure-change";
 import type { SharedUseStore } from "../plugins/shared-use-store";
-import { OUTSIDE_TOOL_NAMES } from "@openbot/shared/outside-tools";
-import { servedByFreeDuet } from "../freeduet/outside-text-served";
 import { testAgentConnection } from "./connection-test";
 import { checkAgentEndpoint } from "./endpoint";
 import { isManagedEndpoint, managedHeaders } from "./managed-endpoint";
+import { isOutsideEndpoint } from "./outside-tool-list";
 import { canManageAgent } from "./profile-policy";
 import {
   AgentAssignedError,
@@ -888,7 +888,7 @@ export function createAgentRoutes(
       if (
         list !== null &&
         canManageAgent(actor, agent) &&
-        !isOutsideAgent(agent)
+        !isOutsideEndpoint(agent.endpoint)
       ) {
         return context.json(
           { error: "Only a Bot at its own address has this list." },
@@ -998,11 +998,6 @@ function boundedText(
     : { ok: false, error };
 }
 
-/** D482: a Bot at an address that agent-freeduet does not serve. */
-function isOutsideAgent(agent: AgentProfile): boolean {
-  return Boolean(agent.endpoint) && !servedByFreeDuet(agent.endpoint as string);
-}
-
 function agentDto(actor: AgentActor, agent: AgentProfile) {
   return {
     id: agent.id,
@@ -1026,7 +1021,7 @@ function agentDto(actor: AgentActor, agent: AgentProfile) {
     // Whether one exists, never what it is.
     hasCallbackToken: agent.hasCallbackToken,
     // D482: whether it is an outside agent, and the list it is held to (null is none).
-    outsideAgent: isOutsideAgent(agent),
+    outsideAgent: isOutsideEndpoint(agent.endpoint),
     callbackTools: agent.callbackTools ?? null,
     canManage: canManageAgent(actor, agent),
     // Ownership, kept separate from permission. `canManage` is also true for an administrator on
