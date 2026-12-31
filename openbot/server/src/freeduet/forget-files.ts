@@ -6,7 +6,7 @@ import { managedHeaders } from "../agents/managed-endpoint";
 import type { ForgetFiles } from "../channels/delete-forever";
 import type { ManagedAgentConfig } from "../config";
 
-const TIMEOUT_MS = 30_000;
+const TIMEOUT_MS = 10_000;
 
 export function createForgetFiles(
   managed: ManagedAgentConfig | undefined,

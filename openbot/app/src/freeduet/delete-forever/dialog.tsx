@@ -16,6 +16,7 @@ import {
   type DeleteForeverAnswer,
   deleteForever,
   deleteForeverKeys,
+  knowsReason,
   refusalMessage,
 } from "./api";
 import {
@@ -57,7 +58,12 @@ function Confirmation({ target }: { target: DeleteForeverTarget }) {
     try {
       const result = await deleteForever(target);
       if (!("deleted" in result)) {
-        setProblem(t(refusalMessage(result.code)));
+        // A refusal this app has no sentence for (a remote session's, say) is said as the server said it.
+        setProblem(
+          knowsReason(result.code) || !result.error
+            ? t(refusalMessage(result.code))
+            : result.error,
+        );
         return;
       }
       if (target.kind === "one" && result.refused.length > 0) {

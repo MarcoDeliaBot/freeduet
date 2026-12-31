@@ -42,6 +42,10 @@ const REASONS: Record<string, MessageId> = {
   no_pairing: "roster.deleteForever.why.noPairing",
 };
 
+/** Whether this app has a sentence of its own for the code. */
+export const knowsReason = (reason: string | undefined): boolean =>
+  Boolean(reason && REASONS[reason]);
+
 /** The sentence for a refusal, or the general one for a code this app does not know. */
 export const refusalMessage = (reason: string | undefined): MessageId =>
   (reason && REASONS[reason]) || "roster.deleteForever.failed";
@@ -49,7 +53,9 @@ export const refusalMessage = (reason: string | undefined): MessageId =>
 /** A refused single deletion is an answer too: only an answer without the lists is a failure. */
 export async function deleteForever(
   target: DeleteForeverTarget,
-): Promise<DeleteForeverAnswer | { code: string | undefined }> {
+): Promise<
+  DeleteForeverAnswer | { code: string | undefined; error: string | undefined }
+> {
   const path =
     target.kind === "one"
       ? `/api/freeduet/delete-forever/${encodeURIComponent(target.channelId)}`
@@ -59,8 +65,8 @@ export async function deleteForever(
     body: { confirm: true },
   });
   const body = (await response.json().catch(() => null)) as
-    | (Partial<DeleteForeverAnswer> & { code?: string })
+    | (Partial<DeleteForeverAnswer> & { code?: string; error?: string })
     | null;
   if (body && Array.isArray(body.deleted)) return body as DeleteForeverAnswer;
-  return { code: body?.code };
+  return { code: body?.code, error: body?.error };
 }

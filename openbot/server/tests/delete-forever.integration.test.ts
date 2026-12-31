@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
+import {
+  AbstractAgent,
+  type BaseEvent,
+  EventType,
+  type RunAgentInput,
+} from "@ag-ui/client";
 import { sql } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
+import { lastValueFrom, type Observable, of } from "rxjs";
 import { createAgentProfileStore } from "../src/agents/profile-store";
 import type { AgentActor } from "../src/agents/profile-types";
 import type { AppVariables } from "../src/auth/guards";
@@ -11,6 +18,7 @@ import { createDeleteForeverRoutes } from "../src/channels/delete-forever-routes
 import { createChannelStore } from "../src/channels/routes";
 import { createThreadIdentity } from "../src/channels/thread-identity";
 import { createHopThreadLink } from "../src/freeduet/hop-threads";
+import { createPgAgentRunner } from "../src/freeduet/threads/pg-runner";
 import { createLocalThreadStore } from "../src/freeduet/threads/store";
 import {
   createScratchDatabase,
@@ -437,6 +445,61 @@ describe("delete for good leaves the words nowhere but where section 410 says", 
     forgotten.length = 0;
     expect((await service().status(owner.id)).filesPending).toBe(0);
     expect(forgotten.flat()).toEqual([channel.threadId]);
+  });
+
+  test("a side thread from before D479, as the real runner stored it, is found by its first line", async () => {
+    const marker = `zq${randomUUID().replaceAll("-", "")}`;
+    const channel = await channelStore.create(owner, [member]);
+    const runId = randomUUID();
+    await thread(channel.threadId, member, "x");
+    await run(channel.threadId, runId, "x");
+    const task = `look up ${marker}`;
+    await database.execute(sql`
+      insert into audit_events (actor_user_id, event_type, target_type, payload)
+      values (${owner.id}, 'agent.handoff_offered', 'agent', ${json({ to: other, run: runId, task })})
+    `);
+    const side = randomUUID();
+    const shown = `Jules asked Leo for this on your behalf: ${task}`;
+    const store = createLocalThreadStore(database);
+    const runner = createPgAgentRunner({ database, store });
+    await store.getOrCreateThread({
+      threadId: side,
+      userId: owner.id,
+      agentId: other,
+    });
+    class Answers extends AbstractAgent {
+      run(input: RunAgentInput): Observable<BaseEvent> {
+        const about = { threadId: input.threadId, runId: input.runId };
+        return of(
+          { type: EventType.RUN_STARTED, ...about } as BaseEvent,
+          { type: EventType.RUN_FINISHED, ...about } as BaseEvent,
+        );
+      }
+    }
+    const agent = new Answers({ agentId: other });
+    agent.threadId = side;
+    await lastValueFrom(
+      runner.run({
+        threadId: side,
+        agent,
+        persistedInputMessages: [
+          { id: "handoff-r", role: "user", content: shown },
+        ],
+        input: {
+          threadId: side,
+          runId: randomUUID(),
+          messages: [{ id: "handoff-r", role: "user", content: "the brief" }],
+          tools: [],
+          context: [],
+          state: {},
+          forwardedProps: {},
+        },
+      }),
+    );
+    await runner.close?.();
+    expect(await threadsLeft([side])).toBe(1);
+    await post(owner, `/${channel.id}`);
+    expect(await threadsLeft([side])).toBe(0);
   });
 
   test("a side thread that matches a task of two conversations is kept and counted", async () => {
