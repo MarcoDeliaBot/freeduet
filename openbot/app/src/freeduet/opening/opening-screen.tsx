@@ -34,6 +34,8 @@ import "./opening.css";
 
 /** How many decisions the screen draws; the rest are one press away, in Tasks. */
 const SHOWN = 3;
+/** How long the buttons rest after the list changed, in ms: the next request slides under the same finger. */
+export const SETTLE_MS = 700;
 
 /**
  * D506: Chat's first screen. When Chat opens and something waits for the person, it shows how many
@@ -127,8 +129,17 @@ function Cover({
       agents.data?.find((agent) => agent.id === botId),
       botId,
     );
-  const busy = (id: string) =>
-    decision.isPending && decision.variables?.id === id;
+  /*
+   * One answer at a time, and none while the list is moving: when one is saved, or a poll brings another,
+   * the next request takes its place, and the second tap of a double tap would answer that one unread.
+   */
+  const order = decisions.map((one) => one.id).join(" ");
+  const [settled, setSettled] = useState(order);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(order), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [order]);
+  const held = decision.isPending || settled !== order;
   const problem = (id: string) =>
     decision.variables?.id === id ? (decision.error?.message ?? null) : null;
   const shown = decisions.slice(0, SHOWN);
@@ -167,7 +178,7 @@ function Cover({
             {/* The one card of the app, with every field, its details and its own buttons. */}
             <ApprovalCard
               botName={nameOf(read.request.action.botId)}
-              busy={busy(read.id)}
+              busy={decision.isPending}
               error={problem(read.id)}
               onDecide={(value) =>
                 decision.mutate(
@@ -231,7 +242,7 @@ function Cover({
                   <li key={one.id}>
                     <Decision
                       answer={choice.answer}
-                      busy={busy(one.id)}
+                      busy={held}
                       error={problem(one.id)}
                       nameOf={nameOf}
                       onAnswer={(value) =>

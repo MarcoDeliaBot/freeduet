@@ -21,7 +21,7 @@ import {
   canAllowFromOpening,
   openingDecisions,
 } from "@/freeduet/opening/decisions";
-import { OpeningScreen } from "@/freeduet/opening/opening-screen";
+import { OpeningScreen, SETTLE_MS } from "@/freeduet/opening/opening-screen";
 import { OpeningSetting } from "@/freeduet/opening/opening-setting";
 import { WideProvider } from "@/freeduet/wide/band";
 import type { ApprovalRequest } from "@/lib/approvals";
@@ -164,7 +164,7 @@ test("read first: only tidying the mailbox can be allowed at once", () => {
     );
 });
 
-test("allow at once: an email can be, but never what is handed to the person or asked every time", () => {
+test("allow at once: a reply to an email can be, but never what is handed to the person or asked every time", () => {
   expect(canAllowFromOpening(request("a", MAIL), "direct")).toBe(true);
   for (const policy of [
     { behaviour: "hand_off" as const },
@@ -228,6 +228,37 @@ test("allow at once: one press decides that request, once, through the one route
   await waitFor(() =>
     expect(decided).toEqual([{ id: "m", body: { decision: "allow_once" } }]),
   );
+});
+
+test("a double press answers one request: the next one waits until the list has settled", async () => {
+  setOpening({ answer: "direct" });
+  requests = [
+    request("first", MAIL, {}, "2026-12-31T08:00:00Z"),
+    request("second", MAIL, {}, "2026-12-31T09:00:00Z"),
+  ];
+  const view = open();
+  const buttons = () => view.getAllByRole("button", { name: "Allow once" });
+  await waitFor(() => expect(buttons()).toHaveLength(2));
+  fireEvent.click(buttons()[0]);
+  await waitFor(() => expect(buttons()).toHaveLength(1));
+  // The second request is now where the first one was.
+  fireEvent.click(buttons()[0]);
+  await Bun.sleep(50);
+  fireEvent.click(buttons()[0]);
+  expect(decided.map((one) => one.id)).toEqual(["first"]);
+  await Bun.sleep(SETTLE_MS);
+  fireEvent.click(buttons()[0]);
+  await waitFor(() =>
+    expect(decided.map((one) => one.id)).toEqual(["first", "second"]),
+  );
+});
+
+test("allow at once: a new email, which the server asks every time, still opens first", async () => {
+  setOpening({ answer: "direct" });
+  requests = [request("m", MAIL, { source: "always_ask" })];
+  const view = open();
+  await view.findByRole("button", { name: /^Review/ });
+  expect(view.queryByRole("button", { name: "Allow once" })).toBeNull();
 });
 
 test("closed, it does not come back for the same decisions, and does for a new one", async () => {

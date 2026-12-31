@@ -5412,7 +5412,7 @@ export const fr: Catalog<typeof EN> = {
   "opening.answer.reviewHint":
     "Tu lis chaque demande avant de l'autoriser. Seul le rangement de tes e-mails peut être autorisé tout de suite.",
   "opening.answer.directHint":
-    "« Autoriser une fois » est déjà sur le premier écran, aussi pour les e-mails. Ce qui est envoyé ne peut pas être repris. Certaines demandes s'ouvrent quand même d'abord.",
+    "« Autoriser une fois » est déjà sur le premier écran, aussi pour les réponses aux e-mails. Les nouveaux e-mails, et ce qui est demandé à chaque fois, s'ouvrent quand même d'abord. Ce qui est envoyé ne peut pas être repris.",
   "opening.answer.review": "Lire d'abord",
   "opening.answer.direct": "Autoriser tout de suite",
   // D506-opening-end

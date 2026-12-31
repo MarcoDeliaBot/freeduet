@@ -5174,7 +5174,7 @@ export const tr: Catalog<typeof EN> = {
   "opening.answer.reviewHint":
     "Her isteği izin vermeden önce okursun. Yalnızca postanı düzenlemeye hemen izin verilebilir.",
   "opening.answer.directHint":
-    "“Bir kez izin ver” ilk ekranda hazırdır, e-postalar için de. Gönderilen geri alınamaz. Bazı istekler yine de önce açılır.",
+    "“Bir kez izin ver” ilk ekranda hazırdır, e-posta yanıtları için de. Yeni e-postalar ve her seferinde sorulanlar yine önce açılır. Gönderilen geri alınamaz.",
   "opening.answer.review": "Önce oku",
   "opening.answer.direct": "Hemen izin ver",
   // D506-opening-end

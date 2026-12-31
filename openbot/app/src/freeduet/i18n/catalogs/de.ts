@@ -5391,7 +5391,7 @@ export const de: Catalog<typeof EN> = {
   "opening.answer.reviewHint":
     "Du liest jede Anfrage, bevor du sie erlaubst. Nur das Aufräumen deiner E-Mails lässt sich sofort erlauben.",
   "opening.answer.directHint":
-    "„Einmal erlauben“ steht schon auf dem ersten Bildschirm, auch für E-Mails. Was gesendet ist, lässt sich nicht zurückholen. Manche Anfragen öffnen sich trotzdem zuerst.",
+    "„Einmal erlauben“ steht schon auf dem ersten Bildschirm, auch für Antworten auf E-Mails. Neue E-Mails und alles, was jedes Mal gefragt wird, öffnen sich trotzdem zuerst. Was gesendet ist, lässt sich nicht zurückholen.",
   "opening.answer.review": "Erst lesen",
   "opening.answer.direct": "Sofort erlauben",
   // D506-opening-end

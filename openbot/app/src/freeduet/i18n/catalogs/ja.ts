@@ -5294,7 +5294,7 @@ export const ja: Catalog<typeof EN> = {
   "opening.answer.reviewHint":
     "許可する前に、依頼を一つずつ読みます。すぐに許可できるのは、メールの整理だけです。",
   "opening.answer.directHint":
-    "「今回だけ許可」が最初の画面に表示されます。メールも対象です。送信したものは取り消せません。一部の依頼は、先に内容が開きます。",
+    "「今回だけ許可」が最初の画面に表示されます。メールへの返信も対象です。新しいメールと、毎回確認する依頼は、先に内容が開きます。送信したものは取り消せません。",
   "opening.answer.review": "先に読む",
   "opening.answer.direct": "すぐに許可",
   // D506-opening-end

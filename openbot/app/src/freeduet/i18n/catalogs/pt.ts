@@ -5380,7 +5380,7 @@ export const pt: Catalog<typeof EN> = {
   "opening.answer.reviewHint":
     "Você lê cada pedido antes de permitir. Só a organização do seu e-mail pode ser permitida na hora.",
   "opening.answer.directHint":
-    "“Permitir uma vez” já está na primeira tela, também para e-mails. O que é enviado não pode ser desfeito. Alguns pedidos ainda abrem antes.",
+    "“Permitir uma vez” já está na primeira tela, também para respostas a e-mails. E-mails novos, e o que é perguntado toda vez, ainda abrem antes. O que é enviado não pode ser desfeito.",
   "opening.answer.review": "Ler antes",
   "opening.answer.direct": "Permitir na hora",
   // D506-opening-end

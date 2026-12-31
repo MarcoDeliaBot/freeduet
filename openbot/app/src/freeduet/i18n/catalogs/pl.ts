@@ -5461,7 +5461,7 @@ export const pl: Catalog<typeof EN> = {
   "opening.answer.reviewHint":
     "Czytasz każdą prośbę, zanim na nią pozwolisz. Od razu można pozwolić tylko na porządkowanie poczty.",
   "opening.answer.directHint":
-    "„Zezwól raz” jest już na pierwszym ekranie, także dla e-maili. Tego, co zostało wysłane, nie da się cofnąć. Niektóre prośby i tak najpierw się otwierają.",
+    "„Zezwól raz” jest już na pierwszym ekranie, także dla odpowiedzi na e-maile. Nowe e-maile oraz to, o co pytamy za każdym razem, i tak najpierw się otwierają. Tego, co zostało wysłane, nie da się cofnąć.",
   "opening.answer.review": "Najpierw czytam",
   "opening.answer.direct": "Zezwalam od razu",
   // D506-opening-end

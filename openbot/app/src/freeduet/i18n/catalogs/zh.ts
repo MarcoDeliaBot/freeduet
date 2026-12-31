@@ -4792,7 +4792,7 @@ export const zh: Catalog<typeof EN> = {
   "opening.answer.reviewHint":
     "每个请求都先看再允许。只有整理邮件可以立即允许。",
   "opening.answer.directHint":
-    "第一屏就有“允许一次”，邮件也一样。发出去的内容无法收回。有些请求仍会先打开。",
+    "第一屏就有“允许一次”，回复邮件也一样。新邮件和每次都要询问的请求仍会先打开。发出去的内容无法收回。",
   "opening.answer.review": "先查看",
   "opening.answer.direct": "立即允许",
   // D506-opening-end

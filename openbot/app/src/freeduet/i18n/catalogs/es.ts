@@ -5373,7 +5373,7 @@ export const es: Catalog<typeof EN> = {
   "opening.answer.reviewHint":
     "Lees cada petición antes de permitirla. Solo se puede permitir al momento ordenar tu correo.",
   "opening.answer.directHint":
-    "«Permitir una vez» ya está en la primera pantalla, también para los correos. Lo que se envía no se puede recuperar. Algunas peticiones se abren antes de todos modos.",
+    "«Permitir una vez» ya está en la primera pantalla, también para las respuestas a correos. Los correos nuevos, y lo que se pregunta cada vez, se abren antes de todos modos. Lo que se envía no se puede recuperar.",
   "opening.answer.review": "Leer primero",
   "opening.answer.direct": "Permitir al momento",
   // D506-opening-end

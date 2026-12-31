@@ -5156,7 +5156,7 @@ export const ko: Catalog<typeof EN> = {
   "opening.answer.reviewHint":
     "허용하기 전에 요청을 하나씩 읽습니다. 메일 정리만 바로 허용할 수 있습니다.",
   "opening.answer.directHint":
-    "이메일도 첫 화면에서 바로 한 번 허용할 수 있습니다. 보낸 것은 되돌릴 수 없습니다. 일부 요청은 그래도 먼저 열립니다.",
+    "이메일 답장도 첫 화면에서 바로 한 번 허용할 수 있습니다. 새 이메일과 매번 묻는 요청은 그래도 먼저 열립니다. 보낸 것은 되돌릴 수 없습니다.",
   "opening.answer.review": "먼저 읽기",
   "opening.answer.direct": "바로 허용",
   // D506-opening-end

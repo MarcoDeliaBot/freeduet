@@ -5097,7 +5097,7 @@ export const EN = {
   "opening.answer.reviewHint":
     "You read each one before you allow it. Only tidying your mail can be allowed at once.",
   "opening.answer.directHint":
-    "Allow once is already on the first screen, for emails too. What is sent cannot be taken back. Some requests still open first.",
+    "Allow once is on the first screen, also for replies to emails. New emails, and what is asked every time, still open first. What is sent cannot be taken back.",
   "opening.answer.review": "Read first",
   "opening.answer.direct": "Allow at once",
   // D506-opening-end

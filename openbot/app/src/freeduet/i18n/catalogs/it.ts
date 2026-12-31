@@ -5329,7 +5329,7 @@ export const it: Catalog<typeof EN> = {
   "opening.answer.reviewHint":
     "Leggi ogni richiesta prima di consentirla. Si può consentire subito solo il riordino della posta.",
   "opening.answer.directHint":
-    "«Consenti una volta» è già nella prima schermata, anche per le email. Ciò che parte non si può riprendere. Alcune richieste si aprono comunque prima.",
+    "«Consenti una volta» è già nella prima schermata, anche per le risposte alle email. Le email nuove, e ciò che viene chiesto ogni volta, si aprono comunque prima. Ciò che parte non si può riprendere.",
   "opening.answer.review": "Prima leggo",
   "opening.answer.direct": "Consento subito",
   // D506-opening-end
