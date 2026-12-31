@@ -1,4 +1,3 @@
-import { OUTSIDE_TOOL_NAMES } from "@openbot/shared/outside-tools";
 import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import type { AuditEventType, AuditStore } from "../audit";
@@ -6,6 +5,7 @@ import { recordAuditEvent } from "../audit";
 import type { AppVariables } from "../auth/guards";
 import { afterExposureChange } from "../plugins/exposure-change";
 import type { SharedUseStore } from "../plugins/shared-use-store";
+import { OUTSIDE_TOOL_NAMES } from "@openbot/shared/outside-tools";
 import { testAgentConnection } from "./connection-test";
 import { checkAgentEndpoint } from "./endpoint";
 import { isManagedEndpoint, managedHeaders } from "./managed-endpoint";

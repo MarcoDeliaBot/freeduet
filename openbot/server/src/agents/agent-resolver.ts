@@ -1,5 +1,7 @@
 import type { AbstractAgent } from "@ag-ui/client";
 import type { AuditInitiator, AuditStore } from "../audit";
+import { isOutsideEndpoint } from "./outside-tool-list";
+import { refusingWhilePaused } from "./paused-tools";
 import type { AgentFetch, StallGuard } from "../channels/stall-guard";
 import {
   type HandoffForRun,
@@ -13,15 +15,13 @@ import {
   type SignRun,
   type ToolSelection,
 } from "../copilot";
-import type { LoadSkillDay } from "../freeduet/learned-skills/day";
-import type { LoadOpenHandoffs } from "../freeduet/open-handoffs";
-import type { LoadPackageSkills } from "../freeduet/package-skills";
-import type { LoadPersonLanguage } from "../freeduet/person-language-choice";
-import type { LoadPersonTone } from "../freeduet/person-tone";
 import type { AcquireLearnedSkills } from "../learning/runtime";
+import type { LoadPersonLanguage } from "../freeduet/person-language-choice";
+import type { LoadSkillDay } from "../freeduet/learned-skills/day";
+import type { LoadPackageSkills } from "../freeduet/package-skills";
+import type { LoadOpenHandoffs } from "../freeduet/open-handoffs";
+import type { LoadPersonTone } from "../freeduet/person-tone";
 import type { LoadPersonalMemory } from "../memory/tools";
-import { isOutsideEndpoint } from "./outside-tool-list";
-import { refusingWhilePaused } from "./paused-tools";
 import type { AgentActor } from "./profile-types";
 
 export type AgentResolutionContext = {
