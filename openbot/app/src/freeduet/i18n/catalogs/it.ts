@@ -859,7 +859,7 @@ export const it: Catalog<typeof EN> = {
     "Gira dentro {product}. Non c'è niente da collegare.",
   "bot.tools.title": "Strumenti integrati",
   "bot.tools.lead":
-    "Queste caselle possono solo restringere ciò che questo Bot può usare: non gli danno niente di nuovo.",
+    "Queste caselle possono solo togliere strumenti integrati: non danno niente di nuovo a questo Bot, e quello che una conversazione già gli dice resta uguale.",
   "bot.tools.memoryRead": "Leggere ciò che si ricorda di te",
   "bot.tools.memoryWrite": "Cambiare ciò che si ricorda di te",
   "bot.tools.followUps": "Programmare promemoria per sé",

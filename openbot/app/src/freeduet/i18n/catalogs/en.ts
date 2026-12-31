@@ -825,7 +825,7 @@ export const EN = {
     "Runs inside {product}. There's nothing to connect.",
   "bot.tools.title": "Built-in tools",
   "bot.tools.lead":
-    "These boxes can only narrow what this Bot may use: they give it nothing new.",
+    "These boxes can only take built-in tools away: they give this Bot nothing new, and what a conversation already tells it stays the same.",
   "bot.tools.memoryRead": "Read what is remembered about you",
   "bot.tools.memoryWrite": "Change what is remembered about you",
   "bot.tools.followUps": "Plan follow-ups",

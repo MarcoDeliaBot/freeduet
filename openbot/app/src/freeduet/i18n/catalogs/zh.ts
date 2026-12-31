@@ -767,7 +767,7 @@ export const zh: Catalog<typeof EN> = {
   "bot.setup.builtInDescription": "在 {product} 内运行。无需连接任何内容。",
   "bot.tools.title": "内置工具",
   "bot.tools.lead":
-    "这些选项只能缩小这个 Bot 可以使用的范围，不会给它任何新的权限。",
+    "这些选项只能去掉内置工具：不会给这个 Bot 任何新的权限，对话中已经告诉它的内容也不会改变。",
   "bot.tools.memoryRead": "读取记住的关于你的内容",
   "bot.tools.memoryWrite": "修改记住的关于你的内容",
   "bot.tools.followUps": "安排后续跟进",

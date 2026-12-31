@@ -889,7 +889,7 @@ export const pt: Catalog<typeof EN> = {
     "Roda dentro do {product}. Não há nada para conectar.",
   "bot.tools.title": "Ferramentas integradas",
   "bot.tools.lead":
-    "Estas caixas só podem restringir o que este Bot pode usar: não dão nada de novo a ele.",
+    "Estas caixas só podem tirar ferramentas integradas: não dão nada de novo a este Bot, e o que uma conversa já conta a ele continua igual.",
   "bot.tools.memoryRead": "Ler o que fica guardado sobre você",
   "bot.tools.memoryWrite": "Mudar o que fica guardado sobre você",
   "bot.tools.followUps": "Programar retornos",

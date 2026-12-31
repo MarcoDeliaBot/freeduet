@@ -43,7 +43,7 @@ test("no list draws every box ticked, and unticking one sends the others", async
   expect(boxes).toHaveLength(7);
   for (const box of boxes)
     expect(box.getAttribute("aria-checked")).toBe("true");
-  expect(view.getByText(/can only narrow/)).toBeDefined();
+  expect(view.getByText(/can only take built-in tools away/)).toBeDefined();
 
   await userEvent.click(
     view.getByRole("checkbox", { name: "Change what is remembered about you" }),

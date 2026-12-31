@@ -830,7 +830,7 @@ export const tr: Catalog<typeof EN> = {
     "{product} içinde çalışır. Bağlanacak bir şey yok.",
   "bot.tools.title": "Yerleşik araçlar",
   "bot.tools.lead":
-    "Bu kutular bu Bot'un kullanabileceklerini yalnızca daraltır: ona yeni bir şey vermez.",
+    "Bu kutular yalnızca yerleşik araçları geri alabilir: bu Bot'a yeni bir şey vermez ve bir konuşmanın ona zaten söylediği şeyler aynı kalır.",
   "bot.tools.memoryRead": "Senin hakkında hatırlananları okumak",
   "bot.tools.memoryWrite": "Senin hakkında hatırlananları değiştirmek",
   "bot.tools.followUps": "Takip planlamak",

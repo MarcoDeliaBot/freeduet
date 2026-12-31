@@ -915,7 +915,7 @@ export const pl: Catalog<typeof EN> = {
     "Działa wewnątrz {product}. Nie ma nic do połączenia.",
   "bot.tools.title": "Wbudowane narzędzia",
   "bot.tools.lead":
-    "Te pola mogą tylko zawęzić to, czego ten Bot może używać: nic mu nie dodają.",
+    "Te pola mogą tylko odbierać wbudowane narzędzia: nic temu Botowi nie dodają, a to, co rozmowa już mu przekazuje, się nie zmienia.",
   "bot.tools.memoryRead": "Czytać, co jest o Tobie zapamiętane",
   "bot.tools.memoryWrite": "Zmieniać, co jest o Tobie zapamiętane",
   "bot.tools.followUps": "Planować powroty do sprawy",

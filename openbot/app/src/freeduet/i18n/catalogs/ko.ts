@@ -840,7 +840,7 @@ export const ko: Catalog<typeof EN> = {
     "{product} 안에서 실행됩니다. 연결할 것은 없습니다.",
   "bot.tools.title": "기본 도구",
   "bot.tools.lead":
-    "이 체크 항목은 이 Bot이 쓸 수 있는 것을 줄이기만 합니다. 새로 허용하는 것은 없습니다.",
+    "이 체크 항목은 기본 도구를 빼는 것만 할 수 있습니다. 이 Bot에게 새로 허용하는 것은 없으며, 대화에서 이미 전달되는 내용은 그대로입니다.",
   "bot.tools.memoryRead": "나에 대해 기억한 내용 읽기",
   "bot.tools.memoryWrite": "나에 대해 기억한 내용 바꾸기",
   "bot.tools.followUps": "후속 작업 예약하기",

@@ -866,7 +866,7 @@ export const ja: Catalog<typeof EN> = {
     "{product}の中で動きます。接続するものはありません。",
   "bot.tools.title": "組み込みツール",
   "bot.tools.lead":
-    "ここのチェックは、このBotが使えるものを狭めるだけです。新しいことは何も許可しません。",
+    "ここのチェックは組み込みツールを外すことしかできません。このBotに新しいことは許可されず、会話ですでに伝わる内容も変わりません。",
   "bot.tools.memoryRead": "あなたについて覚えた内容を読む",
   "bot.tools.memoryWrite": "あなたについて覚えた内容を変える",
   "bot.tools.followUps": "フォローアップを予定する",

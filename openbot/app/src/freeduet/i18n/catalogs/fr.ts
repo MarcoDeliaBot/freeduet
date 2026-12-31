@@ -896,7 +896,7 @@ export const fr: Catalog<typeof EN> = {
     "Tourne dans {product}. Il n'y a rien à connecter.",
   "bot.tools.title": "Outils intégrés",
   "bot.tools.lead":
-    "Ces cases ne peuvent que réduire ce que ce Bot peut utiliser : elles ne lui donnent rien de plus.",
+    "Ces cases ne peuvent que retirer des outils intégrés : elles ne donnent rien de plus à ce Bot, et ce qu'une conversation lui dit déjà ne change pas.",
   "bot.tools.memoryRead": "Lire ce qui est retenu sur toi",
   "bot.tools.memoryWrite": "Modifier ce qui est retenu sur toi",
   "bot.tools.followUps": "Programmer des relances",

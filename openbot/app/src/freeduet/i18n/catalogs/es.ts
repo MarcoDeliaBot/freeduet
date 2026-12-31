@@ -879,7 +879,7 @@ export const es: Catalog<typeof EN> = {
     "Funciona dentro de {product}. No hay nada que conectar.",
   "bot.tools.title": "Herramientas integradas",
   "bot.tools.lead":
-    "Estas casillas solo pueden limitar lo que este Bot puede usar: no le dan nada nuevo.",
+    "Estas casillas solo pueden quitar herramientas integradas: no le dan nada nuevo a este Bot, y lo que una conversación ya le cuenta sigue igual.",
   "bot.tools.memoryRead": "Leer lo que se recuerda de ti",
   "bot.tools.memoryWrite": "Cambiar lo que se recuerda de ti",
   "bot.tools.followUps": "Programar seguimientos",

@@ -869,7 +869,7 @@ export const de: Catalog<typeof EN> = {
     "Läuft in {product}. Es gibt nichts zu verbinden.",
   "bot.tools.title": "Eingebaute Werkzeuge",
   "bot.tools.lead":
-    "Diese Kästchen können nur einschränken, was dieser Bot nutzen darf: Sie geben ihm nichts Neues.",
+    "Diese Kästchen können nur eingebaute Werkzeuge wegnehmen: Sie geben diesem Bot nichts Neues, und was ein Gespräch ihm schon mitteilt, bleibt gleich.",
   "bot.tools.memoryRead": "Lesen, was über dich gespeichert ist",
   "bot.tools.memoryWrite": "Ändern, was über dich gespeichert ist",
   "bot.tools.followUps": "Wiedervorlagen planen",
