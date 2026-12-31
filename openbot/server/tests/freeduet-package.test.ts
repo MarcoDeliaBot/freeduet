@@ -3564,11 +3564,6 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
         ([, command]) => command ?? "",
       ),
     ];
-    expect(
-      commands.filter((command) =>
-        command.includes("/opt/reel-study/reel_measure.py"),
-      ),
-    ).toHaveLength(3);
     const actions = [
       ...commands.map((command) => ({
         toolRef: "computer_run_command",
@@ -3594,6 +3589,11 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
         long: false,
       });
     }
+    expect(
+      commands.filter((command) =>
+        command.includes("/opt/reel-study/reel_measure.py"),
+      ),
+    ).toHaveLength(3);
   });
 
   test("reel-study and hook-and-title-check are text only, held by Cam and Mark alone, and say what they never do", async () => {
