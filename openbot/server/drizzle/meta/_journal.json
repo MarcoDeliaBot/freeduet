@@ -666,6 +666,13 @@
       "when": 1798726175420,
       "tag": "0094_removed_handoff_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798751600517,
+      "tag": "0095_removed_skill_grants",
+      "breakpoints": true
     }
   ]
 }

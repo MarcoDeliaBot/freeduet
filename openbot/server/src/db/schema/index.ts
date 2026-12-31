@@ -15,6 +15,7 @@ export * from "./delivery";
 export * from "./demonstrations";
 export * from "./group";
 export * from "./hub-grants";
+export * from "./removed-skills";
 export * from "./identity";
 export * from "./learned-skills";
 export * from "./learning";

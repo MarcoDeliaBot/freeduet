@@ -15,6 +15,7 @@ import {
   skills as skillTable,
   skillTools,
 } from "./db/schema";
+import { withoutRemovedSkill } from "./freeduet/removed-skills";
 
 const approvedThemeVariables = new Set([
   "--background",
@@ -1153,7 +1154,12 @@ export async function synchronizeTenantPackage(
        * the package expected to be its own. Skipped, it keeps the existing warning and grants
        * nothing, which is the safe half of the same decision.
        */
-      const agentIds = wantedBy.get(skill.slug) ?? [];
+      // Without the members a person took this skill from (FreeDuet, D492).
+      const agentIds = await withoutRemovedSkill(
+        transaction,
+        seeded.id,
+        wantedBy.get(skill.slug) ?? [],
+      );
       if (agentIds.length > 0) {
         await transaction
           .insert(pluginGrants)
