@@ -327,11 +327,7 @@ async function lockThreads(
 }
 
 /** Removes the conversation's rows. The caller has checked that it may. */
-async function erase(
-  tx: Transaction,
-  channelId: string,
-  threads: Set<string>,
-) {
+async function erase(tx: Transaction, channelId: string, threads: Set<string>) {
   const [counts] = await rows<{
     runs: number;
     attachments: number;
