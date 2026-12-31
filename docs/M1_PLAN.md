@@ -8660,11 +8660,11 @@ No approval rule, limit or card changed. A short command is read whole by the re
 - A computer made from an older image has no script, so nothing is measured there until the image is rebuilt and the computer is made again.
 - The all-in-one image (`openbot/Dockerfile`) does not get the script and does not install ffmpeg. There the member says that the file is not there. Before, it could write the script there after a card, and measure only if ffmpeg had been installed.
 - The read-only mode is the one the starters have. It is not a barrier against a command that runs as root in the computer.
-- The script is unchanged, with one known fault: a command line it does not understand prints nothing and ends with exit code 0.
+- The script is unchanged, with one known fault: a command line it does not understand prints nothing and ends with exit code 0. D489 (section 420) repaired that fault.
 
 **Built so far.** The three points above. Tests: `server/tests/freeduet-package.test.ts` (the skill holds no script, names the file, and nothing it tells the member to run or write is too long for the reviewer) and `agent-computer/tests/reel-study.test.ts` (the Dockerfile lines, the script's parsing with fixed tool outputs, the comparison, and one real measurement of a 3-second clip where ffmpeg is installed).
 
-**Not verified.** The image was not built here (no Docker daemon). The real measurement ran with ffmpeg 6.1.1, not with the image's 8.1.4. The new skill text is not yet run live: run `cam-12` on a computer made from the new image.
+**Not verified.** The image was not built here (no Docker daemon). The real measurement ran with ffmpeg 6.1.1, not with the image's 8.1.4. The new skill text is not yet run live: run `cam-12` on a computer made from the new image. It was run live later the same day: section 420 says what it showed.
 
 ## 417. What a run or the server adds to a conversation opens no "type with no card" turn (D486)
 
@@ -8747,3 +8747,25 @@ of this change yet.
 **Built so far.** The above: `db/schema/hub-grants.ts`, migration `0094_removed_handoff_grants`, `freeduet/hub-grants.ts` and `plugins/plugin-store/grants.ts`; `removed_by` is listed with the other "who did it" columns for the move from single-user to sign-in (`freeduet/adopt/registry.ts`, and section 2.2 of `docs/design/single-user-to-sign-in.md`). Test `server/tests/freeduet-hub-removal.integration.test.ts` on PostgreSQL: the removal and the restore through the real routes, the seed as at a start, and a `message_bot` call through the coordination tools. Seven of its first eight cases failed before the change. Three cases were added after the independent review: restoring one pair keeps another removal of the same member, a grant with the package's mark beside a removal is deleted at the next start, and a grant with a person's mark beside a removal is not. Each fails with its protection undone.
 
 **Not verified.** Not run live, and no start of the whole server was made with a removed grant. The page was not opened in a browser.
+
+## 420. reel-study: what the numbers did not check is said in every answer, and the script prints its usage (D489)
+
+**D489. Why.** On 31 December 2026 the team eval case `cam-12` was run live on the eval stack, on main 81abd1d6, with a computer made from the image that has the script (D485, section 416). Cam ran `/opt/reel-study/reel_measure.py` with no card and gave the table from its output (600 frames over 20.0 s, -33.8 LUFS). The case still failed, on one line: Cam did not say what he could not see or hear. The skill asked for that sentence only in the note of Step 11, which the member writes at the end of a whole job, and this request ended before that step. In the same run Cam's first try was the script with `--help`. By the code, that printed nothing and ended with exit code 0, which is the fault section 416 lists.
+
+**Now.**
+
+1. The Rules of `reel-study` say that each time the member gives measured numbers to the person, in a chat answer as in the note, it adds one plain sentence on what it could not see or hear, so the person knows which part of the check was by numbers only.
+2. `reel_measure.py` prints two usage lines on the error stream and exits with 2 for a command line it does not understand: no command, an unknown word, too few or too many file names, and a `--scene` with no value or a value that is not a number. Exit code 1 stays what `compare` gives for NOT DONE and for STALE. Step 5 of the skill says so.
+
+No approval rule, limit or card changed. The case `cam-12` is unchanged.
+
+**Limits.**
+
+- The sentence is an instruction to a model. Whether a member says it is checked by the case, live, and by nothing in the server.
+- A computer made from an older image keeps the older script until the image is rebuilt and the computer is made again.
+- `measure` still takes words it does not know after the two file names, and reads `--scene` wherever it stands.
+- In that run a longer command of Cam (two renames, a new render, the measurement, a contact sheet) went to a card, which the eval runner declines. That is the reviewer's ordinary path for a command (D77) and is unchanged: the skill already asks for one short command at a time.
+
+**Built so far.** The two points above. Tests: `server/tests/freeduet-package.test.ts` (the two new sentences of the skill) and `agent-computer/tests/reel-study.test.ts` (eight wrong command lines print the usage on the error stream, nothing on the output, and exit with 2). Both fail on the code before this change.
+
+**Not verified.** Not run live: run `cam-12` on the eval stack with a computer made from the rebuilt image.

@@ -3,6 +3,7 @@
  * (examples/freeduet/reel-study/reel_measure.py) is in the computer image at /opt/reel-study, read only. The first
  * test reads the Dockerfile and builds no image. The others run the script: its parsing with fixed tool outputs and
  * its comparison with fixed numbers (python3), and one real measurement of a 3-second clip where ffmpeg is installed.
+ * D489 (section 420): a command line the script does not understand prints the usage and exits with 2.
  */
 import { afterAll, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
@@ -183,6 +184,36 @@ test("the comparison refuses a measurement older than the video", () => {
   const stale = compare({ bytes: 1 });
   expect(stale.code).toBe(1);
   expect(stale.error).toContain("STALE");
+});
+
+test("a command line the script does not understand prints the usage and exits with 2 (D489)", () => {
+  const dir = folder();
+  for (const args of [
+    [],
+    ["--help"],
+    ["measure", "only-one.mp4"],
+    ["compare", "one.json"],
+    ["compare", "one.json", "two.json", "three.json"],
+    ["study", "a.mp4", "b.json"],
+    // A scene threshold with no value, or one that is not a number.
+    ["measure", "a.mp4", "b.json", "--scene"],
+    ["measure", "a.mp4", "b.json", "--scene", "fast"],
+  ]) {
+    const done = python(dir, script, ...args);
+    expect({ args, code: done.code, out: done.out }).toEqual({
+      args,
+      code: 2,
+      out: "",
+    });
+    expect(done.error).toBe(
+      [
+        "usage:",
+        `  python3 -I ${script} measure VIDEO OUT.json [--scene 0.3]`,
+        `  python3 -I ${script} compare REFERENCE.json YOURS.json`,
+        "",
+      ].join("\n"),
+    );
+  }
 });
 
 const hasFfmpeg = ["ffmpeg", "ffprobe"].every(

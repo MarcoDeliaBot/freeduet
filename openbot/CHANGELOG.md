@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**reel-study says what its numbers did not check, in every answer (D489).** Cam and Mark add one sentence on what they
+could not see or hear each time they give measured numbers, not only in the final note. The measuring script prints its
+usage and exits with 2 for a command line it does not understand. Rebuild the computer image to get the new script.
+
 **A hand-off permission a person removed stays removed (D488).** Before, the next start wrote FreeDuet's grant between
 Iris and a member again, with hand-offs along it pre-approved. A grant between Iris and a member that was removed with
 an older version is on again after this update, because that version kept no record of it: check those grants once after

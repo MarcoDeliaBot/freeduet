@@ -128,12 +128,26 @@ def compare(ref_path, mine_path):
     return 0
 
 
+def usage():
+    me = sys.argv[0]
+    print(
+        "usage:\n"
+        f"  python3 -I {me} measure VIDEO OUT.json [--scene 0.3]\n"
+        f"  python3 -I {me} compare REFERENCE.json YOURS.json",
+        file=sys.stderr,
+    )
+    sys.exit(2)
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args[:1] == ["measure"] and len(args) >= 3:
-        scene = float(args[args.index("--scene") + 1]) if "--scene" in args else 0.3
+        try:
+            scene = float(args[args.index("--scene") + 1]) if "--scene" in args else 0.3
+        except (IndexError, ValueError):
+            usage()
         measure(args[1], args[2], scene)
     elif args[:1] == ["compare"] and len(args) == 3:
         sys.exit(compare(args[1], args[2]))
     else:
-        sys.exit(__doc__)
+        usage()
