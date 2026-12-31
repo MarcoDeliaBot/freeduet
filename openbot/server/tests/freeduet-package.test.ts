@@ -3626,6 +3626,9 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
       "You do not write it, copy it or change it.",
       "say so in plain words, measure nothing, give no numbers, and do not write the script yourself.",
       "none measured, planned, expected or worked out",
+      // D489: also in a chat answer, not only in the note of Step 11.
+      "Each time you give measured numbers to the person, in a chat answer as in the note, add one plain sentence on what you could not see or hear,",
+      "prints its two usage lines and exits with 2: nothing was measured.",
       "Do not say that a cut is done while the compare says NOT DONE.",
       "the person may skip any of them",
       "Save the look as `style.md` in the project only after a thumbs up.",
