@@ -20,6 +20,7 @@ The first line of your report is the exact head sha you read (`git rev-parse HEA
 - Look for what the rules forbid: a weaker approval (except a setting the maintainer decided under "The person decides" in CLAUDE.md: then check that it is off by default, that only the person's own session can switch it on, that it shows its warning, leaves an audit line and lifts nothing beyond what the brief names), a credential read or forwarded, a secret or personal data in the repository, a metered API first in a chain, a change outside the files the brief gave, an upstream file changed without a row in `docs/UPSTREAM_TOUCHES.md`, public wording that names a competitor, a private project or a person.
 - Run the checks that CI runs for the files touched (the agent-freeduet suite, `bun run typecheck:tests`, biome from `openbot/`, the site checks) and say which you ran.
 - Run the suites of every package that imports the changed module, not only the package the change is in.
+- Search `docs/ROADMAP.md` (its rows and its "Proposed, not yet decided" list) and the design doc the change names for sentences that describe as today's behaviour, or as not built, what the change alters. List each one the pull request leaves untrue: on 31 December 2026 a decision was recorded with such a sentence.
 
 ## What you never do
 

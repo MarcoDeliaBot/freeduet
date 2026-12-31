@@ -8866,7 +8866,7 @@ The order of the deletion is unchanged. It removes threads and lock rows by ever
 |---|---|---|---|
 | D493 | An outside agent connected from then on starts with its memory tools (look up, change) off. The person ticks them on the Bot's Setup page. | Memory is the person's own, and an outside agent is a Bot that FreeDuet does not run. Section 413 left this default to the maintainer. | Outside agents already connected are unchanged. Members and built-in Bots are unchanged. What a run is told is not changed by the list (section 413). |
 | D494 | After a restore, FreeDuet pauses the routines and switches Full access off. Both stay so until the person turns them on again. | A backup brings back the permissions of the day it was made, and a routine may send again what it already sent (`docs/design/backups.md`). | Server work. The restore goes on saying, before the confirmation word, what comes back. |
-| D495 | An installation whose `KEY_ENCRYPTION_KEY` is still the published example refuses to save a login. A setting lifts the refusal under the rule "The person decides": off by default, switched on only by the person after a clear warning, with an audit line at each use. | The example key is published in this repository. Today the installation is warned and saving goes on (D474, section 405). | Logins already saved under that key are not touched; `rekey-vault.ts` moves them to a new key. |
+| D495 | An installation whose `KEY_ENCRYPTION_KEY` is still the published example refuses to save a login. A setting lifts the refusal under the rule "The person decides": off by default, switched on only by the person after a clear warning, with an audit line at each use. | The example key is published in this repository. The refusal itself was already built that morning inside the D481 change (section 412, "Also in this change"; D474, section 405, only warned), so this decision confirms it and adds the setting, which is not built yet. | Logins already saved under that key are not touched; `rekey-vault.ts` moves them to a new key. |
 | D496 | Three safety rules for Nerd, the member on the person's own screen: screen capture stops in front of password managers, the lock screen and system sign-in; the person moving the mouse ends Nerd's control at once; the first mode only points and does not click. | Nerd sees the person's own screen and, in a later step, acts on it. | Written from FreeDuet's own design. Built with Nerd, whose build waits for phase 4b. |
 | D497 | Run caps for each member over 24 hours and over 7 days, split by what started the run (typed, routine, hand-off, retry). | Rank 2 of the study of 18 December 2026; rank 1, the loop guard, is D392. | The person's own typed turn is never refused without a visible line. The numbers, and where the person changes them, are set in the design. |
 | D498 | "Always allow" and waiting approvals are bound to the tool's definition and to the account: a changed tool or a reconnected account asks again. | Rank 4 of the same study. An approval given for one tool or account must not pass to another. | Approvals only get stricter. Independent review. |
@@ -8878,13 +8878,46 @@ The order of the deletion is unchanged. It removes threads and lock rows by ever
 | D504 | Conversation notes, decision 1 of the design: the first step is A, the index by code and the search, with no condensed notes. C, notes written by a model, only on the numbers of the design's section 7. | A invents nothing and stores nothing (`docs/design/conversation-notes.md`, section 8). | Decisions 2 to 5 of that table are not taken by this answer. The switch stays off (roadmap row 277). |
 | D505 | Put off, not for the launch: Blender for Lumi and Kai; ranks 5, 8, 9 and 10 of the study of 18 December 2026; and four gaps from the comparison (a shared library for an organisation across several computers, a public catalogue of ready teams, a model of its own that chooses which Bot answers, control from other tools and scripts). | None is needed for the launch. | Whether to build each one is not decided. Iris goes on choosing who answers. If Blender is built, it runs only inside the member's own computer with telemetry off. |
 
+**Corrected on 31 December 2026 (D495).** The D495 row above and roadmap row 306 first said "today the installation is warned and saving goes on (D474, section 405)". The sentence was copied from the roadmap's proposal of 30 December and was no longer true when the decision was brought to the maintainer: since the D481 change, merged that morning, `fill` in `openbot/server/src/passwords/service.ts` refuses a sign-in that asks to save under the published example key before anything is typed (test "nothing is saved under the published example key, and the person is told how to replace it (D481)" in `server/tests/passwords-sign-in.test.ts`), and the no-card switch of D481 cannot be turned on under that key. Read from the code on 31 December 2026, not run live. That refusal has no setting that lifts it, so the work of D495 is the setting. The maintainer was told the same evening.
+
 **Roadmap.** Rows 304 to 314 for D493 to D503, row 277 for D504, and the entries of "Proposed, not yet decided" for the rest.
 
 **Built so far.** Nothing: this section records decisions.
 
 **Not verified.** Nothing was run.
 
-## 425. Chat opens on what waits for the person (D506)
+## 425. A new outside agent starts with the memory tools off (D493)
+
+**Decision (the maintainer, 31 December 2026).** "A Bot at another address that the person connects from then on starts with the memory tools off; the person ticks them on the Bot's Setup page. Outside agents already connected are unchanged. Members and built-in Bots are unchanged." It builds on D482 (section 413) and settles the stricter default that section left to the maintainer.
+
+### Built so far
+
+- **The default list** is every name of `OUTSIDE_TOOL_NAMES` but the `memoryRead` and `memoryWrite` groups (`defaultOutsideToolList`, `agents/outside-tool-list.ts`). It is an ordinary D482 list: the same column, the same enforcement at the callback route and in a run's offer, the same boxes.
+- **When it is written** (`agents/profile-store.ts`), in the same transaction as the Bot:
+  - a Bot created with an outside address (`isOutsideEndpoint` of the address sent; the deployment's own Bot that a creation with no address may fall back to is not the address sent);
+  - an edit that moves a Bot from no address, or from one agent-freeduet serves, to an outside one, when it has no list;
+  - a copy of an outside agent that has no list. A copy of one with a list carries that list, as before.
+- **A copy made while an edit is saved** waits for it. `duplicate` takes a shared lock on the source's profile row before it reads, and states READ COMMITTED (the lesson of D491, section 422). Without the lock, an edit that committed between its two reads could give an outside copy with no list. It cannot deadlock with an edit or with the `PUT`: the copy holds that one shared lock on the source and waits for no other row of it.
+- **Audit.** When the server writes the default, the route writes `bot.callback_tools_changed` with the person, the Bot, the list and `default: true`.
+- **Giving memory back** is the existing `PUT /api/agents/:agentId/callback-tools` and the boxes on the Setup page. The page was read, not changed: `bot-profile/setup.tsx` draws `OutsideToolsPanel` for an outside agent the person can manage, and the panel ticks a group only when the list holds all its names.
+- **No migration, no new route.** Who may create, change or copy a Bot is unchanged.
+
+**Tests.** `server/tests/outside-agent-memory-default-d493.integration.test.ts`, through the agent routes, the callback route and the real stores: 14 cases. Seven fail on the code before this change; the other seven hold behaviour that does not change. The case of a copy during an edit holds the profile row from a second connection, as an edit does; it fails without the lock.
+
+**Limits.**
+
+- A tool added to the groups later is off for a Bot with a list, the default one included (section 413).
+- What a run is told, the person's remembered facts included, is not changed. The default takes the memory tools away, not what a conversation already sends.
+- Outside agents already connected get no list, and an edit from one outside address to another leaves the list, or its absence, as it was. Whether a new address should start with memory off is left to the maintainer.
+- Ticking every box stores no list. A copy of such a Bot, and such a Bot moved to an address agent-freeduet serves and then back outside, start with memory off again.
+- An outside agent that comes with a package gets no default list: the package writes its own rows, and its Setup page has no boxes to give memory back (section 413).
+- A built-in Bot given an address by an edit counts as outside at the callback route and gets the list. It keeps running as a built-in Bot, and what its own runs offer is not filtered by the list, as before for such a Bot.
+- With `FREEDUET_ROUTER=off` every address counts as outside (section 413): a member kept at an address and connected anew gets the list.
+- A failed write of the audit row does not undo the list; it is logged, as for a person's own change.
+
+**Not verified.** Not run live, with no real outside agent. The Setup page was not looked at in a browser.
+
+## 426. Chat opens on what waits for the person (D506)
 
 **D506. Decision (the maintainer, 31 December 2026).** When Chat opens and something waits for the person, it shows it first, large: how many decisions wait, and the first three with the member who raised each. Emails and payments are read before they are allowed. He then asked that the person can choose, so both parts are settings.
 
