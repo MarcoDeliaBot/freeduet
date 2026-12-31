@@ -16,11 +16,15 @@
  * by, and what still stands in the way is checked. Then the rows are removed. Two things that arrive after the
  * check refuse the conversation at their removal, and its savepoint is rolled back: queued work a worker holds by
  * then, and a side thread that is not on the list (D484).
+ *
+ * LOCKS (D487). One deletion at a time: each takes the deletions' lock first. Just before the links are removed
+ * it takes the hand-off links' lock (`freeduet/hop-threads.ts`) and keeps it until the commit, so a later link
+ * waits and is then refused.
  */
 import { sql } from "drizzle-orm";
-import { redactAuditPayload } from "../audit";
+import { createAuditStore, recordAuditEvent } from "../audit";
 import type { Database } from "../db/client";
-import { auditEvents } from "../db/schema";
+import { holdHopLinks } from "../freeduet/hop-threads";
 import { rowsOf } from "../freeduet/threads/runs";
 import { announceChannelActivity } from "./notifications";
 
@@ -498,7 +502,10 @@ async function erase(
    * D484: a hand-off that began after the threads were listed has a side thread this deletion does not hold.
    * The removal itself returns what it took, so no link can arrive between a check and the delete. Throwing
    * brings the links back; asked again, that side thread is listed with the rest.
+   * D487: the lock first. A link written before it is taken is seen by the delete; a later one waits for the
+   * commit and is refused. A savepoint that is rolled back gives the lock back.
    */
+  await holdHopLinks(tx);
   const links = await rows<{ thread_id: string }>(
     tx,
     sql`delete from freeduet_hop_threads
@@ -621,6 +628,11 @@ export function createDeleteForever(
     };
     const threadIds: string[] = [];
     await database.transaction(async (tx) => {
+      // D487: one deletion at a time, taken while nothing is held. Two could otherwise wait for each other: one
+      // holds the links' lock and reaches for a conversation the other has locked.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended('freeduet:delete-forever:deletions', 0))`,
+      );
       const totals = { threads: 0, runs: 0, attachments: 0, approvals: 0 };
       for (const channelId of await wanted(tx)) {
         // The row lock holds back a new attachment or message while this conversation is checked and removed.
@@ -671,19 +683,20 @@ export function createDeleteForever(
           });
       }
       if (result.deleted.length === 0) return;
-      // In the same transaction: nothing is deleted without its line.
-      await tx.insert(auditEvents).values({
+      // In the same transaction: nothing is deleted without its line. D487: through the audit store, so that the
+      // audit taps hear it; they hear it before the commit.
+      await recordAuditEvent(createAuditStore(tx as unknown as Database), {
         eventType: "channel.deleted_forever",
         targetType: "channel",
-        targetId: bulk ? null : result.deleted[0],
+        ...(bulk ? {} : { targetId: result.deleted[0] }),
         actorUserId: userId,
-        payload: redactAuditPayload({
+        payload: {
           channelIds: result.deleted,
           channels: result.deleted.length,
           ...totals,
           refused: result.refused.length,
           unclear: result.unclear,
-        }) as Record<string, unknown>,
+        },
       });
     });
     result.filesRemoved = await filesGone(threadIds);
