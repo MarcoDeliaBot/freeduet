@@ -289,9 +289,14 @@ describe("which notes are shown", () => {
       texts("the login", `le mot de passe est ${value}`),
       { id: noteId(3) },
     );
-    const invisible = await seed(dir, member, texts(`pass\u200bword ${value}`), {
-      id: noteId(4),
-    });
+    const invisible = await seed(
+      dir,
+      member,
+      texts(`pass\u200bword ${value}`),
+      {
+        id: noteId(4),
+      },
+    );
     await seed(dir, member, texts("a page about gardens"), { id: noteId(5) });
     const fileOnly = await seed(dir, member, texts(`la [hidden] ${value}`), {
       id: noteId(6),
