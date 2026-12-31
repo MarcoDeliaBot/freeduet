@@ -4742,7 +4742,7 @@ export const de: Catalog<typeof EN> = {
   "roster.deleteForever.removes":
     "Aus FreeDuet entfernt werden: die Nachrichten, was die Mitglieder dafür getan und einander übergeben haben, Anhänge, gespeicherte Nachrichten, Freigabe- und Anmeldeanfragen, Anrufabschriften und die Zwischenstände, Protokollzeilen und Fehlernotizen der Mitglieder zu diesen Runden. Noch offene Fragen an dich und noch nicht begonnene Übergaben werden abgebrochen.",
   "roster.deleteForever.keeps":
-    "Nicht entfernt werden: Sicherungen und Exporte, heruntergeladene Dateien, Dateien auf den Computern der Mitglieder (auch Kopien, Whiteboards und Notizen), die Notizbuchnotizen der Mitglieder und das Verzeichnis davon in FreeDuet, die deine Anfrage zitieren können, Seiten, Dokumente und Folien in deiner Bibliothek, hier gestartete Aufgaben, was Gedächtnis, geltende Lektionen und Skills schon enthalten, und was bereits an einen KI-Anbieter gesendet wurde.",
+    "Nicht entfernt werden: Sicherungen und Exporte, heruntergeladene Dateien, Dateien auf den Computern der Mitglieder (auch Kopien, Whiteboards und Notizen), die Notizbuchnotizen der Mitglieder und das Verzeichnis davon in FreeDuet, die deine Anfrage zitieren können, Dax’ Protokoll der simulierten Orders, dessen Notizen sie ebenfalls zitieren können, Seiten, Dokumente und Folien in deiner Bibliothek, hier gestartete Aufgaben, was Gedächtnis, geltende Lektionen und Skills schon enthalten, und was bereits an einen KI-Anbieter gesendet wurde.",
   "roster.deleteForever.log":
     "Das Aktivitätsprotokoll behält seine Zeilen, und einige zitieren Text aus Gesprächen, etwa eine Aufgabe von einem Mitglied an ein anderes, eine Frage eines Mitglieds an dich, Webadressen, Dateinamen und Befehle. Auch das Protokoll der Computerbefehle bleibt, falls eingeschaltet.",
   "roster.deleteForever.older":
@@ -4754,9 +4754,9 @@ export const de: Catalog<typeof EN> = {
   "roster.deleteForever.unclear":
     "Teile der Nebenarbeit von Mitgliedern, die sich nicht von einer anderen Unterhaltung unterscheiden ließen und behalten wurden: {count}.",
   "roster.deleteForever.filesLeft":
-    "Einige Arbeitsnotizen der Mitglieder sind noch nicht entfernt. FreeDuet versucht es erneut; die Einstellungen zeigen das an, bis sie weg sind.",
+    "Einige Arbeitsaufzeichnungen der Mitglieder sind noch nicht entfernt. FreeDuet versucht es erneut; die Einstellungen zeigen das an, bis sie weg sind.",
   "roster.deleteForever.filesNoService":
-    "Einige Arbeitsnotizen der Mitglieder sind nicht entfernt: Der Dienst, der sie aufbewahrt, ist hier nicht eingerichtet, deshalb kann FreeDuet sie jetzt nicht entfernen.",
+    "Einige Arbeitsaufzeichnungen der Mitglieder sind nicht entfernt: Der Dienst, der sie aufbewahrt, ist hier nicht eingerichtet, deshalb kann FreeDuet sie jetzt nicht entfernen.",
   "roster.deleteForever.failed":
     "Endgültiges Löschen fehlgeschlagen. Versuch es noch einmal.",
   "roster.deleteForever.section": "Gelöschte Unterhaltungen",

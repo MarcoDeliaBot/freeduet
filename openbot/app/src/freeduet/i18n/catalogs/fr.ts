@@ -4768,7 +4768,7 @@ export const fr: Catalog<typeof EN> = {
   "roster.deleteForever.removes":
     "Sont retirés de FreeDuet : les messages, ce que les membres ont fait et se sont transmis pour cette conversation, les pièces jointes, les messages enregistrés, les demandes d'approbation et de connexion, les transcriptions d'appels et les points de reprise, les lignes de journal et les notes d'erreurs des membres sur ces tours. Les questions qui attendent encore ta réponse et les relais pas encore commencés sont annulés.",
   "roster.deleteForever.keeps":
-    "Ne sont pas retirés : les sauvegardes et exports, les fichiers téléchargés, les fichiers sur les ordinateurs des membres (copies, tableaux blancs et notes aussi), les notes des carnets des membres et l'index que FreeDuet en tient, qui peuvent citer ce que tu as demandé, les pages, documents et diapos de ta bibliothèque, les tâches lancées d'ici, ce que la mémoire, les leçons en vigueur et les skills contiennent déjà, et ce qui a déjà été envoyé à un fournisseur d'IA.",
+    "Ne sont pas retirés : les sauvegardes et exports, les fichiers téléchargés, les fichiers sur les ordinateurs des membres (copies, tableaux blancs et notes aussi), les notes des carnets des membres et l'index que FreeDuet en tient, qui peuvent citer ce que tu as demandé, le journal des ordres simulés de Dax, dont les notes peuvent le citer aussi, les pages, documents et diapos de ta bibliothèque, les tâches lancées d'ici, ce que la mémoire, les leçons en vigueur et les skills contiennent déjà, et ce qui a déjà été envoyé à un fournisseur d'IA.",
   "roster.deleteForever.log":
     "Le journal d'activité garde ses lignes, et certaines citent du texte des conversations, comme une tâche donnée par un membre à un autre, une question qu'un membre t'a posée, des adresses web, des noms de fichiers et des commandes. Le relevé des commandes sur l'ordinateur reste aussi, s'il est activé.",
   "roster.deleteForever.older":
@@ -4780,9 +4780,9 @@ export const fr: Catalog<typeof EN> = {
   "roster.deleteForever.unclear":
     "Parties du travail des membres impossibles à distinguer de celui d'une autre conversation, donc conservées : {count}.",
   "roster.deleteForever.filesLeft":
-    "Certaines notes de travail des membres ne sont pas encore retirées. FreeDuet réessaie ; les réglages le signalent tant qu'elles restent.",
+    "Certaines traces de travail des membres ne sont pas encore retirées. FreeDuet réessaie ; les réglages le signalent tant qu'elles restent.",
   "roster.deleteForever.filesNoService":
-    "Certaines notes de travail des membres ne sont pas retirées : le service qui les conserve n'est pas configuré ici, FreeDuet ne peut donc pas les retirer pour l'instant.",
+    "Certaines traces de travail des membres ne sont pas retirées : le service qui les conserve n'est pas configuré ici, FreeDuet ne peut donc pas les retirer pour l'instant.",
   "roster.deleteForever.failed":
     "La suppression définitive a échoué. Réessaie.",
   "roster.deleteForever.section": "Conversations supprimées",

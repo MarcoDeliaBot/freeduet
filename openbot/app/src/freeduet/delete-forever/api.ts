@@ -8,6 +8,8 @@ export type DeleteForeverAnswer = {
   deleted: string[];
   refused: { channelId: string; reason: string }[];
   filesRemoved: boolean;
+  /** False where no service is set up that could remove the files left. */
+  filesRemovable: boolean;
   unclear: number;
 };
 
