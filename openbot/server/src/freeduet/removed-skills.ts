@@ -9,9 +9,23 @@
  * Recorded for members of a package only (`agents.package_id` set), whatever the skill: a slug is
  * what the package seeds by, and a person may have edited a package skill before taking it away.
  */
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  ne,
+  notInArray,
+  or,
+} from "drizzle-orm";
 import type { Database } from "../db/client";
-import { agents, removedSkillGrants } from "../db/schema";
+import {
+  agents,
+  pluginGrants,
+  removedSkillGrants,
+  skills,
+} from "../db/schema";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -73,4 +87,34 @@ export async function withoutRemovedSkill(
     .where(eq(removedSkillGrants.skillSlug, slug));
   const taken = new Set(removed.map((row) => row.agentId));
   return agentIds.filter((id) => !taken.has(id));
+}
+
+/**
+ * Which of the package's own skill grants a start may take back (docs/M1_PLAN.md, D506).
+ *
+ * Not one of a skill a person edited (its row is no longer `catalogue`): the sync skips that skill,
+ * so a grant taken back would not be written again and the member would lose it. A grant that stands
+ * beside a removal record is still taken back (D492).
+ */
+export function grantThePackageMayTakeBack(transaction: Transaction) {
+  return or(
+    notInArray(
+      pluginGrants.ref,
+      transaction
+        .select({ slug: skills.slug })
+        .from(skills)
+        .where(ne(skills.origin, "catalogue")),
+    ),
+    exists(
+      transaction
+        .select({ agentId: removedSkillGrants.agentId })
+        .from(removedSkillGrants)
+        .where(
+          and(
+            eq(removedSkillGrants.agentId, pluginGrants.agentId),
+            eq(removedSkillGrants.skillSlug, pluginGrants.ref),
+          ),
+        ),
+    ),
+  );
 }

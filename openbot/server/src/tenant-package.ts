@@ -15,7 +15,10 @@ import {
   skills as skillTable,
   skillTools,
 } from "./db/schema";
-import { withoutRemovedSkill } from "./freeduet/removed-skills";
+import {
+  grantThePackageMayTakeBack,
+  withoutRemovedSkill,
+} from "./freeduet/removed-skills";
 
 const approvedThemeVariables = new Set([
   "--background",
@@ -1075,6 +1078,8 @@ export async function synchronizeTenantPackage(
         and(
           eq(pluginGrants.kind, "skill"),
           eq(pluginGrants.grantedBy, PACKAGE_GRANT),
+          // Not the grants of a skill a person edited, which is theirs now (FreeDuet, D506).
+          grantThePackageMayTakeBack(transaction),
           inArray(
             pluginGrants.agentId,
             transaction
