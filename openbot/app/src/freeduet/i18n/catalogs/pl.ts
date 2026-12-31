@@ -5440,4 +5440,29 @@ export const pl: Catalog<typeof EN> = {
     "Nie udało się zapisać tej czynności, więc nic się nie zmieniło. Spróbuj ponownie.",
   "learnedSkills.errorSave": "Nie udało się. Spróbuj ponownie.",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "Co na Ciebie czeka",
+  "opening.waitingNamed": "Czeka na Ciebie, {name}",
+  "opening.toDecide": "do decyzji",
+  "opening.first": "Pierwsza prośba: {ago}",
+  "opening.more": "Zobacz wszystko w Zadaniach ({count})",
+  "opening.review": "Sprawdź",
+  "opening.reviewNamed": "Sprawdź: {title}",
+  "opening.answerButton": "Odpowiedz",
+  "opening.back": "Wstecz",
+  "opening.toChat": "Otwórz rozmowę",
+  "opening.setting.title": "Gdy otwierasz czat",
+  "opening.setting.description":
+    "Jeśli coś czeka na Twoją zgodę, czat może pokazać to najpierw, w dużym rozmiarze. Wybór zostaje w tej przeglądarce.",
+  "opening.setting.lake": "Z jeziorem",
+  "opening.setting.plain": "Prosty",
+  "opening.setting.off": "Rozmowa",
+  "opening.answer.title": "E-maile, płatności i inne działania",
+  "opening.answer.reviewHint":
+    "Czytasz każdą prośbę, zanim na nią pozwolisz. Od razu można pozwolić tylko na porządkowanie poczty.",
+  "opening.answer.directHint":
+    "„Zezwól raz” jest już na pierwszym ekranie, także dla odpowiedzi na e-maile. Nowe e-maile oraz to, o co pytamy za każdym razem, i tak najpierw się otwierają. Tego, co zostało wysłane, nie da się cofnąć.",
+  "opening.answer.review": "Najpierw czytam",
+  "opening.answer.direct": "Zezwalam od razu",
+  // D506-opening-end
 };

@@ -5359,4 +5359,29 @@ export const pt: Catalog<typeof EN> = {
     "Não deu para registrar a ação, então nada mudou. Tente de novo.",
   "learnedSkills.errorSave": "Não funcionou. Tente de novo.",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "O que espera por você",
+  "opening.waitingNamed": "Aguardando você, {name}",
+  "opening.toDecide": "para decidir",
+  "opening.first": "Primeiro pedido: {ago}",
+  "opening.more": "Ver tudo em Tarefas ({count})",
+  "opening.review": "Revisar",
+  "opening.reviewNamed": "Revisar: {title}",
+  "opening.answerButton": "Responder",
+  "opening.back": "Voltar",
+  "opening.toChat": "Abrir a conversa",
+  "opening.setting.title": "Quando você abre o chat",
+  "opening.setting.description":
+    "Se algo espera o seu OK, o chat pode mostrar isso primeiro, em destaque. A escolha fica neste navegador.",
+  "opening.setting.lake": "Com o lago",
+  "opening.setting.plain": "Simples",
+  "opening.setting.off": "A conversa",
+  "opening.answer.title": "E-mails, pagamentos e outras ações",
+  "opening.answer.reviewHint":
+    "Você lê cada pedido antes de permitir. Só a organização do seu e-mail pode ser permitida na hora.",
+  "opening.answer.directHint":
+    "“Permitir uma vez” já está na primeira tela, também para respostas a e-mails. E-mails novos, e o que é perguntado toda vez, ainda abrem antes. O que é enviado não pode ser desfeito.",
+  "opening.answer.review": "Ler antes",
+  "opening.answer.direct": "Permitir na hora",
+  // D506-opening-end
 };

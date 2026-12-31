@@ -5370,4 +5370,29 @@ export const de: Catalog<typeof EN> = {
     "Die Aktion konnte nicht protokolliert werden, deshalb wurde nichts geändert. Versuch es noch einmal.",
   "learnedSkills.errorSave": "Das hat nicht geklappt. Versuch es noch einmal.",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "Was auf dich wartet",
+  "opening.waitingNamed": "Wartet auf dich, {name}",
+  "opening.toDecide": "zu entscheiden",
+  "opening.first": "Erste Anfrage: {ago}",
+  "opening.more": "Alle unter Aufgaben ansehen ({count})",
+  "opening.review": "Ansehen",
+  "opening.reviewNamed": "Ansehen: {title}",
+  "opening.answerButton": "Antworten",
+  "opening.back": "Zurück",
+  "opening.toChat": "Unterhaltung öffnen",
+  "opening.setting.title": "Wenn du den Chat öffnest",
+  "opening.setting.description":
+    "Wenn etwas auf dein OK wartet, kann der Chat es zuerst groß zeigen. Die Wahl bleibt in diesem Browser.",
+  "opening.setting.lake": "Mit dem See",
+  "opening.setting.plain": "Schlicht",
+  "opening.setting.off": "Die Unterhaltung",
+  "opening.answer.title": "E-Mails, Zahlungen und andere Aktionen",
+  "opening.answer.reviewHint":
+    "Du liest jede Anfrage, bevor du sie erlaubst. Nur das Aufräumen deiner E-Mails lässt sich sofort erlauben.",
+  "opening.answer.directHint":
+    "„Einmal erlauben“ steht schon auf dem ersten Bildschirm, auch für Antworten auf E-Mails. Neue E-Mails und alles, was jedes Mal gefragt wird, öffnen sich trotzdem zuerst. Was gesendet ist, lässt sich nicht zurückholen.",
+  "opening.answer.review": "Erst lesen",
+  "opening.answer.direct": "Sofort erlauben",
+  // D506-opening-end
 };

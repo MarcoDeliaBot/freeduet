@@ -5135,4 +5135,29 @@ export const ko: Catalog<typeof EN> = {
     "작업을 기록할 수 없어 아무것도 바꾸지 않았습니다. 다시 시도하세요.",
   "learnedSkills.errorSave": "실패했습니다. 다시 시도하세요.",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "나를 기다리는 일",
+  "opening.waitingNamed": "{name}님을 기다리는 중",
+  "opening.toDecide": "건 결정 필요",
+  "opening.first": "첫 요청: {ago}",
+  "opening.more": "작업에서 모두 보기 ({count})",
+  "opening.review": "확인",
+  "opening.reviewNamed": "확인: {title}",
+  "opening.answerButton": "답하기",
+  "opening.back": "뒤로",
+  "opening.toChat": "대화 열기",
+  "opening.setting.title": "채팅을 열 때",
+  "opening.setting.description":
+    "허락을 기다리는 일이 있으면 채팅에서 먼저 크게 보여 줄 수 있습니다. 선택은 이 브라우저에 저장됩니다.",
+  "opening.setting.lake": "호수 화면",
+  "opening.setting.plain": "단순하게",
+  "opening.setting.off": "대화",
+  "opening.answer.title": "이메일, 결제 및 기타 작업",
+  "opening.answer.reviewHint":
+    "허용하기 전에 요청을 하나씩 읽습니다. 메일 정리만 바로 허용할 수 있습니다.",
+  "opening.answer.directHint":
+    "이메일 답장도 첫 화면에서 바로 한 번 허용할 수 있습니다. 새 이메일과 매번 묻는 요청은 그래도 먼저 열립니다. 보낸 것은 되돌릴 수 없습니다.",
+  "opening.answer.review": "먼저 읽기",
+  "opening.answer.direct": "바로 허용",
+  // D506-opening-end
 };

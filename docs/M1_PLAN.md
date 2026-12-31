@@ -8916,3 +8916,30 @@ The order of the deletion is unchanged. It removes threads and lock rows by ever
 - A failed write of the audit row does not undo the list; it is logged, as for a person's own change.
 
 **Not verified.** Not run live, with no real outside agent. The Setup page was not looked at in a browser.
+
+## 426. Chat opens on what waits for the person (D506)
+
+**D506. Decision (the maintainer, 31 December 2026).** When Chat opens and something waits for the person, it shows it first, large: how many decisions wait, and the first three with the member who raised each. Emails and payments are read before they are allowed. He then asked that the person can choose, so both parts are settings.
+
+**The two choices** (Settings, Preferences, "When you open Chat"), kept in the browser like the theme:
+
+| Choice | Values | Default |
+|---|---|---|
+| How Chat opens | With the lake; Plain (the same screen with no picture); The conversation (as before D506) | With the lake |
+| Emails, payments and other actions | Read first; Allow at once | Read first |
+
+**Why a list of what is light.** A payment can be a click on a page, and no text on this side can tell every one. So the screen does not look for heavy actions: with "Read first" it offers Allow once only for tidying the person's own mailbox (`canAllowFromOpening`: label, archive, mark, restore, create a label), and everything else opens first. With "Allow at once", Allow once is on the screen for the others too, except what the server hands to the person, what it asks every time and what its safety check named, which open first in both. A new email is asked every time (the private-share check), so it opens first in both; a reply does not carry that and can be allowed at once.
+
+**What does not change.** Which actions wait for a yes, and what a yes does: the server's, not edited. The screen reads the one inbox Tasks reads, answers through the one route, and Review opens the app's own `ApprovalCard`. No model, routine or hand-off can change the choices: they are in the browser's storage and no tool writes it.
+
+**How it behaves.** It covers the transcript, which is inert under it, and not the message box, which stays the real one. It goes when the person writes, closes it, or has answered everything, and does not come back in that tab for the same requests. A request that arrives while the person is in the conversation does not open it. The buttons rest while an answer is saved and for 0.7 seconds after the list changes, so a double tap does not answer the next request. With nothing waiting it is not drawn. The lake is by day in the light theme and by night in the dark one.
+
+**Limits.**
+- The clock does not turn the day into night: the theme does. With "Match phone" it follows the phone.
+- The line under the number says when the first request was made. No deadline is shown: a request does not carry one.
+- The choice is per browser: a phone and a computer are set apart.
+- The two pictures were drawn by a script for this screen; no third-party image is used.
+
+**Built so far.** `openbot/app/src/freeduet/opening/` (new), the words in the twelve languages, and the lines in `docs/UPSTREAM_TOUCHES.md`. Tests: `openbot/app/tests/opening-screen.test.tsx`.
+
+**Not verified.** Drawn and pressed in Chromium with a stand-in server, at 1920, 1440, 390 and 360 pixels, in Italian, English and German, in both themes. Not run on a real installation, nor in Safari or Firefox. The translations other than Italian and English were not read by a native speaker.

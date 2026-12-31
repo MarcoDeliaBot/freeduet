@@ -5352,4 +5352,29 @@ export const es: Catalog<typeof EN> = {
     "No se pudo registrar la acción, así que no se cambió nada. Inténtalo de nuevo.",
   "learnedSkills.errorSave": "No funcionó. Inténtalo de nuevo.",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "Lo que espera tu respuesta",
+  "opening.waitingNamed": "Pendiente de ti, {name}",
+  "opening.toDecide": "por decidir",
+  "opening.first": "Primera petición: {ago}",
+  "opening.more": "Ver todo en Tareas ({count})",
+  "opening.review": "Revisar",
+  "opening.reviewNamed": "Revisar: {title}",
+  "opening.answerButton": "Responder",
+  "opening.back": "Atrás",
+  "opening.toChat": "Abrir la conversación",
+  "opening.setting.title": "Al abrir el chat",
+  "opening.setting.description":
+    "Si algo espera tu OK, el chat puede mostrarlo primero, en grande. La elección se guarda en este navegador.",
+  "opening.setting.lake": "Con el lago",
+  "opening.setting.plain": "Sencillo",
+  "opening.setting.off": "La conversación",
+  "opening.answer.title": "Correos, pagos y otras acciones",
+  "opening.answer.reviewHint":
+    "Lees cada petición antes de permitirla. Solo se puede permitir al momento ordenar tu correo.",
+  "opening.answer.directHint":
+    "«Permitir una vez» ya está en la primera pantalla, también para las respuestas a correos. Los correos nuevos, y lo que se pregunta cada vez, se abren antes de todos modos. Lo que se envía no se puede recuperar.",
+  "opening.answer.review": "Leer primero",
+  "opening.answer.direct": "Permitir al momento",
+  // D506-opening-end
 };

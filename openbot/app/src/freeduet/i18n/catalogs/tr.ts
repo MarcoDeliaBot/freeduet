@@ -5153,4 +5153,29 @@ export const tr: Catalog<typeof EN> = {
     "İşlem kaydedilemedi, bu yüzden hiçbir şey değişmedi. Yeniden dene.",
   "learnedSkills.errorSave": "Olmadı. Yeniden dene.",
   // D451-learned-skills-end
+  // D506-opening-start
+  "opening.label": "Seni bekleyenler",
+  "opening.waitingNamed": "Seni bekliyor, {name}",
+  "opening.toDecide": "karar bekliyor",
+  "opening.first": "İlk istek: {ago}",
+  "opening.more": "Tümünü Görevler'de gör ({count})",
+  "opening.review": "İncele",
+  "opening.reviewNamed": "İncele: {title}",
+  "opening.answerButton": "Yanıtla",
+  "opening.back": "Geri",
+  "opening.toChat": "Konuşmayı aç",
+  "opening.setting.title": "Sohbeti açtığında",
+  "opening.setting.description":
+    "Onayını bekleyen bir şey varsa sohbet onu önce, büyük olarak gösterebilir. Seçim bu tarayıcıda kalır.",
+  "opening.setting.lake": "Göl ile",
+  "opening.setting.plain": "Sade",
+  "opening.setting.off": "Konuşma",
+  "opening.answer.title": "E-postalar, ödemeler ve diğer işlemler",
+  "opening.answer.reviewHint":
+    "Her isteği izin vermeden önce okursun. Yalnızca postanı düzenlemeye hemen izin verilebilir.",
+  "opening.answer.directHint":
+    "“Bir kez izin ver” ilk ekranda hazırdır, e-posta yanıtları için de. Yeni e-postalar ve her seferinde sorulanlar yine önce açılır. Gönderilen geri alınamaz.",
+  "opening.answer.review": "Önce oku",
+  "opening.answer.direct": "Hemen izin ver",
+  // D506-opening-end
 };
