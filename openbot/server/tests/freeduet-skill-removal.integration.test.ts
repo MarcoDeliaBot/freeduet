@@ -1,8 +1,9 @@
 /**
- * A package skill a person took from a member stays taken (D492), against PostgreSQL.
+ * A package skill a person took from a member stays taken (D492), and one a person edited stays with
+ * the members that had it (D507), against PostgreSQL.
  *
- * The removal, the gift back and the uninstall go through the real routes, and a restart is the
- * package sync that runs at every start.
+ * The edit, the removal, the gift back and the uninstall go through the real routes, and a restart is
+ * the package sync that runs at every start.
  */
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
@@ -19,6 +20,7 @@ import {
   pluginGrants,
   removedSkillGrants,
   skills,
+  skillTools,
   users,
 } from "../src/db/schema";
 import { createPluginRoutes } from "../src/plugins/routes";
@@ -100,7 +102,11 @@ afterAll(async () => {
   await database.$client.close();
 });
 
-type Shipped = { skills?: string[]; wants?: Record<string, string[]> };
+type Shipped = {
+  skills?: string[];
+  wants?: Record<string, string[]>;
+  tools?: string[];
+};
 
 function packageOf(shipped: Shipped = {}): LoadedTenantPackage {
   const wants = shipped.wants ?? {
@@ -127,7 +133,7 @@ function packageOf(shipped: Shipped = {}): LoadedTenantPackage {
       title: slug,
       summary: "For a test.",
       instructions: "Do it.",
-      tools: [],
+      tools: shipped.tools ?? [],
     })),
   } as unknown as LoadedTenantPackage;
 }
@@ -169,6 +175,24 @@ async function give(agentId: string, ref: string) {
     body: JSON.stringify({ kind: "skill", ref, agentId }),
   });
   expect(response.status).toBe(200);
+}
+
+/** What an administrator's save on the Skills page sends for a skill that is already there. */
+async function edit(slug: string, instructions = "Do it our way.") {
+  const response = await routes().request("/skills", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ slug, title: slug, instructions }),
+  });
+  expect(response.status).toBe(200);
+}
+
+async function skillRow(slug: string) {
+  const [row] = await database
+    .select()
+    .from(skills)
+    .where(eq(skills.slug, slug));
+  return row;
 }
 
 async function uninstall(slug: string) {
@@ -383,5 +407,152 @@ describe("a package skill taken from a member", () => {
 
     expect(await records()).toEqual([`${ANNA}>${RESEARCH}`]);
     expect(await grants()).toEqual(withoutAnnasResearch());
+  });
+});
+
+describe("a package skill a person edited", () => {
+  test("stays with the members that had it after a start, with the edited text", async () => {
+    await edit(RESEARCH);
+
+    await restart();
+
+    expect(await grants()).toEqual(packaged());
+    expect(await skillRow(RESEARCH)).toEqual(
+      expect.objectContaining({
+        instructions: "Do it our way.",
+        origin: "yours",
+        ownerUserId: null,
+      }),
+    );
+  });
+
+  test("stays with them after two starts in a row", async () => {
+    await edit(RESEARCH);
+
+    await restart();
+    await restart();
+
+    expect(await grants()).toEqual(packaged());
+    expect((await skillRow(RESEARCH))?.instructions).toBe("Do it our way.");
+  });
+
+  test("stays when the package stops listing it for a member, and when it stops shipping it", async () => {
+    await edit(RESEARCH);
+
+    await restart({ wants: { [ANNA]: [RESEARCH, BRIEF] } });
+    expect(await grants()).toEqual(packaged());
+
+    await restart({ skills: [BRIEF], wants: { [ANNA]: [BRIEF] } });
+    expect(await grants()).toEqual(packaged());
+  });
+
+  // Guards unchanged behaviour.
+  test("a skill nobody edited is still taken back when the package stops listing it", async () => {
+    await edit(BRIEF);
+
+    await restart({ wants: { [ANNA]: [RESEARCH, BRIEF] } });
+
+    expect((await grants())[`${BRUNO}>${RESEARCH}`]).toBeUndefined();
+    expect((await grants())[`${ANNA}>${RESEARCH}`]).toBe("tenant-package");
+  });
+
+  // Guards D492.
+  test("taken from a member it stays taken, and given back by hand it stays", async () => {
+    await edit(RESEARCH);
+    await take(ANNA, RESEARCH);
+
+    await restart();
+    await restart();
+    expect((await grants())[`${ANNA}>${RESEARCH}`]).toBeUndefined();
+    expect(await records()).toEqual([`${ANNA}>${RESEARCH}`]);
+
+    await give(ANNA, RESEARCH);
+    await restart();
+    expect((await grants())[`${ANNA}>${RESEARCH}`]).toBe(admin());
+    expect(await records()).toEqual([]);
+  });
+
+  // Guards D492: only an older build, or a second server, writes a grant beside a record.
+  test("a package grant that stands beside a record is removed at a start", async () => {
+    await take(ANNA, RESEARCH);
+    await edit(RESEARCH);
+    await database.insert(pluginGrants).values({
+      kind: "skill",
+      ref: RESEARCH,
+      agentId: ANNA,
+      grantedBy: "tenant-package",
+    });
+
+    await restart();
+
+    expect((await grants())[`${ANNA}>${RESEARCH}`]).toBeUndefined();
+  });
+
+  // Guards unchanged behaviour.
+  test("uninstalled, it leaves no grant, then or after a start", async () => {
+    await edit(RESEARCH);
+    await uninstall(RESEARCH);
+    expect(await grants()).toEqual({ [`${ANNA}>${BRIEF}`]: "tenant-package" });
+
+    await restart();
+
+    expect(await grants()).toEqual({ [`${ANNA}>${BRIEF}`]: "tenant-package" });
+  });
+
+  // Guards unchanged behaviour: the sync writes no declared tool on a skill that is no longer its own.
+  test("its declared tools are not touched by a start", async () => {
+    await database
+      .insert(skillTools)
+      .values({ skillId: RESEARCH, ref: "kept/tool", declaredBy: admin() });
+    await edit(RESEARCH);
+
+    await restart({ tools: ["shipped/tool"] });
+
+    const declared = await database
+      .select({ ref: skillTools.ref })
+      .from(skillTools)
+      .where(eq(skillTools.skillId, RESEARCH));
+    expect(declared).toEqual([{ ref: "kept/tool" }]);
+  });
+
+  // Guards unchanged behaviour: no route writes this row; an older build or a race would have to.
+  test("a package grant on a person's own skill is taken back at a start", async () => {
+    const MINE = `mine-${tenant}`;
+    used.skills.push(MINE);
+    await edit(MINE, "Mine.");
+    expect((await skillRow(MINE))?.ownerUserId).toBe(person);
+    await database.insert(pluginGrants).values({
+      kind: "skill",
+      ref: MINE,
+      agentId: ANNA,
+      grantedBy: "tenant-package",
+    });
+
+    await restart();
+
+    expect(await grants()).toEqual(packaged());
+  });
+
+  // Guards unchanged behaviour: a name a person took first is theirs, and the package grants nothing.
+  test("a person's own skill under a name the package ships gets no grant from the package", async () => {
+    const OTHER = `other-${tenant}`;
+    used.skills.push(OTHER);
+    await edit(OTHER, "Mine, written before the package had this name.");
+    await give(OWN, OTHER);
+
+    const shipped = {
+      skills: [RESEARCH, BRIEF, OTHER],
+      wants: { [ANNA]: [RESEARCH, BRIEF, OTHER], [BRUNO]: [RESEARCH, OTHER] },
+    };
+    await restart(shipped);
+    await restart(shipped);
+
+    expect(await grants()).toEqual({
+      ...packaged(),
+      [`${OWN}>${OTHER}`]: admin(),
+    });
+    expect((await skillRow(OTHER))?.instructions).toBe(
+      "Mine, written before the package had this name.",
+    );
   });
 });

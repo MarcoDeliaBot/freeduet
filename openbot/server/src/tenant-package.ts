@@ -15,7 +15,10 @@ import {
   skills as skillTable,
   skillTools,
 } from "./db/schema";
-import { withoutRemovedSkill } from "./freeduet/removed-skills";
+import {
+  grantThePackageMayTakeBack,
+  withoutRemovedSkill,
+} from "./freeduet/removed-skills";
 
 const approvedThemeVariables = new Set([
   "--background",
@@ -1069,12 +1072,14 @@ export async function synchronizeTenantPackage(
         wantedBy.set(slug, [...(wantedBy.get(slug) ?? []), agent.id]);
       }
     }
+    // Not the grants of a package skill a person edited, which is theirs now (FreeDuet, D507).
     await transaction
       .delete(pluginGrants)
       .where(
         and(
           eq(pluginGrants.kind, "skill"),
           eq(pluginGrants.grantedBy, PACKAGE_GRANT),
+          grantThePackageMayTakeBack(transaction),
           inArray(
             pluginGrants.agentId,
             transaction
