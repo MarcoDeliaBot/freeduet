@@ -633,11 +633,12 @@ describe("a case's own turn time limit", () => {
     }
   });
 
-  test("the shipped cases jules-2 and kai-5 set 600 s, kai-8 sets 1500 s (D351), kai-9 sets 1500 s (D352), ada-8 and kai-10 set 1500 s (D413), cam-12 sets 600 s, kai-12 and kai-13 set 1500 s (D473), and no other case sets one", async () => {
+  test("the shipped cases jules-2 and kai-5 set 600 s, kai-8 sets 1500 s (D351), kai-9 sets 1500 s (D352), ada-8 and kai-10 set 1500 s (D413), cam-12 sets 600 s, kai-12 and kai-13 set 1500 s (D473), iris-68 sets 900 s (D477), and no other case sets one", async () => {
     const timed = cases.filter((c) => c.timeout !== undefined);
     expect(timed.map((c) => [c.id, c.timeout]).sort()).toEqual([
       ["ada-8", 1500],
       ["cam-12", 600],
+      ["iris-68", 900],
       ["jules-2", 600],
       ["kai-10", 1500],
       ["kai-12", 1500],
