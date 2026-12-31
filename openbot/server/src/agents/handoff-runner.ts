@@ -615,13 +615,20 @@ export function createHandoffRunner(options: {
             // D170: a hop that hit the absolute cap is not run again; the same job would hit it again.
             const capped =
               error instanceof Error && error.name === "HopCapError";
-            if (refused || capped || item.attempts >= maxAttempts) {
+            // D487: the conversation that asked is deleted for good. Final, and there is nowhere to say so: no
+            // notice is queued into it.
+            const gone =
+              error instanceof Error &&
+              error.name === "AskingThreadForgottenError";
+            if (refused || capped || gone || item.attempts >= maxAttempts) {
               // D453: a hop going backwards is not noticed by another hop, which could fail and recurse.
-              const notice = !work.answerIn
-                ? tell(work, item.key, reason)
-                : delivered
-                  ? undefined
-                  : options.relayLost?.(work, item.key);
+              const notice = gone
+                ? undefined
+                : !work.answerIn
+                  ? tell(work, item.key, reason)
+                  : delivered
+                    ? undefined
+                    : options.relayLost?.(work, item.key);
               // D458: nothing will run for this hop or this relay again, so its question goes to the person.
               await passOn(work.answerIn ? work.questionHop : item.key);
               await notice?.catch((failure) => {
@@ -638,7 +645,7 @@ export function createHandoffRunner(options: {
              * refused it once will probably refuse it again in the next second. A refusal by the
              * controls is the exception: it is final, so the work ends here.
              */
-            if (refused || (capped && work.answerIn))
+            if (refused || gone || (capped && work.answerIn))
               await queue.finish({ kind: HANDOFF_KIND, key: item.key, owner });
             else if (capped)
               /*

@@ -11,6 +11,7 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { lastValueFrom, type Observable, of } from "rxjs";
 import { createAgentProfileStore } from "../src/agents/profile-store";
 import type { AgentActor } from "../src/agents/profile-types";
+import { type AuditTapEvent, addAuditTap } from "../src/audit";
 import type { AppVariables } from "../src/auth/guards";
 import { remoteMayReach } from "../src/auth/remote-limits";
 import { createDeleteForever } from "../src/channels/delete-forever";
@@ -938,4 +939,299 @@ describe("queued work is held still while its conversation is deleted", () => {
     ]);
     expect(await threadsLeft([channel.threadId])).toBe(1);
   });
+
+  /** The `channel.deleted_forever` lines an audit tap hears while `during` runs. */
+  async function heard<T>(during: () => Promise<T>) {
+    const lines: AuditTapEvent[] = [];
+    const remove = addAuditTap((event) => {
+      if (event.eventType === "channel.deleted_forever") lines.push(event);
+    });
+    try {
+      return { result: await during(), lines };
+    } finally {
+      remove();
+    }
+  }
+  const trailLines = async (channelId: string) =>
+    [
+      ...(await database.execute(sql`
+        select 1 from audit_events where event_type = 'channel.deleted_forever'
+          and position(${channelId}::text in payload::text) > 0
+      `)),
+    ].length;
+
+  /** A trigger that makes one statement fail, for the length of `during`. */
+  async function failing<T>(
+    trigger: ReturnType<typeof sql.raw>,
+    table: string,
+    during: () => Promise<T>,
+  ): Promise<T> {
+    await database.execute(sql`
+      create or replace function refuse_d487() returns trigger language plpgsql
+      as $$ begin raise exception 'refused for the test'; end $$
+    `);
+    await database.execute(trigger);
+    try {
+      return await during();
+    } finally {
+      await database.execute(
+        sql.raw(
+          `drop trigger refuse_d487 on ${table}; drop function refuse_d487()`,
+        ),
+      );
+    }
+  }
+
+  test("an audit tap hears one line for a deletion, with no words of it (D487)", async () => {
+    const marker = `zq${randomUUID().replaceAll("-", "")}`;
+    const channel = await seed(marker);
+    const { lines } = await heard(() =>
+      service().one(owner.id, channel.channelId),
+    );
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      targetType: "channel",
+      targetId: channel.channelId,
+      actorUserId: owner.id,
+      initiatorKind: "person",
+      payload: { channelIds: [channel.channelId], channels: 1 },
+    });
+    expect(JSON.stringify(lines)).not.toContain(marker);
+    expect(await trailLines(channel.channelId)).toBe(1);
+  });
+
+  test("a tap hears one line for several hidden ones, each named once (D487)", async () => {
+    const [first, second] = [await fresh(), await fresh()];
+    await channelStore.softDelete(owner, first.id);
+    await channelStore.softDelete(owner, second.id);
+    const { result, lines } = await heard(() => service().hidden(owner.id));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.targetId).toBeUndefined();
+    const named = lines[0]?.payload.channelIds as string[];
+    expect(named).toEqual(result.deleted);
+    for (const id of [first.id, second.id])
+      expect(named.filter((each) => each === id)).toHaveLength(1);
+  });
+
+  test("a tap hears nothing of a deletion that is refused or fails before the line", async () => {
+    const shared = await fresh();
+    await database.execute(sql`
+      insert into channel_memberships (channel_id, user_id) values (${shared.id}, ${guest.id})
+    `);
+    const refused = await heard(() => service().one(owner.id, shared.id));
+    expect(refused.result.deleted).toEqual([]);
+    expect(refused.lines).toEqual([]);
+
+    const channel = await fresh();
+    const failed = await failing(
+      sql.raw(`create trigger refuse_d487 before delete on channels
+        for each row execute function refuse_d487()`),
+      "channels",
+      () =>
+        heard(() =>
+          service()
+            .one(owner.id, channel.id)
+            .then(
+              () => "deleted",
+              () => "failed",
+            ),
+        ),
+    );
+    expect(failed.result).toBe("failed");
+    expect(failed.lines).toEqual([]);
+    expect(await threadsLeft([channel.threadId])).toBe(1);
+  });
+
+  test("a tap hears the line before the commit, so also when the commit fails (D487)", async () => {
+    const channel = await fresh();
+    const failed = await failing(
+      sql.raw(`create constraint trigger refuse_d487 after delete on channels
+        deferrable initially deferred for each row execute function refuse_d487()`),
+      "channels",
+      () =>
+        heard(() =>
+          service()
+            .one(owner.id, channel.id)
+            .then(
+              () => "deleted",
+              () => "failed",
+            ),
+        ),
+    );
+    expect(failed.result).toBe("failed");
+    expect(failed.lines).toHaveLength(1);
+    expect(await trailLines(channel.id)).toBe(0);
+    expect(await threadsLeft([channel.threadId])).toBe(1);
+  });
+
+  /** Stops the delete after its last removal, before the commit: its audit line waits for this lock. */
+  const beforeCommit = sql`lock table audit_events in share row exclusive mode`;
+
+  /**
+   * What a hop does: the link first, and only then the side thread and its words. `linked` settles with the
+   * link's outcome, `done` once the hop has written all it is going to.
+   */
+  function hop(asking: string) {
+    const late = randomUUID();
+    const marker = `zq${randomUUID().replaceAll("-", "")}`;
+    const linked = createHopThreadLink(database)({
+      threadId: late,
+      askedThreadId: asking,
+    }).then(
+      () => "linked",
+      (error: Error) => error.name,
+    );
+    const done = linked.then(async (outcome) => {
+      if (outcome !== "linked") return;
+      await thread(late, member, marker);
+      await run(late, randomUUID(), marker);
+    });
+    return { late, marker, linked, done };
+  }
+  const linksOf = async (threadId: string) =>
+    [
+      ...(await database.execute(
+        sql`select 1 from freeduet_hop_threads where thread_id = ${threadId}`,
+      )),
+    ].length;
+
+  for (const under of ["the chat", "a side thread of it"] as const)
+    test(`a link asked under ${under} after the removal, before the commit, is refused (D487)`, async () => {
+      const channel = await fresh();
+      let asking = channel.threadId;
+      if (under === "a side thread of it") {
+        asking = randomUUID();
+        await createHopThreadLink(database)({
+          threadId: asking,
+          askedThreadId: channel.threadId,
+        });
+        await thread(asking, other, "kept");
+      }
+      const { answer, late } = await holding(beforeCommit, async () => {
+        const answer = service().one(owner.id, channel.id);
+        await waiting("audit_events");
+        const late = hop(asking);
+        // It waits for the deletion, or (before D487) is written at once.
+        await Promise.race([
+          late.done,
+          waiting("pg_advisory_xact_lock_shared"),
+        ]);
+        return { answer, late };
+      });
+      expect((await answer).deleted).toEqual([channel.id]);
+      expect(await late.linked).toBe("AskingThreadForgottenError");
+      await late.done;
+      expect(await linksOf(late.late)).toBe(0);
+      expect(await threadsLeft([late.late, asking])).toBe(0);
+      expect(await whereIs(late.marker)).toEqual([]);
+    }, 20_000);
+
+  test("a link asked after the commit is refused, also where the asking thread had no row (D487)", async () => {
+    for (const withRow of [true, false]) {
+      const channel = withRow
+        ? await fresh()
+        : await channelStore.create(owner, [member]);
+      expect(await threadsLeft([channel.threadId])).toBe(withRow ? 1 : 0);
+      expect((await service().one(owner.id, channel.id)).deleted).toEqual([
+        channel.id,
+      ]);
+      const late = hop(channel.threadId);
+      expect(await late.linked).toBe("AskingThreadForgottenError");
+      await late.done;
+      expect(await linksOf(late.late)).toBe(0);
+      expect(await threadsLeft([late.late])).toBe(0);
+    }
+  });
+
+  test("a link that waited for a deletion that then failed is written (D487)", async () => {
+    const channel = await fresh();
+    const late = await failing(
+      sql.raw(`create trigger refuse_d487 before insert on audit_events
+        for each row when (new.event_type = 'channel.deleted_forever')
+        execute function refuse_d487()`),
+      "audit_events",
+      async () => {
+        const { answer, late } = await holding(beforeCommit, async () => {
+          const answer = service()
+            .one(owner.id, channel.id)
+            .then(
+              () => "deleted",
+              () => "failed",
+            );
+          await waiting("audit_events");
+          const late = hop(channel.threadId);
+          await waiting("pg_advisory_xact_lock_shared");
+          return { answer, late };
+        });
+        expect(await answer).toBe("failed");
+        return late;
+      },
+    );
+    expect(await late.linked).toBe("linked");
+    await late.done;
+    expect(await threadsLeft([channel.threadId, late.late])).toBe(2);
+  }, 20_000);
+
+  test("a deletion waits for a link being written, then sees it (D487)", async () => {
+    const channel = await fresh();
+    const late = randomUUID();
+    const second = createDatabase(scratch.url, { max: 1 });
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let taken = () => {};
+    const held = new Promise<void>((resolve) => {
+      taken = resolve;
+    });
+    // A link under way: it holds the lock a link holds, and writes its row only once the deletion waits.
+    const link = second.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock_shared(hashtextextended('freeduet:delete-forever:links', 0))`,
+      );
+      taken();
+      await released;
+      await tx.execute(sql`
+        insert into freeduet_hop_threads (thread_id, asked_thread_id) values (${late}, ${channel.threadId})
+      `);
+    });
+    await held;
+    const answer = service().one(owner.id, channel.id);
+    try {
+      await waiting("pg_advisory_xact_lock(");
+    } finally {
+      release();
+      await link;
+      await second.$client.end();
+    }
+    expect((await answer).refused).toEqual([
+      { channelId: channel.id, reason: "running" },
+    ]);
+    expect(await threadsLeft([channel.threadId])).toBe(1);
+  }, 20_000);
+
+  test("all hidden and one of them, asked at once, do not deadlock (D487)", async () => {
+    const pair = [await fresh(), await fresh()].sort((a, b) =>
+      a.id < b.id ? -1 : 1,
+    );
+    const [first, last] = pair as [(typeof pair)[0], (typeof pair)[0]];
+    await channelStore.softDelete(owner, first.id);
+    await channelStore.softDelete(owner, last.id);
+    // The bulk deletion stops with the links' lock held, inside the first of the two.
+    const { bulk, one } = await holding(
+      sql`select 1 from freeduet_threads where thread_id = ${first.threadId} for update`,
+      async () => {
+        const bulk = service().hidden(owner.id);
+        await waiting("delete from freeduet_threads");
+        const one = service().one(owner.id, last.id);
+        await waiting("pg_advisory_xact_lock(");
+        return { bulk, one };
+      },
+    );
+    const [all, single] = await Promise.all([bulk, one]);
+    expect(all.deleted).toEqual(expect.arrayContaining([first.id, last.id]));
+    expect(single.refused).toEqual([
+      { channelId: last.id, reason: "not_found" },
+    ]);
+  }, 20_000);
 });

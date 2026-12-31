@@ -5,6 +5,7 @@ import { Observable } from "rxjs";
 import { createHandoffDelivery } from "../src/agents/handoff-delivery";
 import type { HandoffWork } from "../src/agents/handoff-runner";
 import { serverTurnAdmission } from "../src/agents/turn-admission";
+import { AskingThreadForgottenError } from "../src/freeduet/hop-threads";
 
 /**
  * Turning a hop into a turn.
@@ -1292,5 +1293,22 @@ describe("D479: the link from a scratch thread to the conversation that asked", 
       });
       expect(links).toEqual(expected as never);
     }
+  });
+
+  test("a refused link stops the hop before the lock, so no scratch thread is made (D487)", async () => {
+    const made = delivery(FINISHED, stubAgent(), true, {
+      hopThread: async () => {
+        throw new AskingThreadForgottenError();
+      },
+    });
+    await expect(
+      made.delivery.deliver({
+        work: WORK,
+        message: "find it",
+        assertion: "signed",
+      }),
+    ).rejects.toThrow("was deleted for good");
+    expect(made.lockCalls).toEqual([]);
+    expect(made.requests).toEqual([]);
   });
 });

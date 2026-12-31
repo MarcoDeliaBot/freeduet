@@ -1579,11 +1579,8 @@ function remoteAgentWithStandingRole(
                 })),
                 initiator,
               ).run(prepared, next);
-        // D481: what the person's own live turn asked for. Not a resumed run, nor one that brought a signed run.
-        const seen =
-          input.resume?.length || input.forwardedProps?.openbotRun !== undefined
-            ? undefined
-            : signRun?.watchPersonTurn?.(agent.id, input);
+        // D481: what the person's own live turn asked for. The record decides what counts (D486).
+        const seen = signRun?.watchPersonTurn?.(agent.id, input);
         return seen ? events.pipe(tap(seen)) : events;
       }),
     );

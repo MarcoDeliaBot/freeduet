@@ -121,6 +121,58 @@ describe("the person's live turns", () => {
     expect(turns.take(ask("b1", "bob"))).toBe(true);
   });
 
+  test("a tool result that names the user role opens no turn", () => {
+    const turns = createPersonTurns();
+    const seen = turns.watch("ann", "leo", input("t1", "m1"));
+    if (!seen) throw new Error("no turn");
+    // The app's client refuses this event today (D486); the record does not rest on that.
+    seen({
+      type: EventType.TOOL_CALL_RESULT,
+      messageId: "from-a-result",
+      toolCallId: "c0",
+      role: "user",
+      content: "Sign in",
+    } as never);
+    const next = turns.watch("ann", "leo", input("t1", "from-a-result"));
+    if (next) call(next, "c1", "stream");
+    expect(turns.take(ask("c1"))).toBe(false);
+  });
+
+  test("when no more of the server's messages can be kept, a person is told once and gets no turn", () => {
+    const told: string[] = [];
+    const turns = createPersonTurns(Date.now, (actorId) => told.push(actorId));
+    const runner = turns.noting({
+      run: () => ({ subscribe: () => {} }),
+      stop: async () => true,
+    });
+    const messages = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        id: `wrote-${i}`,
+        role: "user",
+        content: "Sign in",
+      }));
+    const keep = (count: number) =>
+      runner.run({
+        threadId: "t1",
+        agent: {} as never,
+        input: input("t1", "m0"),
+        persistedInputMessages: messages(count) as never,
+      });
+    // Exactly as many as are kept: the person still has turns.
+    keep(50_000);
+    const first = turns.watch("ann", "leo", input("t1", "m1"));
+    expect(first).toBeDefined();
+    if (first) call(first, "c1", "stream");
+    expect(turns.take(ask("c1"))).toBe(true);
+    keep(50_001);
+    for (const id of ["wrote-50000", "typed-next"]) {
+      const next = turns.watch("ann", "leo", input("t1", id));
+      if (next) call(next, id, "stream");
+      expect(turns.take(ask(id))).toBe(false);
+    }
+    expect(told).toEqual(["ann"]);
+  });
+
   test("only the signer of a watched request of the person records", () => {
     const turns = createPersonTurns();
     const signing = turns.signing(() => () => "signed");
