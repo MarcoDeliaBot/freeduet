@@ -1030,6 +1030,23 @@ describe.skipIf(!asked)("typing with no card", () => {
     await context.close();
   });
 
+  test("its own address check runs before anything is typed", async () => {
+    const context = await browser.newContext();
+    const tab = await context.newPage();
+    await tab.goto(`${at}/login`);
+    posted.length = 0;
+    const result = await fillSignInSealed(tab, {
+      origin: at,
+      username: "a@example.test",
+      password: SECRET,
+      key: "k",
+    });
+    expect(result.submitted).toBe(false);
+    expect(result.error).toContain("https addresses only");
+    expect(posted).toEqual([]);
+    await context.close();
+  });
+
   test("follows a two-step login it started itself", async () => {
     const { context, result } = await sealed("/first");
     expect(result.error).toBeUndefined();
