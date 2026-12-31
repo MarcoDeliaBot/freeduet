@@ -30,6 +30,7 @@ import {
   type ResolvedTrigger,
   type TriggerDirectory,
 } from "./triggers";
+import { wellFormed } from "../well-formed";
 import type { ResponsibilityEvent, ResponsibilityEventResult } from "./types";
 
 export const TRIGGER_BODY_LIMIT = 256 * 1024;
@@ -90,8 +91,8 @@ export async function deliverToTrigger(
       payload: {
         source: trigger.kind,
         triggerId: trigger.id,
-        eventType: delivery.type,
-        deliveryId: delivery.deliveryId.slice(0, 256),
+        eventType: wellFormed(delivery.type),
+        deliveryId: wellFormed(delivery.deliveryId.slice(0, 256)),
         eventId: result.eventId,
         runIds: result.runIds,
       },

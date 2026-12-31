@@ -11,7 +11,7 @@ import {
 import {
   asJson,
   BODY_CUT_MARKER,
-  capBody,
+  BODY_MAX_CHARS,
   countArg,
   DEFAULT_MAX_RESULTS,
   DEFAULT_QUERY,
@@ -21,7 +21,6 @@ import {
   type GmailMessage,
   HEADER_BREAK,
   type Header,
-  htmlToText,
   listTools as restListTools,
   MAX_RESULTS,
   METADATA_HEADERS,
@@ -31,6 +30,14 @@ import {
   shownHeader,
   summary,
 } from "./google-workspace-rest";
+import {
+  type MailReader,
+  mailReader,
+  readMail,
+  READ_LIMIT_MS,
+  readShown,
+} from "./mail-read";
+import { unmarked, unreadMail } from "./mail-text";
 import {
   binPath,
   type ImapOrganiserLike,
@@ -106,6 +113,9 @@ const SNIPPET_BYTES = 2_048;
 const SNIPPET_CHARS = 200;
 /** Four bytes a character is the most UTF-8 spends, so this always covers the body cap. */
 const BODY_DOWNLOAD_BYTES = 90_000;
+/** More for HTML: a style rule past the cut would leave hidden text read as shown. */
+const HTML_DOWNLOAD_BYTES = 500_000;
+const SNIPPET_HTML_BYTES = 32_768;
 /** A Gmail message or thread id, as the REST API and this module spell it: hex. */
 const GMAIL_ID = /^[0-9a-f]{1,16}$/i;
 /** Parallel to the REST adapter's own cap on how many results a calendar listing returns. */
@@ -251,6 +261,8 @@ export type TransportDeps = {
   smtp: SmtpFactory;
   fetch: IcsFetcher;
   now: () => Date;
+  /** Reads a mail's HTML. */
+  reader?: MailReader;
 };
 
 const realImap: ImapFactory = (options) =>
@@ -564,31 +576,99 @@ async function readText(content: AsyncIterable<unknown>): Promise<string> {
     );
   }
   // A cut can land inside a character; the replacement it leaves is not part of the message.
-  return Buffer.concat(chunks).toString("utf8").replace(/�+$/, "");
+  return Buffer.concat(chunks)
+    .toString("utf8")
+    .replace(/(?<!�)�+$/, "");
 }
 
-/** The message's text, from its plain part or, with none, its HTML read as text; and the part's size. */
-async function bodyOf(
+async function downloadText(
   client: ImapClientLike,
   uid: number,
-  structure: StructureNode | undefined,
+  part: StructureNode,
   maxBytes: number,
-): Promise<{ text: string; size: number } | null> {
-  if (!structure) return null;
-  const plain = firstPart(structure, "text/plain");
-  const chosen = plain ?? firstPart(structure, "text/html");
-  if (!chosen) return null;
-  const download = await client.download(String(uid), chosen.part ?? "1", {
+): Promise<{ text: string; cut: boolean } | null> {
+  const download = await client.download(String(uid), part.part ?? "1", {
     uid: true,
     maxBytes,
   });
   if (!download.content) return null;
-  const raw = await readText(download.content);
   return {
-    text:
-      chosen === plain ? raw.replace(/\r\n/g, "\n").trim() : htmlToText(raw),
-    size: chosen.size ?? 0,
+    text: await readText(download.content),
+    cut: (part.size ?? 0) > maxBytes,
   };
+}
+
+/** The message's body from its plain part and its HTML part (mail-text.ts, D465). */
+async function bodyOf(
+  client: ImapClientLike,
+  uid: number,
+  structure: StructureNode | undefined,
+  reader: MailReader,
+): Promise<{ body: string; cut: boolean }> {
+  let plainPart: StructureNode | null = null;
+  let htmlPart: StructureNode | null = null;
+  // The parts are the sender's to nest; looking through them must not fail the call.
+  try {
+    if (structure) {
+      plainPart = firstPart(structure, "text/plain");
+      htmlPart = firstPart(structure, "text/html");
+    }
+  } catch {
+    return unreadMail(null, BODY_MAX_CHARS, BODY_CUT_MARKER, true);
+  }
+  const plain = plainPart
+    ? await downloadText(client, uid, plainPart, BODY_DOWNLOAD_BYTES)
+    : null;
+  const html = htmlPart
+    ? await downloadText(client, uid, htmlPart, HTML_DOWNLOAD_BYTES)
+    : null;
+  return readMail(
+    {
+      plain: plain?.text,
+      html: html?.text,
+      htmlIncomplete: html?.cut,
+      incomplete: plain?.cut,
+    },
+    BODY_MAX_CHARS,
+    BODY_CUT_MARKER,
+    reader,
+  );
+}
+
+/**
+ * The first words a person sees of a message: from its HTML, which needs more of it since its styles
+ * come first, and from its plain part when that shows nothing. `reading` is the time left for reading
+ * HTML in the whole search, and is charged here.
+ */
+async function snippetOf(
+  client: ImapClientLike,
+  uid: number,
+  structure: StructureNode | undefined,
+  reading: { left: number; reader: MailReader },
+): Promise<string> {
+  if (!structure) return "";
+  const htmlPart = firstPart(structure, "text/html");
+  const plainPart = firstPart(structure, "text/plain");
+  const html = htmlPart
+    ? await downloadText(client, uid, htmlPart, SNIPPET_HTML_BYTES)
+    : null;
+  let read: Awaited<ReturnType<typeof readShown>> = null;
+  if (html) {
+    if (reading.left <= 0) return "";
+    const from = performance.now();
+    read = await readShown(html.text, reading.left, reading.reader);
+    reading.left -= performance.now() - from;
+    // Not read: nothing is said, not the unchecked plain part.
+    if (!read) return "";
+  }
+  let text = read?.shown ?? "";
+  // Its start showed nothing and the rest was not read: nothing is said, not the unchecked plain part.
+  if (!text && (html?.cut || read?.cut)) return "";
+  if (!text && plainPart) {
+    const plain = await downloadText(client, uid, plainPart, SNIPPET_BYTES);
+    text = unmarked(plain?.text ?? "");
+  }
+  return cutAtCodeUnits(text.replace(/\s+/g, " ").trim(), SNIPPET_CHARS);
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -683,6 +763,7 @@ async function searchMessages(
   client: ImapClientLike,
   search: { query: string; limit: number | null },
   now: () => number,
+  reader: MailReader,
 ): Promise<McpCallResult> {
   const { limit } = search;
   const hidden = hiddenFolderOf(search.query) !== null;
@@ -729,21 +810,16 @@ async function searchMessages(
 
   const stop = now() + SNIPPET_BUDGET_MS;
   const messages = [];
+  const reading = { left: READ_LIMIT_MS, reader };
   for (const message of fetched) {
     let snippet = "";
     if (now() < stop) {
-      const body = await bodyOf(
+      snippet = await snippetOf(
         client,
         message.uid,
         message.bodyStructure,
-        SNIPPET_BYTES,
-      ).catch(() => null);
-      if (body) {
-        snippet = cutAtCodeUnits(
-          body.text.replace(/\s+/g, " ").trim(),
-          SNIPPET_CHARS,
-        );
-      }
+        reading,
+      ).catch(() => "");
     }
     messages.push({
       at: message.internalDate ? new Date(message.internalDate).getTime() : 0,
@@ -782,6 +858,7 @@ async function uidOfId(
 async function readMessage(
   client: ImapClientLike,
   args: Record<string, unknown>,
+  reader: MailReader,
 ): Promise<McpCallResult> {
   const id = typeof args.id === "string" ? args.id.trim() : "";
   if (!id) return failure("A message id is needed to read a message.");
@@ -792,19 +869,12 @@ async function readMessage(
   });
   if (!message) return failure(NOT_FOUND);
 
-  const body = await bodyOf(
+  const { body: text, cut } = await bodyOf(
     client,
     uid,
     message.bodyStructure,
-    BODY_DOWNLOAD_BYTES,
+    reader,
   );
-  const capped = capBody(body?.text ?? "");
-  let { body: text, cut } = capped;
-  // The download was cut at its byte cap, so what is here is not the whole message even if it is short.
-  if (!cut && body && body.size > BODY_DOWNLOAD_BYTES) {
-    text += BODY_CUT_MARKER;
-    cut = true;
-  }
   const gmail = gmailMessageOf(message, "");
   return asJson(
     {
@@ -911,7 +981,9 @@ async function organise(
 }
 
 /** The address inside `Name <address>`, or a bare address, lower-cased. */
-function bareAddress(entry: string): string | null {
+export function bareAddress(entry: string): string | null {
+  // The patterns below take time by the square of the length; no address entry is this long.
+  if (entry.length > 1_000) return null;
   const angled = /<([^<>\s]+@[^<>\s]+)>/.exec(entry);
   const bare = /([^\s<>,;"']+@[^\s<>,;"']+)/.exec(entry);
   return (angled?.[1] ?? bare?.[1])?.toLowerCase() ?? null;
@@ -932,6 +1004,22 @@ const REPLY_FIELDS = {
   ],
 } as const satisfies FetchQuery;
 
+/** Split at the commas with an even number of quotes after them, in one pass. */
+function splitOutsideQuotes(value: string): string[] {
+  let after = value.split('"').length - 1;
+  const out: string[] = [];
+  let start = 0;
+  for (let index = 0; index < value.length; index++) {
+    if (value[index] === '"') after--;
+    else if (value[index] === "," && after % 2 === 0) {
+      out.push(value.slice(start, index));
+      start = index + 1;
+    }
+  }
+  out.push(value.slice(start));
+  return out;
+}
+
 /**
  * Every address on the message being answered, plus the person's own.
  *
@@ -948,7 +1036,7 @@ function participantsOf(
       (header) => header.name?.toLowerCase() === name.toLowerCase(),
     )?.value;
     if (!value) continue;
-    for (const part of value.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)) {
+    for (const part of splitOutsideQuotes(value)) {
       const address = bareAddress(part);
       if (address) out.add(address);
     }
@@ -1371,7 +1459,12 @@ export function createGoogleImapTransport(
           async (client) => {
             const refused = await openForSearch(client, search.query);
             if (refused) return refused;
-            return searchMessages(client, search, () => deps.now().getTime());
+            return searchMessages(
+              client,
+              search,
+              () => deps.now().getTime(),
+              deps.reader ?? mailReader,
+            );
           },
           (error) => failure(sentenceFor(error, "this search")),
         );
@@ -1381,7 +1474,7 @@ export function createGoogleImapTransport(
           deps,
           preset,
           secret,
-          (client) => readMessage(client, args),
+          (client) => readMessage(client, args, deps.reader ?? mailReader),
           "this request",
         );
       }

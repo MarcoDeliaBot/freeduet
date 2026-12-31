@@ -13,7 +13,6 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useId, useState } from "react";
-import { Streamdown } from "streamdown";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,6 +51,7 @@ import {
 } from "@/lib/responsibilities";
 import { queryClient } from "@/query-client";
 import { kindLabel, Triggers } from "./triggers";
+import { Markdown } from "@/freeduet/safe-markdown";
 
 type Status = ResponsibilityRecord["status"];
 type Source = ResponsibilityRecord["subscriptions"][number]["source"];
@@ -552,12 +552,12 @@ function Runs({
  */
 function RunMarkdown({ children }: { children: string }) {
   return (
-    <Streamdown
+    <Markdown
       className="min-w-0 text-sm [&_h1]:text-sm [&_h2]:text-sm [&_h3]:text-sm [&_li]:my-0 [&_ol]:my-1 [&_p]:my-1 [&_ul]:my-1 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
       components={markdownComponents}
       mode="static"
     >
       {children}
-    </Streamdown>
+    </Markdown>
   );
 }

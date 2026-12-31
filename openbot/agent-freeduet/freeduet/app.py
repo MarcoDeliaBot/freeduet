@@ -818,9 +818,12 @@ def claude_text_runner(module):
     """The `run_claude_text` handed to server_calls: the person's Claude Code login, locked down
     with no tools at all; a plain failure becomes the module's EngineUnavailable."""
 
-    async def run_claude_text(system: str, prompt: str, model: str | None = None, effort: str | None = None) -> str:
+    async def run_claude_text(
+        system: str, prompt: str, model: str | None = None, effort: str | None = None, timeout: float | None = None
+    ) -> str:
+        longer = {} if timeout is None else {"timeout": timeout}  # D449: the skill check waits longer
         try:
-            return await claude_cli.run_text(system or "", prompt, model, effort=effort)
+            return await claude_cli.run_text(system or "", prompt, model, effort=effort, **longer)
         except claude_cli.TextCallFailed as error:
             raise module.EngineUnavailable(str(error)) from None
 

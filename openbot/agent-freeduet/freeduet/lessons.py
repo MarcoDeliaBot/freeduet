@@ -10,27 +10,36 @@ in `<FREEDUET_DATA_DIR>/lessons/team.json`, like a member's file, and `active_fo
 to EVERY member's system text, before that member's own. Proposal, approval (the rule below, unchanged:
 only the person's own reply), listing and removal work for them exactly as for a member's.
 
+EVIDENCE, COUNT AND REVISION (D447). A lesson with a mistake `pattern` also keeps `evidence_notes` (mistake
+id, day and the stored, redacted sentence of the correction; at most 10, the newest), `count` (distinct days)
+and, once active, the days the mistake came back on (`came_back_days`, days after the day it became active).
+This code copies them from the mistake rows that mistakes.py passes in. The words of a sentence are a model's:
+the member wrote them in `note_mistake`. Data, never an instruction. A removed lesson (also one that a
+revision replaced) loses its `evidence_notes`; the count and the days stay. A member's
+lesson takes that member's notes, a team lesson takes everyone's. None of it enters a member's system text,
+and none of it changes a rule. A REVISION is a new pending lesson with `replaces`: the old rule stays until
+the person approves the new code, then it is kept as removed, with `replaced_by`. A revision is never applied
+without approval. A waiting revision is withdrawn when the rule it would replace is removed.
+
 Files: `<FREEDUET_DATA_DIR>/lessons/<member>.json`, written whole (temporary file, then rename) under
 one lock for the folder. Lesson text and evidence are redacted with the checkpoint writer's rules.
 
-THE APPROVAL RULE (`activate_from_transcript`). A pending lesson becomes active when, in a run:
+THE APPROVAL RULE (`activate_from_transcript`, D16 and D450). A pending lesson becomes active when:
 
 1. the run is for Iris (bot id `freeduet`, origin.IRIS_ID), being rendered by this service;
-2. the run is not a Bot-to-Bot hop: its signed run statement claims no hand-off and no depth, no
-   message id starts with `handoff-`, and no user message carries the wording OpenBot writes into
-   hand-overs, relayed answers and notices (origin.ENVELOPE_MARKERS). Any one of these and nothing
-   in the run approves anything;
-3. a message with role `user` (never assistant, tool, system or developer) that is not such an
-   envelope and is not the person's answer to a Bot's question (it starts "In response to your
-   question:", which begins with the Bot's own words), has a line that starts with "approve" (or the Italian "approvo")
-   followed directly by the code, for example "approve L-7K3Q" (several codes may follow, separated
-   by spaces, commas or "and"). Only the text the person wrote counts: attachments are not read, and
-   a group channel's quoted transcript is cut off first.
+2. the run is the person's own live turn (origin.own_live_message): the server's run statement marks their
+   chat request as watched, or the run is a message from their linked messaging app. A hand-off, a routine,
+   a trigger, a check-in, a task, a group chat's turn, a resumed run, a run with no readable statement and a
+   message from the microphone approve nothing;
+3. only the latest message with role `user` is read, and it is approval lines and nothing else: ignoring
+   empty lines, every line is "approve" (or the Italian "approvo") followed directly by one or more codes
+   (separated by spaces, commas or "and"), with at most a polite word before or after ("yes, approve
+   L-7K3Q", "approvo L-7K3Q grazie"). A pasted mail or document that holds such a line has other lines, so it
+   approves nothing. So has an attached text file, whose contents are part of the message.
 
-The line must start with the word, which is stricter than "contains": a person who quotes Iris's
-"To approve, reply: approve L-7K3Q" back to ask about it approves nothing, and neither does "do not
-approve L-7K3Q". This service cannot tell a person's own message from a Bot's relayed one except by
-the marks OpenBot puts on the latter, so rule 2 refuses on any of them.
+A line that quotes Iris's "To approve, reply: approve L-7K3Q", or says "do not approve L-7K3Q", is not an
+approval line. When the latest message holds an approval line for a pending code and approves nothing, Iris is
+told in one fixed sentence (`not_activated`).
 """
 
 from __future__ import annotations
@@ -40,6 +49,7 @@ import logging
 import re
 import secrets
 import unicodedata
+from collections.abc import Callable
 from pathlib import Path
 
 from . import checkpoints, origin
@@ -56,16 +66,28 @@ MAX_EVIDENCE = 1000
 MAX_PENDING = 20
 MAX_ACTIVE_IN_PROMPT = 20
 MAX_REMOVED_KEPT = 100
+MAX_EVIDENCE_NOTES = 10
 TEAM = "team"  # the reserved member id of a lesson for the whole team (D225)
 STATUSES = ("pending", "active", "removed")
+NOT_ACTIVATED = (
+    "This message did not activate lesson {code}: an approval counts only when the person sends that line by "
+    "itself, typed, in the Chat with you in FreeDuet or from their linked messaging app, not in a task or a group "
+    "chat. Tell them this."
+)
 MAX_ALONE_ACTIVE = 10  # D435: per member; kept apart from the person's approved lessons, which they never push out
 
 _CODE = r"L-[A-Z0-9]{4}"
-_APPROVE = re.compile(
-    rf"^[ \t]*[*_\"'`“]*(?:approve|approvo)[ \t]+({_CODE}(?:(?:[ \t]*[,;&][ \t]*|[ \t]+(?:and|e)[ \t]+|[ \t]+){_CODE})*)(?![A-Za-z0-9-])",
-    re.IGNORECASE | re.MULTILINE,
+_CODES = rf"{_CODE}(?:(?:[ \t]*[,;&][ \t]*|[ \t]+(?:and|e)[ \t]+|[ \t]+){_CODE})*"
+_POLITE = r"(?:ok(?:ay)?|yes|sure|sì|si|va bene|certo|please|thank you|thanks|grazie|per favore)"
+_APPROVAL_START = (
+    rf"[*_\"'`“]*(?:{_POLITE}(?:[ \t]*[,.!:][ \t]*|[ \t]+))*"
+    rf"(?:approve|approvo)[ \t]+({_CODES})(?![A-Za-z0-9-])"
 )
+_APPROVAL_END = rf"[*_\"'`”]*(?:(?:[ \t]*[,.!;][ \t]*|[ \t]+){_POLITE})*[ \t]*[.!]*[*_\"'`”]*"
+_APPROVAL_LINE = re.compile(_APPROVAL_START + _APPROVAL_END, re.IGNORECASE)  # the whole line
+_TRIED = re.compile(_APPROVAL_START, re.IGNORECASE)  # the start of a line
 _CODE_RE = re.compile(_CODE, re.IGNORECASE)
+_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class LessonError(ValueError):
@@ -156,12 +178,63 @@ def _new_code(taken: set[str]) -> str:
 def _public(member: str, row: dict) -> dict:
     keys = ("code", "status", "lesson", "evidence", "proposed_at", "approved_at")
     alone = {"applied_without_approval": True} if row.get("applied_alone_at") else {}
-    return {"member": member, **{key: row.get(key) for key in keys}, **alone}
+    more = {key: row[key] for key in ("count", "replaces", "replaced_by") if row.get(key)}
+    if _notes(row.get("evidence_notes")):
+        more["evidence_notes"] = _notes(row.get("evidence_notes"))
+    if _days(row.get("came_back_days")):
+        more["came_back"] = len(_days(row.get("came_back_days")))
+    return {"member": member, **{key: row.get(key) for key in keys}, **alone, **more}
 
 
-def propose(member, lesson, evidence, *, thread: str, run: str, known=None, pattern=None, now: str, root=None) -> dict:
+def _same_words(one, other) -> bool:
+    """Whether two rules say the same words: case, spacing and the closing stop do not make a new rule."""
+    plain = [" ".join(unicodedata.normalize("NFKC", str(text)).casefold().split()).rstrip(" .!;") for text in (one, other)]
+    return plain[0] == plain[1]
+
+
+def _days(value) -> list[str]:
+    """The days in a stored field. A damaged file gives fewer days, never an error."""
+    if not isinstance(value, list):
+        return []
+    return sorted({day for day in value if isinstance(day, str) and _DAY.fullmatch(day)})
+
+
+def _notes(value) -> list[dict]:
+    """The whole evidence notes in a stored field; anything else in a damaged file is skipped."""
+    if not isinstance(value, list):
+        return []
+    return [
+        note for note in value
+        if isinstance(note, dict) and all(isinstance(note.get(key), str) for key in ("id", "day", "sentence"))
+    ]
+
+
+def _add_notes(row: dict, notes: list[dict]) -> None:
+    """Add these stored mistake rows to a lesson's evidence. What was kept stays, also when its mistake row has
+    since been dropped from the store."""
+    notes = sorted(notes, key=lambda note: (str(note.get("day")), str(note.get("time"))))
+    found = [{"id": n.get("id"), "day": str(n.get("day")), "sentence": str(n.get("correction"))} for n in notes]
+    found = _notes(found)
+    _keep(row, found, {note["day"] for note in found})
+
+
+def _keep(row: dict, found: list[dict], more_days) -> None:
+    """Join these evidence notes and days to what the row already has."""
+    ids = {note["id"] for note in found}
+    kept = [note for note in _notes(row.get("evidence_notes")) if note["id"] not in ids]
+    days = set(_days(row.get("seen_days"))) | set(_days(list(more_days)))
+    if not days:
+        return
+    row["evidence_notes"] = sorted([*kept, *found], key=lambda note: note["day"])[-MAX_EVIDENCE_NOTES:]
+    row["seen_days"] = sorted(days)
+    row["count"] = len(days)
+
+
+def propose(member, lesson, evidence, *, thread: str, run: str, known=None, pattern=None, replaces=None,
+            notes: Callable[[str, str], list[dict]] | None = None, now: str, root=None) -> dict:
     """Store a pending lesson. Returns its public record, with `existing` true when the same text
-    was already pending or active for that member (no second copy is made)."""
+    was already pending or active for that member (no second copy is made). `replaces` makes it a revision of
+    that member's active lesson (D447). `notes(pattern, member)` gives the stored mistake rows behind it."""
     member = _member(member)
     if known is not None and member != TEAM and member not in known:
         raise LessonError(f"There is no team member with the id {member}.")
@@ -169,21 +242,47 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, patt
     if has_hidden(lesson):  # the person must see exactly what the member will read
         raise LessonError("lesson must not contain hidden or control characters; write it in plain text")
     evidence = _text(evidence, "evidence", MAX_EVIDENCE)
+    if replaces is not None:
+        if not isinstance(replaces, str) or not _CODE_RE.fullmatch(replaces.strip()):
+            raise LessonError("replaces must be a lesson code, such as L-7K3Q")
+        replaces = replaces.strip().upper()
     folder = _folder(root)
     with locked(folder / LOCK_NAME):
         everything = _all(folder)
         rows = everything.get(member, [])
+        old = None
+        if replaces is not None:
+            old = next((r for r in rows if r.get("code") == replaces and r.get("status") == "active"), None)
+            if old is None:
+                raise LessonError(f"replaces must be the code of an active lesson of {member}; {replaces} is not one.")
+            if _same_words(old.get("lesson"), lesson):
+                raise LessonError(f"These are the same words as {replaces}. Write a changed rule, not the same words again.")
+            waiting = next((r for r in rows if r.get("status") == "pending" and r.get("replaces") == replaces), None)
+            if waiting is not None:
+                if not _same_words(waiting.get("lesson"), lesson):
+                    raise LessonError(
+                        f"{waiting.get('code')} already waits to replace {replaces}; ask the person about it, or remove it first."
+                    )
+                return {**_public(member, waiting), "existing": True, "replaces_lesson": old.get("lesson")}
+            pattern = old.get("pattern") or pattern
         for row in rows:
             if row.get("status") in ("pending", "active") and row.get("lesson") == lesson:
-                return {**_public(member, row), "existing": True}
+                if replaces is not None:
+                    raise LessonError(f"Lesson {row.get('code')} already says this; it cannot also replace {replaces}.")
+                replaced = next(
+                    (r.get("lesson") for r in rows if r.get("code") == row.get("replaces") and r.get("status") == "active"),
+                    None,
+                )
+                return {**_public(member, row), "existing": True, **({"replaces_lesson": replaced} if replaced else {})}
         if sum(row.get("status") == "pending" for row in rows) >= MAX_PENDING:
             raise LessonError(
                 f"{MAX_PENDING} lessons for {member} already wait for the person; ask about those first."
             )
         taken = {row.get("code") for rows_ in everything.values() for row in rows_}
-        # D435: a pattern belongs to its first lesson; a later one is stored without it, so it is never applied alone.
-        if pattern and any(row.get("pattern") == pattern for rows_ in everything.values() for row in rows_):
-            pattern = None
+        # D435: only the first lesson of a pattern can be applied alone. A revision (D447) never can.
+        never_alone = replaces is not None or bool(
+            pattern and any(row.get("pattern") == pattern for rows_ in everything.values() for row in rows_)
+        )
         row = {
             "code": _new_code(taken),
             "status": "pending",
@@ -194,9 +293,52 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, patt
             "approved_at": None,
             "approved_in": None,
             **({"pattern": pattern} if pattern else {}),
+            **({"never_alone": True} if never_alone else {}),
+            **({"replaces": replaces} if replaces else {}),
         }
+        if old is not None:
+            _keep(row, _notes(old.get("evidence_notes")), _days(old.get("seen_days")))
+        if pattern and notes is not None:
+            _add_notes(row, notes(pattern, member))
         _save(_file(folder, member), member, [*rows, row])
-    return {**_public(member, row), "existing": False}
+    return {**_public(member, row), "existing": False, **({"replaces_lesson": old.get("lesson")} if old else {})}
+
+
+def record_mistakes(tagged: list[dict], notes: Callable[[str, str], list[dict]], *, alone_in_use: bool,
+                    root=None) -> list[dict]:
+    """D447: after a review, add the newly tagged mistakes to the active lessons of their pattern, and count the
+    days a mistake came back after its rule. The rule's words and status do not change. Returns the lessons that
+    did not hold in this review and have no revision waiting. A lesson applied alone and now paused
+    (`alone_in_use` false) is not in effect, so a mistake then is no return."""
+    folder = _folder(root)
+    failed = []
+    with locked(folder / LOCK_NAME):
+        for member in _members(folder):
+            try:
+                rows = _load(_file(folder, member))
+            except LessonError:
+                log.warning("lessons for %s not read", member, exc_info=True)
+                continue
+            changed = False
+            for row in rows:
+                pattern = row.get("pattern")
+                if row.get("status") != "active" or not isinstance(pattern, str):
+                    continue
+                hits = [t for t in tagged if t.get("pattern") == pattern and member in (TEAM, t.get("member"))]
+                if not hits:
+                    continue
+                changed = True
+                _add_notes(row, notes(pattern, member))
+                since = str(row.get("approved_at") or "")[:10]
+                back = {str(t.get("day")) for t in hits if since and str(t.get("day")) > since}
+                if not back or (row.get("applied_alone_at") and not alone_in_use):
+                    continue
+                row["came_back_days"] = sorted(back | set(_days(row.get("came_back_days"))))
+                if not any(r.get("status") == "pending" and r.get("replaces") == row.get("code") for r in rows):
+                    failed.append({"code": row.get("code"), "member": member, "days": len(row["came_back_days"])})
+            if changed:
+                _save(_file(folder, member), member, rows)
+    return failed
 
 
 def patterns(root=None) -> set[str]:
@@ -229,8 +371,16 @@ def list_lessons(member=None, root=None, *, paused: bool = False) -> list[dict]:
     return found
 
 
+def _retire(row: dict, *, thread: str, run: str, now: str) -> None:
+    """Mark one row removed. Its evidence sentences go (they are a person's corrections); the count and days stay."""
+    row.pop("apply_alone", None)
+    row.pop("evidence_notes", None)
+    row.update(status="removed", removed_at=now, removed_in={"thread": thread, "run": run})
+
+
 def remove(code, *, thread: str, run: str, now: str, root=None) -> dict | None:
-    """Mark a pending or active lesson removed. None when no such lesson is pending or active."""
+    """Mark a pending or active lesson removed, and with it a revision that waits to replace it (`withdrawn` in
+    the result). None when no such lesson is pending or active."""
     if not isinstance(code, str) or not _CODE_RE.fullmatch(code.strip()):
         raise LessonError("code must look like L-7K3Q")
     code = code.strip().upper()
@@ -240,38 +390,59 @@ def remove(code, *, thread: str, run: str, now: str, root=None) -> dict | None:
             for row in rows:
                 if row.get("code") == code and row.get("status") in ("pending", "active"):
                     previous = row["status"]
-                    row.pop("apply_alone", None)
-                    row.update(status="removed", removed_at=now, removed_in={"thread": thread, "run": run})
+                    _retire(row, thread=thread, run=run, now=now)
+                    waiting = [r for r in rows if r.get("status") == "pending" and r.get("replaces") == code]
+                    for other in waiting:
+                        _retire(other, thread=thread, run=run, now=now)
                     _save(_file(folder, member), member, rows)
                     log.info("lesson %s for %s removed (was %s)", code, member, previous)
-                    return {**_public(member, row), "was": previous}
+                    withdrawn = {"withdrawn": [r.get("code") for r in waiting]} if waiting else {}
+                    return {**_public(member, row), "was": previous, **withdrawn}
     return None
 
 
-def approval_codes(messages: list[dict]) -> dict[str, str]:
-    """The codes the person approved in these messages (rule 3 above), each with the id of the
-    message that approved it."""
-    codes: dict[str, str] = {}
-    for message in messages:
-        if message.get("role") != "user" or origin.is_envelope(message):
-            continue
-        text = origin.message_text(message)
-        if text.lstrip().startswith(origin.QUESTION_RESPONSE):
-            continue
-        text = text.split(origin.GROUP_TRANSCRIPT, 1)[0]
-        for match in _APPROVE.finditer(text):
-            for code in _CODE_RE.findall(match.group(1)):
-                codes.setdefault(code.upper(), str(message.get("id") or ""))
-    return codes
+def _lines(text: str) -> list[str]:
+    """The lines that are not empty, without the space around them."""
+    return [line.strip() for line in unicodedata.normalize("NFC", text).splitlines() if line.strip()]
+
+
+def approval_codes(text: str) -> list[str]:
+    """The codes this message approves: all of it is approval lines (rule 3 above), or it approves nothing."""
+    found = [_APPROVAL_LINE.fullmatch(line) for line in _lines(text)]
+    if not found or not all(found):
+        return []
+    codes = [code.upper() for match in found for code in _CODE_RE.findall(match.group(1))]
+    return list(dict.fromkeys(codes))
+
+
+def not_activated(bot_id: str, messages: list[dict], assertion: str, root=None) -> list[str]:
+    """For each pending code that the latest message has an approval line for, though the message approves
+    nothing here, the fixed sentence Iris is told. Call it after `activate_from_transcript`."""
+    latest = origin.latest_user_message(messages)
+    if bot_id != origin.IRIS_ID or latest is None or origin.is_handoff_run(messages, assertion):
+        return []
+    if origin.is_question_response(latest):
+        return []
+    text = origin.message_text(latest)
+    lines = _lines(text.split(origin.GROUP_TRANSCRIPT, 1)[0])
+    tried = dict.fromkeys(
+        code.upper() for line in lines if (match := _TRIED.match(line)) for code in _CODE_RE.findall(match.group(1))
+    )
+    if not tried:
+        return []
+    pending = {row.get("code") for rows in _all(_folder(root)).values() for row in rows if row.get("status") == "pending"}
+    return [NOT_ACTIVATED.format(code=code) for code in tried if code in pending]
 
 
 def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, *, thread: str, run: str,
                              now: str, root=None) -> list[str]:
-    """Activate the pending lessons this run's transcript approves, by the rule above. Returns the
-    codes it activated."""
-    if bot_id != origin.IRIS_ID or origin.is_handoff_run(messages, assertion):
+    """Activate the pending lessons that the person's message in this run approves, by the rule above.
+    Returns the codes it activated."""
+    message = origin.own_live_message(messages, assertion) if bot_id == origin.IRIS_ID else None
+    if message is None:
         return []
-    approved = approval_codes(messages)
+    text = origin.message_text(message)
+    approved = [] if origin.is_question_response(message) else approval_codes(text)
     if not approved:
         return []
     folder = _folder(root)
@@ -286,10 +457,17 @@ def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, 
                     row.update(
                         status="active",
                         approved_at=now,
-                        approved_in={"thread": thread, "run": run, "message": approved[code]},
+                        approved_in={"thread": thread, "run": run, "message": str(message.get("id") or "")},
                     )
                     activated.append(code)
                     changed = True
+                    # D447: the person approved a revision, so the rule it replaces goes, and stays on record.
+                    for old in rows:
+                        if old.get("code") == row.get("replaces") and old.get("status") == "active":
+                            # What the old rule gathered while the revision waited goes on with the new one.
+                            _keep(row, _notes(old.get("evidence_notes")), _days(old.get("seen_days")))
+                            _retire(old, thread=thread, run=run, now=now)
+                            old["replaced_by"] = code
             if changed:
                 _save(_file(folder, member), member, rows)
     for code in activated:

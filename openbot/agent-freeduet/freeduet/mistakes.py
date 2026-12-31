@@ -19,6 +19,9 @@ THE FLOW.
    `propose_lesson`: pending, and active on the person's own approval or, only when the person switched
    "apply alone" on, by the rule of apply_alone.py. No model word activates a lesson.
 
+AFTER A RULE (D447). `review` passes the newly tagged notes to lessons.py, which adds their stored sentences
+to the active lessons of the pattern and names those whose mistake came back after the rule.
+
 THE MODE (`<FREEDUET_DATA_DIR>/learning.json`, `{"mode": "off"|"propose"|"apply"}`). "off" stores nothing
 and adds no review note. "propose" is the default: a missing or unreadable file, or any other word, means
 "propose". "apply" (D435) counts only with `confirmed_at`, which `set_mode` writes after the person's
@@ -168,10 +171,23 @@ def _new_id(taken: set[str]) -> str:
             return code
 
 
-def note(member, what, correction, confidence, *, thread: str, run: str, now: str, root=None) -> dict:
-    """Store one mistake. `member`, `thread`, `run` and `now` come from the server, never from a model.
+_QUOTES = str.maketrans("", "", "\"'`\u00ab\u00bb\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2039\u203a")
+
+
+def _same(correction) -> str:
+    """D476: a correction without its quotes, its spacing and its case."""
+    return " ".join(str(correction).translate(_QUOTES).split()).casefold()
+
+
+def note(member, what, correction, confidence, *, thread: str, run: str, now: str, turn: str = "", root=None) -> dict:
+    """Store one mistake. `member`, `thread`, `run`, `turn` and `now` come from the server, never from a model.
     Returns {"stored": False, "reason": "off"} when learning is off, else the stored row's id and the
-    notes this run has left."""
+    notes this run has left.
+
+    D476: `turn` is the id of the person's latest message, which the later segments of a turn share. The same
+    correction noted again for that message on the same day writes nothing: the first row's id comes back with
+    "again" and no "left": nothing was spent. The day is part of the rule because a check-in has no message
+    of its own, so the count of days never loses one to this."""
     if mode(root) == "off":
         return {"stored": False, "reason": "off"}
     member = _member(member)
@@ -184,12 +200,16 @@ def note(member, what, correction, confidence, *, thread: str, run: str, now: st
         everything = _all(folder)
         rows = everything.get(member, [])
         used = sum(1 for row in rows if row.get("run") == run and row.get("thread") == thread)
+        for row in rows:
+            if (turn and row.get("turn") == turn and row.get("thread") == thread and row.get("day") == _day(now)
+                    and _same(row.get("correction", "")) == _same(correction)):
+                return {"stored": True, "id": row.get("id"), "again": True}
         if used >= MAX_PER_RUN:
             raise MistakeError(f"At most {MAX_PER_RUN} mistake notes per run; this run has used them all.")
         taken = {row.get("id") for rows_ in everything.values() for row in rows_}
         row = {
             "id": _new_id(taken), "what": what, "correction": correction, "confidence": confidence,
-            "member": member, "thread": thread, "run": run, "time": now, "day": _day(now),
+            "member": member, "thread": thread, "run": run, "turn": turn, "time": now, "day": _day(now),
             "reviewed": False, "pattern": None, "reviewed_at": None,
         }
         _save(_file(folder, member), member, [*rows, row])
@@ -210,10 +230,19 @@ def _pattern(value) -> str:
     return text
 
 
+def notes_for(pattern: str, member: str, root=None) -> list[dict]:
+    """The reviewed notes with this pattern behind a lesson of `member` (D447): that member's, or everyone's for
+    a team lesson."""
+    return [
+        row for name, rows in _all(_folder(root)).items() if member in (lessons.TEAM, name) for row in rows
+        if row.get("reviewed") is True and row.get("pattern") == pattern
+    ]
+
+
 def review(reviews, *, now: str, run: str = "", root=None) -> dict:
     """Tag each listed unreviewed mistake with a pattern and mark it reviewed. `reviews` is a list of
     {"id", "pattern"}. Returns the tagged ids and, for every pattern kept, the distinct days it was seen
-    (counted here, over the stored history) and which have reached PATTERN_DAYS."""
+    (counted here, over the stored history), which have reached PATTERN_DAYS, and which lessons did not hold."""
     if mode(root) == "off":
         return {"reviewed": [], "reason": "off"}
     if not isinstance(reviews, list) or not reviews or len(reviews) > MAX_REVIEWS_PER_CALL:
@@ -224,7 +253,7 @@ def review(reviews, *, now: str, run: str = "", root=None) -> dict:
             raise MistakeError("each review needs an id and a pattern")
         wanted.setdefault(item["id"].strip().upper(), _pattern(item.get("pattern")))
     folder = _folder(root)
-    done, skipped = [], []
+    done, skipped, tagged = [], [], []
     with locked(folder / LOCK_NAME):
         everything = _all(folder)
         for member, rows in everything.items():
@@ -237,6 +266,7 @@ def review(reviews, *, now: str, run: str = "", root=None) -> dict:
                         row.update(reviewed=True, pattern=wanted[code], reviewed_at=now,
                                    on_time=bool(run) and row.get("listed_run") == run)
                         done.append(code)
+                        tagged.append({**row, "member": member})
                         changed = True
             if changed:
                 _save(_file(folder, member), member, rows)
@@ -244,11 +274,19 @@ def review(reviews, *, now: str, run: str = "", root=None) -> dict:
         days = pattern_days(everything)
         reached = _name_once(folder, sorted(p for p, n in days.items() if n >= PATTERN_DAYS), run, root)
     kept = {wanted[code] for code in done}
+    try:
+        came_back = lessons.record_mistakes(
+            tagged, lambda pattern, member: notes_for(pattern, member, root), alone_in_use=mode(root) == "apply", root=root
+        )
+    except Exception:  # the notes are already marked reviewed: nothing about a lesson may fail the review now
+        log.warning("the lessons' evidence was not updated", exc_info=True)
+        came_back = []
     return {
         "reviewed": sorted(done),
         "not_found_or_already_reviewed": skipped,
         "patterns": {p: days.get(p, 0) for p in sorted(kept)},
         "reached": reached,
+        "came_back": came_back,
     }
 
 

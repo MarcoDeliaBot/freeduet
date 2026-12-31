@@ -8,6 +8,7 @@ import { DetailPanel } from "@/components/layout/detail-panel";
 import { PageRows, PageSection } from "@/components/layout/page-shell";
 import { StaggerItem } from "@/components/layout/stagger";
 import { EditSkill } from "@/components/skills/edit-skill";
+import { LearnedSkills } from "@/components/skills/learned-skills";
 import { NewSkill } from "@/components/skills/new-skill";
 import { Button } from "@/components/ui/button";
 import {
@@ -222,6 +223,9 @@ function SkillsPage() {
             </PageRows>
           )}
         </PageSection>
+
+        {/* D451: the skills made from the person's own notes, read and decided here. */}
+        <LearnedSkills />
 
         {/*
          * NO MENU ON THESE ROWS, AND THAT IS THE POINT. A workspace skill belongs to the deployment,

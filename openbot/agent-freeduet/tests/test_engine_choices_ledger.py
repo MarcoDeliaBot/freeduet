@@ -86,7 +86,7 @@ def test_a_paid_engine_held_by_its_cap_is_skipped_whatever_mode_the_person_chose
     elif outcome == "asks":  # ask-first: the person is asked, and nothing is started yet
         assert said(events) == HELD_QUESTION and types(events)[-1] == "RUN_FINISHED" and team.claude.runs() == 0
     else:  # a pin never falls back, and the person's mode does not lift it
-        assert (events[-1]["type"], events[-1]["code"]) == ("RUN_ERROR", "FREEDUET_ENGINE_LIMITED")
+        assert events[-1]["type"] == "RUN_ERROR" and "code" not in events[-1]  # D457: a spending cap alone
         assert events[-1]["message"] == DAILY_STOP + PINNED and team.claude.runs() == 0
     untouched(team)
 

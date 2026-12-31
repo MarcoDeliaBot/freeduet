@@ -12,7 +12,8 @@ from freeduet.assistants import AssistantClient
 from freeduet.server_calls import Purpose
 from test_server_calls import FakeClaude, engines_config, titler_body
 
-LIGHT = [p for p in Purpose if p not in aux.STRICT_PURPOSES]
+# D449: the skill check is not a light call: it has its own list of engines (test_server_calls_skill_check_d449.py).
+LIGHT = [p for p in Purpose if p not in aux.STRICT_PURPOSES and p is not Purpose.SKILL_CHECK]
 
 
 def ids(purpose, config=None):

@@ -468,6 +468,8 @@ describe("a card raised inside a hand-off", () => {
     expect(stack.labels).toEqual([]);
     const [waiting] = await relaysOf(key);
     expect(JSON.stringify(waiting?.payload)).toContain("has not finished");
+    // D453: a relay that is lost while this card waits must not tell the person to ask again.
+    expect(waiting?.payload).toMatchObject({ cardOpen: true });
 
     await stack.service.decide(PERSON, card?.id as string, "allow_once");
     await stack.sweep(card?.id as string);

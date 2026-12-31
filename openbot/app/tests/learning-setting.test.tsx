@@ -195,3 +195,38 @@ test("with no engine service on this installation the section is not drawn (D444
   expect(view.queryByRole("heading")).toBeNull();
   expect(view.queryByRole("status")).toBeNull();
 });
+
+test.each([
+  ["en", /L-AB23 is switched off.*\(L-CD45\) is withdrawn too/],
+  ["it", /L-AB23 è spenta.*\(L-CD45\)/],
+] as const)(
+  "switching off says that the waiting change went with it (%s)",
+  async (language, said) => {
+    let off = false;
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      if (init?.method === "DELETE") {
+        off = true;
+        return Response.json({ code: "L-AB23", withdrawn: ["L-CD45"] });
+      }
+      if (String(url).includes("/api/agents")) return Response.json([]);
+      return Response.json({
+        mode: "apply",
+        capPerDay: 2,
+        appliedToday: 0,
+        applied: off ? [] : [APPLIED],
+        canChange: true,
+        canApply: true,
+      });
+    }) as unknown as typeof fetch;
+    const view = draw(language);
+    await view.findByText("Check the VAT rate.");
+    await userEvent
+      .setup({ document })
+      .click(view.getByRole("button", { name: /L-AB23/ }));
+    // The row is gone, and the sentence stays.
+    await waitFor(() =>
+      expect(view.queryByText("Check the VAT rate.")).toBeNull(),
+    );
+    expect(view.getByRole("status").textContent).toMatch(said);
+  },
+);

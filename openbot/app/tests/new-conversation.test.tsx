@@ -199,6 +199,23 @@ test("when the member is still working in the earlier conversation, it says they
   expect(note.textContent).toContain("Nothing is cancelled");
 });
 
+test("its `/` menu asks for the person's learned skills of the chosen member too", async () => {
+  const read: string[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => {
+    read.push(String(url));
+    return Response.json({ skills: [], tools: [] });
+  }) as unknown as typeof fetch;
+  try {
+    open([]);
+    await waitFor(() =>
+      expect(read).toContain("/api/freeduet/learned-skills/for/jules"),
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
 test("no earlier conversation, no note", async () => {
   const view = open([]);
   await view.findByText("To:");

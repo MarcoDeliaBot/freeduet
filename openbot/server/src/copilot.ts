@@ -61,7 +61,15 @@ import {
   cleanedConfiguration,
   cleanedRun,
 } from "./freeduet/outside-text-model";
+import {
+  type LoadSkillDay,
+  SkillDayMiddleware,
+} from "./freeduet/learned-skills/day";
 import { servedByFreeDuet } from "./freeduet/outside-text-served";
+import {
+  type LoadPackageSkills,
+  PackageSkillsMiddleware,
+} from "./freeduet/package-skills";
 import { withPersonLanguage } from "./freeduet/person-language";
 import {
   type LoadPersonLanguage,
@@ -86,7 +94,7 @@ import {
   type LoadPersonalMemory,
   PersonalMemoryMiddleware,
 } from "./memory/tools";
-import { REPLIES_TOOL } from "./openduet/replies";
+import { offersLessonCode, REPLIES_TOOL } from "./openduet/replies";
 import {
   answerReplies,
   endingTurns,
@@ -521,7 +529,8 @@ export function builtInAgentConfiguration(
                 execution?.toolCallId,
                 tools.find((granted) => granted.name === tool.name)?.initiator,
                 () =>
-                  tool.name === REPLIES_TOOL
+                  // D450: a set with a lesson code never takes another copy's answer.
+                  tool.name === REPLIES_TOOL && !offersLessonCode(args)
                     ? answerReplies(execution, () => tool.execute(args))
                     : tool.execute(args),
               );
@@ -606,6 +615,9 @@ export async function buildAgents(
   loadPersonLanguage?: LoadPersonLanguage,
   /** The hand-offs this conversation has open, told to Iris with her run (freeduet/open-handoffs.ts, D185). */
   loadOpenHandoffs?: LoadOpenHandoffs,
+  loadSkillDay?: LoadSkillDay,
+  /** The member's package skills (freeduet/package-skills.ts, D475). */
+  loadPackageSkills?: LoadPackageSkills,
 ): Promise<Record<string, AbstractAgent>> {
   let vendors: readonly string[] = [];
   try {
@@ -672,6 +684,24 @@ export async function buildAgents(
           built.use(new PersonLanguageMiddleware(loadPersonLanguage));
         // Always: with no loader it only drops a forged key (D185).
         built.use(new OpenHandoffsMiddleware(agent.id, loadOpenHandoffs));
+        // D475: always, to drop a forged list; the server's list only where agent-freeduet reads it.
+        built.use(
+          new PackageSkillsMiddleware(
+            agent.id,
+            "endpoint" in agent && servedByFreeDuet(agent.endpoint)
+              ? loadPackageSkills
+              : undefined,
+          ),
+        );
+        // D454: after every other, so that its tools are the innermost. Only where agent-freeduet writes the note.
+        built.use(
+          new SkillDayMiddleware(
+            agent.id,
+            "endpoint" in agent && servedByFreeDuet(agent.endpoint)
+              ? loadSkillDay
+              : undefined,
+          ),
+        );
         return [agent.id, built];
       }),
     ),
@@ -1697,6 +1727,9 @@ export async function resolveRuntimeAgents(
   loadPersonTone?: LoadPersonTone,
   loadPersonLanguage?: LoadPersonLanguage,
   loadOpenHandoffs?: LoadOpenHandoffs,
+  loadSkillDay?: LoadSkillDay,
+  /** The member's package skills (freeduet/package-skills.ts, D475). */
+  loadPackageSkills?: LoadPackageSkills,
 ): Promise<Record<string, AbstractAgent>> {
   const all = await loadAgents();
   if (all.length === 0) {
@@ -1736,6 +1769,8 @@ export async function resolveRuntimeAgents(
     loadPersonTone,
     loadPersonLanguage,
     loadOpenHandoffs,
+    loadSkillDay,
+    loadPackageSkills,
   );
 }
 

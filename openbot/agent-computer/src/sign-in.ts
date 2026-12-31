@@ -11,6 +11,11 @@
  * stops, the person is asked for the code the site just sent, and `fillSignInCode` types it into the
  * page that is still waiting for it.
  *
+ * Before EACH value is typed, the field itself is asked again which origin its page is on, whether it is
+ * still the field it was, and where its form posts (D474). The value goes into that very element, so a page
+ * that moved on in between gets nothing. A form that posts to another origin is not filled in, except to the
+ * `www.` pair the server names. The address that goes back has no query or fragment.
+ *
  * Three refusals, before anything is typed:
  *  - the page must be on the exact origin the person was asked to sign in to, so a login cannot be
  *    carried to a page that redirected somewhere else (or that the Bot navigated to afterwards);
@@ -21,13 +26,19 @@
  * Every failure is one of this module's own sentences. A Playwright error can quote the call it was
  * making, and this call's arguments are a password.
  */
-import type { Locator, Page } from "playwright";
-import { markElementSecret, SECRET_ATTRIBUTE } from "./secret-masking";
+import type { ElementHandle, Locator, Page } from "playwright";
+import {
+  markElementSecret,
+  SECRET_ATTRIBUTE,
+  wipeWriteTarget,
+} from "./secret-masking";
 
 export type SignInFillInput = {
   origin: string;
   username?: string;
   password: string;
+  /** The other of the bare domain and its `www.` host, which the form may post to (D474). */
+  alsoPostsTo?: string;
 };
 
 export type SignInFillResult = {
@@ -39,7 +50,11 @@ export type SignInFillResult = {
   error?: string;
 };
 
-export type SignInCodeInput = { origin: string; code: string };
+export type SignInCodeInput = {
+  origin: string;
+  code: string;
+  alsoPostsTo?: string;
+};
 
 export type SignInCodeResult = {
   submitted: boolean;
@@ -65,6 +80,96 @@ export function originOfUrl(url: string): string {
   }
 }
 
+/**
+ * A page's address as it goes back to the server: no query, fragment or user name. A form sent by GET
+ * writes what was typed into its query.
+ */
+export function pageAddress(url: string): string {
+  const origin = originOfUrl(url);
+  return origin ? `${origin}${new URL(url).pathname}` : "";
+}
+
+/** Addresses a sign-in landed on with a query or fragment, and how each is written instead. In memory only. */
+const typedAddresses = new Map<string, string>();
+const MAX_TYPED_ADDRESSES = 200;
+
+/** Whether a query or fragment, decoded, holds one of the values. */
+function holdsTyped(url: string, values: string[]): boolean {
+  const { search, hash } = new URL(url);
+  const raw = `${search}\n${hash}`;
+  const decode = (text: string) =>
+    text.replace(/(%[0-9a-f]{2})+/gi, (run) => {
+      try {
+        return decodeURIComponent(run);
+      } catch {
+        return run;
+      }
+    });
+  // A form writes a space as `+`; a script may leave a `+` that is itself.
+  const readings = [decode(raw), decode(raw.replace(/\+/g, " "))].map((text) =>
+    text.toLowerCase(),
+  );
+  return values.some(
+    (value) =>
+      value.length >= 3 &&
+      readings.some((text) => text.includes(value.toLowerCase())),
+  );
+}
+
+/**
+ * Remember the address a sign-in just sent the page to, only when its query or fragment holds a value typed in
+ * this sign-in: a form sent by GET writes them there, and later snapshots and actions report the page's
+ * address (D474). Any other address is left alone.
+ */
+function rememberTypedAddress(url: string, typed: string[]): void {
+  if (!originOfUrl(url) || !holdsTyped(url, typed)) return;
+  const { pathname, search, hash } = new URL(url);
+  typedAddresses.set(url, pageAddress(url));
+  // The same address as a link on its own page may write it.
+  typedAddresses.set(`${pathname}${search}${hash}`, pathname);
+  for (const oldest of typedAddresses.keys()) {
+    if (typedAddresses.size <= MAX_TYPED_ADDRESSES) break;
+    typedAddresses.delete(oldest);
+  }
+}
+
+/**
+ * An answer of the computer about a page, as JSON text, with every remembered address cut to its path. Only the
+ * whole address is replaced: it ends at the end of the string, a quote, a space, `<`, `>` or a backslash, and
+ * the relative form also starts at one of those, so it is never taken out of the middle of another address.
+ */
+export function withoutTypedAddresses(body: string): string {
+  const inJson = (value: string) => JSON.stringify(value).slice(1, -1);
+  const literal = (value: string) =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let out = body;
+  for (const [full, cut] of [...typedAddresses].sort(
+    ([a], [b]) => b.length - a.length,
+  )) {
+    // In JSON text a new line or a tab before the address reads as a backslash and a letter.
+    const before = full.startsWith("/") ? "(?<=^|[\"'\\s<>]|\\\\[nrt])" : "";
+    out = out.replace(
+      new RegExp(`${before}${literal(inJson(full))}(?=$|["'\\s<>\\\\])`, "g"),
+      () => inJson(cut),
+    );
+  }
+  return out;
+}
+
+/**
+ * The second origin a form may post to, only as far as it can be checked here: both https, same port, and one
+ * host is `www.` in front of the other. Whether the bare one is a domain of somebody's own, not a shared
+ * suffix, is the server's to say (`wwwTwin`); this keeps a wrong word from it from widening anything else.
+ */
+function pairOf(origin: string, also: unknown): string | undefined {
+  if (typeof also !== "string" || originOfUrl(also) !== also) return;
+  const [a, b] = [new URL(origin), new URL(also)];
+  if (a.protocol !== "https:" || b.protocol !== "https:" || a.port !== b.port)
+    return;
+  if (a.hostname === `www.${b.hostname}` || b.hostname === `www.${a.hostname}`)
+    return also;
+}
+
 /** Parse the body the server sends, without ever putting a value in an error. */
 export function parseSignInFill(body: unknown): SignInFillInput | string {
   if (!body || typeof body !== "object") return "A sign-in needs a JSON body.";
@@ -76,10 +181,13 @@ export function parseSignInFill(body: unknown): SignInFillInput | string {
   if (input.username !== undefined && typeof input.username !== "string")
     return "The username must be text.";
   // A `code` is not read: one is only ever typed after the site asks for it, by `fillSignInCode`.
+  const origin = originOfUrl(input.origin);
+  const also = pairOf(origin, input.alsoPostsTo);
   return {
-    origin: originOfUrl(input.origin),
+    origin,
     password: input.password,
     ...(input.username ? { username: input.username } : {}),
+    ...(also ? { alsoPostsTo: also } : {}),
   };
 }
 
@@ -93,7 +201,13 @@ export function parseSignInCode(body: unknown): SignInCodeInput | string {
     return "A verification code is required.";
   if (input.code.length > 64)
     return "A verification code is at most 64 characters.";
-  return { origin: originOfUrl(input.origin), code: input.code.trim() };
+  const origin = originOfUrl(input.origin);
+  const also = pairOf(origin, input.alsoPostsTo);
+  return {
+    origin,
+    code: input.code.trim(),
+    ...(also ? { alsoPostsTo: also } : {}),
+  };
 }
 
 /**
@@ -241,9 +355,160 @@ async function passwordVisible(page: Page) {
   );
 }
 
-async function typeSecret(field: Locator, value: string) {
+type FieldKind = "username" | "password" | "code";
+
+/**
+ * What a marked field is right now. Runs in the page, self-contained.
+ *
+ * `sendsTo` is where the field's form would post, by the button that will be clicked: the address's scheme and
+ * origin. It is null when the browser posts nowhere (no form, or a `dialog` form). Which schemes are
+ * acceptable is decided outside the page, by {@link FORM_SCHEMES}.
+ */
+function inspectLoginField(element: Element, kind: FieldKind) {
+  const input = element as HTMLInputElement;
+  const box = input.getBoundingClientRect();
+  const style = getComputedStyle(input);
+  const types = {
+    username: ["text", "email", "tel"],
+    password: ["password"],
+    code: ["text", "tel", "number", "password"],
+  }[kind];
+  const usable =
+    input.isConnected &&
+    types.includes(input.type) &&
+    box.width > 0 &&
+    box.height > 0 &&
+    style.visibility !== "hidden" &&
+    style.display !== "none" &&
+    !input.disabled &&
+    !input.readOnly;
+  let sendsTo: { scheme: string; origin: string } | null = null;
+  const form = input.form;
+  if (form) {
+    const button = form.querySelector(
+      "button:not([type=button]):not([type=reset]), input[type=submit]",
+    );
+    const method =
+      button?.getAttribute("formmethod") ?? form.getAttribute("method");
+    if (method?.toLowerCase() !== "dialog") {
+      const action = (
+        button?.getAttribute("formaction") ?? form.getAttribute("action")
+      )?.trim();
+      // An empty action posts to the page itself, whatever its <base> says.
+      const target = action
+        ? new URL(action, document.baseURI)
+        : new URL(document.URL);
+      sendsTo = { scheme: target.protocol, origin: target.origin };
+    }
+  }
+  return { origin: location.origin, usable, sendsTo };
+}
+
+/**
+ * The schemes a form's action may have. `network`: the browser sends the fields there, so the origin must be
+ * the site's. `script`: the browser sends nothing, the page's own script handles the form. A scheme that is
+ * not listed here (`data:`, `vbscript:`, `blob:`, `about:`, and any other) is refused. The URL parser has
+ * already lower-cased the scheme and dropped the spaces around the address.
+ */
+const FORM_SCHEMES = new Map<string, "network" | "script">([
+  ["http:", "network"],
+  ["https:", "network"],
+  ["javascript:", "script"],
+]);
+
+/** Where a login goes: the site's origin, and its `www.` pair when there is one. */
+type Destination = Pick<SignInFillInput, "origin" | "alsoPostsTo">;
+
+/**
+ * Why a value must not go into this field, or must not be sent from it, or undefined. This module's own
+ * sentences. `typed` says which: before the typing nothing went in, after it the field is cleared.
+ */
+function refusalFor(
+  state: ReturnType<typeof inspectLoginField>,
+  { origin, alsoPostsTo }: Destination,
+  typed = false,
+): string | undefined {
+  const left = typed
+    ? "what was typed was cleared and not sent"
+    : "it was not filled in";
+  if (state.origin !== origin)
+    return `The page moved to ${state.origin === "null" ? "another page" : state.origin}, so ${typed ? left : "nothing more was typed"}. Take over the browser to finish signing in there.`;
+  if (state.sendsTo !== null) {
+    const { scheme, origin: target } = state.sendsTo;
+    const kind = FORM_SCHEMES.get(scheme);
+    if (!kind)
+      return `The form on this page sends what is typed to a "${scheme}" address, not to ${origin}, so ${left}. Take over the browser if you want to sign in there yourself.`;
+    if (
+      kind === "network" &&
+      target !== origin &&
+      target !== pairOf(origin, alsoPostsTo)
+    )
+      return `The form on this page sends what is typed to ${target}, not to ${origin}, so ${left}. If you trust that address, take over the browser and sign in yourself.`;
+  }
+  if (!state.usable)
+    return "The sign-in field changed before it could be filled in, so it was left empty. Try again.";
+}
+
+/**
+ * Type one value into one marked field, asking about it immediately before. The handle is bound to the
+ * document that was asked, so a page that navigates in between takes the field with it and gets nothing.
+ */
+async function typeChecked(
+  page: Page,
+  kind: FieldKind,
+  to: Destination,
+  value: string,
+): Promise<{ field: ElementHandle<Element> } | { refusal: string }> {
+  const field = (await page
+    .locator(`[${LOGIN_ATTRIBUTE}="${kind}"]`)
+    .elementHandle({
+      timeout: STEP_TIMEOUT_MS,
+    })) as ElementHandle<Element>;
+  // A page may lock a field for a moment while it works on the value typed before. Waited for first, so
+  // the question below stays the last thing before the typing; a field that stays locked is refused by it.
+  for (const state of ["visible", "editable"] as const)
+    await field
+      .waitForElementState(state, { timeout: STEP_TIMEOUT_MS })
+      .catch(() => undefined);
+  const refusal = refusalFor(await field.evaluate(inspectLoginField, kind), to);
+  if (refusal) return { refusal };
   await field.fill(value, { timeout: STEP_TIMEOUT_MS });
-  await field.evaluate(markElementSecret, SECRET_ATTRIBUTE);
+  if (kind !== "username")
+    await field.evaluate(markElementSecret, SECRET_ATTRIBUTE);
+  return { field };
+}
+
+/** Whether a question failed only because the page or the field it was about is gone. */
+export function isPageGone(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    /Execution context was destroyed|Element is not attached|Frame was detached/.test(
+      error.message,
+    )
+  );
+}
+
+/**
+ * The same question once more, just before the form is sent: a page can change where it posts while it is
+ * being typed into. A page that sent itself already, or a field that is gone, is not a refusal; any other
+ * failure to ask is.
+ */
+async function refusalBeforeSending(
+  field: ElementHandle<Element>,
+  kind: FieldKind,
+  to: Destination,
+): Promise<string | undefined> {
+  let refusal: string | undefined;
+  try {
+    const state = await field.evaluate(inspectLoginField, kind);
+    refusal = refusalFor({ ...state, usable: true }, to, true);
+  } catch (error) {
+    if (isPageGone(error)) return;
+    refusal =
+      "The sign-in field could not be checked again, so what was typed was cleared and not sent. Try again.";
+  }
+  if (refusal) await field.evaluate(wipeWriteTarget).catch(() => undefined);
+  return refusal;
 }
 
 export async function fillSignIn(
@@ -254,32 +519,49 @@ export async function fillSignIn(
     submitted,
     passwordFieldVisible: false,
     codeRequested: false,
-    url: page.url(),
+    url: pageAddress(page.url()),
     error,
   });
   if (originOfUrl(page.url()) !== input.origin)
     return answer(
       `The Bot's browser is not on ${input.origin}. Ask it to open that site's sign-in page and try again.`,
     );
+  // Whether a first step has already gone, so a later refusal still retires the page's old refs.
+  let gone = false;
+  // Whether anything was sent, so the address the page landed on is remembered.
+  let sent = false;
   try {
     let found = await page.evaluate(markLoginFields, LOGIN_ATTRIBUTE);
     if (!found.password && !found.username)
       return answer("There is no sign-in form on the page the Bot has open.");
     const usernameField = page.locator(`[${LOGIN_ATTRIBUTE}="username"]`);
-    if (found.username && input.username)
-      await usernameField.fill(input.username, { timeout: STEP_TIMEOUT_MS });
+    if (found.username && input.username) {
+      const typed = await typeChecked(page, "username", input, input.username);
+      if ("refusal" in typed) return answer(typed.refusal);
+    }
     if (!found.password) {
       // Two steps: username first, then the site shows the password field.
       if (!input.username)
         return answer(
           "This site asks for a username first. Enter one and try again.",
         );
+      const sending = await refusalBeforeSending(
+        (await usernameField.elementHandle({
+          timeout: STEP_TIMEOUT_MS,
+        })) as ElementHandle<Element>,
+        "username",
+        input,
+      );
+      if (sending) return answer(sending);
+      sent = true;
       await submitFrom(page, usernameField);
+      gone = true;
       await page
         .locator("input[type=password]:visible")
         .first()
         .waitFor({ timeout: STEP_TIMEOUT_MS })
         .catch(() => undefined);
+      rememberTypedAddress(page.url(), [input.username ?? ""]);
       if (originOfUrl(page.url()) !== input.origin)
         return answer(
           `The sign-in moved to ${originOfUrl(page.url()) || "another page"}. Take over the browser to finish signing in there.`,
@@ -293,7 +575,11 @@ export async function fillSignIn(
         );
     }
     const passwordField = page.locator(`[${LOGIN_ATTRIBUTE}="password"]`);
-    await typeSecret(passwordField, input.password);
+    const typed = await typeChecked(page, "password", input, input.password);
+    if ("refusal" in typed) return answer(typed.refusal, gone);
+    const sending = await refusalBeforeSending(typed.field, "password", input);
+    if (sending) return answer(sending, gone);
+    sent = true;
     await submitFrom(page, passwordField);
     await settle(page);
     // A password field still showing is a refused login; the server says so. Only past that is a
@@ -315,10 +601,13 @@ export async function fillSignIn(
       submitted: true,
       passwordFieldVisible: codeRequested ? false : refused,
       codeRequested,
-      url: page.url(),
+      url: pageAddress(page.url()),
     };
   } catch {
     return answer("The login could not be typed into the page.");
+  } finally {
+    if (sent)
+      rememberTypedAddress(page.url(), [input.username ?? "", input.password]);
   }
 }
 
@@ -336,18 +625,23 @@ export async function fillSignInCode(
     submitted,
     codeFieldVisible: false,
     passwordFieldVisible: false,
-    url: page.url(),
+    url: pageAddress(page.url()),
     error,
   });
   if (originOfUrl(page.url()) !== input.origin)
     return answer(
       `The Bot's browser is not on ${input.origin} any more. Take over the browser to finish signing in.`,
     );
+  let sent = false;
   try {
     if (!(await page.evaluate(markCodeField, LOGIN_ATTRIBUTE)))
       return answer("The site is not asking for a verification code any more.");
     const codeField = page.locator(`[${LOGIN_ATTRIBUTE}="code"]`);
-    await typeSecret(codeField, input.code);
+    const typed = await typeChecked(page, "code", input, input.code);
+    if ("refusal" in typed) return answer(typed.refusal);
+    const sending = await refusalBeforeSending(typed.field, "code", input);
+    if (sending) return answer(sending);
+    sent = true;
     await submitFrom(page, codeField);
     await settle(page);
     const codeFieldVisible =
@@ -357,9 +651,11 @@ export async function fillSignInCode(
       submitted: true,
       codeFieldVisible,
       passwordFieldVisible: await passwordVisible(page),
-      url: page.url(),
+      url: pageAddress(page.url()),
     };
   } catch {
     return answer("The verification code could not be typed into the page.");
+  } finally {
+    if (sent) rememberTypedAddress(page.url(), [input.code]);
   }
 }

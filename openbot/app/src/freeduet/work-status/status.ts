@@ -43,6 +43,8 @@ export type WorkStatus = {
   handoffs: WorkHandoff[];
   members: WorkMember[];
   at: string;
+  /** D457: conversations where a colleague's answer is still to be said by the asking member; null, unread. */
+  relaying?: string[] | null;
 };
 
 /** How often to ask while something runs. */

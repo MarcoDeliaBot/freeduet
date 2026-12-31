@@ -231,6 +231,11 @@ def is_upstream_rate_limit(text: str | None) -> bool:
     return isinstance(text, str) and _UPSTREAM_RATE.search(text[:4000]) is not None
 
 
+def refuses_the_request(text: str | None) -> bool:
+    """D457. Whether an engine's words say it refused the request as sent (never raises)."""
+    return _REJECTED_WORDS.search(_clean(text)) is not None
+
+
 def classify_failure(
     text: str | None = None,
     *,

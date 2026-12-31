@@ -12,6 +12,7 @@
  * behaves one way here and another way live would make this feature worse than absent.
  */
 
+import { readOrigin } from "../agents/callback-token";
 import type { AuditEvent, AuditInitiator } from "../audit";
 import { describeFile, hostOf, intentOf } from "./gateway";
 import {
@@ -19,6 +20,7 @@ import {
   evaluateActionPolicy,
   type PolicyContext,
   policyInitiator,
+  policyInitiatorRoot,
 } from "./policy";
 
 /**
@@ -79,25 +81,31 @@ const CHANGES_CAP = 50;
  * hand-inserted one. Skipped rather than guessed at.
  */
 /**
- * The initiator an audit payload carries, narrowed back to the union.
+ * The initiator a row records, narrowed back to the union.
  *
- * Its own reader rather than the one in `callback-token.ts`: that one narrows a value this
- * deployment signed and can trust the shape of, and this one reads a stored row that may predate the
- * field, have been written by an older version, or been inserted by hand. Anything it does not
- * recognise reads as absent, and `policyInitiator` turns that into a person.
+ * The payload first: it is where a hand-off's root is kept (D460), which the columns do not hold. A
+ * row without it is read from its columns. This reads a stored row that may predate a field, have been
+ * written by an older version, or been inserted by hand, so anything it does not recognise reads as
+ * absent, and `policyInitiator` turns that into a person.
  */
-function initiatorFromPayload(value: unknown): AuditInitiator | undefined {
+function initiatorFromRow(
+  payload: unknown,
+  columns: { initiatorKind: string; initiatorId: string | null } | undefined,
+): AuditInitiator | undefined {
+  const value =
+    payload ??
+    (columns && { kind: columns.initiatorKind, id: columns.initiatorId });
   if (!value || typeof value !== "object") return undefined;
-  const kind = (value as { kind?: unknown }).kind;
-  if (kind === "person" || kind === "remote" || kind === "deployment")
-    return { kind };
-  if (kind !== "routine" && kind !== "handoff") return undefined;
-  const id = (value as { id?: unknown }).id;
-  return typeof id === "string" && id ? { kind, id } : undefined;
+  const { kind, id, origin } = value as Record<string, unknown>;
+  if (kind !== "handoff") return readOrigin(value);
+  if (typeof id !== "string" || !id) return undefined;
+  const root = readOrigin(origin);
+  return root ? { kind, id, origin: root } : { kind, id };
 }
 
 export function contextFromAuditPayload(
   payload: Record<string, unknown>,
+  columns?: { initiatorKind: string; initiatorId: string | null },
 ): PolicyContext | null {
   const action = payload.action;
   const bot = payload.bot;
@@ -117,6 +125,7 @@ export function contextFromAuditPayload(
       ? (payload.element as Record<string, unknown>)
       : null;
   const intent = intentOf(action, key || undefined);
+  const initiator = initiatorFromRow(payload.initiator, columns);
 
   return {
     tool: { name: action },
@@ -135,13 +144,9 @@ export function contextFromAuditPayload(
     file: file ? describeFile(file) : { path: "", name: "", extension: "" },
     command: text(payload.command),
     mcp: { server: "", tool: "", effect: "" },
-    /*
-     * Read off the row when it is there, neutral when it is not. The rows this replays are computer
-     * actions, which carry no initiator today, so in practice this is a person — but reading it
-     * rather than hardcoding it means a replay stays honest the day those rows do carry one, and a
-     * rule being tested against history is judged on what actually happened.
-     */
-    initiator: policyInitiator(initiatorFromPayload(payload.initiator)),
+    // Read off the row, so a rule about what started a run is judged here as the gate judged it.
+    initiator: policyInitiator(initiator),
+    initiatorRoot: policyInitiatorRoot(initiator),
   };
 }
 
@@ -183,7 +188,7 @@ export function dryRunAgainstHistory(
       event.eventType === "computer.action_uncertain"
     )
       continue;
-    const context = contextFromAuditPayload(event.payload);
+    const context = contextFromAuditPayload(event.payload, event);
     if (!context) continue;
     report.scanned += 1;
 

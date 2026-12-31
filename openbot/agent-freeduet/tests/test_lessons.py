@@ -12,8 +12,10 @@ NOW = "2026-11-08T09:00:00.000Z"
 
 
 def assertion(**claims) -> str:
-    """A run statement shaped like OpenBot's: base64url JSON, a dot, a signature (invented)."""
-    payload = {"botId": "freeduet", "actorId": "person-1", "runId": "run-1", "depth": 0, **claims}
+    """A run statement shaped like OpenBot's for the person's own chat request (D450): base64url JSON, a dot,
+    a signature (invented)."""
+    payload = {"botId": "freeduet", "actorId": "person-1", "runId": "run-1", "depth": 0,
+               "initiator": {"kind": "person"}, "watched": 1798370000000, **claims}
     return base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=") + ".invented-signature"
 
 

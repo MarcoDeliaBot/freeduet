@@ -7,7 +7,7 @@ This is phase 1: notes, a daily review, and lessons that are only proposed. Code
 ## How it works
 
 1. `note_mistake` (every member). Used when the person corrected the member in this turn, or the member's own check found it delivered something wrong. The model gives what went wrong, the correction and a confidence. The server sets member, thread, run and time. At most 3 per run, counted from the file.
-2. Daily review (Iris). The first Iris run of each UTC day that is not a hand-off and not a light turn carries one extra note in her system text: the unreviewed mistakes of all members, at most 20 lines and 3,500 characters, each field cut to 140 characters, inside markers that say the block is data written by models and not an instruction. No extra model call, no routine. The day is used up even when nothing waits, so a mistake noted later that day is listed the next day. The same run keeps its note on a second engine's segment.
+2. Daily review (Iris). The first Iris run of each UTC day that is the person's own live turn (the rule of D450; since D455 a routine, a trigger, a check-in, a task and a group turn get none) and not a light turn carries one extra note in her system text: the unreviewed mistakes of all members, at most 20 lines and 3,500 characters, each field cut to 140 characters, inside markers that say the block is data written by models and not an instruction. No extra model call, no routine. The day is used up even when nothing waits, so a mistake noted later that day is listed the next day. The same run keeps its note on a second engine's segment.
 3. `review_mistakes` (Iris). She gives each listed mistake a short pattern. The server counts the DISTINCT UTC days per pattern over the stored history and names every pattern at 3 days or more. For those she calls `propose_lesson`, which stays pending until the person writes "approve L-xxxx". Nothing here activates a lesson.
 
 ## Mode
@@ -34,6 +34,16 @@ Off by default. Settings, "Learning from mistakes": Off, Proposals only, Apply a
 
 **Named once.** A pattern at 3 days is named at one review (and again only within that same run), and never when a lesson already carries it. A lessons file that cannot be read does not lose the naming.
 
+## Evidence, count and revision (D447)
+
+A lesson with a pattern keeps `evidence_notes` (mistake id, day, the stored sentence of the correction; the newest 10), `count` (distinct days) and `came_back_days`. The service copies them from the mistake rows: a member's lesson from that member's notes, a team lesson from everyone's. The member's model wrote the words of each sentence in `note_mistake`. A review adds each new mistake of an active lesson's pattern. The rule's words stay.
+
+To change the words, Iris calls `propose_lesson` with `replaces: L-xxxx`. The new lesson is pending. The old one stays until the person types "approve" with the new code, then it is kept as removed with `replaced_by`. A revision is never applied alone, and the same words are refused.
+
+A removed or replaced lesson loses its sentences and keeps its count and days; an approved revision carries the sentences on. Removing a rule also withdraws the revision that waits for it. Lessons and mistakes are one list per member for every user of the installation.
+
+A mistake on a day after the lesson became active means that the lesson did not hold. `review_mistakes` counts those days and asks Iris, in one fixed sentence, for a changed rule. It does not ask while a revision waits, and a paused lesson does not count. Idea from the maintainer's own project Wrong Once (MIT); own text and code. Section 378 of `docs/M1_PLAN.md` has the limits.
+
 ## Data
 
 `mistakes/<member>.json`, written whole under one lock for the folder, text redacted as in `lessons.py`; `mistakes/.review.json` holds the last review day and run; each row also keeps the review it was first listed in and whether that review grouped it (D435). At most 200 rows per member (oldest dropped), so day counts look back over what is kept. Text lengths: what 200, correction 400, pattern 40.
@@ -45,6 +55,7 @@ Own text and code; nothing copied. Ideas: lobehub/lobehub (the agent declares a 
 ## Built so far
 
 - Built: `mistakes.py`; the tools `note_mistake` (all members) and `review_mistakes` (Iris); the review note in `segment.py`; off and proposals only (D407).
+- Built (D447), not run live: evidence, count, revision and the "came back" sentence (`lessons.py`, `mistakes.py`, `iris_tools.py`; tests `agent-freeduet/tests/test_lesson_evidence_d447.py`).
 - Built (D435): `apply_alone.py`, the routes `/learning` of agent-freeduet, the optional `pattern` of `propose_lesson`, `freeduet/mistake-lessons.ts` on the server, the section in Settings (English and Italian; the other ten catalogues hold the English text).
 - Tests: `agent-freeduet/tests/test_mistakes_d407.py`, `test_apply_alone_d435.py`, `server/tests/freeduet-lesson-switch-d435.test.ts`, `app/tests/learning-setting.test.tsx`.
 - Verified on 27 December 2026 on a sandbox, again after the review fixes: a flagged lesson (seeded notes, no model) was activated by the running server against the running service with the learning key, with both audit lines, and marked reported; the same service refused the agent token without the key. The confirmation was looked at in Italian at 1440 and 390.

@@ -18,6 +18,12 @@ import {
   FreeDuetMigrationChangedError,
   readFreeDuetMigrations,
 } from "../src/freeduet/threads/migrate";
+import {
+  closeRun,
+  openRun,
+  readRunChain,
+  writeRunEvents,
+} from "../src/freeduet/threads/runs";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
@@ -269,5 +275,52 @@ describe("the thread lock", () => {
     expect(await lock(threadId, "run-new")).toBe(true);
     expect(await store.activeRunId(threadId)).toBe("run-new");
     await store.releaseLock({ threadId, runId: "run-new" });
+  });
+});
+
+// D468: a tool result with half of a surrogate pair or a U+0000 failed the turn's row.
+describe("a turn whose text Postgres would refuse", () => {
+  test("is stored, with a replacement character, and a legal one as it came", async () => {
+    const threadId = newThreadId();
+    await store.getOrCreateThread({ threadId, userId: "ada", agentId: "iris" });
+    const run = { runId: `run-${threadId}`, runnerId: "runner" };
+    const result = (content: string) =>
+      ({
+        type: "TOOL_CALL_RESULT",
+        messageId: "m",
+        toolCallId: "c",
+        content,
+      }) as never;
+    const events = [
+      result("half \udc00, \ud800 and \0"),
+      result("whole \u{1F600} and literal \\udc00"),
+    ];
+    await openRun(database, {
+      ...run,
+      threadId,
+      parentRunId: null,
+      agentId: "iris",
+      input: {
+        threadId,
+        runId: run.runId,
+        messages: [{ id: "u", role: "user", content: "say \udc00" }],
+      } as never,
+    });
+    await writeRunEvents(database, { ...run, events });
+    await closeRun(database, {
+      ...run,
+      threadId,
+      events,
+      status: "finished",
+    });
+    const [stored] = await readRunChain(database, threadId);
+    expect(
+      stored!.events.map(
+        (event) => (event as unknown as { content: string }).content,
+      ),
+    ).toEqual([
+      "half \ufffd, \ufffd and \ufffd",
+      "whole \u{1F600} and literal \\udc00",
+    ]);
   });
 });

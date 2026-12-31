@@ -1,5 +1,7 @@
 import { researchRoleOf } from "@openbot/shared/research";
 import { textOf } from "../agents/message-text";
+import { withoutSkillBlock } from "../freeduet/learned-skills/use";
+import { HANDOFF_MESSAGE_ID_PREFIX } from "./typed-recipients";
 import { researchRoleFor } from "./catalogue";
 /**
  * Choosing which of a Bot's tools to put in front of the model, one run at a time.
@@ -343,14 +345,18 @@ export async function selectTools<Tool extends SelectableTool>(input: {
  */
 
 export function latestUserText(
-  messages: readonly { role?: string; content?: unknown }[],
+  messages: readonly { id?: string; role?: string; content?: unknown }[],
 ): string {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];
     if (message?.role !== "user") continue;
     // AG-UI allows structured content, and text parts are the only part a selector can read. See
     // textOf: a hop asks the same question of the same shapes.
-    if (typeof message.content === "string") return message.content;
+    if (typeof message.content === "string")
+      // D455: the block of a learned skill on a hand-off adds no tool, so a tool it names chooses nothing.
+      return message.id?.startsWith(HANDOFF_MESSAGE_ID_PREFIX)
+        ? withoutSkillBlock(message.content)
+        : message.content;
     const text = textOf(message.content);
     return text === "" ? "" : text;
   }

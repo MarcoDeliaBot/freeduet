@@ -205,3 +205,43 @@ test("waiting response resumes the same run once with stored pending tool contex
     "Graph rendered.",
   );
 });
+
+// D468: Postgres refuses half of a surrogate pair and U+0000, and one of either lost the event.
+test("an event is stored whatever the text a sender wrote, and a legal one as it came", async () => {
+  const value = await goal();
+  const ingest = async (payload: Record<string, unknown>, type: string) => {
+    const result = await store.ingestEvent({
+      ownerUserId: ownerId,
+      source: "manual",
+      externalId: `${randomUUID()}${type}`,
+      type,
+      responsibilityId: value.id,
+      payload,
+    });
+    keys.push(...result.runIds);
+    const [row] = await database
+      .select()
+      .from(responsibilityEvents)
+      .where(eq(responsibilityEvents.id, result.eventId));
+    return row!;
+  };
+  const broken = await ingest(
+    {
+      subject: "half \udc00 and \ud800",
+      from: "nul\0name",
+      "key\ud800": { list: ["\udc00\udc00", 1, null, true] },
+    },
+    "requested\0\ud800",
+  );
+  expect(broken.payload).toEqual({
+    subject: "half \ufffd and \ufffd",
+    from: "nul\ufffdname",
+    "key\ufffd": { list: ["\ufffd\ufffd", 1, null, true] },
+  });
+  expect(broken.type).toBe("requested\ufffd\ufffd");
+  const legal = {
+    text: "a \u{1F600} b\n\t\u0001 literal \\udc00 \\u0000",
+    nested: { list: [1.5, "", {}] },
+  };
+  expect((await ingest(legal, "requested")).payload).toEqual(legal);
+});

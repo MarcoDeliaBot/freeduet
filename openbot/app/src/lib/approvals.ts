@@ -100,6 +100,10 @@ export type PersonQuestion = {
   threadId: string;
   question: string;
   why?: string;
+  /** D458: a colleague's question that Iris did not answer. */
+  passedOn?: true;
+  /** D458: its text is not kept, because it looked like it held a secret. */
+  withheld?: true;
   createdAt: string;
 };
 

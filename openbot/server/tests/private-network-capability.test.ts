@@ -67,6 +67,7 @@ function navigation(url: string, actor = "person"): PolicyContext {
     command: "",
     mcp: { server: "", tool: "", effect: "" },
     initiator: { kind: "person", id: "" },
+    initiatorRoot: null,
   };
 }
 

@@ -77,9 +77,19 @@ export async function resumePersonQuestion(input: {
      * result. It runs again as the responsibility's current run, so it may record progress and
      * complete, and its reply goes wherever a responsibility's replies go.
      */
+    /*
+     * D458: never for a passed-on question, which the responsibility's run never waited on. And only the run that
+     * asked THIS question: an older one, answered late, must not be read as the answer to what the run waits on
+     * now. A waiting with no recorded run is taken as it was.
+     */
+    const askedBy = latest?.waiting?.continuation as
+      | { runId?: unknown }
+      | undefined;
     if (
       latest?.status === "waiting" &&
-      latest.waiting?.kind === PERSON_QUESTION_WAITING
+      latest.waiting?.kind === PERSON_QUESTION_WAITING &&
+      !question.passedOn &&
+      (askedBy?.runId === undefined || askedBy.runId === question.runId)
     ) {
       await input.responsibilities.resumeWaiting(ownerUserId, latest.id, {
         content: `The person answered: ${input.response}`,
