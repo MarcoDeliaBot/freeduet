@@ -8,9 +8,9 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
-**Pause stops an outside agent's tool calls, and it can be held to a list (D482).** For a Bot at another address,
+**Pause stops an outside agent's calls to the server's tools, and it can be held to a list (D482).** For a Bot at another address,
 a pause refuses the server's tools, reads included, also for a run that was already authorised and when it answers a
-message its person types. The computer tools an open chat runs in the browser are not covered. Members and built-in
+message its person types. The tools the open app runs itself in the browser are not covered. Members and built-in
 Bots are unchanged. The Setup page of such a Bot has boxes that take built-in tools away; with every box ticked nothing
 changes. The list does not cover connected apps or the computer. A database migration (0092) adds one column.
 

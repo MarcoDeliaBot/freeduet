@@ -854,8 +854,8 @@ export function createAgentRoutes(
 
   /*
    * FreeDuet (D482): the list of built-in tools an outside agent may use. The person's signed-in session only, and
-   * the same manageability as its key. It only narrows; `null` removes it. A paired-phone or remote session never
-   * reaches this route (auth/remote-limits.ts).
+   * the same manageability as its key. It only narrows; `null` removes it. A remote session never reaches this
+   * route (auth/remote-limits.ts); a browser paired as a device counts as at the computer.
    */
   routes.put("/:agentId/callback-tools", requireUser, async (context) => {
     const body = (await context.req.json().catch(() => null)) as {
