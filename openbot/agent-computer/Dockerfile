@@ -261,6 +261,15 @@ RUN sh /opt/image-check/ffmpeg-ready.sh "${FFMPEG_VERSION}" \
   && ! dpkg-query -W -f='${Status}\n' libavcodec60 libavcodec-extra60 gstreamer1.0-libav 2>/dev/null | grep -q 'ok installed' \
   && test -z "$(find / -xdev -name 'libavcodec*.so*' ! -path '/usr/local/lib/libavcodec.so*')"
 
+# D485 (docs/M1_PLAN.md section 416): the measuring script of the `reel-study` skill (Cam, Mark), ours, copied from the
+# one source in the repository (examples/freeduet/reel-study/) to a fixed read-only path, so a member runs it with one
+# short command and does not write it. It uses the `python3` and the `ffmpeg` above. The build fails if the file is not
+# there or if Python cannot compile it. It is after the FFmpeg steps, so a change here leaves their layers cached.
+COPY examples/freeduet/reel-study/reel_measure.py /opt/reel-study/
+RUN test -s /opt/reel-study/reel_measure.py \
+  && python3 -I -c 'import sys; compile(open(sys.argv[1], "rb").read(), sys.argv[1], "exec")' /opt/reel-study/reel_measure.py \
+  && chmod 0444 /opt/reel-study/reel_measure.py && chmod 0555 /opt/reel-study
+
 WORKDIR /app
 # The lockfile as well as the manifest: `--frozen-lockfile` with no lockfile present resolves afresh
 # and exits 0, so the file has to be here for the flag to mean anything.

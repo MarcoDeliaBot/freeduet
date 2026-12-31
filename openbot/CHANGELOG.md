@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**The reel-study measuring script comes with the member computer (D485).** Cam and Mark no longer write it into their
+workspace, which stopped on an approval card. Rebuild the computer image and make the computers again: on an older one, and
+in the all-in-one image, they say that the script is not there and give no numbers.
+
 **"Delete for good" is refused when a hand-off's side work appears while it runs (D484).** It answers that a member is still
 working; ask again. Before, that side work stayed stored and nothing said so. Side work that arrives in the last moment
 of the deletion is still not noticed.

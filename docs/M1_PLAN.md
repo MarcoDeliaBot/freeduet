@@ -8635,3 +8635,26 @@ the second read the final head after the fixes it asked for.
 **Built so far.** The above. Tests: `server/tests/delete-forever.integration.test.ts` (on PostgreSQL, a second connection holds the deletion half-way while a hand-off's link, thread and run are written, under the chat and under a side thread of it) and `app/tests/delete-forever.test.tsx` (the dialog with and without a file service).
 
 **Not verified.** Not run live, and the dialog was not seen in a browser. The test writes the hand-off's rows itself; it does not run a real hand-off. The translations were written by the session, not by the local model, and no native reader checked them.
+
+## 416. The reel-study measuring script comes with the member computer (D485)
+
+**D485. Why.** The skill `reel-study` (D409, section 344) carried the text of `reel_measure.py` and told the member to save it in the workspace and run it. In three live runs of the team eval case `cam-12` on 31 December 2026, the last one on main 1fad6153, Cam wrote the whole script with `computer_write_file`. A script write whose action is longer than the reviewer reads (6000 characters) is a card with no "Always allow" (D77, D357), when the server would have the reviewer read it (auto-review on, or Full access with a reviewer model). The script is 6,020 characters and the write action about 6,500. The eval runner declines cards, so no measurement ran in those runs; in real use the person would get a card for each reel study. In the last run Cam then gave a table of planned numbers worked out from the request, which the case forbids.
+
+**Now.**
+
+1. The script is a file of the repository, `openbot/examples/freeduet/reel-study/reel_measure.py`, the same bytes the skill carried. The member computer image copies it to `/opt/reel-study/reel_measure.py`, read only, and the build fails if it is missing or Python cannot compile it. The COPY is after the FFmpeg steps.
+2. The skill no longer holds the script and no longer tells the member to write it. It gives three short commands (`measure` of the reference, `measure` of the member's cut, `compare`). If the file is not there, the member says so, measures nothing, gives no numbers and does not write the script.
+3. The skill says that when no measurement ran there are no numbers at all, also no planned, expected or worked-out ones, and that the member says what it would measure.
+
+No approval rule, limit or card changed. A short command is read whole by the reviewer, which can still ask for a card. The case `cam-12` is unchanged: its lines are still true.
+
+**Limits.**
+
+- A computer made from an older image has no script, so nothing is measured there until the image is rebuilt and the computer is made again.
+- The all-in-one image (`openbot/Dockerfile`) does not get the script and does not install ffmpeg. There the member says that the file is not there. Before, it could write the script there after a card, and measure only if ffmpeg had been installed.
+- The read-only mode is the one the starters have. It is not a barrier against a command that runs as root in the computer.
+- The script is unchanged, with one known fault: a command line it does not understand prints nothing and ends with exit code 0.
+
+**Built so far.** The three points above. Tests: `server/tests/freeduet-package.test.ts` (the skill holds no script, names the file, and nothing it tells the member to run or write is too long for the reviewer) and `agent-computer/tests/reel-study.test.ts` (the Dockerfile lines, the script's parsing with fixed tool outputs, the comparison, and one real measurement of a 3-second clip where ffmpeg is installed).
+
+**Not verified.** The image was not built here (no Docker daemon). The real measurement ran with ffmpeg 6.1.1, not with the image's 8.1.4. The new skill text is not yet run live: run `cam-12` on a computer made from the new image.

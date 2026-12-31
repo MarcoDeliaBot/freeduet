@@ -6,6 +6,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+- **The reel-study measuring script comes with the member computer (D485).** It is at `/opt/reel-study/reel_measure.py`, so Cam and Mark run it with one short command instead of writing a long script that stops on a card. When no measurement ran, they give no numbers. Needs a rebuilt computer image; built and tested, not run live.
 ### Added
 
 - **Old notes that may hold a password are shown to you (D480).** In Settings, a check lists the members' notebook notes it finds that may hold one; you keep or delete each. Delete removes the note's file text and the server's copy; memory, conversations, the activity log and backups are not changed. The check is not a proof. Built and tested, not run live.
