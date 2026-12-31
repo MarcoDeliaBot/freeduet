@@ -8627,7 +8627,7 @@ the second read the final head after the fixes it asked for.
 
 **Built so far.** The four above; tests in `agent-freeduet/tests/test_mistakes_d407.py`.
 
-**Not verified.** Not run live: run iris-73.
+**Run live.** On 31 December 2026, on main 1fad6153, iris-73 passed: one note for the correction (one run). **Not verified.** Why Iris called the tool twice in the first live run.
 
 ## 415. Delete for good: a hand-off during the deletion, and four smaller findings (D484)
 
@@ -8771,7 +8771,7 @@ No approval rule, limit or card changed. The case `cam-12` is unchanged.
 
 **Built so far.** The two points above. Tests: `server/tests/freeduet-package.test.ts` (the two new sentences of the skill) and `agent-computer/tests/reel-study.test.ts` (eight wrong command lines print the usage on the error stream, nothing on the output, and exit with 2). Both fail on the code before this change.
 
-**Not verified.** Not run live: run `cam-12` on the eval stack with a computer made from the rebuilt image.
+**Run live.** On 31 December 2026, on main fbb0649d and a computer made from the rebuilt image, `cam-12` passed: Cam ran the script with no card, measured his stand-in (2 cuts, at 5 and 12 seconds), gave the table from the script's output and said what the numbers cannot tell (one run). **Not verified.** A reference reel that a person gives, and Mark with the same skill.
 
 ## 421. Automatic backups, and a restore that was tried (D490)
 
