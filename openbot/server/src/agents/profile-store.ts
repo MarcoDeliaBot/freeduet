@@ -24,6 +24,7 @@ import {
 } from "../team-bots/access";
 import { teamBotPublications } from "../db/schema/team-bots";
 import { isWellFormedName } from "../settings-in-chat/member-name";
+import { defaultOutsideToolList, isOutsideEndpoint } from "./outside-tool-list";
 import { canManageAgent } from "./profile-policy";
 import type {
   AgentActor,
@@ -529,6 +530,10 @@ export function createAgentProfileStore(
            */
           throw new ManagedAgentUnavailableError();
         }
+        // D493: the address the person connects, never the deployment's own Bot the line above may fall back to.
+        const callbackTools = isOutsideEndpoint(input.endpoint)
+          ? defaultOutsideToolList()
+          : null;
         await transaction.insert(agentProfiles).values({
           agentId: id,
           ownerUserId: actor.id,
@@ -537,11 +542,14 @@ export function createAgentProfileStore(
           avatarSeed: id,
           visibility: input.visibility,
           importedMember: input.importedMember ?? false,
+          callbackTools,
         });
 
         const profile = await findAccessibleProfile(transaction, actor, id);
         if (!profile) throw new AgentNotFoundError(id);
-        return profile;
+        return callbackTools
+          ? { ...profile, defaultToolsWritten: true as const }
+          : profile;
       });
     },
 
@@ -630,19 +638,33 @@ export function createAgentProfileStore(
             .update(agents)
             .set({ name: input.name, configuration, updatedAt })
             .where(eq(agents.id, id));
+          /*
+           * D493: a Bot that becomes an outside agent by this edit starts with the memory tools off, unless it
+           * already has a list. One that was outside before keeps what it has, no list included. `profile` was
+           * read under the row lock, so a list the person saves at the same time is not written over.
+           */
+          const becomesOutside =
+            profile.callbackTools === null &&
+            !isOutsideEndpoint(profile.endpoint) &&
+            isOutsideEndpoint(input.endpoint);
           await transaction
             .update(agentProfiles)
             .set({
               title: input.title,
               roleDescription: input.roleDescription,
               visibility: input.visibility,
+              ...(becomesOutside
+                ? { callbackTools: defaultOutsideToolList() }
+                : {}),
               updatedAt,
             })
             .where(eq(agentProfiles.agentId, id));
 
           const updated = await findAccessibleProfile(transaction, actor, id);
           if (!updated) throw new AgentNotFoundError(id);
-          return updated;
+          return becomesOutside
+            ? { ...updated, defaultToolsWritten: true as const }
+            : updated;
         },
         { isolationLevel: "read committed" },
       );
@@ -676,6 +698,11 @@ export function createAgentProfileStore(
         if (!run) {
           throw new ManagedAgentUnavailableError();
         }
+        // D493: a copy of an outside agent with no list starts with the memory tools off.
+        const byDefault =
+          source.callbackTools === null &&
+          isOutsideEndpoint(source.endpoint) &&
+          isOutsideEndpoint(endpointOf(run.configuration));
         const duplicateId = newAgentId();
         await transaction.insert(agents).values({
           id: duplicateId,
@@ -691,7 +718,9 @@ export function createAgentProfileStore(
           avatarSeed: source.avatarSeed,
           visibility: "private",
           // D482: a copy is held to the same list. A list only narrows, so carrying it can lift nothing.
-          callbackTools: source.callbackTools,
+          callbackTools: byDefault
+            ? defaultOutsideToolList()
+            : source.callbackTools,
         });
 
         const duplicate = await findAccessibleProfile(
@@ -700,7 +729,9 @@ export function createAgentProfileStore(
           duplicateId,
         );
         if (!duplicate) throw new AgentNotFoundError(duplicateId);
-        return duplicate;
+        return byDefault
+          ? { ...duplicate, defaultToolsWritten: true as const }
+          : duplicate;
       });
     },
 
