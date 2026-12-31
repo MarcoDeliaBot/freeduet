@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
 import { createWorkspace } from "../../agent-computer/src/workspace";
-import { createAuditStore } from "../src/audit";
+import { addAuditTap, createAuditStore } from "../src/audit";
 import type { AppVariables } from "../src/auth/guards";
 import {
   REMOTE_SESSION_LIMITED,
@@ -22,15 +22,28 @@ import {
 } from "../src/auth/remote-limits";
 import { createComputerGateway } from "../src/computer/gateway";
 import type { ComputerProvider } from "../src/computer/provider";
+import { loadConfig } from "../src/config";
 import { auditEvents, noteIndex, oldNoteKeeps } from "../src/db/schema";
 import {
+  createNotebook,
   deletedText,
+  NOTE_MAX_BYTES,
   NOTES_FOLDER,
   noteText,
   reviewText,
 } from "../src/freeduet/notebook";
-import { createOldNotes, isCandidateText } from "../src/freeduet/old-notes";
-import { createOldNotesRoutes } from "../src/freeduet/old-notes-routes";
+import {
+  createOldNotes,
+  isCandidateText,
+  type OldNote,
+  type OldNotesPage,
+} from "../src/freeduet/old-notes";
+import {
+  createOldNotesRoutes,
+  WALK_IDLE_MS,
+} from "../src/freeduet/old-notes-routes";
+import { startHttpServer } from "../src/http-server";
+import { testEnvironment } from "./support/environment";
 import {
   createScratchDatabase,
   type ScratchDatabase,
@@ -51,6 +64,7 @@ let database: ScratchDatabase["database"];
 let root = "";
 const OWNER = "old-notes-owner";
 const OTHER = "old-notes-other";
+const PERSON = { id: OWNER, userId: OWNER };
 
 beforeAll(async () => {
   scratch = await createScratchDatabase();
@@ -76,7 +90,14 @@ async function computer() {
   const dir = await mkdtemp(join(root, "w-"));
   await mkdir(join(dir, NOTES_FOLDER), { recursive: true });
   const workspace = createWorkspace(dir);
-  const switches = { down: false, failWrites: false };
+  const switches = {
+    down: false,
+    failWrites: false,
+    /** What `status` answers for a member: "ready" unless a test says otherwise. */
+    state: new Map<string, "ready" | "absent">(),
+    /** The members whose computer was asked for (which starts it). */
+    located: [] as string[],
+  };
   const fetchImpl = (async (url: string, init?: RequestInit) => {
     const path = new URL(url).pathname;
     if (switches.down || (switches.failWrites && path === "/files/write"))
@@ -105,8 +126,14 @@ async function computer() {
   const provider: ComputerProvider = {
     name: "test",
     isolation: "per-bot",
-    locate: async () => "http://agent-computer:4100",
-    status: async (botId) => ({ botId, state: "ready" }),
+    locate: async (botId) => {
+      switches.located.push(botId);
+      return "http://agent-computer:4100";
+    },
+    status: async (botId) => ({
+      botId,
+      state: switches.state.get(botId) ?? "ready",
+    }),
     stop: async () => ({ wasRunning: false }),
     reset: async () => ({ cleared: false }),
     list: async () => [],
@@ -171,7 +198,12 @@ function app(
   who: string,
   gateway: Awaited<ReturnType<typeof computer>>["gateway"],
   members: string[],
-  options: { singleUserWithoutSecret?: boolean } = {},
+  options: Partial<
+    Pick<
+      Parameters<typeof createOldNotesRoutes>[2],
+      "singleUserWithoutSecret" | "now" | "pageBudgetMs" | "deadlineMs"
+    >
+  > = {},
 ) {
   const requireUser: MiddlewareHandler<{ Variables: AppVariables }> = async (
     context,
@@ -209,21 +241,52 @@ function app(
           }
         : {}),
     });
-  type Check = Awaited<ReturnType<ReturnType<typeof createOldNotes>["check"]>>;
+  type Sent = { member: string; id: string; version: string };
+  /** The check as the screen does it: a start, then one request per member and page. */
+  async function check() {
+    const { walk, members: asked } = (await (
+      await send("/check", "POST")
+    ).json()) as { walk: string; members: { id: string; name: string }[] };
+    const found = {
+      asked: asked.map((each) => each.id),
+      pages: 0,
+      notes: [] as OldNote[],
+      kept: 0,
+      unreadable: 0,
+      unreached: [] as string[],
+    };
+    for (const each of asked) {
+      let after: string | undefined;
+      do {
+        const page = (await (
+          await send(`/check/${each.id}`, "POST", { walk, after })
+        ).json()) as OldNotesPage;
+        found.pages += 1;
+        found.notes.push(...page.notes);
+        found.kept += page.kept;
+        found.unreadable += page.unreadable;
+        if (page.unreached) found.unreached.push(each.name);
+        after = page.next ?? undefined;
+      } while (after);
+    }
+    return found;
+  }
   return {
     send,
-    check: async () => (await (await send("/check", "POST")).json()) as Check,
-    remove: async (notes: { member: string; id: string; version: string }[]) =>
-      (
-        await send("/delete", "POST", {
-          confirm: true,
-          notes: notes.map(({ member, id, version }) => ({
-            member,
-            id,
+    check,
+    remove: async (notes: Sent[]) => {
+      const answer = { deleted: 0, changed: 0, gone: 0, failed: 0 };
+      for (const { member, id, version } of notes) {
+        const { outcome } = (await (
+          await send(`/${member}/${id}/delete`, "POST", {
+            confirm: true,
             version,
-          })),
-        })
-      ).json(),
+          })
+        ).json()) as { outcome: keyof typeof answer };
+        answer[outcome ?? "gone"] += 1;
+      }
+      return answer;
+    },
   };
 }
 
@@ -367,13 +430,17 @@ describe("which notes are shown", () => {
       join(dir, NOTES_FOLDER, `${noteId(4)}.json`),
     );
 
-    const response = await app(OWNER, gateway, [member]).send("/check", "POST");
+    const person = app(OWNER, gateway, [member]);
+    const start = await person.send("/check", "POST");
+    const { walk } = (await start.json()) as { walk: string };
+    const response = await person.send(`/check/${member}`, "POST", { walk });
     const body = await response.text();
     expect(body).not.toContain(value);
     expect(JSON.parse(body)).toMatchObject({
       notes: [],
       unreadable: 1,
-      unreached: [],
+      unreached: false,
+      next: null,
     });
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
@@ -490,8 +557,8 @@ describe("delete", () => {
     const id = await seed(dir, member, texts(`la [hidden] ${marker()}`));
     const person = app(OWNER, gateway, [member]);
     const found = await person.check();
-    const unconfirmed = await person.send("/delete", "POST", {
-      notes: found.notes,
+    const unconfirmed = await person.send(`/${member}/${id}/delete`, "POST", {
+      version: found.notes[0]?.version,
     });
     expect(unconfirmed.status).toBe(400);
     await seed(dir, member, texts(`la [hidden] ${marker()}`), {
@@ -565,9 +632,11 @@ describe("who may read the stored text", () => {
       expect(refused.status).toBe(404);
       expect(await refused.text()).not.toContain(value);
       expect((await other.check()).notes).toEqual([]);
-      expect(
-        await other.remove([{ member, id, version: "0".repeat(64) }]),
-      ).toMatchObject({ deleted: 0, gone: 1 });
+      const taken = await other.send(`/${member}/${id}/delete`, "POST", {
+        confirm: true,
+        version: "0".repeat(64),
+      });
+      expect(taken.status).toBe(404);
 
       const unsure = app(OWNER, gateway, [member], {
         singleUserWithoutSecret: true,
@@ -594,7 +663,7 @@ describe("who may read the stored text", () => {
         await next();
       },
       {
-        check: async () => {
+        membersToCheck: async () => {
           throw new Error(`broke on ${value}`);
         },
       } as never,
@@ -636,9 +705,10 @@ describe("who may read the stored text", () => {
     for (const [method, path] of [
       ["GET", ""],
       ["POST", "/check"],
+      ["POST", "/check/some-bot"],
       ["GET", "/some-bot/some-id/stored"],
       ["POST", "/some-bot/some-id/keep"],
-      ["POST", "/delete"],
+      ["POST", "/some-bot/some-id/delete"],
     ] as const) {
       const remote = await ask(path, method, "");
       expect(remote.status).toBe(403);
@@ -666,7 +736,261 @@ describe("who may read the stored text", () => {
       "db/schema/note-index.ts",
       "freeduet/old-notes-routes.ts",
       "freeduet/old-notes.ts",
+      "http-server.ts",
       "index.ts",
     ]);
+  });
+});
+
+describe("which computers a check asks, and how many checks at once", () => {
+  test("a record of a note, or a computer already running; no other is started", async () => {
+    const { dir, gateway, switches } = await computer();
+    const [withRow, written, running, never] = [bot(), bot(), bot(), bot()];
+    for (const member of [withRow, written, never])
+      switches.state.set(member, "absent");
+    await seed(dir, withRow, texts("la [hidden] one"), { file: false });
+    // A note the server wrote whose index row is gone: the audit trail holds the write.
+    await createNotebook(gateway).save(
+      { key: `k|${written}`, ownerId: OWNER, botId: written },
+      PERSON,
+      texts("la [hidden] two"),
+    );
+    switches.located.length = 0;
+    const found = await app(OWNER, gateway, [
+      withRow,
+      written,
+      running,
+      never,
+    ]).check();
+    expect(found.asked).toEqual([withRow, written, running]);
+    expect(switches.located).not.toContain(never);
+  });
+
+  test("a second start while one is going is refused; a left one gives way", async () => {
+    const { dir, gateway } = await computer();
+    const member = bot();
+    await seed(dir, member, texts("la [hidden] one"));
+    let clock = 1_000;
+    const person = app(OWNER, gateway, [member], { now: () => clock });
+    const both = await Promise.all([
+      person.send("/check", "POST"),
+      person.send("/check", "POST"),
+    ]);
+    expect(both.map((each) => each.status).sort()).toEqual([200, 409]);
+    const first = (await both.find((each) => each.ok)?.json()) as {
+      walk: string;
+    };
+    expect((await person.send("/check", "POST")).status).toBe(409);
+    clock += WALK_IDLE_MS;
+    expect((await person.send("/check", "POST")).status).toBe(200);
+    // The one that was left is not answered any more.
+    const stale = await person.send(`/check/${member}`, "POST", {
+      walk: first.walk,
+    });
+    expect(stale.status).toBe(409);
+  });
+
+  test("a finished check frees the person at once", async () => {
+    const { dir, gateway } = await computer();
+    const member = bot();
+    await seed(dir, member, texts("la [hidden] one"));
+    const person = app(OWNER, gateway, [member], { now: () => 1_000 });
+    await person.check();
+    expect((await person.send("/check", "POST")).status).toBe(200);
+  });
+});
+
+describe("no request has to outlast the computers", () => {
+  test("a member's notes come in pages, each note once", async () => {
+    const { dir, gateway } = await computer();
+    const member = bot();
+    const ids = [1, 2, 3].map((minute) => noteId(minute));
+    for (const id of ids)
+      await seed(dir, member, texts("la [hidden] one"), { id });
+    const found = await app(OWNER, gateway, [member], {
+      pageBudgetMs: 0,
+    }).check();
+    expect(found.pages).toBe(3);
+    expect(found.notes.map((note) => note.id)).toEqual([...ids].reverse());
+  });
+
+  test("a page answers in time when a computer does not", async () => {
+    const routes = createOldNotesRoutes(
+      async (context, next) => {
+        context.set("actor", { id: OWNER } as AppVariables["actor"]);
+        await next();
+      },
+      {
+        membersToCheck: async () => [{ id: "m", name: "M" }],
+        checkMember: () => new Promise(() => {}),
+      } as never,
+      { members: async () => [], canUseBot: async () => true, deadlineMs: 20 },
+    );
+    const { walk } = (await (
+      await routes.request("/check", { method: "POST" })
+    ).json()) as { walk: string };
+    const page = await routes.request("/check/m", {
+      method: "POST",
+      body: JSON.stringify({ walk }),
+    });
+    expect(await page.json()).toMatchObject({ unreached: true, next: null });
+  });
+
+  test("a silent request with no body is not cut by Bun's idle limit", async () => {
+    // Longer than the time Bun takes to cut a silent request (computer-route-idle.test.ts). Real time.
+    const slow = () => Bun.sleep(13_000);
+    const routes = createOldNotesRoutes(
+      async (context, next) => {
+        context.set("actor", { id: OWNER } as AppVariables["actor"]);
+        await next();
+      },
+      {
+        membersToCheck: async () => {
+          await slow();
+          return [];
+        },
+        stored: async () => {
+          await slow();
+          return { file: null, row: null };
+        },
+      } as never,
+      { members: async () => [], canUseBot: async () => true },
+    );
+    const served = new Hono();
+    served.route("/api/freeduet/old-notes", routes);
+    const probe = Bun.serve({ port: 0, fetch: () => new Response("") });
+    const port = probe.port as number;
+    probe.stop(true);
+    const {
+      GOOGLE_OAUTH_CLIENT_ID: _id,
+      GOOGLE_OAUTH_CLIENT_SECRET: _secret,
+      BETTER_AUTH_SECRET: _auth,
+      BETTER_AUTH_URL: _url,
+      INITIAL_ADMIN_EMAILS: _admins,
+      ...rest
+    } = testEnvironment();
+    const server = startHttpServer({
+      port,
+      config: {
+        ...loadConfig({ ...rest, OPENBOT_SINGLE_USER: "true" }, {}),
+        listen: [{ host: "127.0.0.1", required: true, local: true }],
+      },
+      resolveRequestActor: async () => {
+        throw new Error("not asked");
+      },
+      agentProfileStore: {} as never,
+      computerGateway: undefined,
+      demonstrationStore: {} as never,
+      demonstrationRecorder: {} as never,
+      app: { fetch: (request, env) => served.fetch(request, env) },
+    });
+    const base = `http://127.0.0.1:${port}/api/freeduet/old-notes`;
+    const status = (path: string, method: string) =>
+      fetch(`${base}${path}`, { method }).then(
+        (response) => response.status,
+        () => "cut",
+      );
+    try {
+      expect(
+        await Promise.all([
+          status("/check", "POST"),
+          status("/bot/id/stored", "GET"),
+        ]),
+      ).toEqual([200, 200]);
+    } finally {
+      server.stop(true);
+    }
+  }, 40_000);
+});
+
+describe("delete, at the edges", () => {
+  test("a note path that is a link: nothing is deleted", async () => {
+    const { dir, gateway } = await computer();
+    const member = bot();
+    const value = marker();
+    const id = await seed(dir, member, texts(`la [hidden] ${value}`), {
+      file: false,
+    });
+    await writeFile(join(dir, "elsewhere.json"), `la [hidden] ${value}`);
+    await symlink(
+      join(dir, "elsewhere.json"),
+      join(dir, NOTES_FOLDER, `${id}.json`),
+    );
+    const person = app(OWNER, gateway, [member]);
+    const found = await person.check();
+    expect(await person.remove(found.notes)).toMatchObject({
+      deleted: 0,
+      failed: 1,
+    });
+    expect(await rowsOf(member)).toHaveLength(1);
+    expect(await linesFor(id)).toEqual([]);
+  });
+
+  test("a row rewritten after it was read is left as it is", async () => {
+    const { dir, gateway } = await computer();
+    const member = bot();
+    const id = await seed(dir, member, texts(`la [hidden] ${marker()}`));
+    const found = await app(OWNER, gateway, [member]).check();
+    // The row is read before the file: rewrite it between the two, inside the delete.
+    const racing = {
+      ...gateway,
+      readFile: async (...args: Parameters<typeof gateway.readFile>) => {
+        const result = await gateway.readFile(...args);
+        await database
+          .update(noteIndex)
+          .set({ worked: "rewritten meanwhile" })
+          .where(eq(noteIndex.noteId, id));
+        return result;
+      },
+    };
+    expect(
+      await app(OWNER, racing, [member]).remove(found.notes),
+    ).toMatchObject({ deleted: 0, changed: 1 });
+    expect(await rowsOf(member)).toHaveLength(1);
+    expect(await folderText(dir)).toContain("la [hidden]");
+    expect(await linesFor(id)).toEqual([]);
+  });
+
+  test("the audit exports hear a deletion, and not one whose write failed", async () => {
+    const { dir, gateway, switches } = await computer();
+    const member = bot();
+    const id = await seed(dir, member, texts(`la [hidden] ${marker()}`));
+    const person = app(OWNER, gateway, [member]);
+    const found = await person.check();
+    const heard: string[] = [];
+    const stop = addAuditTap((event) => {
+      if (event.eventType === "note.old_deleted")
+        heard.push(String(event.targetId));
+    });
+    try {
+      switches.failWrites = true;
+      await person.remove(found.notes);
+      expect(heard).toEqual([]);
+      switches.failWrites = false;
+      await person.remove(found.notes);
+      expect(heard).toEqual([id]);
+    } finally {
+      stop();
+    }
+  });
+
+  test("a file the listing says is too large is not read", async () => {
+    const { dir, gateway } = await computer();
+    const member = bot();
+    await writeFile(
+      join(dir, NOTES_FOLDER, `${noteId(1)}.json`),
+      "x".repeat(NOTE_MAX_BYTES + 1),
+    );
+    let reads = 0;
+    const counting = {
+      ...gateway,
+      readFile: async (...args: Parameters<typeof gateway.readFile>) => {
+        reads += 1;
+        return gateway.readFile(...args);
+      },
+    };
+    const found = await app(OWNER, counting, [member]).check();
+    expect(found.unreadable).toBe(1);
+    expect(reads).toBe(0);
   });
 });
