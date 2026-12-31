@@ -2207,7 +2207,10 @@ const baseAgentResolver = createActorAgentResolver({
       loadToolsForActor(actorId, initiator),
       proactiveReadOnlyRefs,
     ),
-  signRunForActor,
+  // D481: the same signer, which records the person's own live turns for "type with no card".
+  signRunForActor: noCardSwitch
+    ? noCardSwitch.turns.signing(signRunForActor)
+    : signRunForActor,
   computerGuidance: config.computer ? COMPUTER_GUIDANCE : undefined,
   loadVendors,
   selectionForActor,

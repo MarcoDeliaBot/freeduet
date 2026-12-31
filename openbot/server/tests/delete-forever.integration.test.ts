@@ -17,9 +17,12 @@ import { createDeleteForever } from "../src/channels/delete-forever";
 import { createDeleteForeverRoutes } from "../src/channels/delete-forever-routes";
 import { createChannelStore } from "../src/channels/routes";
 import { createThreadIdentity } from "../src/channels/thread-identity";
+import { createForgetFiles } from "../src/freeduet/forget-files";
 import { createHopThreadLink } from "../src/freeduet/hop-threads";
 import { createPgAgentRunner } from "../src/freeduet/threads/pg-runner";
 import { createLocalThreadStore } from "../src/freeduet/threads/store";
+import { createDatabase } from "../src/db/client";
+import { createWorkQueue } from "../src/work/queue";
 import {
   createScratchDatabase,
   type ScratchDatabase,
@@ -424,6 +427,7 @@ describe("delete for good leaves the words nowhere but where section 410 says", 
     expect(await service().status(owner.id)).toEqual({
       hidden: 1,
       filesPending: 0,
+      filesRemovable: true,
     });
 
     const response = await post(owner, "/hidden");
@@ -444,6 +448,76 @@ describe("delete for good leaves the words nowhere but where section 410 says", 
     agentFiles.asked.length = 0;
     expect((await service().status(owner.id)).filesPending).toBe(0);
     expect(agentFiles.asked.flat()).toEqual([channel.threadId]);
+  });
+
+  test("a thread whose files stay does not hold back the batches after it", async () => {
+    const stuck = `stuck-${randomUUID()}`;
+    await database.execute(sql`
+      insert into freeduet_forgotten_threads (thread_id, forgotten_at)
+      select ${stuck}, now() - interval '2 hours'
+      union all select gen_random_uuid()::text, now() - interval '1 hour' from generate_series(1, 600)
+    `);
+    const forget = createDeleteForever(database, async (threads) =>
+      threads.includes(stuck) ? { left: [stuck] } : true,
+    );
+    expect(await forget.retryFiles()).toBe(false);
+    expect((await forget.status(owner.id)).filesPending).toBe(1);
+
+    // Another conversation's answer is about its own files.
+    const channel = await channelStore.create(owner, [member]);
+    await thread(channel.threadId, member, "x");
+    expect((await forget.one(owner.id, channel.id)).filesRemoved).toBe(true);
+    await database.execute(sql`delete from freeduet_forgotten_threads`);
+  });
+
+  test("with no service to remove files, the status says so", async () => {
+    const channel = await channelStore.create(owner, [member]);
+    await thread(channel.threadId, member, "x");
+    const none = createDeleteForever(database, createForgetFiles(undefined));
+    expect((await none.one(owner.id, channel.id)).filesRemoved).toBe(false);
+    expect(await none.status(owner.id)).toMatchObject({
+      filesPending: 1,
+      filesRemovable: false,
+    });
+    await database.execute(sql`delete from freeduet_forgotten_threads`);
+  });
+
+  test("a database failure after the delete is not answered as a failed delete", async () => {
+    const channel = await channelStore.create(owner, [member]);
+    await thread(channel.threadId, member, "x");
+    // Every statement outside the transaction fails: the files' bookkeeping.
+    const broken = {
+      transaction: database.transaction.bind(database),
+      execute: () => Promise.reject(new Error("down")),
+    } as unknown as typeof database;
+    const answer = await createDeleteForever(broken, async () => true).one(
+      owner.id,
+      channel.id,
+    );
+    expect(answer).toMatchObject({
+      deleted: [channel.id],
+      filesRemoved: false,
+    });
+    expect(await threadsLeft([channel.threadId])).toBe(0);
+    await database.execute(sql`delete from freeduet_forgotten_threads`);
+  });
+
+  test("what agent-freeduet answers is taken only as far as it says", async () => {
+    const managed = {
+      endpoint: "https://managed.example.test/ag-ui",
+      token: "t",
+      serverKey: "k",
+    } as unknown as Parameters<typeof createForgetFiles>[0];
+    const answering = (body: unknown) =>
+      createForgetFiles(managed, (async () =>
+        Response.json(body)) as unknown as typeof fetch)?.(["a", "b"]);
+    expect(await answering({ removed: true })).toBe(true);
+    expect(await answering({ removed: false })).toBe(false);
+    expect(await answering({ removed: false, left: ["b"] })).toEqual({
+      left: ["b"],
+    });
+    for (const left of [[], ["z"], "b", [1]])
+      expect(await answering({ removed: false, left })).toBe(false);
   });
 
   test("a side thread from before D479, as the real runner stored it, is found by its first line", async () => {
@@ -690,6 +764,134 @@ describe("what refuses", () => {
       body: JSON.stringify({ confirm: true }),
     });
     expect(response.status).toBe(403);
+    expect(await threadsLeft([channel.threadId])).toBe(1);
+  });
+});
+
+describe("queued work is held still while its conversation is deleted", () => {
+  async function fresh() {
+    const channel = await channelStore.create(owner, [member]);
+    await thread(channel.threadId, member, "kept");
+    return channel;
+  }
+  const offer = (key: string, threadId: string, kind = "bot.message") =>
+    database.execute(sql`
+      insert into work_items (kind, key, payload)
+      values (${kind}, ${key}, ${json({ threadId, actorId: owner.id })})
+    `);
+  const itemsLeft = async (key: string) =>
+    [
+      ...(await database.execute(
+        sql`select 1 from work_items where key = ${key}`,
+      )),
+    ].length;
+
+  /** Waits until a statement like this one is waiting for a lock. */
+  async function waiting(statement: string) {
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const [row] = [
+        ...(await database.execute(sql`
+          select 1 from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock'
+            and query ilike ${`%${statement}%`}
+        `)),
+      ];
+      if (row) return;
+      await Bun.sleep(10);
+    }
+    throw new Error(`nothing waits on ${statement}`);
+  }
+
+  /** A second connection holds `first` in an open transaction while `meanwhile` runs, then commits. */
+  async function holding<T>(
+    first: ReturnType<typeof sql>,
+    meanwhile: () => Promise<T>,
+  ): Promise<T> {
+    const second = createDatabase(scratch.url, { max: 1 });
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let taken = () => {};
+    const held = new Promise<void>((resolve) => {
+      taken = resolve;
+    });
+    const open = second.transaction(async (tx) => {
+      await tx.execute(first);
+      taken();
+      await released;
+    });
+    await held;
+    try {
+      return await meanwhile();
+    } finally {
+      release();
+      await open;
+      await second.$client.end();
+    }
+  }
+  /** Stops the delete half-way: its first write to `model_usage` waits for this lock. */
+  const pause = sql`lock table model_usage in share row exclusive mode`;
+
+  test("a queued hand-off cannot be claimed once the delete has checked", async () => {
+    const channel = await fresh();
+    const key = randomUUID();
+    await offer(key, channel.threadId);
+    const queue = createWorkQueue(database);
+    const { answer, claimed } = await holding(pause, async () => {
+      const answer = service().one(owner.id, channel.id);
+      await waiting("model_usage");
+      const claimed = await queue.claim({
+        kind: "bot.message",
+        owner: "late",
+        leaseMs: 60_000,
+        limit: 50,
+      });
+      return { answer, claimed };
+    });
+    expect(claimed.map((item) => item.key)).not.toContain(key);
+    expect((await answer).deleted).toEqual([channel.id]);
+    expect(await itemsLeft(key)).toBe(0);
+  });
+
+  test("work that arrives and is taken during the delete stops it, and nothing is removed", async () => {
+    const channel = await fresh();
+    const key = randomUUID();
+    const queue = createWorkQueue(database);
+    const { answer, claimed } = await holding(pause, async () => {
+      const answer = service().one(owner.id, channel.id);
+      await waiting("model_usage");
+      await offer(key, channel.threadId, "late.kind");
+      const claimed = await queue.claim({
+        kind: "late.kind",
+        owner: "late",
+        leaseMs: 60_000,
+      });
+      return { answer, claimed };
+    });
+    expect(claimed.map((item) => item.key)).toEqual([key]);
+    expect((await answer).refused).toEqual([
+      { channelId: channel.id, reason: "running" },
+    ]);
+    expect(await threadsLeft([channel.threadId])).toBe(1);
+    expect(await itemsLeft(key)).toBe(1);
+  });
+
+  test("a claim that commits while the delete starts counts as running", async () => {
+    const channel = await fresh();
+    const key = randomUUID();
+    await offer(key, channel.threadId);
+    const answer = await holding(
+      sql`update work_items set claimed_by = 'w', lease_until = now() + interval '1 minute' where key = ${key}`,
+      async () => {
+        const answer = service().one(owner.id, channel.id);
+        await waiting("work_items");
+        return { answer };
+      },
+    );
+    expect((await answer.answer).refused).toEqual([
+      { channelId: channel.id, reason: "running" },
+    ]);
     expect(await threadsLeft([channel.threadId])).toBe(1);
   });
 });

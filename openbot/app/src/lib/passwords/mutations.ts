@@ -101,14 +101,7 @@ export function deleteSavedLoginMutationOptions(queryClient: QueryClient) {
  * so a plain function: it fails closed and returns the answer.
  */
 export async function requestSignIn(
-  input: {
-    botId: string;
-    site: string;
-    reason?: string;
-    toolCallId?: string;
-    /** The run that asks (D481): how the server tells the person's own live turn. */
-    run?: unknown;
-  },
+  input: { botId: string; site: string; reason?: string; toolCallId?: string },
   signal?: AbortSignal,
 ): Promise<
   { ok: true; request: SignInRequest } | { ok: false; reason: string }

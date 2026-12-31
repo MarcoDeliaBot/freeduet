@@ -2069,7 +2069,7 @@ export function createApp(
         requireUser,
         // A sign-in is typed into the Bot's computer, so it answers to the same rule.
         agentProfileStore ? computerAccessCheck(agentProfileStore) : canUseBot,
-        config.keyEncryptionKey,
+        coworker.passwordNoCard?.turns,
       ),
     );
     app.route(

@@ -25,6 +25,7 @@ import type { ActionActor, ComputerGateway } from "../computer/gateway";
 import type { Database } from "../db/client";
 import { users } from "../db/schema";
 import { isPublishedExampleKey } from "../freeduet/vault-rekey";
+import { createPersonTurns } from "./person-turns";
 import { type PasswordStore, SignInRefusedError } from "./types";
 
 export const NO_CARD_PREFERENCE = "freeduetPasswordNoCard";
@@ -194,6 +195,9 @@ export function createNoCardSwitch(deps: {
   }
 
   return {
+    /** Which sign-in calls came from the person's own live turn. */
+    turns: createPersonTurns(),
+
     /** Whether any person has the switch set for this member, in any state. Asked before every command. */
     async commandsOff(botId: string): Promise<boolean> {
       const rows = await database

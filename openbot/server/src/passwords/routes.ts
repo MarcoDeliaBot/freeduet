@@ -3,7 +3,7 @@ import type { BotAccessCheck } from "../agents/profile-policy";
 import type { AppVariables } from "../auth/guards";
 import type { ActionActor } from "../computer/gateway";
 import type { NoCardSwitch } from "./no-card";
-import { isPersonsLiveTurn } from "./no-card-turn";
+import type { PersonTurns } from "./person-turns";
 import type { SignInService } from "./service";
 import { SignInRefusedError } from "./types";
 
@@ -60,8 +60,8 @@ export function createSignInRoutes(
   service: SignInService,
   requireUser: MiddlewareHandler<{ Variables: AppVariables }>,
   canUseBot: BotAccessCheck,
-  /** D481: the key the run statements are signed with. Absent, a password is never typed with no card. */
-  runKey?: string,
+  /** D481: the server's record of the person's live turns. Absent, a password is never typed with no card. */
+  turns?: PersonTurns,
 ) {
   const routes = new Hono<{ Variables: AppVariables }>();
   routes.use("*", requireUser);
@@ -91,16 +91,13 @@ export function createSignInRoutes(
       threadId: field(body, "threadId", { max: 200 }),
       toolCallId,
     });
-    // D481: only in the person's own live turn, and only where they switched it on for this member and site.
+    // D481: only for a call the server itself saw the person's own live turn make, and only once.
     if (
-      runKey &&
-      isPersonsLiveTurn({
-        run: body?.run,
-        botId,
+      turns?.take({
         actorId: context.var.actor.id,
-        site,
+        botId,
         toolCallId,
-        encryptionKey: runKey,
+        site,
       })
     )
       await service.typeWithNoCard(

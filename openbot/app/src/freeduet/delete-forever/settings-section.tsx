@@ -28,7 +28,13 @@ export function DeletedConversationsSetting() {
           </>
         ) : null}
         {data.filesPending ? (
-          <p role="status">{t("roster.deleteForever.filesLeft")}</p>
+          <p role="status">
+            {t(
+              data.filesRemovable
+                ? "roster.deleteForever.filesLeft"
+                : "roster.deleteForever.filesNoService",
+            )}
+          </p>
         ) : null}
       </div>
     </PageSection>

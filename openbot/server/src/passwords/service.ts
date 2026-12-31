@@ -683,7 +683,7 @@ export function createSignInService(deps: SignInServiceDependencies) {
 
     /**
      * D481: type the login the person switched on for this member and this exact site, with no card. Called
-     * only for a request made in the person's own live turn (`no-card-turn.ts`). Anything that stops it leaves
+     * only for a request made in the person's own live turn (`person-turns.ts`). Anything that stops it leaves
      * the request waiting for the person's form, as with the switch off.
      */
     async typeWithNoCard(owner: string, id: string, actor: ActionActor) {

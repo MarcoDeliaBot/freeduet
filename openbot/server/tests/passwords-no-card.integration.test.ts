@@ -4,6 +4,7 @@ import {
   beforeAll,
   describe,
   expect,
+  spyOn,
   test,
 } from "bun:test";
 import { randomUUID } from "node:crypto";
@@ -11,11 +12,26 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  AbstractAgent,
+  EventType,
+  HttpAgent,
+  type Message,
+  type RunAgentInput,
+} from "@ag-ui/client";
+import { firstDayGreeting } from "@openbot/shared/first-day";
 import { eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
+import { concatMap, from, of } from "rxjs";
 import { createCommandSeal } from "../../agent-computer/src/command-seal";
+import { createActorAgentResolver } from "../src/agents/agent-resolver";
 import { mintRunAssertion } from "../src/agents/callback-token";
-import type { AuditEventInput, AuditStore } from "../src/audit";
+import {
+  type AuditEventInput,
+  type AuditInitiator,
+  type AuditStore,
+  PERSON_INITIATOR,
+} from "../src/audit";
 import type { AppVariables } from "../src/auth/guards";
 import { decidingEntry } from "../src/auth/remote-limits";
 import {
@@ -23,6 +39,7 @@ import {
   createComputerGateway,
 } from "../src/computer/gateway";
 import type { ComputerProvider } from "../src/computer/provider";
+import { createRequestAgents } from "../src/copilot";
 import { encryptSecret } from "../src/credentials";
 import { createDatabase } from "../src/db/client";
 import { users } from "../src/db/schema/core";
@@ -200,7 +217,12 @@ async function setup(options: Options = {}) {
   const app = new Hono<{ Variables: AppVariables }>();
   app.route(
     "/api/sign-in-requests",
-    createSignInRoutes(service, requireUser as never, async () => true, key),
+    createSignInRoutes(
+      service,
+      requireUser as never,
+      async () => true,
+      noCard.turns,
+    ),
   );
   app.route(
     "/api/passwords",
@@ -228,74 +250,153 @@ async function setup(options: Options = {}) {
   const actor = { id: owner, userId: owner };
   const command = () => gateway.runCommand(botId, actor, { command: "id" });
 
-  /** The open chat asking to be signed in, with the run it holds; `change` spoils one thing about it. */
-  async function ask(
-    change: {
-      assertion?: Record<string, unknown>;
-      messageId?: string;
-      site?: string;
-      run?: null;
-      answered?: boolean;
+  /*
+   * The server's own path for a run of the person's: `createRequestAgents`, the real resolver and the real
+   * middleware of a remote member, with only the member's endpoint stubbed. The signer is wrapped as
+   * `index.ts` wraps it.
+   */
+  const signRun = noCard.turns.signing(
+    (actorId, initiator) => (bot, runId, threadId) =>
+      mintRunAssertion(
+        {
+          botId: bot,
+          actorId,
+          runId,
+          threadId,
+          initiator,
+          watched: Date.now(),
+        },
+        key,
+      ),
+  );
+  const resolver = createActorAgentResolver({
+    loadAgents: async () => [
+      {
+        id: botId,
+        name: "Member",
+        type: "remote_ag_ui",
+        endpoint: "https://member.test/ag-ui",
+        standingMessage: {
+          id: `standing-role:${botId}`,
+          role: "system",
+          content: "Member",
+        },
+      },
+    ],
+    model: { provider: "openai", defaultModel: "test" },
+    resolveModelApiKey: async () => null,
+    signRunForActor: signRun,
+  });
+
+  let serial = 0;
+  type Calls = { id: string; name: string; args: unknown }[];
+  /** One run through the server, in which the member makes `calls`. */
+  async function run(
+    messages: Message[],
+    calls: Calls,
+    how: {
+      actorId?: string;
+      remote?: boolean;
+      headless?: AuditInitiator;
+      resume?: boolean;
+      forwardedProps?: Record<string, unknown>;
     } = {},
   ) {
-    const site = change.site ?? SITE;
-    const threadId = "thread-1";
-    const run = {
-      threadId,
-      runId: "run-1",
-      toolCallId: "call-1",
-      toolName: "computer_request_sign_in",
-      args: { site },
-      messages: [
+    const actor = { id: how.actorId ?? owner, role: "user" as const };
+    const agent = how.headless
+      ? await resolver.resolveAgentForActor(actor, botId, {
+          initiator: how.headless,
+        })
+      : (
+          await createRequestAgents(
+            async () => actor,
+            resolver,
+            async () => how.remote === true,
+          )({ request: new Request("http://openbot.test/api/copilotkit") })
+        )[botId];
+    if (!agent) throw new Error("no agent was built");
+    const spy = spyOn(HttpAgent.prototype, "run").mockImplementation((input) =>
+      of(
         {
-          id: change.messageId ?? "typed-1",
-          role: "user",
-          content: "Sign in to my account",
+          type: EventType.RUN_STARTED,
+          threadId: input.threadId,
+          runId: input.runId,
         },
-        {
-          id: "a1",
-          role: "assistant",
-          toolCalls: [
-            {
-              id: "call-1",
-              type: "function",
-              function: {
-                name: "computer_request_sign_in",
-                arguments: JSON.stringify({ site }),
-              },
-            },
-          ],
-        },
-        ...(change.answered
-          ? [{ id: "t1", role: "tool", toolCallId: "call-1", content: "{}" }]
-          : []),
-      ],
-      state: {},
-      context: [],
-      forwardedProps: {
-        openbotRun: mintRunAssertion(
+        ...calls.flatMap((call) => [
           {
-            botId,
-            actorId: owner,
-            runId: "run-1",
-            threadId,
-            watched: Date.now(),
-            ...change.assertion,
-          } as never,
-          key,
-        ),
-      },
-    };
+            type: EventType.TOOL_CALL_START,
+            toolCallId: call.id,
+            toolCallName: call.name,
+            parentMessageId: `said-${call.id}`,
+          },
+          {
+            type: EventType.TOOL_CALL_ARGS,
+            toolCallId: call.id,
+            delta: JSON.stringify(call.args),
+          },
+          { type: EventType.TOOL_CALL_END, toolCallId: call.id },
+        ]),
+        {
+          type: EventType.RUN_FINISHED,
+          threadId: input.threadId,
+          runId: input.runId,
+        },
+      ),
+    );
+    try {
+      agent.threadId = "thread-1";
+      agent.messages = messages;
+      await agent.runAgent({
+        runId: `run-${++serial}`,
+        ...(how.resume
+          ? { resume: [{ interruptId: "i1", status: "resolved" as const }] }
+          : {}),
+        ...(how.forwardedProps ? { forwardedProps: how.forwardedProps } : {}),
+      });
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
+  /** The app's request: the member, the site and the tool call. Nothing about the run. */
+  async function post(toolCallId: string, site = SITE, more: object = {}) {
     const response = await send("POST", "/api/sign-in-requests", {
       botId,
       site,
-      toolCallId: "call-1",
-      ...(change.run === null ? {} : { run }),
+      toolCallId,
+      ...more,
     });
     return (await response.json()) as {
       status: string;
       outcome: string | null;
     };
+  }
+
+  const typed = (id = `typed-${++serial}`): Message => ({
+    id,
+    role: "user",
+    content: "Sign in to my account",
+  });
+  const signInCall = (id = `call-${++serial}`, site = SITE) => ({
+    id,
+    name: "computer_request_sign_in",
+    args: { site },
+  });
+
+  /** A message of the person's, the member asking to sign in, and the app's request for it. */
+  async function ask(
+    how: Parameters<typeof run>[2] & {
+      messageId?: string;
+      content?: string;
+      site?: string;
+      calledFor?: string;
+    } = {},
+  ) {
+    const call = signInCall(undefined, how.calledFor);
+    const message = typed(how.messageId);
+    if (how.content) (message as { content: string }).content = how.content;
+    await run([message], [call], how);
+    return post(call.id, how.site);
   }
 
   return {
@@ -312,6 +413,11 @@ async function setup(options: Options = {}) {
     on,
     off,
     ask,
+    run,
+    post,
+    typed,
+    signInCall,
+    resolver,
     command,
     profiles,
     seal: () => seal,
@@ -533,35 +639,165 @@ describe("typing with no card", () => {
   });
 
   test.each([
-    ["no run at all", { run: null }],
-    ["a turn nobody is watching", { assertion: { watched: undefined } }],
-    ["a routine", { assertion: { initiator: { kind: "routine", id: "r1" } } }],
+    ["a run the server started by itself", { headless: PERSON_INITIATOR }],
+    ["a routine", { headless: { kind: "routine", id: "r1" } }],
+    ["a trigger", { headless: { kind: "responsibility", id: "t1" } }],
+    ["a hand-off", { headless: { kind: "handoff", id: "iris" } }],
+    ["a remote session", { remote: true }],
+    ["a run resumed after a decision", { resume: true }],
     [
-      "a trigger",
-      { assertion: { initiator: { kind: "responsibility", id: "t1" } } },
+      "a run that brought a signed run",
+      { forwardedProps: { openbotRun: "x" } },
     ],
-    ["a remote session", { assertion: { initiator: { kind: "remote" } } }],
-    [
-      "a hand-off",
-      {
-        assertion: {
-          initiator: { kind: "handoff", id: "iris" },
-          depth: 1,
-          handoff: { key: "k", owner: "o" },
-        },
-      },
-    ],
-    ["another member's run", { assertion: { botId: "someone-else" } }],
-    ["another person's run", { assertion: { actorId: "someone-else" } }],
-    ["another conversation", { assertion: { threadId: "thread-2" } }],
+    ["another person's run", { actorId: other }],
     ["a dictated message", { messageId: "voice-1" }],
-    ["a call already answered", { answered: true }],
+    ["a hand-off's message", { messageId: "handoff-1" }],
+    ["the first-day greeting", { content: firstDayGreeting("with_mail") }],
     ["another site", { site: "https://example.org" }],
-  ])("%s gets the card", async (_name, change) => {
+  ] as const)("%s gets the card", async (_name, how) => {
     const t = await setup();
     await t.on();
-    expect((await t.ask(change as never)).status).toBe("pending");
+    expect((await t.ask(how as never)).status).toBe("pending");
     expect(t.fills).toEqual([]);
+  });
+
+  test("a request no run made, or one that carries its own signed run, gets the card", async () => {
+    const t = await setup();
+    await t.on();
+    const answer = await t.post("call-invented", SITE, {
+      run: {
+        forwardedProps: {
+          openbotRun: mintRunAssertion(
+            {
+              botId: t.botId,
+              actorId: owner,
+              runId: "run-1",
+              threadId: "thread-1",
+              watched: Date.now(),
+            },
+            KEY,
+          ),
+        },
+      },
+    });
+    expect(answer.status).toBe("pending");
+    expect(t.fills).toEqual([]);
+  });
+
+  test("one call types once", async () => {
+    const t = await setup();
+    await t.on();
+    const call = t.signInCall();
+    await t.run([t.typed()], [call]);
+    expect((await t.post(call.id)).status).toBe("signed_in");
+    expect((await t.post(call.id)).status).toBe("pending");
+    expect(t.fills).toHaveLength(1);
+  });
+
+  test("a follow-up run of the same turn is still the person's turn, and no other later run is", async () => {
+    const t = await setup();
+    await t.on();
+    const message = t.typed();
+    const opened = { id: "open-1", name: "computer_navigate", args: {} };
+    await t.run([message], [opened]);
+    const followUp: Message[] = [
+      message,
+      {
+        id: "a1",
+        role: "assistant",
+        toolCalls: [
+          {
+            id: opened.id,
+            type: "function",
+            function: { name: opened.name, arguments: "{}" },
+          },
+        ],
+      },
+      { id: "r1", role: "tool", toolCallId: opened.id, content: "{}" },
+    ];
+    const call = t.signInCall();
+    await t.run(followUp, [call]);
+    expect((await t.post(call.id)).status).toBe("signed_in");
+
+    // The same result again (a run the app repeats), and a result the turn never asked for.
+    for (const messages of [
+      followUp,
+      [
+        message,
+        { id: "r2", role: "tool", toolCallId: "other", content: "{}" },
+      ] as Message[],
+    ]) {
+      const again = t.signInCall();
+      await t.run(messages, [again]);
+      expect((await t.post(again.id)).status).toBe("pending");
+    }
+    expect(t.fills).toHaveLength(1);
+  });
+
+  test("a later run that ends in a message already answered opens no turn", async () => {
+    const t = await setup();
+    await t.on();
+    const message = t.typed();
+    await t.run([message], []);
+    const call = t.signInCall();
+    await t.run([message], [call]);
+    expect((await t.post(call.id)).status).toBe("pending");
+    expect(t.fills).toEqual([]);
+  });
+
+  /*
+   * The whole road: the app's own snapshot code over a real AG-UI agent, the server's own middleware and
+   * route. What the browser holds has no signed run in it, which is why a check that read one there never
+   * typed anything.
+   */
+  test("from the browser's run to the typing, through the app's snapshot and the server's middleware", async () => {
+    const t = await setup();
+    await t.on();
+    // Not a literal import: the server's typecheck does not read the app's sources.
+    const path = "../../app/src/lib/copilot/approval-context";
+    const app = (await import(path)) as {
+      observeApprovalAgent: (agent: unknown, botId: string) => () => void;
+      frontendApprovalSnapshot: (context: unknown) => {
+        forwardedProps: Record<string, unknown>;
+      };
+    };
+    const call = t.signInCall();
+    class Browser extends AbstractAgent {
+      run(input: RunAgentInput) {
+        return from(
+          t.run(input.messages, [call]).then(() => [
+            {
+              type: EventType.RUN_STARTED,
+              threadId: input.threadId,
+              runId: input.runId,
+            },
+            {
+              type: EventType.RUN_FINISHED,
+              threadId: input.threadId,
+              runId: input.runId,
+            },
+          ]),
+        ).pipe(concatMap((events) => from(events)));
+      }
+    }
+    const browser = new Browser({ threadId: "thread-1" });
+    browser.messages = [t.typed()];
+    app.observeApprovalAgent(browser, t.botId);
+    await browser.runAgent({ runId: "browser-run" });
+    const snapshot = app.frontendApprovalSnapshot({
+      agent: browser,
+      toolCall: {
+        id: call.id,
+        function: {
+          name: call.name,
+          arguments: JSON.stringify(call.args),
+        },
+      },
+    });
+    expect(snapshot.forwardedProps?.openbotRun).toBeUndefined();
+    const answer = await t.post(call.id, SITE, { run: snapshot });
+    expect(answer.status).toBe("signed_in");
+    expect(t.fills).toHaveLength(1);
   });
 
   test("a sign-in that does not work is not tried again by itself", async () => {

@@ -32,7 +32,7 @@ type Call = { url: string; method: string; body?: unknown };
 
 function server(
   answer: () => Response,
-  status = { hidden: 0, filesPending: 0 },
+  status = { hidden: 0, filesPending: 0, filesRemovable: true },
 ) {
   const calls: Call[] = [];
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
@@ -125,7 +125,7 @@ test("Settings counts the hidden ones, and says what was kept and what is not re
         filesRemoved: false,
         unclear: 0,
       }),
-    { hidden: 3, filesPending: 0 },
+    { hidden: 3, filesPending: 0, filesRemovable: true },
   );
   const view = draw();
   await view.findByText("Deleted conversations whose text is still stored: 3.");
@@ -135,4 +135,15 @@ test("Settings counts the hidden ones, and says what was kept and what is not re
   expect(view.getByText(/Kept: 1\. Another person/)).toBeTruthy();
   expect(view.getByText(/work records are not removed yet/)).toBeTruthy();
   expect(posts(calls)[0]?.url).toBe("/api/freeduet/delete-forever/hidden");
+});
+
+test("Settings says when nothing here can remove the pending records", async () => {
+  server(() => Response.json({}), {
+    hidden: 0,
+    filesPending: 1,
+    filesRemovable: false,
+  });
+  const view = draw();
+  await view.findByText(/FreeDuet cannot remove them now/);
+  expect(view.queryByText(/tries again/)).toBeNull();
 });

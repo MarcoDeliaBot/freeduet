@@ -8328,7 +8328,7 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 
 **D479. Why.** "Delete conversation" only hides a conversation (`channels.deletedAt`): its words stay in the database. The maintainer decided on 31 December 2026 to add "delete forever", with a confirmation.
 
-**Who and when.** The signed-in person, from their own session, on this computer. There is no tool for it. A remote session is refused (the `conversations` family of `auth/remote-limits.ts`), and so is a single-user server with no install secret, which cannot tell the person from a member's computer (the rule of D62). Every request carries `confirm: true`. The action is in the conversation's menu ("Delete for good…"), and in Settings for the ones already deleted from the list, with their count.
+**Who and when.** The signed-in person, from their own session, on this computer. There is no tool for it. A remote session is refused (the `conversations` family of `auth/remote-limits.ts`), and so is a single-user server with no install secret, which cannot tell the person from a member's computer (the rule of D62). Both deletion requests carry `confirm: true`. The action is in the conversation's menu ("Delete for good…"), and in Settings for the ones already deleted from the list, with their count.
 
 **A shared conversation** is refused whole: any other person's membership, message, thread, file, call, star, phone link, routine, task or page in it. One member's wish never removes another's words. This protects other people, so it has no switch. A conversation that came with a package is refused too.
 
@@ -8347,19 +8347,28 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 | Finished standing jobs, their events | Deleted, trigger keys revoked |
 | Past runs of a routine since moved elsewhere | The row stays, without conversation, error or waiting text |
 | Pages, documents and slides in the library; tasks started from the conversation | **Stay**, unlinked from it |
-| agent-freeduet: hand-off checkpoints, team log, local evaluation trace, mistake notes, lessons not in effect and their evidence | Removed (`POST /conversations/forget`) |
+| agent-freeduet: hand-off checkpoints, team log, local evaluation trace, mistake notes, lessons not in effect and their evidence, temporary files a killed process left beside them | Removed (`POST /conversations/forget`). The mistake notes go only after the lessons were cleared, so a retry still finds the evidence |
 | agent-freeduet: lessons in effect | **Stay** |
-| Personal memory, notes and the note index, learned skills | **Stay** |
-| `audit_events` | **Stays**: it is append-only. See below |
+| Personal memory, the members' notebook notes and the note index (`note_index`: what was asked, what worked, what was corrected), learned skills | **Stay** |
+| `paper_ledger` (Dax's simulated orders: his decision note and what he says he read) | **Stays**: it is not kept by conversation |
+| `audit_events` | **Stays**: this action removes none of its lines. See below |
 | Computer command records (`action_records`, when switched on) and computer snapshots | **Stay**: they are not kept by conversation |
 | Files on members' computers (copies of offered files, whiteboard files, work notes), downloads, exports, backups, what was already sent to an AI provider | **Stay**: outside this action |
 | The search of earlier messages (D463, D471), the live mirror and the board state | Nothing to delete: held in memory only |
 
-**The activity log quotes some text.** The brief expected ids and counts only. That holds for the new line, `channel.deleted_forever`, but lines written before by other features quote short pieces: the task of a hand-off (up to 500 characters) and its "done when", web addresses, file names, commands. The log is append-only, so they stay, and the confirmation says so. Whether the log should stop quoting task text is a decision for the maintainer.
+**The activity log quotes some text.** The brief expected ids and counts only. That holds for the new line, `channel.deleted_forever`, but lines written by other features quote text, for example: the task of a hand-off (up to 500 characters; in a group it is the start of the member's reply) and its "done when", a question a member put to the person and why (not cut), the reason of a follow-up, the reason of a refusal by a member and what it was asked, web addresses, file names, commands. They stay, and the confirmation says that the log quotes text. Whether it should stop quoting task text is a decision for the maintainer.
 
-**Order.** One transaction for the database, with the audit line inside it. Each thread's run lock is taken first, so no run writes meanwhile. agent-freeduet's files come after. Until it confirms, the ids stay pending: the answer says the files are still there, and the removal is tried again when the count is read, at the next deletion and every ten minutes.
+**Order.** One transaction for the database, with the audit line inside it, and a savepoint for each conversation. Each thread's run lock is taken first: a run that asks for one meanwhile waits for the transaction, then finds no thread. Then the unfinished queued work that goes with the conversation is row-locked, so a worker's claim skips it; a claim that was already committing is waited for and counts as running. Work that arrives after that and is claimed before it is removed refuses the conversation, and its savepoint is rolled back. agent-freeduet's files come after the commit. Until they are confirmed gone the thread ids stay pending: the answer says the files are still there, and the removal is tried again when the count is read, at the next deletion and every ten minutes. A thread agent-freeduet reports it could not clear is passed over, so the ones after it are still tried. An error in this step does not turn the answer into a failed deletion.
 
 **Side work from before this change.** A side thread written since D479 is linked to the conversation that asked for it (`freeduet_hop_threads`); a hop whose link cannot be written is not run. An older one is found by its approval card, or by matching its first line against the task in the audit trail. When the same task was also given from another conversation the two cannot be told apart: the thread is kept and counted in the answer (`unclear`). One whose audit line was already removed by retention is not found. The confirmation says that older side work may stay.
+
+**Limits.**
+
+- Queued work added after the removal statement and before the commit is not removed by this action.
+- The count of pending files in Settings is for the installation, not for each person. The answer to a deletion is about its own threads.
+- Where no agent-freeduet is set up, the pending ids stay, and Settings says the files cannot be removed now.
+- A mistake note already dropped by the cap of 200 per member cannot be traced to its conversation, so its sentence can stay in a lesson that is not in effect.
+- The removal compares the queued work with the conversation's ids one by one, so it takes longer as the queue and the number of threads grow.
 
 **Built so far.** The server (`channels/delete-forever.ts` and its routes, migration `0001_freeduet_delete_forever`), agent-freeduet (`forget.py`), the menu item, the dialog and the Settings action, in twelve languages. Tests: `server/tests/delete-forever.integration.test.ts` (a marker is written into a conversation, deleted for good, then searched for in every text and JSON column; the four places it may stay are named), `agent-freeduet/tests/test_forget_d479.py` (the same for its data folder), `app/tests/delete-forever.test.tsx`.
 
