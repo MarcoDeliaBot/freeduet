@@ -8359,13 +8359,13 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 
 **The activity log quotes some text.** The brief expected ids and counts only. That holds for the new line, `channel.deleted_forever`, but lines written by other features quote text, for example: the task of a hand-off (up to 500 characters; in a group it is the start of the member's reply) and its "done when", a question a member put to the person and why (not cut), the reason of a follow-up, the reason of a refusal by a member and what it was asked, web addresses, file names, commands. They stay, and the confirmation says that the log quotes text. Whether it should stop quoting task text is a decision for the maintainer.
 
-**Order.** One transaction for the database, with the audit line inside it. For each conversation: its row is locked, then a savepoint; a conversation that came with a package is refused; its threads are listed, side work included, and a shared one is refused; then each listed thread's run lock is taken, and a run that asks for one meanwhile waits for the transaction. Then the unfinished queued work that goes with the conversation is row-locked, so a worker's claim skips it, and what still stands in the way is checked (a claim that was already committing is waited for and counts as running). Then the rows are removed. Queued work that arrives after the check and is claimed before its removal, and a side thread that is not on the list (D484), refuse the conversation, and its savepoint is rolled back. agent-freeduet's files come after the commit. Until they are confirmed gone the thread ids stay pending: the answer says the files are still there, and the removal is tried again when the count is read, at the next deletion and every ten minutes. A thread agent-freeduet reports it could not clear is passed over, so the ones after it are still tried. An error in this step does not turn the answer into a failed deletion.
+**Order.** One transaction for the database, with the audit line inside it. For each conversation: its row is locked, then a savepoint; a conversation that came with a package is refused; its threads are listed, side work included, and a shared one is refused; then each listed thread's run lock is taken, and a run that asks for one meanwhile waits for the transaction. Then the unfinished queued work that goes with the conversation is row-locked, so a worker's claim skips it, and what still stands in the way is checked (a claim that was already committing is waited for and counts as running). Then the rows are removed. Queued work that arrives after the check and is claimed before its removal, and a side thread that is not on the list and whose link is written before the links are removed (D484), refuse the conversation, and its savepoint is rolled back. agent-freeduet's files come after the commit. Until they are confirmed gone the thread ids stay pending: the answer says the files are still there, and the removal is tried again when the count is read, at the next deletion and every ten minutes. A thread agent-freeduet reports it could not clear is passed over, so the ones after it are still tried. An error in this step does not turn the answer into a failed deletion.
 
 **Side work from before this change.** A side thread written since D479 is linked to the conversation that asked for it (`freeduet_hop_threads`); a hop whose link cannot be written is not run. An older one is found by its approval card, or by matching its first line against the task in the audit trail. When the same task was also given from another conversation the two cannot be told apart: the thread is kept and counted in the answer (`unclear`). One whose audit line was already removed by retention is not found. The confirmation says that older side work may stay.
 
 **Limits.**
 
-- Queued work added after the removal statement and before the commit is not removed by this action.
+- Queued work, or the link of a hand-off's side thread, that arrives after the removal statements is not removed by this action, before the commit or after it. Such side work can be stored after the answer (section 415).
 - The count of pending files in Settings is for the installation, not for each person. The answer to a deletion is about its own threads.
 - Where no agent-freeduet is set up, the pending ids stay, and Settings says the files cannot be removed now.
 - A mistake note already dropped by the cap of 200 per member cannot be traced to its conversation, so its sentence can stay in a lesson that is not in effect.
@@ -8428,8 +8428,8 @@ The browser never holds that statement, so it never typed anything.
 - The record is written while the server serves a run. Only the signer of the person's own live chat request
   (`createRequestAgents`, wrapped by `signing`) opens a turn: not a remote session, a routine, a trigger, a
   hand-off, a hop, a server continuation or a run resumed after a decision.
-- A turn opens when a run ends in a user-role message that opened none before, that was not seen in a member's run
-  events, and that is not a hand-off's, a passed-on answer, dictated or the first-day greeting.
+- A turn opens when a run ends in a user-role message that opened none before, that was not seen in the events of a
+  watched run, and that is not a hand-off's, a passed-on answer, dictated or the first-day greeting.
 - A later run stays in the turn only if it answers a tool call the turn made and had not seen answered, which is how
   the app's follow-up runs look. A newer message in the conversation replaces the turn.
 - The calls come from the member's event stream. The sign-in request must name a `computer_request_sign_in` call of
@@ -8455,7 +8455,9 @@ is trusted as the person, as everywhere.
 
 The browser's copy also holds what a member's run added. So the server keeps the id of each user-role message it sees
 in the events of a run it watches, and none of them opens a turn. It keeps 5,000 of them, for everyone together, and
-drops none: a person for whom one does not fit gets the card until a restart.
+drops none: a person for whom one does not fit gets the card until a restart. A member whose endpoint sends the whole
+conversation back in its events makes the person's own older messages count towards the 5,000 as well. Nothing tells
+the person that it is full: the card comes back.
 
 **What the computer does on the tab** (`fillSignInSealed` in `agent-computer/src/sign-in.ts`). Before D481 the
 password stayed in the field if the site kept the page. With no card:
@@ -8512,8 +8514,8 @@ the server's real request agents and middleware, with the member's endpoint stub
 app's own snapshot code; the typing in a real Chromium against a local site (with the address check replaced); the
 seal and the screenshot refusal over the computer's HTTP service, now a step of the `computer (real browser)` job; and
 the screen in a DOM. **Not verified:** not run live, so no member's model has made the call through a real engine; no
-real container was reset or sealed; not tried on a real site. Two independent security reviews were made; the fixes
-the second asked for have not had a review of their own.
+real container was reset or sealed; not tried on a real site. Two independent security reviews were made, and
+the second read the final head after the fixes it asked for.
 
 ## 413. Pause holds an outside agent's tool calls, and a list for it (D482)
 
@@ -8534,7 +8536,7 @@ the second asked for have not had a review of their own.
 - The list is about tools. What a run is told, the person's remembered facts included, is not changed by it.
 - There is no list for connected-app tools or computer tools, and no classes such as read, draft or send.
 - Pause and the list do not reach the tools that the open app runs itself in the browser (the computer's, drawn components, the Bot and skill builders).
-- Outside or not is decided by the address alone. With `FREEDUET_ROUTER=off` no address counts as served by agent-freeduet, so every Bot that has an address is treated as outside, a member kept at another address included, and Pause then holds its server tools; members set up as built-in Bots are not affected. No test sets that value.
+- Outside or not is decided by the address alone. With `FREEDUET_ROUTER=off` no address counts as served by agent-freeduet, so every Bot that has an address is treated as outside, a member kept at another address included, and Pause then holds its server tools; members set up as built-in Bots are not affected. No test of D482 sets that value.
 - Tools that a run started by the server adds for itself (the computer's, a responsibility's progress, a question to Iris) are not filtered by the list. Pause stops or does not start such runs, as before.
 - The skill tools of CopilotKit's Automatic Learning (only with Intelligence on) are not offered to an agent with a list, and Pause does not refuse them.
 - A change of the list reaches the callback route at once, and a run's own offer at its next run.
@@ -8575,7 +8577,7 @@ the second asked for have not had a review of their own.
 4. The two sentences about records left behind said "work notes" in ten languages; they now say what the English says. Chinese already did.
 5. `paper_ledger` can quote the person's words and is not removed. Section 410 says so, and the confirmation now names Dax's log of simulated orders among what stays, in twelve languages. No data is removed.
 
-**Limits.** A side thread linked after the links are removed and before the commit is not caught, like queued work added in that moment (section 410, "Limits").
+**Limits.** A hand-off whose queued work or side-thread link arrives after the removal statements is not caught, before the commit or after it: its side work can then be stored after the answer says the conversation is gone (section 410, "Limits"). Read in the code, no ordinary path adds such work in that last moment; that none can is not proved.
 
 **Built so far.** The above. Tests: `server/tests/delete-forever.integration.test.ts` (on PostgreSQL, a second connection holds the deletion half-way while a hand-off's link, thread and run are written, under the chat and under a side thread of it) and `app/tests/delete-forever.test.tsx` (the dialog with and without a file service).
 

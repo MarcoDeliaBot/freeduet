@@ -9,7 +9,8 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 ## Unreleased
 
 **"Delete for good" is refused when a hand-off's side work appears while it runs (D484).** It answers that a member is still
-working; ask again. Before, that side work stayed stored and nothing said so.
+working; ask again. Before, that side work stayed stored and nothing said so. Side work that arrives in the last moment
+of the deletion is still not noticed.
 
 **Pause stops an outside agent's calls to the server's tools, and it can be held to a list (D482).** For a Bot at another address,
 a pause refuses the server's tools, reads included, also for a run that was already authorised and when it answers a
