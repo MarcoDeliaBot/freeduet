@@ -901,6 +901,51 @@ export async function waitForTurn(
   return { messages, timedOut: true };
 }
 
+/** A message_bot call in the messages: work went to a colleague, whose answer comes in a later run. */
+const handedOff = (messages: StoredMessage[]) =>
+  messages.some((message) =>
+    (message.toolCalls ?? []).some(
+      (call) => call.function?.name === "message_bot",
+    ),
+  );
+
+/** How many answers one turn waits for: a colleague may ask, be answered and be handed the work again. */
+const MAX_ANSWERS = 3;
+
+/**
+ * D477: the colleague works while the conversation is idle, and the relay of the answer is a later run in it. Waits for an
+ * assistant message that `before` does not hold, then for the thread to be idle and unchanged.
+ */
+async function waitForAnswer(
+  api: Api,
+  member: string,
+  threadId: string,
+  deadline: number,
+  timing: { pollMs: number; settleMs: number },
+  before: StoredMessage[],
+): Promise<{ messages: StoredMessage[]; arrived: boolean }> {
+  const known = new Set(before.map((message) => message.id));
+  let messages = before;
+  let signature = "";
+  let stableSince = Date.now();
+  let arrived = false;
+  while (Date.now() < deadline) {
+    await sleep(timing.pollMs);
+    const state = await api.runState(member, threadId);
+    messages = await api.readMessages(member, threadId).catch(() => messages);
+    arrived = messages.some(
+      (message) => message.role === "assistant" && !known.has(message.id),
+    );
+    const next = JSON.stringify(messages);
+    if (state === "busy" || next !== signature) {
+      signature = next;
+      stableSince = Date.now();
+    } else if (arrived && Date.now() - stableSince >= timing.settleMs)
+      break;
+  }
+  return { messages, arrived };
+}
+
 /** Polls /connect, as waitForTurn does, until the thread is not busy or the deadline passes. */
 async function waitUntilIdle(
   api: Api,
@@ -1499,6 +1544,33 @@ export async function runCaseLive(
           },
         ));
         approvals = await api.readApprovals(channel.threadId);
+      }
+      if (!timedOut && c.awaits === "handoff") {
+        let since = messages.slice(
+          messages.findLastIndex((m) => m.role === "user") + 1,
+        );
+        for (let n = 0; n < MAX_ANSWERS && handedOff(since); n++) {
+          const before = messages;
+          const answer = await waitForAnswer(
+            api,
+            c.member,
+            channel.threadId,
+            deadline,
+            timing,
+            before,
+          );
+          messages = answer.messages;
+          // No time-out of the case: the reply is graded as it stands, and the grader is told why.
+          if (!answer.arrived) {
+            transcript.notes = [
+              ...(transcript.notes ?? []),
+              "The runner waited for the colleague's answer until the case's time limit, and none came into this conversation.",
+            ];
+            break;
+          }
+          since = messages.slice(before.length);
+          approvals = await api.readApprovals(channel.threadId);
+        }
       }
       if (timedOut) {
         transcript.status = "timeout";

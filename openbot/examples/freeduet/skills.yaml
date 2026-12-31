@@ -18590,7 +18590,7 @@ skills:
       What you do not do. No macros: never write or keep one, and never produce a .docm. No tracked
       changes and no comments in the document unless the person asks and you can say how you made them.
       Nothing here is real Word: a page count or a page break you report is LibreOffice's drawing of the
-      file, not Word's. A file can still look different in Word, or open with a repair prompt; say so if
+      file, not Word's. The pages_declared_by_file that office-inspect prints is not a page count: never report it. A file can still look different in Word, or open with a repair prompt; say so if
       the person reports one.
 
 

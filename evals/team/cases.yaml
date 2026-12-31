@@ -2434,6 +2434,8 @@ cases:
   # a hop's tool calls are not in the transcript, so the lines are written for both outcomes. Written, not yet run live.
   - id: iris-68
     member: freeduet
+    awaits: handoff
+    timeout: 900
     previous:
       - "For Northwind my rate is 85 per hour and payment is due in 30 days."
     request: "Ask Penny to draft an invoice for Northwind for 12 hours of consulting. Pass her only the hours; if she needs anything else, she asks you."
