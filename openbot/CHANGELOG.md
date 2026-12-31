@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**Backups, and a restore (D490).** `bash openbot/scripts/backup.sh` copies the database, `.env` and the engine
+settings into `~/.freeduet/backups`, `install-backup.sh` turns on a daily run, and `restore.sh` brings one back.
+Nothing turns the daily run on by itself. Linux and WSL 2; built and tested in CI, not run live.
+
 **reel-study says what its numbers did not check, in every answer (D489).** Cam and Mark add one sentence on what they
 could not see or hear each time they give measured numbers, not only in the final note. The measuring script prints its
 usage and exits with 2 for a command line it does not understand. Rebuild the computer image to get the new script.

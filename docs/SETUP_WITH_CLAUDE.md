@@ -149,6 +149,7 @@ Exit statuses: 0 done; 1 stopped and said why; 2 `-Check` found something missin
 
 - **Stop** (keeps all data; the database, files and browser profiles are Docker volumes): `bash scripts/stop.sh`. To leave the Bot computers' browsers signed in, add `--keep-computers`. [scripts/stop.sh; openbot/scripts/stop.sh, `--help`]
 - **Update:** first `bash scripts/update.sh --check`, which only looks and changes nothing. Run `bash scripts/update.sh` only when the person asks. It copies the database and `.env` first, and goes back by itself when the update fails. [scripts/update.sh; openbot/scripts/update.sh, header]
+- **Backup:** `bash openbot/scripts/backup.sh`, run from the repository root, makes one now, and `bash openbot/scripts/install-backup.sh` turns on a daily one; run the second only when the person asks. A backup holds their secrets. Restoring is the person's own command: do not run `restore.sh` for them. [docs/design/backups.md]
 
 ### If something fails
 
