@@ -8816,7 +8816,7 @@ The order of the deletion is unchanged. It removes threads and lock rows by ever
 | Caller | Forgotten thread | Wait too long |
 |---|---|---|
 | The chat's run route (`freeduet/thread-routes.ts`) | 404, "This conversation isn't available." A refusal at the run's lock ends the stream with "Thread not found" | 503 with the sentence of the error |
-| A hand-off's lock (`toolkit` `thread-lock.ts`) | Raised, not answered as busy. A new side thread is refused earlier, at its link (D487). An answer on its way home fails as before this change: tried again up to the attempt limit, with an `agent.handoff_failed` line each time; no notice is written where the thread is gone | Raised, and tried again later |
+| A hand-off's lock (`toolkit` `thread-lock.ts`) | Raised, not answered as busy. A new side thread is refused earlier, at its link (D487). An answer on its way home fails as before this change: tried again up to the attempt limit, with an `agent.handoff_failed` line each time; no notice is written where the thread is gone | Raised, and tried again later, up to the attempt limit |
 | A turn the server runs itself (`toolkit` `run-turn.ts`: routines, standing jobs, tasks, group replies, phone messages) | The turn fails as not found (404) before a model is asked | The turn fails with the sentence of the error, and is recorded as any failed turn of that kind is |
 
 **No deadlock.** A creation asks for the shared lock while it holds nothing, and afterwards waits at most for another creation of the same id, which holds the lock shared too. A run's lock waits holding no other row or lock.
