@@ -2157,7 +2157,10 @@ const buildAgentFor = async ({
   return agent;
 };
 // FreeDuet (#42): the same runner, or with FREEDUET_INTELLIGENCE=off the one the runtime shares.
-const routineAgentRunner = threadBackend.runner;
+// D486: what a turn of the server's own writes as a user message opens no "type with no card" turn.
+const routineAgentRunner = noCardSwitch
+  ? noCardSwitch.turns.noting(threadBackend.runner)
+  : threadBackend.runner;
 
 const routineRunner = createRoutineRunner({
   routineStore,
