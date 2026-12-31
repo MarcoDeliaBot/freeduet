@@ -6,6 +6,10 @@ import {
   rememberRemovedHandoff,
 } from "../../freeduet/hub-grants";
 import {
+  forgetRemovedSkill,
+  rememberRemovedSkill,
+} from "../../freeduet/removed-skills";
+import {
   automaticServerAllowed,
   grantDeclaredAutomatically,
   isFreeDuetMember,
@@ -40,6 +44,9 @@ export function grantMethods(context: StoreContext) {
         // A hand-off permission given again is no longer one taken away (FreeDuet, D488).
         if (kind === "bot")
           await forgetRemovedHandoff(transaction, { agentId, ref });
+        // And the same for a skill (FreeDuet, D492).
+        if (kind === "skill")
+          await forgetRemovedSkill(transaction, ref, agentId);
       });
 
       await recordAuditEvent(auditStore, {
@@ -97,6 +104,7 @@ export function grantMethods(context: StoreContext) {
       agentId: string,
       by: string,
     ): Promise<void> {
+      let staysRemoved = false;
       await database.transaction(async (transaction) => {
         const deleted = await transaction
           .delete(pluginGrants)
@@ -111,6 +119,16 @@ export function grantMethods(context: StoreContext) {
         // So that a start does not write a hub grant back (FreeDuet, D488).
         if (kind === "bot" && deleted.length > 0)
           await rememberRemovedHandoff(transaction, { agentId, ref }, by);
+        // So that a start does not give a package skill back (FreeDuet, D492).
+        if (kind === "skill" && deleted.length > 0) {
+          const recorded = await rememberRemovedSkill(
+            transaction,
+            ref,
+            [agentId],
+            by,
+          );
+          staysRemoved = recorded.length > 0;
+        }
       });
       // A tool taken away by hand makes what is left of an automatic set a hand-made one.
       if (kind === "mcp")
@@ -126,6 +144,7 @@ export function grantMethods(context: StoreContext) {
           kind,
           ref,
           bot: agentId,
+          ...(staysRemoved ? { staysRemoved: true } : {}),
         },
       });
     },

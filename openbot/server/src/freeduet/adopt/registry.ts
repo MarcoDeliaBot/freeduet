@@ -459,6 +459,7 @@ export const LEAVE: readonly NoteEntry[] = [
   note("component_functions", "granted_by", "who granted a function"),
   note("plugin_grants", "granted_by", "who granted a tool to a Bot"),
   note("removed_handoff_grants", "removed_by", "who removed a hand-off"),
+  note("removed_skill_grants", "removed_by", "who removed a skill"),
   note("mcp_servers", "added_by", "who added a server"),
   note("skills", "installed_by", "who installed a skill"),
   note("skill_tools", "declared_by", "who declared a tool"),

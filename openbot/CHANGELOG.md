@@ -8,6 +8,11 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A package skill a person took from a Bot stays taken (D492).** Before, the next start gave the Bot every skill the
+package lists for it again. Now a removal is recorded, and it holds until the skill is given back by hand. A skill
+removed with an older version is on again after this update: check once after you update. A database migration (0095)
+adds one table.
+
 **A conversation first started while it is being deleted for good does not stay (D491).** Before, its thread could be
 made during the deletion and keep what was then written in it. While a deletion is at its removal, the first message of
 a new conversation waits for it, and after 5 seconds fails with a sentence that says to try again. A thread left behind

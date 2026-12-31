@@ -6,6 +6,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+- **A skill you took from a member stays taken (D492).** If you switched off a skill that the team gives a member, the next start switched it on again. Now it stays off until you switch it on. A skill you switched off before this update is on again after it, because the older version kept no record: check once after you update. A database migration (0095) adds one table. Built and tested, not run live.
 - **A conversation first started while it is being deleted for good does not stay (D491).** Before, its thread could stay with what was then written in it. The first message of a new conversation now waits while a deletion is at its removal, and after 5 seconds asks you to try again. A thread left behind before is not removed. Built and tested, not run live.
 - **Backups, and a restore (D490).** `bash openbot/scripts/backup.sh` copies the database, `.env` and the engine settings while FreeDuet runs, `install-backup.sh` turns on a daily run, and `restore.sh` brings a backup back. Linux and WSL 2. Members' files and sign-ins are not in it. Built and tested in CI, not run live.
 - **FreeDuet's cells in the comparison checked against the code.** In `docs/COMPARISON.md` several cells said "not built" for things that are built, many not yet run live; one row left the table of what FreeDuet lacks, and the same sentences in the README are corrected. Documents only.
