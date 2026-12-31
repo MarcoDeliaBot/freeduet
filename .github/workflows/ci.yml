@@ -1495,8 +1495,6 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-  # One check for branch protection to require. A new job above is covered by this without anybody
-  # remembering to add it to a list, and a job that was skipped for the wrong reason is not a pass.
   # FreeDuet (D490): a backup that was restored. A real PostgreSQL as docker-compose.yml starts it, migrated and
   # seeded, backed up with scripts/backup.sh, every volume removed, then brought back with scripts/restore.sh and
   # compared: the seeded rows, `.env` byte for byte and the engine settings. No key and no sign-in.
@@ -1526,6 +1524,8 @@ jobs:
           }
 
           docker compose up -d --wait postgres
+          # A new database answers on its local socket while a temporary server sets it up: wait for TCP.
+          for _ in $(seq 60); do docker compose exec -T postgres pg_isready -h localhost -U openbot && break; sleep 1; done
           (cd server && DATABASE_URL="postgres://openbot:$password@localhost:5432/openbot" bun scripts/migrate.ts)
           q <<'SQL'
           insert into users (id, email, name) values ('u1', 'one@example.invalid', 'One'), ('u2', 'two@example.invalid', 'Two');
@@ -1572,6 +1572,8 @@ jobs:
       - if: always()
         run: docker compose down --volumes >/dev/null 2>&1 || true
 
+  # One check for branch protection to require. A new job above is covered by this without anybody
+  # remembering to add it to a list, and a job that was skipped for the wrong reason is not a pass.
   verify:
     name: verify
     runs-on: ubuntu-latest
