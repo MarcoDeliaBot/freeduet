@@ -4452,11 +4452,11 @@ export const EN = {
     "Delete {count} deleted conversations for good?",
   "roster.deleteForever.undone": "This cannot be undone.",
   "roster.deleteForever.removes":
-    "Removed from FreeDuet: the messages, what members did and handed to each other for it, attachments, saved messages, approval cards, sign-in requests, call transcripts and the members' work records of those turns. Questions still waiting for you and hand-offs not yet started are cancelled.",
+    "Removed from FreeDuet: the messages, what members did and handed to each other for it, attachments, saved messages, approval cards, sign-in requests, call transcripts and the members' work checkpoints, log lines and mistake notes for those turns. Questions still waiting for you and hand-offs not yet started are cancelled.",
   "roster.deleteForever.keeps":
-    "Not removed: backups and exports, files you downloaded, files on members' computers (copies, whiteboards and notes too), pages, documents and slides in your library, tasks started from here, what memory, lessons in effect and skills already hold, and what was already sent to an AI provider.",
+    "Not removed: backups and exports, files you downloaded, files on members' computers (copies, whiteboards and notes too), the members' notebook notes and FreeDuet's index of them, which can quote what you asked, pages, documents and slides in your library, tasks started from here, what memory, lessons in effect and skills already hold, and what was already sent to an AI provider.",
   "roster.deleteForever.log":
-    "The activity log keeps its lines, and some quote short pieces, such as a task one member gave another, web addresses, file names and commands. The record of computer commands, if switched on, stays too.",
+    "The activity log keeps its lines, and some quote text from conversations, such as a task one member gave another, a question a member put to you, web addresses, file names and commands. The record of computer commands, if switched on, stays too.",
   "roster.deleteForever.older":
     "Work one member did for another before this version may stay, if FreeDuet can no longer tell which conversation it belongs to.",
   "roster.deleteForever.confirm": "Delete for good",
@@ -4467,6 +4467,8 @@ export const EN = {
     "Pieces of members' side work that could not be told apart from another conversation's, and were kept: {count}.",
   "roster.deleteForever.filesLeft":
     "Some of the members' work records are not removed yet. FreeDuet tries again; Settings says so until they are gone.",
+  "roster.deleteForever.filesNoService":
+    "Some of the members' work records are not removed: the service that keeps them is not set up here, so FreeDuet cannot remove them now.",
   "roster.deleteForever.failed": "Couldn't delete for good. Try again.",
   "roster.deleteForever.section": "Deleted conversations",
   "roster.deleteForever.stored":

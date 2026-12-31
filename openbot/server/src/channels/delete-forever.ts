@@ -9,8 +9,10 @@
  * `freeduet_forgotten_threads` until agent-freeduet says the files are gone, so a half-way failure is tried
  * again, and the answer says they are still there until then.
  *
- * NOTHING RUNS MEANWHILE. Each thread's run lock is taken inside the transaction: a run that holds one makes
- * the conversation busy, and a run that asks while we work waits, then finds no thread.
+ * WHAT HOLDS WHILE IT WORKS. Each thread's run lock is taken inside the transaction: a run that holds one makes
+ * the conversation busy, and a run that asks meanwhile waits, then finds no thread. The queued work that names
+ * the conversation is row-locked before the check, so a worker's claim passes it by. Work that arrives later
+ * and is claimed before its removal refuses the conversation, and its savepoint is rolled back.
  */
 import { sql } from "drizzle-orm";
 import { redactAuditPayload } from "../audit";
@@ -35,7 +37,7 @@ export type ForeverResult = {
   /** The conversations that are gone from the database. */
   deleted: string[];
   refused: { channelId: string; reason: ForeverRefusal }[];
-  /** False while agent-freeduet has not confirmed that its files of a deleted conversation are gone. */
+  /** False while agent-freeduet has not confirmed that its files of these conversations are gone. */
   filesRemoved: boolean;
   /**
    * Pieces of a member's side work from before D479 that match a task of a deleted conversation and also one of
@@ -47,12 +49,19 @@ export type ForeverResult = {
 export type ForeverStatus = {
   /** Conversations already deleted from the list, whose words are still stored. */
   hidden: number;
-  /** Threads deleted for good whose files are not confirmed gone yet. */
+  /** Threads deleted for good whose files are not confirmed gone yet, for the whole installation. */
   filesPending: number;
+  /** False where no service is set up that could remove those files. */
+  filesRemovable: boolean;
 };
 
-/** Removes agent-freeduet's files of these threads. Resolves true only when they are all gone. */
-export type ForgetFiles = (threadIds: string[]) => Promise<boolean>;
+/**
+ * Removes agent-freeduet's files of these threads. True when they are all gone; `left` names the ones still
+ * there when the others are gone; false when nothing is confirmed.
+ */
+export type ForgetFiles = (
+  threadIds: string[],
+) => Promise<boolean | { left: string[] }>;
 
 export type DeleteForever = {
   status(userId: string): Promise<ForeverStatus>;
@@ -200,6 +209,50 @@ function namesOne(list: Iterable<string>) {
   )`;
 }
 
+/**
+ * The queued work, finished or not, that goes with the conversation, as a condition on `work_items w`: what
+ * names it, its threads or a suggestion made from it, and its phone deliveries.
+ */
+async function itsWork(tx: Executor, channelId: string, threads: Set<string>) {
+  // Suggestions made from this conversation, its check-in, or the task it is.
+  const found = await rows<{ id: string }>(
+    tx,
+    sql`
+      select id from proactive_suggestions
+      where from_channel_id = ${channelId}
+        or setting_id in (select id from proactive_settings where channel_id = ${channelId})
+        or id in (select suggestion_id from openduet_tasks
+          where channel_id = ${channelId} and suggestion_id is not null)
+    `,
+  );
+  const suggestionIds = found.map((row) => row.id);
+  return {
+    suggestionIds,
+    condition: sql`(${namesOne([channelId, ...threads, ...suggestionIds])}
+      or (w.kind like 'delivery.%' and w.key in (
+        select id from delivery_inbox where channel_id = ${channelId}
+        union select id from delivery_outbox where channel_id = ${channelId})))`,
+  };
+}
+
+type Work = Awaited<ReturnType<typeof itsWork>>;
+
+/**
+ * Row-locks the unfinished work until the transaction ends. A claim skips a locked row, so nothing here starts
+ * after the check; a claim that is committing is waited for, and the check then sees it as running.
+ */
+async function holdWork(tx: Executor, work: Work) {
+  await tx.execute(sql`
+    select 1 from work_items w
+    where w.finished_at is null and ${work.condition}
+    for update
+  `);
+}
+
+/** A claim a worker holds now. A summary job is not one: it has nothing left to write to. */
+const LIVE_CLAIM = sql`w.finished_at is null and w.claimed_by is not null and w.lease_until > now()
+  and w.kind <> 'channel.summary'`;
+
 /** Another person's seat or words in the conversation. */
 async function isShared(
   tx: Executor,
@@ -234,8 +287,8 @@ async function standingRefusal(
   tx: Executor,
   channelId: string,
   threads: Set<string>,
+  work: Work,
 ): Promise<ForeverRefusal | null> {
-  const named = [channelId, ...threads];
   const [row] = await rows<{
     approval: boolean;
     routine: boolean;
@@ -263,9 +316,7 @@ async function standingRefusal(
       exists (select 1 from delivery_bindings where channel_id = ${channelId} and enabled) as connection,
       (
         exists (
-          select 1 from work_items w
-          where w.finished_at is null and w.claimed_by is not null and w.lease_until > now()
-            and w.kind <> 'channel.summary' and ${namesOne(named)}
+          select 1 from work_items w where ${LIVE_CLAIM} and ${work.condition}
         )
         or exists (
           select 1 from channels c, jsonb_each_text(
@@ -299,7 +350,7 @@ async function standingRefusal(
   return null;
 }
 
-/** Takes every thread's run lock. False, with nothing held, when a run holds one of them. */
+/** Takes every thread's run lock. False when a run holds one; the caller's rollback frees the others. */
 async function lockThreads(
   tx: Executor,
   userId: string,
@@ -319,15 +370,23 @@ async function lockThreads(
       returning thread_id
     `,
   );
-  if (taken.length === threads.size) return true;
-  await tx.execute(
-    sql`delete from freeduet_thread_locks where run_id = ${runId}`,
-  );
-  return false;
+  return taken.length === threads.size;
+}
+
+/** A conversation that stays: thrown to roll its savepoint back. */
+class Kept extends Error {
+  constructor(readonly reason: ForeverRefusal) {
+    super(reason);
+  }
 }
 
 /** Removes the conversation's rows. The caller has checked that it may. */
-async function erase(tx: Transaction, channelId: string, threads: Set<string>) {
+async function erase(
+  tx: Transaction,
+  channelId: string,
+  threads: Set<string>,
+  work: Work,
+) {
   const [counts] = await rows<{
     runs: number;
     attachments: number;
@@ -380,29 +439,16 @@ async function erase(tx: Transaction, channelId: string, threads: Set<string>) {
     sql`update model_usage set thread_id = null where thread_id in ${ids(threads)}`,
   );
 
-  // Suggestions made from this conversation, its check-in, or the task it is.
-  const suggestions = await rows<{ id: string }>(
-    tx,
-    sql`
-      select id from proactive_suggestions
-      where from_channel_id = ${channelId}
-        or setting_id in (select id from proactive_settings where channel_id = ${channelId})
-        or id in (select suggestion_id from openduet_tasks
-          where channel_id = ${channelId} and suggestion_id is not null)
-    `,
-  );
-  const suggestionIds = suggestions.map((row) => row.id);
-
   // Queued hand-offs, open questions and every finished item that still quotes the conversation.
-  await tx.execute(sql`
-    delete from work_items w
-    where ${namesOne([channelId, ...threads, ...suggestionIds])}
-      or (w.kind like 'delivery.%' and w.key in (
-        select id from delivery_inbox where channel_id = ${channelId}
-        union select id from delivery_outbox where channel_id = ${channelId}))
-  `);
+  const removed = await rows<{ live: boolean }>(
+    tx,
+    sql`delete from work_items w where ${work.condition}
+      returning coalesce(${LIVE_CLAIM}, false) as live`,
+  );
+  // One that arrived after `holdWork` and was claimed before this: its worker is running.
+  if (removed.some((row) => row.live)) throw new Kept("running");
   await tx.execute(
-    sql`delete from proactive_suggestions where id in ${ids(suggestionIds)}`,
+    sql`delete from proactive_suggestions where id in ${ids(work.suggestionIds)}`,
   );
   // A check-in the person switched off stays off; one the deployment made may come back in a new conversation.
   await tx.execute(sql`
@@ -461,9 +507,31 @@ async function erase(tx: Transaction, channelId: string, threads: Set<string>) {
   };
 }
 
+/** Checks one conversation and removes it, or throws `Kept`. */
+async function remove(
+  tx: Transaction,
+  userId: string,
+  channelId: string,
+  packageId: string | null,
+) {
+  if (packageId !== null) throw new Kept("package");
+  const threads = await ownThreads(tx, channelId);
+  const unclear = await scratchThreads(tx, userId, threads);
+  if (await isShared(tx, userId, channelId, threads)) throw new Kept("shared");
+  // Locks first, then the check: what the check does not find running cannot start afterwards.
+  if (!(await lockThreads(tx, userId, threads))) throw new Kept("running");
+  const work = await itsWork(tx, channelId, threads);
+  await holdWork(tx, work);
+  const standing = await standingRefusal(tx, channelId, threads, work);
+  if (standing) throw new Kept(standing);
+  const counts = await erase(tx, channelId, threads, work);
+  return { counts, threadIds: [...threads], unclear };
+}
+
 export function createDeleteForever(
   database: Database,
-  forgetFiles: ForgetFiles,
+  /** Undefined where no service is set up that keeps files by thread. */
+  forgetFiles: ForgetFiles | undefined,
 ): DeleteForever {
   async function pendingFiles(): Promise<number> {
     const [row] = await rows<{ n: number }>(
@@ -474,21 +542,53 @@ export function createDeleteForever(
   }
 
   async function retryFiles(): Promise<boolean> {
-    for (;;) {
-      const batch = await rows<{ thread_id: string }>(
+    const pending = (
+      await rows<{ thread_id: string }>(
         database,
         sql`
           select thread_id from freeduet_forgotten_threads
-          where files_removed_at is null order by forgotten_at limit ${FILE_BATCH}
+          where files_removed_at is null order by forgotten_at, thread_id
         `,
-      );
-      if (batch.length === 0) return true;
-      const list = batch.map((row) => row.thread_id);
-      if (!(await forgetFiles(list).catch(() => false))) return false;
+      )
+    ).map((row) => row.thread_id);
+    let all = true;
+    for (let from = 0; from < pending.length; from += FILE_BATCH) {
+      const list = pending.slice(from, from + FILE_BATCH);
+      const answer = await forgetFiles?.(list).catch(() => false as const);
+      // Nothing confirmed: the service, or a whole store of its, failed. The next batch would fare the same.
+      if (!answer) return false;
+      // A thread that keeps failing is passed over, so the batches after it are still tried.
+      const left = new Set(answer === true ? [] : answer.left);
+      if (left.size > 0) all = false;
       await database.execute(sql`
         update freeduet_forgotten_threads set files_removed_at = now()
-        where thread_id in ${ids(list)}
+        where thread_id in ${ids(list.filter((id) => !left.has(id)))}
       `);
+    }
+    return all;
+  }
+
+  /** Whether files of these threads are still to be removed. A failure to remove or to look counts as yes. */
+  async function filesGone(threadIds: string[]): Promise<boolean> {
+    try {
+      await retryFiles();
+      const [row] = await rows<{ n: number }>(
+        database,
+        sql`
+          select count(*)::int as n from freeduet_forgotten_threads
+          where files_removed_at is null and thread_id in ${ids(threadIds)}
+        `,
+      );
+      return row?.n === 0;
+    } catch (error) {
+      // The conversations are already deleted: this must not answer as if they were not.
+      console.error(
+        JSON.stringify({
+          type: "delete-forever-files-failed",
+          error: error instanceof Error ? error.name : "unknown",
+        }),
+      );
+      return false;
     }
   }
 
@@ -503,6 +603,7 @@ export function createDeleteForever(
       filesRemoved: true,
       unclear: 0,
     };
+    const threadIds: string[] = [];
     await database.transaction(async (tx) => {
       const totals = { threads: 0, runs: 0, attachments: 0, approvals: 0 };
       for (const channelId of await wanted(tx)) {
@@ -526,29 +627,21 @@ export function createDeleteForever(
           refuse("not_found");
           continue;
         }
-        if (channel.package_id !== null) {
-          refuse("package");
+        let gone: Awaited<ReturnType<typeof remove>>;
+        try {
+          // A savepoint each: one that stays gives its locks back and keeps every row.
+          gone = await tx.transaction((one) =>
+            remove(one, userId, channelId, channel.package_id),
+          );
+        } catch (error) {
+          if (!(error instanceof Kept)) throw error;
+          refuse(error.reason);
           continue;
         }
-        const threads = await ownThreads(tx, channelId);
-        const unclear = await scratchThreads(tx, userId, threads);
-        if (await isShared(tx, userId, channelId, threads)) {
-          refuse("shared");
-          continue;
-        }
-        const standing = await standingRefusal(tx, channelId, threads);
-        if (standing) {
-          refuse(standing);
-          continue;
-        }
-        if (!(await lockThreads(tx, userId, threads))) {
-          refuse("running");
-          continue;
-        }
-        const gone = await erase(tx, channelId, threads);
         for (const key of Object.keys(totals) as (keyof typeof totals)[])
-          totals[key] += gone[key];
-        result.unclear += unclear;
+          totals[key] += gone.counts[key];
+        threadIds.push(...gone.threadIds);
+        result.unclear += gone.unclear;
         result.deleted.push(channelId);
         // A hidden one is already off every list; a shown one has one member, the person.
         if (channel.deleted_at === null)
@@ -577,8 +670,7 @@ export function createDeleteForever(
         }) as Record<string, unknown>,
       });
     });
-    await retryFiles();
-    result.filesRemoved = (await pendingFiles()) === 0;
+    result.filesRemoved = await filesGone(threadIds);
     return result;
   }
 
@@ -594,7 +686,11 @@ export function createDeleteForever(
           where c.deleted_at is not null and c.package_id is null
         `,
       );
-      return { hidden: row?.n ?? 0, filesPending: await pendingFiles() };
+      return {
+        hidden: row?.n ?? 0,
+        filesPending: await pendingFiles(),
+        filesRemovable: forgetFiles !== undefined,
+      };
     },
     one: (userId, channelId) => run(userId, async () => [channelId], false),
     hidden: (userId) =>

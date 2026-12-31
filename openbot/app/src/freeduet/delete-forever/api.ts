@@ -11,7 +11,12 @@ export type DeleteForeverAnswer = {
   unclear: number;
 };
 
-export type DeleteForeverStatus = { hidden: number; filesPending: number };
+export type DeleteForeverStatus = {
+  hidden: number;
+  filesPending: number;
+  /** False where no service is set up that could remove the pending files. */
+  filesRemovable: boolean;
+};
 
 export const deleteForeverKeys = { status: ["delete-forever"] as const };
 

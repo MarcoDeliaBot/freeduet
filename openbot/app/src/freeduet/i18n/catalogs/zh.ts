@@ -4192,11 +4192,11 @@ export const zh: Catalog<typeof EN> = {
   "roster.deleteForever.titleHidden": "要永久删除已删除的 {count} 个对话吗？",
   "roster.deleteForever.undone": "此操作无法撤销。",
   "roster.deleteForever.removes":
-    "将从 FreeDuet 中移除：消息、成员为此对话所做和相互交接的内容、附件、已保存的消息、审批和登录请求、通话文字记录，以及成员在这些轮次中的工作记录。仍在等你回答的问题和尚未开始的交接会被取消。",
+    "将从 FreeDuet 中移除：消息、成员为此对话所做和相互交接的内容、附件、已保存的消息、审批和登录请求、通话文字记录，以及成员在这些轮次中的工作检查点、日志行和失误记录。仍在等你回答的问题和尚未开始的交接会被取消。",
   "roster.deleteForever.keeps":
-    "不会移除：备份和导出文件、你下载的文件、成员电脑上的文件（包括副本、白板和笔记）、你资料库中的页面、文档和幻灯片、从这里发起的任务、记忆、生效中的经验和技能已经保存的内容，以及已经发送给 AI 服务商的内容。",
+    "不会移除：备份和导出文件、你下载的文件、成员电脑上的文件（包括副本、白板和笔记）、成员的笔记本条目及 FreeDuet 为其保存的索引（其中可能引用你的请求）、你资料库中的页面、文档和幻灯片、从这里发起的任务、记忆、生效中的经验和技能已经保存的内容，以及已经发送给 AI 服务商的内容。",
   "roster.deleteForever.log":
-    "活动日志会保留其记录，其中一些引用了简短内容，例如一个成员交给另一个成员的任务、网址、文件名和命令。电脑命令记录（如已开启）也会保留。",
+    "活动日志会保留其记录，其中一些引用了对话中的文字，例如一个成员交给另一个成员的任务、成员向你提出的问题、网址、文件名和命令。电脑命令记录（如已开启）也会保留。",
   "roster.deleteForever.older":
     "在此版本之前，一个成员为另一个成员所做的工作，如果 FreeDuet 已无法判断它属于哪个对话，可能会保留。",
   "roster.deleteForever.confirm": "永久删除",
@@ -4207,6 +4207,8 @@ export const zh: Catalog<typeof EN> = {
     "无法与其他对话区分而保留的成员工作内容：{count} 项。",
   "roster.deleteForever.filesLeft":
     "成员的部分工作记录尚未移除。FreeDuet 会再次尝试；在它们消失前，设置中会一直提示。",
+  "roster.deleteForever.filesNoService":
+    "成员的部分工作记录未被移除：保存它们的服务未在此处设置，因此 FreeDuet 现在无法移除它们。",
   "roster.deleteForever.failed": "未能永久删除，请重试。",
   "roster.deleteForever.section": "已删除的对话",
   "roster.deleteForever.stored": "已删除但文字仍被保存的对话：{count} 个。",

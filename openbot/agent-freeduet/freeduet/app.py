@@ -396,7 +396,9 @@ async def conversations_forget(request: Request):
     threads = (await _json_body(request)).get("threads")
     if not isinstance(threads, list) or len(threads) > 1000 or not all(isinstance(thread, str) for thread in threads):
         return JSONResponse({"error": "threads must be a list of at most 1000 ids"}, status_code=400)
-    return JSONResponse({"removed": await asyncio.to_thread(forget.forget, threads)}, headers={"Cache-Control": "no-store"})
+    removed, left = await asyncio.to_thread(forget.forget_report, threads)
+    answer = {"removed": removed, **({"left": left} if left else {})}
+    return JSONResponse(answer, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/engines/panel")
