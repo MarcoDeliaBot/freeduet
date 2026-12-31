@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import {
   ARCHIVE_REASON,
   DESTRUCTIVE_REASON,
-  type DestructiveMarkable,
   decideAction,
   deletingAskReason,
   safetyRequirement,
@@ -17,8 +16,8 @@ import type {
 // upstream's "refunds move money; writing an order note does not" and "archive as an app tool's action
 // deletes, and so does a tool its app marks destructive" in server/tests/approvals-policy.test.ts.
 const candidate = (
-  over: Partial<DestructiveMarkable> = {},
-): DestructiveMarkable => ({
+  over: Partial<ApprovalCandidate> = {},
+): ApprovalCandidate => ({
   actorId: "owner",
   botId: "bot",
   toolRef: "mcp/acme/do_thing",
@@ -93,7 +92,7 @@ describe("D206 #904: a refund moves money", () => {
 });
 
 describe("D206 #1175: archive and destructive tools ask first", () => {
-  const asked = (toolRef: string, over: Partial<DestructiveMarkable> = {}) =>
+  const asked = (toolRef: string, over: Partial<ApprovalCandidate> = {}) =>
     deletingAskReason(candidate({ toolRef, ...over }));
 
   test("archive as the name's first verb asks", () => {

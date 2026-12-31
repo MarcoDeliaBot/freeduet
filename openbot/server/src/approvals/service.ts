@@ -43,6 +43,7 @@ import {
   type ApprovalRuleInput,
   type ApprovalStore,
   type ApprovalTeamSettings,
+  actionDigestOf,
   approvalAction,
   approvalPreview,
   currentApprovalContext,
@@ -133,6 +134,23 @@ const validationProbe = new AsyncLocalStorage<{ action?: ApprovalAction }>();
  * Anything with a side effect of its own (spending a one-time consent) must wait for the real run.
  */
 export const isApprovalRecheck = () => validationProbe.getStore() !== undefined;
+/**
+ * D432: whether this call is an action the person already allowed, on its way out: the re-check before
+ * it, which stops at the gate and sends nothing, or its execution by `resume`, for exactly the action
+ * that was allowed (same person, same digest). A check that runs before the gate, and was passed before
+ * the card could be opened, is not asked again then. A call that differs in any part is not this.
+ */
+export function carryingOutApproved(
+  call: Parameters<typeof actionDigestOf>[0],
+): boolean {
+  if (validationProbe.getStore() !== undefined) return true;
+  const authority = executionAuthority.getStore();
+  return (
+    authority !== undefined &&
+    authority.owner === call.actorId &&
+    authority.digest === actionDigestOf(call)
+  );
+}
 class ApprovalValidated extends HeadlessToolSuspension {
   constructor() {
     super("The action was checked before execution.", {

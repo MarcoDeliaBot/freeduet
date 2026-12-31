@@ -135,6 +135,13 @@ export type ApprovalCandidate = {
    */
   changesSetting?: true;
   /**
+   * D432: the app marks this tool destructive (MCP `destructiveHint`, `mcpTools.destructive`). A fact
+   * about the tool as the server stored it when the app listed it, never about this call and never from
+   * the model or the arguments. It asks every time, as a deletion does (`deletingAskReason`). Set by
+   * `plugins/plugin-store/calls.ts`. Not part of the digest.
+   */
+  destructive?: true;
+  /**
    * The call changes a mailbox (create a label, label, archive, mark: the four writes of
    * docs/design/mail-organise.md), read off the transport the row resolved to and the tool's name together.
    * `request` is the person's own typed words of this live turn as the server traced them
@@ -453,6 +460,27 @@ function canonical(value: unknown): string {
     .map(([key, entry]) => `${JSON.stringify(key)}:${canonical(entry)}`)
     .join(",")}}`;
 }
+/** What an approval is of: a change in any of these is a different action, and a new question. */
+export function actionDigestOf(
+  candidate: Pick<
+    ApprovalCandidate,
+    "actorId" | "botId" | "toolRef" | "effect" | "scope" | "args" | "target"
+  >,
+): string {
+  return createHash("sha256")
+    .update(
+      canonical({
+        actorId: candidate.actorId,
+        botId: candidate.botId,
+        toolRef: candidate.toolRef,
+        effect: candidate.effect,
+        scope: candidate.scope,
+        args: candidate.args,
+        target: candidate.target,
+      }),
+    )
+    .digest("hex");
+}
 export function approvalAction(candidate: ApprovalCandidate): ApprovalAction {
   const continuation = candidate.continuation ?? currentApprovalContext();
   if (
@@ -471,19 +499,7 @@ export function approvalAction(candidate: ApprovalCandidate): ApprovalAction {
     ].every((value) => typeof value === "string" && value.trim())
   )
     throw new ApprovalRefusedError("The action identity is incomplete.");
-  const actionDigest = createHash("sha256")
-    .update(
-      canonical({
-        actorId: candidate.actorId,
-        botId: candidate.botId,
-        toolRef: candidate.toolRef,
-        effect: candidate.effect,
-        scope: candidate.scope,
-        args: candidate.args,
-        target: candidate.target,
-      }),
-    )
-    .digest("hex");
+  const actionDigest = actionDigestOf(candidate);
   // The closure that reads what a call touches is the call site's, and is run by the gate; the action
   // that is stored and signed has no function in it.
   const { describe: _describe, ...stored } = candidate;
