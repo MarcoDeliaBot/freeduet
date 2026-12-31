@@ -64,6 +64,8 @@ import {
 } from "./channels/attachments";
 import type { ChannelEventHub } from "./channels/events";
 import { createGroupRoutes, type GroupConversations } from "./channels/group";
+import type { DeleteForever } from "./channels/delete-forever";
+import { createDeleteForeverRoutes } from "./channels/delete-forever-routes";
 import { type ChannelStore, createChannelRoutes } from "./channels/routes";
 import type { ThreadIdentity } from "./channels/thread-identity";
 import { createThreadRoutes } from "./channels/thread-routes";
@@ -517,6 +519,8 @@ export function createApp(
     handoffAnswers?: Pick<HandoffAnswerStore, "list">;
     /** D262: the person's starred messages, "Salvati". Absent: no route. */
     savedMessages?: Pick<SavedMessageStore, "save" | "list" | "remove">;
+    /** D479: delete a conversation for good. Absent with CopilotKit Intelligence on, where threads are not here. */
+    deleteForever?: DeleteForever;
     /**
      * D446: the server's copy of the notebook notes, for the list and the deletes. Required (`null`: the files only),
      * so the composition cannot lose it without the type checker.
@@ -2012,6 +2016,14 @@ export function createApp(
     app.route(
       "/api/freeduet/handoff-answers",
       createHandoffAnswerRoutes(requireUser, coworker.handoffAnswers),
+    );
+  // D479: delete a conversation for good; the signed-in person's own, never a remote session.
+  if (coworker?.deleteForever)
+    app.route(
+      "/api/freeduet/delete-forever",
+      createDeleteForeverRoutes(requireUser, coworker.deleteForever, {
+        singleUserWithoutSecret: config.singleUser && !person.install,
+      }),
     );
   // D262: the signed-in person's own starred messages; never read by a member.
   if (coworker?.savedMessages)

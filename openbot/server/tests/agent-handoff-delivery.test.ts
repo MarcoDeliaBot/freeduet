@@ -53,6 +53,7 @@ function delivery(
     history?: readonly unknown[];
     deadlineMs?: number;
     onHistory?: () => void;
+    hopThread?: Parameters<typeof createHandoffDelivery>[0]["hopThread"];
   } = {},
 ) {
   const requests: Array<{
@@ -70,6 +71,7 @@ function delivery(
     builtFor,
     delivery: createHandoffDelivery({
       admission: serverTurnAdmission,
+      ...(options.hopThread ? { hopThread: options.hopThread } : {}),
       ...(options.deadlineMs === undefined
         ? {}
         : { deadlineMs: options.deadlineMs }),
@@ -1264,5 +1266,31 @@ describe("a hop stops for silence, not for time (D170)", () => {
     const capped = lively(30, { capMs: 300 });
     await run(capped.d).catch(() => undefined);
     expect(capped.stopped).toContain("stop");
+  });
+});
+
+describe("D479: the link from a scratch thread to the conversation that asked", () => {
+  test("is written for a forward hop before anything runs, and not for a relay", async () => {
+    for (const [work, expected] of [
+      [WORK, [["scratch-thread", "thread-1", 0]]],
+      [RELAY, []],
+    ] as const) {
+      const links: unknown[] = [];
+      const made = delivery(FINISHED, stubAgent(), true, {
+        hopThread: async (input) => {
+          links.push([
+            input.threadId,
+            input.askedThreadId,
+            made.requests.length,
+          ]);
+        },
+      });
+      await made.delivery.deliver({
+        work,
+        message: "find it",
+        assertion: "signed",
+      });
+      expect(links).toEqual(expected as never);
+    }
   });
 });

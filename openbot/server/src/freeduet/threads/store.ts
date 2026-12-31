@@ -118,9 +118,13 @@ export class PgLocalThreadStore implements LocalThreadStore {
     userId: string;
     agentId: string;
   }): Promise<StoredThread> {
+    // D479: a thread deleted for good is never made again, so a tab left open cannot write it back.
     await this.database.execute(sql`
       insert into freeduet_threads (thread_id, user_id, agent_id)
-      values (${params.threadId}, ${params.userId}, ${params.agentId})
+      select ${params.threadId}, ${params.userId}, ${params.agentId}
+      where not exists (
+        select 1 from freeduet_forgotten_threads where thread_id = ${params.threadId}
+      )
       on conflict (thread_id) do nothing
     `);
     const thread = await this.getThread(params.threadId);

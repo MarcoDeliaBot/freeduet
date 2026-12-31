@@ -1,0 +1,609 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
+import { Hono, type MiddlewareHandler } from "hono";
+import { createAgentProfileStore } from "../src/agents/profile-store";
+import type { AgentActor } from "../src/agents/profile-types";
+import type { AppVariables } from "../src/auth/guards";
+import { remoteMayReach } from "../src/auth/remote-limits";
+import { createDeleteForever } from "../src/channels/delete-forever";
+import { createDeleteForeverRoutes } from "../src/channels/delete-forever-routes";
+import { createChannelStore } from "../src/channels/routes";
+import { createThreadIdentity } from "../src/channels/thread-identity";
+import { createHopThreadLink } from "../src/freeduet/hop-threads";
+import { createLocalThreadStore } from "../src/freeduet/threads/store";
+import {
+  createScratchDatabase,
+  type ScratchDatabase,
+} from "./support/scratch-database";
+
+/**
+ * D479: delete a conversation for good, against PostgreSQL, on a database of this file's own.
+ *
+ * The sweep: one marker string is put everywhere a conversation's words are kept, then every text and JSON
+ * column of every table is read. The marker may stay only where docs/M1_PLAN.md section 410 says it stays,
+ * and each such place is named here.
+ */
+let scratch: ScratchDatabase;
+let database: ScratchDatabase["database"];
+let channelStore: ReturnType<typeof createChannelStore>;
+let member = "";
+let other = "";
+const owner: AgentActor = { id: "forever-owner", role: "user" };
+const guest: AgentActor = { id: "forever-guest", role: "user" };
+/** The thread lists the server asked agent-freeduet to forget, and whether it says it did. */
+const forgotten: string[][] = [];
+let filesWork = true;
+
+beforeAll(async () => {
+  scratch = await createScratchDatabase();
+  database = scratch.database;
+  await database.execute(sql`
+    insert into users (id, email) values
+      (${owner.id}, 'owner@example.test'), (${guest.id}, 'guest@example.test')
+  `);
+  const profiles = createAgentProfileStore(
+    database,
+    new URL("https://managed.example.test/ag-ui"),
+  );
+  const make = async (name: string) =>
+    (
+      await profiles.create(owner, {
+        name,
+        title: "Member",
+        roleDescription: "Works for one person.",
+        visibility: "public",
+      })
+    ).id;
+  member = await make("Jules");
+  other = await make("Leo");
+  channelStore = createChannelStore(
+    database,
+    profiles,
+    createThreadIdentity("test-deployment"),
+  );
+});
+
+afterAll(async () => {
+  await scratch?.drop();
+});
+
+const service = () =>
+  createDeleteForever(database, async (threads) => {
+    forgotten.push(threads);
+    return filesWork;
+  });
+
+function appFor(who: AgentActor, options = {}) {
+  const requireUser: MiddlewareHandler<{ Variables: AppVariables }> = async (
+    context,
+    next,
+  ) => {
+    context.set("actor", who as AppVariables["actor"]);
+    await next();
+  };
+  const app = new Hono();
+  app.route(
+    "/forever",
+    createDeleteForeverRoutes(requireUser, service(), options),
+  );
+  return app;
+}
+const post = (who: AgentActor, path: string, body: unknown = { confirm: true }) =>
+  appFor(who).request(`/forever${path}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers: { "content-type": "application/json" },
+  });
+
+const json = (value: unknown) => sql`${JSON.stringify(value)}::text::jsonb`;
+
+async function thread(threadId: string, agentId: string, text: string) {
+  await database.execute(sql`
+    insert into freeduet_threads (thread_id, user_id, agent_id, name)
+    values (${threadId}, ${owner.id}, ${agentId}, ${text})
+    on conflict (thread_id) do nothing
+  `);
+}
+async function run(
+  threadId: string,
+  runId: string,
+  text: string,
+  events: unknown[] = [],
+) {
+  await database.execute(sql`
+    insert into freeduet_thread_runs (thread_id, run_id, status, events, input)
+    values (${threadId}, ${runId}, 'finished',
+      ${json([{ type: "TEXT_MESSAGE_CONTENT", delta: text }, ...events])},
+      ${json({ messages: [{ id: "handoff-x", role: "user", content: text }] })})
+  `);
+}
+
+type Seeded = {
+  channelId: string;
+  threadId: string;
+  /** Every thread that must be gone: the chat's and the members' scratch threads. */
+  threads: string[];
+};
+
+/** One conversation with the marker in every place its words are kept. */
+async function seed(marker: string): Promise<Seeded> {
+  const channel = await channelStore.create(owner, [member]);
+  const threadId = channel.threadId;
+  const id = () => randomUUID();
+  const linked = id();
+  const carded = id();
+  const legacy = id();
+  const nested = id();
+  const runId = id();
+  const text = `say ${marker}`;
+
+  await database.execute(sql`
+    update channels set name = ${text}, summary = ${text}, last_message = ${text} where id = ${channel.id}
+  `);
+  await thread(threadId, member, text);
+  const toolCallId = `toolu_${id()}`;
+  await run(threadId, runId, text, [
+    { type: "TOOL_CALL_START", toolCallId, toolCallName: "write_whiteboard" },
+    { type: "TOOL_CALL_ARGS", toolCallId, delta: `{"plan":"${marker}"}` },
+  ]);
+  await database.execute(sql`
+    insert into computer_page_frame (computer_id, tool_call_id, url, title, frame)
+    values (${member}, ${toolCallId}, ${`https://example.test/${marker}`}, ${text}, 'AAAA')
+  `);
+  await database.execute(sql`
+    insert into attachments (channel_id, uploaded_by, name, mime_type, size_bytes, bytes, attached_at)
+    values (${channel.id}, ${owner.id}, ${`${marker}.txt`}, 'text/plain', 1, ''::bytea, now())
+  `);
+  await database.execute(sql`
+    insert into saved_messages (id, owner_user_id, channel_id, member_id, message_id, role, text)
+    values (${id()}, ${owner.id}, ${channel.id}, ${member}, 'm1', 'user', ${text})
+  `);
+  await database.execute(sql`
+    insert into voice_sessions (id, channel_id, user_id, started_at, ended_at, duration_seconds, transcript, summary, summary_status)
+    values (${id()}, ${channel.id}, ${owner.id}, now(), now(), 1, ${json([{ text }])}, ${text}, 'ready')
+  `);
+
+  const approval = async (where: string, askedIn: string | null) => {
+    await database.execute(sql`
+      insert into approval_requests
+        (id, owner_user_id, run_id, tool_call_id, action_digest, action, status, decision, result, decided_at)
+      values (${id()}, ${owner.id}, ${id()}, ${id()}, 'd',
+        ${json({ threadId: where, askedIn, botId: member, args: { body: marker } })},
+        'completed', 'allow_once', ${json({ content: text })}, now() - interval '2 days')
+    `);
+  };
+  await approval(threadId, null);
+
+  // A hop linked since D479, one known only by its card, one below the linked one, and one from before.
+  await createHopThreadLink(database)({ threadId: linked, askedThreadId: threadId });
+  await thread(linked, other, text);
+  await run(linked, id(), text);
+  await createHopThreadLink(database)({ threadId: nested, askedThreadId: linked });
+  await thread(nested, member, text);
+  await run(nested, id(), text);
+  await thread(carded, other, text);
+  await run(carded, id(), text);
+  await approval(carded, threadId);
+  const task = `find ${marker}`;
+  await thread(legacy, other, text);
+  await run(legacy, id(), `Jules asked Leo for this on your behalf: ${task}`);
+  await database.execute(sql`
+    insert into audit_events (actor_user_id, event_type, target_type, target_id, payload)
+    values (${owner.id}, 'agent.handoff_offered', 'agent', ${other},
+      ${json({ from: member, to: other, run: runId, task })})
+  `);
+
+  await database.execute(sql`
+    insert into handoff_answers (id, owner_user_id, thread_id, hop_key, asker_bot_id, member_bot_id, answer)
+    values (${id()}, ${owner.id}, ${threadId}, 'h', ${member}, ${other}, ${text})
+  `);
+  await database.execute(sql`
+    insert into handoff_file_offers
+      (id, owner_user_id, thread_id, hop_run_id, asker_bot_id, member_bot_id, path, name, bytes)
+    values (${id()}, ${owner.id}, ${threadId}, 'r', ${member}, ${other}, ${marker}, ${marker}, 1)
+  `);
+  await database.execute(sql`
+    insert into sign_in_requests (id, owner_user_id, bot_id, origin, reason, status, expires_at, thread_id, continuation)
+    values (${id()}, ${owner.id}, ${member}, 'https://example.test', ${text}, 'cancelled', now(), ${threadId},
+      ${json({ text })})
+  `);
+  await database.execute(sql`
+    insert into work_items (kind, key, payload, finished_at) values
+      ('bot.message', ${`hop:${id()}`}, ${json({ threadId, actorId: owner.id, toBotId: other, task })}, now()),
+      ('person.question', ${`passed:${id()}`}, ${json({ threadId, actorId: owner.id, question: text })}, null),
+      ('openduet.first-day', ${channel.id}, ${json({ channelId: channel.id, text })}, now())
+  `);
+  // A group's transcript, the phone queues, a finished standing job, a switched-off check-in and its
+  // suggestion, and a routine since moved elsewhere.
+  await database.execute(sql`
+    insert into group_messages (id, channel_id, owner_user_id, agent_id, thread_id, text, details)
+    values (${id()}, ${channel.id}, ${owner.id}, ${member}, ${threadId}, ${text}, ${json({ text })})
+  `);
+  await database.execute(sql`
+    insert into delivery_bindings
+      (id, owner_user_id, channel_id, agent_id, thread_id, transport, identity, realm, address, enabled)
+    values (${id()}, ${owner.id}, ${channel.id}, ${member}, ${threadId}, 'sms', ${id()}, 'r', ${marker}, false)
+  `);
+  await database.execute(sql`
+    insert into delivery_inbox (id, owner_user_id, channel_id, agent_id, thread_id, source, realm, external_id, text)
+    values (${id()}, ${owner.id}, ${channel.id}, ${member}, ${threadId}, 'sms', 'r', ${id()}, ${text})
+  `);
+  await database.execute(sql`
+    insert into delivery_outbox
+      (id, owner_user_id, channel_id, agent_id, thread_id, dedupe_key, transport, text, kind)
+    values (${id()}, ${owner.id}, ${channel.id}, ${member}, ${threadId}, ${id()}, 'sms', ${text}, 'reply')
+  `);
+  const job = id();
+  const event = id();
+  await database.execute(sql`
+    insert into responsibilities
+      (id, owner_user_id, agent_id, channel_id, thread_id, title, instruction, success_criteria, status, progress, last_result)
+    values (${job}, ${owner.id}, ${member}, ${channel.id}, ${threadId}, ${text}, ${text}, ${text}, 'completed', ${text}, ${text})
+  `);
+  await database.execute(sql`
+    insert into responsibility_events (id, owner_user_id, source, external_id, type, payload)
+    values (${event}, ${owner.id}, 'manual', ${id()}, 'run', ${json({ text })})
+  `);
+  await database.execute(sql`
+    insert into responsibility_runs (id, responsibility_id, event_id, status, reply_text)
+    values (${id()}, ${job}, ${event}, 'succeeded', ${text})
+  `);
+  const setting = id();
+  const suggestion = id();
+  await database.execute(sql`delete from proactive_settings where owner_user_id = ${owner.id}`);
+  await database.execute(sql`
+    insert into proactive_settings (id, owner_user_id, agent_id, channel_id, thread_id, focus, enabled)
+    values (${setting}, ${owner.id}, ${member}, ${channel.id}, ${threadId}, ${text}, false)
+  `);
+  await database.execute(sql`
+    insert into proactive_suggestions (id, owner_user_id, agent_id, setting_id, run_id, title, detail, from_channel_id)
+    values (${suggestion}, ${owner.id}, ${member}, ${setting}, 'r', ${text}, ${text}, ${channel.id})
+  `);
+  await database.execute(sql`
+    insert into work_items (kind, key, payload, finished_at)
+    values ('proactive.task', ${suggestion}, ${json({ title: text })}, now())
+  `);
+  const elsewhere = await channelStore.create(owner, [other]);
+  const routine = id();
+  await database.execute(sql`
+    insert into routines (id, owner_user_id, agent_id, channel_id, instruction, cron, next_run_at)
+    values (${routine}, ${owner.id}, ${member}, ${elsewhere.id}, 'post', '0 9 * * *', now())
+  `);
+  await database.execute(sql`
+    insert into routine_runs (id, routine_id, status, channel_id, error, waiting, finished_at)
+    values (${id()}, ${routine}, 'failed', ${channel.id}, ${text}, ${json({ text })}, now())
+  `);
+  await database.execute(sql`
+    insert into model_usage (agent_id, thread_id, model, source, allowed)
+    values (${member}, ${threadId}, 'm', 'observed', true)
+  `);
+  return {
+    channelId: channel.id,
+    threadId,
+    threads: [threadId, linked, nested, carded, legacy],
+  };
+}
+
+/** `table.column` of every place the marker is in the database. */
+async function whereIs(marker: string): Promise<string[]> {
+  const columns = [
+    ...(await database.execute(sql`
+      select table_name, column_name from information_schema.columns
+      where table_schema = 'public'
+        and data_type in ('text', 'jsonb', 'json', 'ARRAY', 'USER-DEFINED', 'character varying')
+    `)),
+  ] as { table_name: string; column_name: string }[];
+  expect(columns.length).toBeGreaterThan(300);
+  const found: string[] = [];
+  for (const { table_name, column_name } of columns) {
+    const [hit] = [
+      ...(await database.execute(sql`
+        select 1 from ${sql.identifier(table_name)}
+        where position(${marker}::text in ${sql.identifier(column_name)}::text) > 0 limit 1
+      `)),
+    ];
+    if (hit) found.push(`${table_name}.${column_name}`);
+  }
+  return found.sort();
+}
+
+/** What stays by design, put in beside the conversation and asserted by name. */
+async function seedKept(marker: string, channelId: string) {
+  await database.execute(sql`
+    insert into note_index (owner_user_id, member_bot_id, note_id, asked, worked, corrected, noted_at)
+    values (${owner.id}, ${member}, ${randomUUID()}, ${marker}, '', '', now())
+  `);
+  await database.execute(sql`
+    insert into personal_memories (id, owner_user_id, content, provenance)
+    values (${randomUUID()}, ${owner.id}, ${marker}, 'you')
+  `);
+  await database.execute(sql`
+    insert into openduet_pages (id, owner_user_id, bot_id, channel_id, kind, title, content)
+    values (${randomUUID()}, ${owner.id}, ${member}, ${channelId}, 'doc', 'A page', ${json({ body: marker })})
+  `);
+}
+const KEPT = [
+  // The activity log is append-only: it quotes the task one member gave another.
+  "audit_events.payload",
+  // What a member's notes already hold.
+  "note_index.asked",
+  // Pages, documents and slides in the person's library.
+  "openduet_pages.content",
+  // What memory already holds.
+  "personal_memories.content",
+];
+
+async function threadsLeft(threads: string[]) {
+  const [row] = [
+    ...(await database.execute(sql`
+      select count(*)::int as n from freeduet_threads
+      where thread_id in (select jsonb_array_elements_text(${json(threads)}))
+    `)),
+  ] as { n: number }[];
+  return row?.n;
+}
+
+async function sweep(marker: string, seeded: Seeded) {
+  expect(await whereIs(marker)).toEqual(KEPT);
+  expect(await threadsLeft(seeded.threads)).toBe(0);
+  expect(forgotten.flat().sort()).toEqual(
+    expect.arrayContaining([...seeded.threads].sort()),
+  );
+  const [line] = [
+    ...(await database.execute(sql`
+      select payload::text as payload from audit_events
+      where event_type = 'channel.deleted_forever'
+        and position(${seeded.channelId}::text in payload::text) > 0
+    `)),
+  ] as { payload: string }[];
+  expect(line?.payload).toBeDefined();
+  expect(line?.payload).not.toContain(marker);
+  // A tab left open cannot write it back.
+  const store = createLocalThreadStore(database);
+  await expect(
+    store.getOrCreateThread({
+      threadId: seeded.threadId,
+      userId: owner.id,
+      agentId: member,
+    }),
+  ).rejects.toThrow("Thread not found");
+}
+
+async function clearKept() {
+  await database.execute(sql`delete from note_index`);
+  await database.execute(sql`delete from personal_memories`);
+  await database.execute(sql`delete from openduet_pages`);
+  // The trail is append-only; its rows carry their own marker, so later sweeps do not meet them.
+}
+
+describe("delete for good leaves the words nowhere but where section 410 says", () => {
+  test("a conversation on the list", async () => {
+    const marker = `zq${randomUUID().replaceAll("-", "")}`;
+    const seeded = await seed(marker);
+    await seedKept(marker, seeded.channelId);
+    expect((await whereIs(marker)).length).toBeGreaterThan(20);
+
+    const response = await post(owner, `/${seeded.channelId}`);
+    expect(await response.json()).toEqual({
+      deleted: [seeded.channelId],
+      refused: [],
+      filesRemoved: true,
+      unclear: 0,
+    });
+    expect(response.status).toBe(200);
+    await sweep(marker, seeded);
+    await clearKept();
+  });
+
+  test("conversations hidden before, all at once, with their count; hiding alone kept every word", async () => {
+    const marker = `zq${randomUUID().replaceAll("-", "")}`;
+    const seeded = await seed(marker);
+    await seedKept(marker, seeded.channelId);
+    await channelStore.softDelete(owner, seeded.channelId);
+    expect((await whereIs(marker)).length).toBeGreaterThan(20);
+    expect(await service().status(owner.id)).toEqual({
+      hidden: 1,
+      filesPending: 0,
+    });
+
+    const response = await post(owner, "/hidden");
+    expect((await response.json()).deleted).toEqual([seeded.channelId]);
+    await sweep(marker, seeded);
+    expect((await service().status(owner.id)).hidden).toBe(0);
+    await clearKept();
+  });
+
+  test("files that could not be removed are said, kept on record and tried again", async () => {
+    const channel = await channelStore.create(owner, [member]);
+    await thread(channel.threadId, member, "x");
+    filesWork = false;
+    const response = await post(owner, `/${channel.id}`);
+    expect((await response.json()).filesRemoved).toBe(false);
+    expect((await service().status(owner.id)).filesPending).toBe(1);
+    filesWork = true;
+    forgotten.length = 0;
+    expect((await service().status(owner.id)).filesPending).toBe(0);
+    expect(forgotten.flat()).toEqual([channel.threadId]);
+  });
+
+  test("a side thread that matches a task of two conversations is kept and counted", async () => {
+    const [one, two] = [
+      await channelStore.create(owner, [member]),
+      await channelStore.create(owner, [member]),
+    ];
+    const task = `the same job ${randomUUID()}`;
+    const side = randomUUID();
+    for (const channel of [one, two]) {
+      const runId = randomUUID();
+      await thread(channel.threadId, member, "x");
+      await run(channel.threadId, runId, "x");
+      await database.execute(sql`
+        insert into audit_events (actor_user_id, event_type, target_type, payload)
+        values (${owner.id}, 'agent.handoff_offered', 'agent', ${json({ to: other, run: runId, task })})
+      `);
+    }
+    await thread(side, other, "x");
+    await run(side, randomUUID(), `Jules asked Leo for this on your behalf: ${task}`);
+    const response = await post(owner, `/${one.id}`);
+    expect(await response.json()).toMatchObject({ deleted: [one.id], unclear: 1 });
+    expect(await threadsLeft([side])).toBe(1);
+  });
+});
+
+describe("what refuses", () => {
+  async function fresh() {
+    const channel = await channelStore.create(owner, [member]);
+    await thread(channel.threadId, member, "kept");
+    return channel;
+  }
+  async function refusedFor(
+    channel: { id: string; threadId: string },
+    reason: string,
+  ) {
+    const response = await post(owner, `/${channel.id}`);
+    expect((await response.json()).refused).toEqual([
+      { channelId: channel.id, reason },
+    ]);
+    expect(response.status).toBe(409);
+    expect(await threadsLeft([channel.threadId])).toBe(1);
+  }
+
+  test("without confirm: true, nothing", async () => {
+    const channel = await fresh();
+    for (const body of [{}, { confirm: "yes" }, null]) {
+      expect((await post(owner, `/${channel.id}`, body)).status).toBe(400);
+      expect((await post(owner, "/hidden", body)).status).toBe(400);
+    }
+    expect(await threadsLeft([channel.threadId])).toBe(1);
+  });
+
+  test("somebody who is not in it is told there is no such conversation", async () => {
+    const channel = await fresh();
+    expect((await post(guest, `/${channel.id}`)).status).toBe(404);
+    expect(await threadsLeft([channel.threadId])).toBe(1);
+  });
+
+  test("a conversation another person is in, or has words in", async () => {
+    const together = await fresh();
+    await database.execute(sql`
+      insert into channel_memberships (channel_id, user_id) values (${together.id}, ${guest.id})
+    `);
+    await refusedFor(together, "shared");
+    // Removed from the group since, but what they said is still stored.
+    await database.execute(sql`
+      delete from channel_memberships where channel_id = ${together.id} and user_id = ${guest.id}
+    `);
+    await database.execute(sql`
+      insert into group_messages (id, channel_id, owner_user_id, text)
+      values (${randomUUID()}, ${together.id}, ${guest.id}, 'theirs')
+    `);
+    await refusedFor(together, "shared");
+  });
+
+  test("a running turn, in the chat or in a member's side thread", async () => {
+    const lock = async (threadId: string) =>
+      database.execute(sql`
+        insert into freeduet_thread_locks (thread_id, run_id, user_id, agent_id, expires_at)
+        values (${threadId}, ${randomUUID()}, ${owner.id}, ${member}, now() + interval '1 minute')
+      `);
+    const chat = await fresh();
+    await lock(chat.threadId);
+    await refusedFor(chat, "running");
+
+    const asked = await fresh();
+    const side = randomUUID();
+    await createHopThreadLink(database)({ threadId: side, askedThreadId: asked.threadId });
+    await lock(side);
+    await refusedFor(asked, "running");
+    // The refusal holds no lock behind it.
+    const [held] = [
+      ...(await database.execute(
+        sql`select count(*)::int as n from freeduet_thread_locks where thread_id = ${asked.threadId}`,
+      )),
+    ] as { n: number }[];
+    expect(held?.n).toBe(0);
+
+    const claimed = await fresh();
+    await database.execute(sql`
+      insert into work_items (kind, key, payload, claimed_by, lease_until)
+      values ('bot.message', ${randomUUID()}, ${json({ threadId: claimed.threadId })}, 'w', now() + interval '1 minute')
+    `);
+    await refusedFor(claimed, "running");
+  });
+
+  test("an open approval card, also one raised in a member's side thread", async () => {
+    for (const hop of [false, true]) {
+      const channel = await fresh();
+      await database.execute(sql`
+        insert into approval_requests (id, owner_user_id, run_id, tool_call_id, action_digest, action)
+        values (${randomUUID()}, ${owner.id}, ${randomUUID()}, 't', 'd', ${json(
+          hop
+            ? { threadId: randomUUID(), askedIn: channel.threadId }
+            : { threadId: channel.threadId },
+        )})
+      `);
+      await refusedFor(channel, "approval");
+    }
+  });
+
+  test("a routine, a standing job, a check-in the person switched on, a phone link", async () => {
+    const routine = await fresh();
+    await database.execute(sql`
+      insert into routines (id, owner_user_id, agent_id, channel_id, instruction, cron, next_run_at, enabled)
+      values (${randomUUID()}, ${owner.id}, ${member}, ${routine.id}, 'post', '0 9 * * *', now(), false)
+    `);
+    await refusedFor(routine, "routine");
+
+    const job = await fresh();
+    await database.execute(sql`
+      insert into responsibilities (id, owner_user_id, agent_id, channel_id, thread_id, title, instruction, success_criteria, status)
+      values (${randomUUID()}, ${owner.id}, ${member}, ${job.id}, ${job.threadId}, 't', 'i', 's', 'paused')
+    `);
+    await refusedFor(job, "standing_job");
+
+    const checked = await fresh();
+    await database.execute(sql`
+      insert into proactive_settings (id, owner_user_id, agent_id, channel_id, thread_id, enabled, enabled_by_person)
+      values (${randomUUID()}, ${owner.id}, ${member}, ${checked.id}, ${checked.threadId}, true, true)
+    `);
+    await refusedFor(checked, "check_in");
+
+    const phone = await fresh();
+    await database.execute(sql`
+      insert into delivery_bindings (id, owner_user_id, channel_id, agent_id, thread_id, transport, identity, realm, address)
+      values (${randomUUID()}, ${owner.id}, ${phone.id}, ${member}, ${phone.threadId}, 'sms', ${randomUUID()}, 'r', 'a')
+    `);
+    await refusedFor(phone, "connection");
+  });
+
+  test("one that cannot go does not stop the others among the hidden", async () => {
+    const [busy, free] = [await fresh(), await fresh()];
+    await database.execute(sql`
+      insert into channel_memberships (channel_id, user_id) values (${busy.id}, ${guest.id})
+    `);
+    await channelStore.softDelete(owner, busy.id);
+    await channelStore.softDelete(owner, free.id);
+    const body = await (await post(owner, "/hidden")).json();
+    expect(body.deleted).toContain(free.id);
+    expect(body.refused).toContainEqual({ channelId: busy.id, reason: "shared" });
+    expect(await threadsLeft([busy.threadId])).toBe(1);
+  });
+
+  test("a remote session, and an installation that cannot tell the person from a member", async () => {
+    for (const path of ["", "/hidden", "/some-channel"])
+      for (const method of ["GET", "POST"])
+        expect(
+          remoteMayReach(method, `/api/freeduet/delete-forever${path}`),
+        ).toBe(false);
+    const channel = await fresh();
+    const response = await appFor(owner, {
+      singleUserWithoutSecret: true,
+    }).request(`/forever/${channel.id}`, {
+      method: "POST",
+      body: JSON.stringify({ confirm: true }),
+    });
+    expect(response.status).toBe(403);
+    expect(await threadsLeft([channel.threadId])).toBe(1);
+  });
+});

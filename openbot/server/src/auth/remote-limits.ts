@@ -241,6 +241,8 @@ export const LEDGER: readonly LedgerEntry[] = [
     "DELETE /api/channels/:channelId",
     "ALL /api/channels/*",
   ),
+  // D479: deleting for good is done at the computer.
+  ...refused("conversations", "ALL /api/freeduet/delete-forever/*"),
   ...allowed("attachments", "GET /api/attachments/:id"),
   ...refused(
     "attachments",
