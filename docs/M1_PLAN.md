@@ -8883,3 +8883,34 @@ The order of the deletion is unchanged. It removes threads and lock rows by ever
 **Built so far.** Nothing: this section records decisions.
 
 **Not verified.** Nothing was run.
+
+## 425. A new outside agent starts with the memory tools off (D493)
+
+**Decision (the maintainer, 31 December 2026).** "A Bot at another address that the person connects from then on starts with the memory tools off; the person ticks them on the Bot's Setup page. Outside agents already connected are unchanged. Members and built-in Bots are unchanged." It builds on D482 (section 413) and settles the stricter default that section left to the maintainer.
+
+### Built so far
+
+- **The default list** is every name of `OUTSIDE_TOOL_NAMES` but the `memoryRead` and `memoryWrite` groups (`defaultOutsideToolList`, `agents/outside-tool-list.ts`). It is an ordinary D482 list: the same column, the same enforcement at the callback route and in a run's offer, the same boxes.
+- **When it is written** (`agents/profile-store.ts`), in the same transaction as the Bot:
+  - a Bot created with an outside address (`isOutsideEndpoint` of the address sent; the deployment's own Bot that a creation with no address may fall back to is not the address sent);
+  - an edit that moves a Bot from no address, or from one agent-freeduet serves, to an outside one, when it has no list;
+  - a copy of an outside agent that has no list. A copy of one with a list carries that list, as before.
+- **A copy made while an edit is saved** waits for it. `duplicate` takes a shared lock on the source's profile row before it reads, and states READ COMMITTED (the lesson of D491, section 422). Without the lock, an edit that committed between its two reads could give an outside copy with no list. It cannot deadlock with an edit or with the `PUT`: the copy holds that one shared lock on the source and waits for no other row of it.
+- **Audit.** When the server writes the default, the route writes `bot.callback_tools_changed` with the person, the Bot, the list and `default: true`.
+- **Giving memory back** is the existing `PUT /api/agents/:agentId/callback-tools` and the boxes on the Setup page. The page was read, not changed: `bot-profile/setup.tsx` draws `OutsideToolsPanel` for an outside agent the person can manage, and the panel ticks a group only when the list holds all its names.
+- **No migration, no new route.** Who may create, change or copy a Bot is unchanged.
+
+**Tests.** `server/tests/outside-agent-memory-default-d493.integration.test.ts`, through the agent routes, the callback route and the real stores: 14 cases. Seven fail on the code before this change; the other seven hold behaviour that does not change. The case of a copy during an edit holds the profile row from a second connection, as an edit does; it fails without the lock.
+
+**Limits.**
+
+- A tool added to the groups later is off for a Bot with a list, the default one included (section 413).
+- What a run is told, the person's remembered facts included, is not changed. The default takes the memory tools away, not what a conversation already sends.
+- Outside agents already connected get no list, and an edit from one outside address to another leaves the list, or its absence, as it was. Whether a new address should start with memory off is left to the maintainer.
+- Ticking every box stores no list. A copy of such a Bot, and such a Bot moved to an address agent-freeduet serves and then back outside, start with memory off again.
+- An outside agent that comes with a package gets no default list: the package writes its own rows, and its Setup page has no boxes to give memory back (section 413).
+- A built-in Bot given an address by an edit counts as outside at the callback route and gets the list. It keeps running as a built-in Bot, and what its own runs offer is not filtered by the list, as before for such a Bot.
+- With `FREEDUET_ROUTER=off` every address counts as outside (section 413): a member kept at an address and connected anew gets the list.
+- A failed write of the audit row does not undo the list; it is logged, as for a person's own change.
+
+**Not verified.** Not run live, with no real outside agent. The Setup page was not looked at in a browser.

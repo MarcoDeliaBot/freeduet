@@ -588,6 +588,18 @@ export function createAgentRoutes(
     );
   };
 
+  /** D493: the list the server wrote, in the row a person's own change writes (D482), marked as the default. */
+  const recordDefaultTools = async (
+    context: Context<{ Variables: AppVariables }>,
+    agent: AgentProfile,
+  ): Promise<void> => {
+    if (!agent.defaultToolsWritten) return;
+    await record(context, "bot.callback_tools_changed", agent.id, {
+      tools: agent.callbackTools,
+      default: true,
+    });
+  };
+
   routes.post("/", requireUser, async (context) => {
     // Malformed JSON is a recoverable client-input error and is validated by the same parser.
     const parsed = parseAgentInput(
@@ -636,6 +648,7 @@ export function createAgentRoutes(
         ...(parsed.value.endpoint ? { endpoint: parsed.value.endpoint } : {}),
         hasKey: Boolean(parsed.value.auth),
       });
+      await recordDefaultTools(context, agent);
       return context.json({ agent: dto(context.var.actor, agent) }, 201);
     } catch (error) {
       return mapStoreError(context, error);
@@ -708,6 +721,7 @@ export function createAgentRoutes(
         ...(parsed.value.endpoint ? { endpoint: parsed.value.endpoint } : {}),
         ...(parsed.value.auth ? { keyReplaced: true } : {}),
       });
+      await recordDefaultTools(context, agent);
       /*
        * Publishing is the owner's call, and a wider audience can outrun what an administrator
        * approved for a shared account this Bot holds. Reported only on the edit that opens a Bot to
@@ -745,6 +759,7 @@ export function createAgentRoutes(
       await record(context, "bot.duplicated", agent.id, {
         copiedFrom: context.req.param("agentId"),
       });
+      await recordDefaultTools(context, agent);
       return context.json({ agent: dto(context.var.actor, agent) }, 201);
     } catch (error) {
       return mapStoreError(context, error);

@@ -39,6 +39,11 @@ export type AgentProfile = {
   hasCallbackToken: boolean;
   /** FreeDuet (D482): the built-in tools an outside agent is held to. Null or absent is no list. */
   callbackTools?: string[] | null;
+  /**
+   * FreeDuet (D493): set only on what `create`, `update` and `duplicate` answer, when that call wrote the default
+   * list, so the route can record it. Never stored and never sent to a client.
+   */
+  defaultToolsWritten?: true;
 };
 
 export type CreateAgentInput = Pick<

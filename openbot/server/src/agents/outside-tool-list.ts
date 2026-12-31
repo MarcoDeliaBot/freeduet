@@ -4,6 +4,10 @@
  * It only narrows. It is intersected with what the Bot may call today, so a name on it grants nothing. No list
  * (null) changes nothing. It is never applied to a Bot that agent-freeduet serves.
  */
+import {
+  OUTSIDE_TOOL_GROUPS,
+  OUTSIDE_TOOL_NAMES,
+} from "@openbot/shared/outside-tools";
 import { servedByFreeDuet } from "../freeduet/outside-text-served";
 
 /**
@@ -23,6 +27,18 @@ export function isOutsideEndpoint(
   return (
     Boolean(endpoint) && !servedByFreeDuet(endpoint as string, environment)
   );
+}
+
+/**
+ * D493. The list the server writes when a Bot becomes an outside agent: every built-in tool but the memory ones,
+ * which the person ticks on the Bot's Setup page. Sorted, as the person's own saves are.
+ */
+export function defaultOutsideToolList(): string[] {
+  const memory = new Set<string>([
+    ...OUTSIDE_TOOL_GROUPS.memoryRead,
+    ...OUTSIDE_TOOL_GROUPS.memoryWrite,
+  ]);
+  return OUTSIDE_TOOL_NAMES.filter((name) => !memory.has(name)).sort();
 }
 
 /** The names this Bot is held to, or null when it has no list or is not an outside agent. */
