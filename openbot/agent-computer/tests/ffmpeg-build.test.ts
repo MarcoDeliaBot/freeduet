@@ -86,9 +86,27 @@ test("the image is checked after its last package is installed", () => {
     'sh /opt/image-check/ffmpeg-ready.sh "${FFMPEG_VERSION}"',
   );
   expect(check).toBeGreaterThan(finalStage.lastIndexOf("apt-get install"));
-  expect(finalStage.slice(check)).toContain(
-    "find / -xdev -name 'libavcodec*.so*' ! -path '/usr/local/lib/libavcodec.so*'",
+  // Each check is joined with `&&` and tested, so a failing one fails the build.
+  const after = finalStage.slice(check);
+  expect(after).toContain(
+    '&& test "$(command -v ffmpeg)" = /usr/local/bin/ffmpeg',
   );
+  expect(after).toContain(
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a dpkg-query format in the Dockerfile, not a template
+    "&& ! dpkg-query -W -f='${Status}\\n' libavcodec60 libavcodec-extra60 gstreamer1.0-libav 2>/dev/null | grep -q 'ok installed'",
+  );
+  expect(after).toContain(
+    "&& test -z \"$(find / -xdev -name 'libavcodec*.so*' ! -path '/usr/local/lib/libavcodec.so*')\"",
+  );
+});
+
+test("the check script stops at a failing step and reads the test clip back", () => {
+  const script = readFileSync(
+    join(import.meta.dir, "..", "image-check", "ffmpeg-ready.sh"),
+    "utf8",
+  );
+  expect(script).toMatch(/^set -eu$/m);
+  expect(script).toContain('[ "$codecs" = "h264 aac " ] || fail');
 });
 
 const stubs: string[] = [];

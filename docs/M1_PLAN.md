@@ -8290,14 +8290,16 @@ Decided by the maintainer on 31 December 2026, as recommended: FFmpeg 8.1.2 or n
 
 The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechaincompress`, `silencedetect`, `scdet`, `select`, `signalstats`, `palettegen`, `tile`, ProRes and the rest) come with FFmpeg.
 
-**Not enabled, although the distribution's build had it.** Hardware encoders and decoders and their filters (NVENC, QSV, VAAPI, Vulkan, OpenCL; the computer has no GPU); libaom, librav1e, OpenJPEG, JPEG XL, Theora, Xvid, Speex, GSM, TwoLAME, Shine, Codec 2; SVG input through librsvg (`rsvg-convert` is the members' tool for that); the filters `rubberband`, `flite`, `frei0r`, `ladspa`, `lv2`, `bs2b`, `sofalizer`; DASH and tracker-music input; the SRT, RIST, SFTP, AMQP and ZeroMQ protocols; device capture. No skill or script that was read names one of them as required.
+**Not enabled, although the distribution's build had it.** Hardware encoders and decoders and their filters (NVENC, QSV, VAAPI, Vulkan, OpenCL; the computer has no GPU); libaom, librav1e, OpenJPEG, JPEG XL, Theora, Xvid, Speex, GSM, TwoLAME, Shine, Codec 2; SVG input through librsvg (`rsvg-convert` is the members' tool for that); the filters `rubberband`, `flite`, `frei0r`, `ladspa`, `lv2`, `bs2b`, `sofalizer`; DASH and tracker-music input; the SRT, RIST, SFTP, AMQP and ZeroMQ protocols; the capture devices that need a library (ALSA, PulseAudio, JACK and others). No skill or script that was read names one of them as required.
+
+**Devices that are built.** `--disable-autodetect` does not switch off FFmpeg's own device code. The image's build log lists the inputs `fbdev`, `lavfi`, `oss` and `v4l2`, and the outputs `fbdev`, `oss` and `v4l2`. The build check uses `lavfi`; no skill or script that was read asks for one of the others.
 
 **The browsers' copy.** Playwright's dependencies install the distribution's `libavcodec60` for Firefox and `gstreamer1.0-libav` for WebKit, with the same flaw, and a page can hand either a file. Removing the `ffmpeg` package alone would have left them. They are purged (with `libavformat60` and `libavfilter9`), and an apt preference keeps them and `ffmpeg` out. What follows:
 - Firefox loads the system's `libavcodec`, which is now the 8.1.4 one in `/usr/local/lib`.
 - WebKit loses GStreamer's libav plugin. `gstreamer1.0-plugins-bad` stays, with openh264 (H.264) and faad (AAC). A format that only libav decoded no longer plays in WebKit.
 - Chromium, which the member's own browser is, carries its own FFmpeg and is not touched, and Playwright's recording FFmpeg has the MJPEG and VP8 decoders only.
 
-**The build check** (`image-check/ffmpeg-ready.sh`, last step of the image): the release of `ffmpeg` and `ffprobe`, no nonfree, the encoders, decoders, muxers, demuxers and filters listed in the script, a one-second H.264 and AAC MP4 read back, measured with `ebur128` and cut at its scene change, and one frame with `subtitles` and `drawtext`. Then: no `libavcodec*.so*` anywhere but in `/usr/local/lib`.
+**The build check** (`image-check/ffmpeg-ready.sh`, run after the image's last `apt-get install`; step 35 of 41 in the build of 31 December 2026): the release of `ffmpeg` and `ffprobe`, no nonfree, the encoders, decoders, muxers, demuxers and filters listed in the script, a one-second H.264 and AAC MP4 read back, measured with `ebur128` and cut at its scene change, and one frame with `subtitles` and `drawtext`. Then: no `libavcodec*.so*` anywhere but in `/usr/local/lib`.
 
 **Other images, not changed.**
 - `whisper`: the flaw would be reachable in kind, because `--convert` gives a browser's upload to `ffmpeg`. Its base (`oven/bun:1.4.3`) is Debian trixie, where [Debian's tracker](https://security-tracker.debian.org/tracker/CVE-2026-8461) lists `7:7.1.5-0+deb13u1` and later as fixed. An image built before that fix has to be rebuilt. The built image was not inspected.
@@ -8309,9 +8311,13 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 - A computer built from an earlier image keeps FFmpeg 6.1 until the image is rebuilt and the computer is recreated.
 - The pin does not move by itself: a later FFmpeg security fix needs a new commit here, where apt would have brought the distribution's.
 - The linked libraries are the distribution's and are not pinned, as before.
+- The purge leaves four libraries of the distribution's FFmpeg 6.1 that apt reports as no longer required: `libavutil58`, `libswresample4`, `libswscale7` and `libpostproc57`. None of them is `libavcodec`. Whether something in the image still loads one was not checked.
+- The apt preference and the build check cover the image as built. An FFmpeg that comes inside something installed later (a Python wheel such as PyAV, OpenCV or imageio-ffmpeg) is covered by neither.
 
 **Built so far.** The Dockerfile, the check, `agent-computer/tests/ffmpeg-build.test.ts`, the pin in `server/tests/freeduet-package.test.ts`, and one sentence of the `film-in-code` skill (the computer's FFmpeg is no longer older than the 7 its library wants).
 
 **Verified** on Ubuntu 24.04 outside an image, with the Dockerfile's `configure` line: it builds; the check script passes on it and refuses the distribution's 6.1.1; the library's `doctor` reports no required capability missing; `probe`, `cut`, `caption`, `fit`, `loudness`, `silence`, `join`, `audio --duck`, `export`, `check` and `scenes` ran (an earlier build, without Snappy); the measurement scripts of `reel-study` and `reel-split` ran; the five sound and motion tests of `video-check` passed.
 
-**Not verified.** No image was built (the session could not pull a base image): the `component dockerfiles` job does that. So the purge, Firefox and WebKit playing H.264 and AAC, the arm64 build, and a member at work are not seen. Nothing was run live.
+**Verified in the image** by the `component dockerfiles` job on 31 December 2026 (amd64): the image builds; the purge removes `gstreamer1.0-libav`, `libavcodec60`, `libavfilter9` and `libavformat60`; the build check prints `ffmpeg-ready: 8.1.4`.
+
+**Not verified.** Firefox and WebKit playing H.264 and AAC, the arm64 build, and a member at work are not seen. Nothing was run live.
