@@ -6,6 +6,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+- **Backups, and a restore (D490).** `bash openbot/scripts/backup.sh` copies the database, `.env` and the engine settings while FreeDuet runs, `install-backup.sh` turns on a daily run, and `restore.sh` brings a backup back. Linux and WSL 2. Members' files and sign-ins are not in it. Built and tested in CI, not run live.
 - **The reel-study measuring script comes with the member computer (D485).** It is at `/opt/reel-study/reel_measure.py`, so Cam and Mark run it with one short command instead of writing a long script that stops on a card. When no measurement ran, they give no numbers. Needs a rebuilt computer image; built and tested, not run live.
 ### Added
 

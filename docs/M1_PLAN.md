@@ -8725,3 +8725,15 @@ of this change yet.
 - These locks cover hand-off links and deletions. Something else that makes the conversation's thread for the first time while it is being deleted is not held back, and the thread can stay after the answer. Seen at the store on PostgreSQL; not fixed here.
 
 **Not verified.** Not run live. The tests call the link and the thread store directly and do not run a real hand-off during a deletion. The line was heard by a test's tap, not by a real exporter. An independent review is needed (stored data).
+
+## 421. Automatic backups, and a restore that was tried (D490)
+
+**D490. Why.** D92 asked for automatic backups on a visible schedule, kept on the person's computer, and a restore written and tried from an empty machine; D199 asked for a copy on a second disk too. Until now only the update copied the data first, and going back was part of the update.
+
+**Now.** `openbot/scripts/backup.sh` makes a backup while FreeDuet runs: the database, `.env`, the database user's password hash, and the engine settings read by name (`engines.yaml`, the spend ledger, the keys typed on the Engines page). The copy is checked before older ones are deleted; the newest 7 are kept. `--also <folder>` puts a second copy elsewhere (D199). `openbot/scripts/restore.sh` checks a backup and brings it back; over data it needs `--replace` and a typed word, and saves what is there first. `openbot/scripts/install-backup.sh` turns on a daily systemd timer, which nothing else turns on. No subscription sign-in is read. The design, the file list and the restore steps are in [design/backups.md](design/backups.md).
+
+**Limits.** Version 1 is for Linux and WSL 2. The members' files and browser profiles, the other data of agent-freeduet (lessons, notes, checkpoints, the masking, plan cap and learning switches) and voice models are not copied. A backup is not encrypted. A restore brings old permissions, routines and queued work back with the database.
+
+**Built so far.** The three scripts, `openbot/scripts/backup.test.ts` (fake Docker), and the CI job `backup and restore trial`, which restores into a real PostgreSQL after every volume was removed.
+
+**Not verified.** Not run live. Not run on a second disk. The timer was not run by a real systemd. A restore on a second physical machine was not tried. An independent review is needed (stored data and secrets).

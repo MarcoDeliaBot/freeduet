@@ -1311,3 +1311,8 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/server/src/index.ts` | D486: `routineAgentRunner` is the thread runner wrapped by the no-card record's `noting`, where the switch exists | A user-role message a server turn writes opens no no-card turn | D486 | No |
 | `openbot/server/src/agents/handoff-runner.ts` | D487: a hop whose asking conversation was deleted for good is finished at its first try, with no notice and no retry | There is no conversation left to tell, and a notice would store words about it again | D487 | No |
 | `openbot/server/tests/agent-handoff-runner.test.ts`, `openbot/server/tests/agent-handoff-delivery.test.ts` | D487: one case each, the hop ends with no notice, and a refused link takes no lock | Guards D487 | D487 | No |
+| `openbot/scripts/backup.sh` | D490: new file, one backup of the database, `.env` and the engine settings | Backups and a tried restore (D92, D199) | D490 | No |
+| `openbot/scripts/restore.sh` | D490: new file, the person's restore command | Backups and a tried restore (D92, D199) | D490 | No |
+| `openbot/scripts/install-backup.sh` | D490: new file, the daily systemd timer | Backups and a tried restore (D92, D199) | D490 | No |
+| `openbot/scripts/backup.test.ts` | D490: new file, their tests | Backups and a tried restore (D92, D199) | D490 | No |
+| `.github/workflows/ci.yml` | D490: new job `backup and restore trial`, added to `verify` | Backups and a tried restore (D92, D199) | D490 | No |

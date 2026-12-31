@@ -14,10 +14,10 @@
 #    4  a backup was made, but the second place (--also) did not get it
 #    5  --status: there is no backup yet
 #
-# WHAT IS NEVER READ. The sign-in of any subscription. The engine settings are read by file name, one
-# file at a time, from the list below: no folder is listed and no volume is copied. A link in the place
-# of one of those files is not followed. A line of `.env` that holds a Claude plan token is left out of
-# the copy.
+# SIGN-INS. No CLI's login folder and no store of sign-ins is opened. The engine settings are read by file
+# name, one file at a time, from the list below: no folder is listed and no volume is copied. A link in the
+# place of one of those files is not followed. A line of `.env` that holds a Claude plan token is left out
+# of the copy.
 #
 # NO `set -e`, as in update.sh: every step is checked where it is made.
 #
@@ -238,7 +238,7 @@ database_is_compose_one() {
   [ "$user" = "$PG_USER" ] && [ "$database" = "$PG_DB" ] && [ "$port" = "$(setting POSTGRES_PORT 5432)" ]
 }
 
-# update.sh's lock, the same folder: an update, a restore and a backup never run over each other.
+# update.sh's lock, the same folder: an update, a restore or a backup refuses while another holds it.
 take_lock() {
   local other i lock="$ROOT/.logs/update.lock"
   ( umask 077; mkdir -p "$ROOT/.logs" ) 2>/dev/null
@@ -280,7 +280,7 @@ real_place() {
   printf '%s%s' "$where" "$tail"
 }
 
-# A backup holds every secret, and a git command run in the repository could publish or delete it.
+# A backup holds the installation's secrets, and a git command run in the repository could publish or delete it.
 outside_repository() {
   local where
   where="$(real_place "$1")" || return 1
@@ -487,8 +487,8 @@ backup_file_names() {
   for name in $ENGINE_FILES; do printf 'engines/%s\n' "$name"; done
 }
 
-# Every file the record lists is there, is a plain file and has the recorded sha256, and no file of a
-# backup is there without a line in the record. Says what is wrong.
+# Of the names a backup may hold: each the record lists is there, is a plain file and has the recorded
+# sha256, and none is there without a line in the record. Says what is wrong.
 check_files() {
   local dir="$1" name line sha
   [ -f "$dir/record.txt" ] && [ ! -L "$dir/record.txt" ] || { red "  there is no record.txt in $dir"; return 1; }

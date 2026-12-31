@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**Backups, and a restore (D490).** `bash openbot/scripts/backup.sh` copies the database, `.env` and the engine
+settings into `~/.freeduet/backups`, `install-backup.sh` turns on a daily run, and `restore.sh` brings one back.
+Nothing turns the daily run on by itself. Linux and WSL 2; built and tested in CI, not run live.
+
 **"Delete for good" is sent to the audit exporter, and a late hand-off makes no side thread (D487).** The line was in
 the activity log but did not reach the OpenTelemetry exporter. A hand-off that tries to start once the conversation's
 links are removed is refused. Queued work arriving in that last moment can still stay in the queue.

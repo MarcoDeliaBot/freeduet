@@ -307,10 +307,7 @@ async function build() {
   await put(join(state, "db"), DB);
 
   // The agent's data volume, with the things a backup must never hold beside the things it does.
-  await put(
-    join(data, "engines.yaml"),
-    "engines: {}\n# the person's order\n",
-  );
+  await put(join(data, "engines.yaml"), "engines: {}\n# the person's order\n");
   await put(join(data, "engine-ledger.json"), '{"month":3.5}\n');
   await put(join(data, "keys/groq"), `${SECRETS.engineKey}\n`);
   await put(join(data, "connections/claude.json"), SECRETS.connection);
@@ -776,11 +773,7 @@ describe("restore.sh", () => {
       const machine = await build();
       const folder = await backedUp(machine);
       await put(join(machine.state, "db"), "tables=9\njournal=9\n");
-      const result = await machine.run(
-        "restore.sh",
-        [...args, folder],
-        input,
-      );
+      const result = await machine.run("restore.sh", [...args, folder], input);
       expect(result.exitCode).toBe(1);
       expect(await machine.db()).toBe("tables=9\njournal=9\n");
       expect((await machine.list()).length).toBe(1);
@@ -807,9 +800,9 @@ describe("restore.sh", () => {
     expect(
       await readFile(join(machine.data, "engine-ledger.json"), "utf8"),
     ).toBe('{"month":9}\n');
-    expect(await readFile(join(machine.data, "engines.yaml"), "utf8")).toContain(
-      "the person's order",
-    );
+    expect(
+      await readFile(join(machine.data, "engines.yaml"), "utf8"),
+    ).toContain("the person's order");
     const saved = (await machine.list()).find((n) =>
       n.startsWith("before-restore-"),
     ) as string;
@@ -915,9 +908,7 @@ describe("install-backup.sh", () => {
     expect(await readFile(service, "utf8")).toContain(
       `ExecStart=/bin/bash ${machine.root}/scripts/backup.sh --wait 900 --also ${disk}\n`,
     );
-    expect(await machine.systemctl()).toContain(
-      "enable freeduet-backup.timer",
-    );
+    expect(await machine.systemctl()).toContain("enable freeduet-backup.timer");
     const analyze = Bun.which("systemd-analyze");
     if (analyze) {
       const child = Bun.spawn({
@@ -962,9 +953,7 @@ describe("what the scripts hold", () => {
       [...panel.matchAll(/Provider\(\s*"([a-z0-9-]+)"/g)].map((m) => m[1]),
     );
     const listed = (await source("backup.sh")).match(/^PROVIDER_IDS="(.*)"$/m);
-    expect(new Set(listed?.[1]?.split(" "))).toEqual(
-      providers as Set<string>,
-    );
+    expect(new Set(listed?.[1]?.split(" "))).toEqual(providers as Set<string>);
   });
 
   test("the image that checks a dump is the one the database runs on", async () => {
