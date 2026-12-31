@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**reel-study says what its numbers did not check, in every answer (D489).** Cam and Mark add one sentence on what they
+could not see or hear each time they give measured numbers, not only in the final note. The measuring script prints its
+usage and exits with 2 for a command line it does not understand. Rebuild the computer image to get the new script.
+
 **The reel-study measuring script comes with the member computer (D485).** Cam and Mark no longer write it into their
 workspace, which stopped on an approval card. Rebuild the computer image and make the computers again: on an older one, and
 in the all-in-one image, they say that the script is not there and give no numbers.

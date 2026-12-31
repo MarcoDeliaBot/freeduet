@@ -23092,7 +23092,7 @@ skills:
       python3 -I /opt/reel-study/reel_measure.py compare ref/numbers.json qa/numbers.json
       ```
 
-      The compare stops with STALE when the video changed after it was measured: measure it again first. It ends with NOT DONE when any row is outside its range, and it exits with 1.
+      The compare stops with STALE when the video changed after it was measured: measure it again first. It ends with NOT DONE when any row is outside its range, and it exits with 1. A command line the script does not understand prints its two usage lines and exits with 2: nothing was measured.
 
       **Step 6, the gate.** Do not say that a cut is done while the compare says NOT DONE. Change the cut where the biggest gap is, then measure again. If a row is intended to differ, write why in `qa/notes.md`, and still tell the person that the row reads FAIL, with its numbers. Usual fixes, in this order: fewer cuts or longer holds when cuts per minute is too high; the shot-length spread when it is too even; a faster move at each cut when motion is too low; the loudness and the true peak last.
 
@@ -23106,7 +23106,7 @@ skills:
 
       **Step 11, the note.** Write `reel-study.md` for the person, in this order: the table of numbers (reference, yours, result for each row), the rubric scores, the one change you would make first, what you could not see or hear, and the scene threshold used. Offer it with `offer_file`. End with one question: keep it, or change it?
 
-      **Rules.** The numbers measure rhythm, loudness and colour. They do not measure whether a word is spelled right, whether a face looks right or whether a joke lands: look at the sheet for those, and say you did. Report only numbers the script printed. When no measurement ran (the command was refused or failed, or the script is not in your computer), you give no numbers at all for the reference or your cut: none measured, planned, expected or worked out, not even from the request or from how you made the video. Say that no measurement ran, and say what you would measure. Never say a cut is "the same" as the reference: say how close each number is.
+      **Rules.** The numbers measure rhythm, loudness and colour. They do not measure whether a word is spelled right, whether a face looks right or whether a joke lands: look at the sheet for those, and say you did. Report only numbers the script printed. Each time you give measured numbers to the person, in a chat answer as in the note, add one plain sentence on what you could not see or hear, such as what the picture shows or how the sound sounds, so the person knows which part of the check was by numbers only. When no measurement ran (the command was refused or failed, or the script is not in your computer), you give no numbers at all for the reference or your cut: none measured, planned, expected or worked out, not even from the request or from how you made the video. Say that no measurement ran, and say what you would measure. Never say a cut is "the same" as the reference: say how close each number is.
     tools: []
 
   - slug: hook-and-title-check

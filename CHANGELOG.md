@@ -6,6 +6,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+- **reel-study says what its numbers did not check, in every answer (D489).** When Cam or Mark give measured numbers in a chat answer, they add one sentence on what they could not see or hear; before, only the final note had it. The measuring script prints its usage and exits with 2 for a command line it does not understand; before, it printed nothing. Needs a rebuilt computer image for the script; built and tested, not run live.
 - **The reel-study measuring script comes with the member computer (D485).** It is at `/opt/reel-study/reel_measure.py`, so Cam and Mark run it with one short command instead of writing a long script that stops on a card. When no measurement ran, they give no numbers. Needs a rebuilt computer image; built and tested, not run live.
 ### Added
 
