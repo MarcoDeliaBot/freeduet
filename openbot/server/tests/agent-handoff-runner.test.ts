@@ -8,6 +8,7 @@ import {
 } from "../src/agents/handoff-runner";
 import { signHandoffDeliveryRun } from "../src/agents/handoff-signing";
 import type { AuditStore } from "../src/audit";
+import { AskingThreadForgottenError } from "../src/freeduet/hop-threads";
 import type { WorkItem, WorkQueue } from "../src/work/queue";
 
 /**
@@ -444,6 +445,26 @@ describe("a hop that failed for good", () => {
     });
     expect(offered).toHaveLength(1);
     expect(offered[0]?.task).toContain("Use Bots is turned off");
+  });
+
+  test("a hop whose asking conversation was deleted for good ends at once, with no notice into it (D487)", async () => {
+    const {
+      runner: sweeper,
+      offered,
+      calls,
+      events,
+    } = runner({
+      deliver: async () => {
+        throw new AskingThreadForgottenError();
+      },
+    });
+
+    const report = await sweeper.sweep();
+
+    expect(offered).toEqual([]);
+    expect(calls.map((call) => call.verb)).toEqual(["finish"]);
+    expect(events).toContain("agent.handoff_failed");
+    expect(report.skipped[0]?.reason).toContain("was deleted for good");
   });
 
   /*
