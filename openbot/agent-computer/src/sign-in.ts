@@ -734,6 +734,20 @@ export async function sealedAddressRefusal(
 function signInShape(element: Element, attribute: string) {
   const form = (element as HTMLInputElement).form;
   if (!form) return "no-form";
+  // A form sent by GET writes the password into the address, the history and the site's logs. No method is GET.
+  const methods = [
+    ...document.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+      "button, input",
+    ),
+  ]
+    .filter((b) => b.form === form && /^(submit|image)$/.test(b.type))
+    .map((b) => b.getAttribute("formmethod") ?? form.getAttribute("method"));
+  if (methods.length === 0) methods.push(form.getAttribute("method"));
+  const passwordStep = [...form.elements].some(
+    (field) => (field as HTMLInputElement).type === "password",
+  );
+  if (passwordStep && methods.some((m) => m?.toLowerCase() !== "post"))
+    return "not-posted";
   const passwords = [
     ...document.querySelectorAll<HTMLInputElement>("input[type=password]"),
   ].filter((input) => input.getClientRects().length > 0);
@@ -836,9 +850,10 @@ async function wipeEverywhere(page: Page, password: string): Promise<void> {
 
 /**
  * After a password was typed with no card: empty the fields, load the page's address again (a new document, so
- * nothing the old one kept is left), close any window the sign-in opened, and look for the password in what is
- * left. A page that holds it, or one that cannot be asked, is replaced by an empty one. While a verification code
- * is being asked for, the page is kept, or the code could not be entered.
+ * nothing the old one kept is left), close any window the sign-in opened, and look for the password in every
+ * window that is left, older ones too. A window that holds it, or that cannot be asked, is closed; the current
+ * page is replaced by an empty one instead. While a verification code is being asked for, the current page is
+ * kept, or the code could not be entered.
  */
 async function leaveNothingTyped(
   page: Page,
@@ -857,16 +872,27 @@ async function leaveNothingTyped(
       });
       await settle(page);
     }
-    let held = false;
-    for (const open of page.context().pages())
-      for (const frame of open.frames())
-        held ||= await frame.evaluate(pageHolds, password);
-    if (!held) return true;
   } catch {
     // Fail closed, below.
+    await page.goto("about:blank").catch(() => page.close().catch(() => {}));
+    return false;
   }
-  await page.goto("about:blank").catch(() => page.close().catch(() => {}));
-  return false;
+  let clean = true;
+  for (const open of page.context().pages()) {
+    let held = false;
+    try {
+      for (const frame of open.frames())
+        held ||= await frame.evaluate(pageHolds, password);
+    } catch {
+      held = true;
+    }
+    if (!held) continue;
+    clean = false;
+    if (open === page)
+      await page.goto("about:blank").catch(() => page.close().catch(() => {}));
+    else await open.close().catch(() => undefined);
+  }
+  return clean;
 }
 
 export async function fillSignInSealed(

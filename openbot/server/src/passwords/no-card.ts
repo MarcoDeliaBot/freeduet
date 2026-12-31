@@ -4,8 +4,9 @@
  * member, and only for a member that runs no programs on its computer.
  *
  * WHERE IT IS KEPT. `users.preferences.freeduetPasswordNoCard`, a map from member id to an entry, written like
- * Full access is (`freeduet/full-access.ts`). No table and no migration. Only `turnOn` and `turnOff` write it,
- * and their only caller is the person's own route (`routes.ts`), which a remote session is refused.
+ * Full access is (`freeduet/full-access.ts`). No table and no migration. `turnOn` and `turnOff` set and remove
+ * an entry, and their only caller is the person's own route (`routes.ts`), which a remote session is refused.
+ * `noteFailure` only marks an entry that is already on.
  *
  * ANY ENTRY SWITCHES COMMANDS OFF, whatever its state: `turning_on` and `turning_off` as much as `on`. A crash
  * between two steps leaves an entry, so it leaves commands off. A password is typed only in state `on`.
@@ -18,7 +19,7 @@
  * the profiles before it removes the seal, in case the reset left the volume), and only then no entry.
  */
 import { randomBytes } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { privateRangeOf } from "../../../agent-computer/src/private-network";
 import { type AuditStore, recordAuditEvent } from "../audit";
 import type { ActionActor, ComputerGateway } from "../computer/gateway";
@@ -34,7 +35,7 @@ export type NoCardState = "turning_on" | "on" | "turning_off";
 
 export type NoCardEntry = {
   loginId: string;
-  /** What the computer was sealed with. Never sent to the app. */
+  /** What the computer was sealed with. Left out of what the routes and the preferences answer. */
   key: string;
   state: NoCardState;
   since: string;
@@ -71,8 +72,12 @@ export function noCardSiteRefusal(
     } catch {
       continue;
     }
-    if (bare(own) === bare(host))
-      return "A password is never typed with no card into FreeDuet's own page.";
+    // A trusted origin may name every host under a domain.
+    if (
+      bare(own) === bare(host) ||
+      (own.startsWith("*.") && host.endsWith(own.slice(1)))
+    )
+      return "A password is not typed with no card into an address set for FreeDuet itself.";
   }
   if (
     privateRangeOf(url.hostname) ||
@@ -345,14 +350,32 @@ export function createNoCardSwitch(deps: {
         noCardSiteRefusal(origin, deps.ownAddresses ?? [])
       )
         return null;
-      return { login, key: entry.key };
+      return { login, key: entry.key, since: entry.since };
     },
 
-    /** A typing that did not sign in is not tried again by itself, so no site locks the account. */
-    async noteFailure(userId: string, botId: string): Promise<void> {
-      const entry = await entryOf(userId, botId);
-      if (entry?.state === "on")
-        await write(userId, botId, { ...entry, failed: true });
+    /**
+     * The site refused the typed login, so it is not tried again by itself and the account is not locked. One
+     * conditional update, on the entry that was typed with: it never brings back one removed meanwhile.
+     */
+    async noteFailure(
+      userId: string,
+      botId: string,
+      since: string,
+    ): Promise<void> {
+      const entry = sql`${users.preferences} -> ${prefKey} -> ${botId}::text`;
+      await database
+        .update(users)
+        .set({
+          preferences: sql`jsonb_set(${users.preferences}, array[${prefKey}::text, ${botId}::text, 'failed'], 'true'::jsonb)`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(users.id, userId),
+            sql`${entry} ->> 'state' = 'on'`,
+            sql`${entry} ->> 'since' = ${since}`,
+          ),
+        );
     },
   };
 }

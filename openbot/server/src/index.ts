@@ -273,6 +273,7 @@ import { reportModelAvailability } from "./model-availability-check";
 import { memoryTools } from "./memory/tools";
 import { appAccessTools } from "./plugins/app-access-tool";
 import { createSignInNotifier, createSignInResumer } from "./passwords/resume";
+import { appOrigins } from "./auth/same-origin";
 import { createNoCardSwitch, type NoCardSwitch } from "./passwords/no-card";
 import { createSignInService } from "./passwords/service";
 import { createPasswordStore } from "./passwords/store";
@@ -1056,7 +1057,7 @@ noCardSwitch = computerGateway
           ownerUserId,
           "passwordManager",
         )) ?? true,
-      ownAddresses: [config.appUrl, config.publicUrl],
+      ownAddresses: [...appOrigins(config).origins],
       audit: bootAuditStore,
     })
   : undefined;

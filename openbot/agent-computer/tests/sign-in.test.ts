@@ -892,9 +892,28 @@ describe.skipIf(!asked)("typing with no card", () => {
           return page(
             `<input name="email" type="email"><input name="password" type="password">`,
           );
+        // Keeps something in every place a site's session can live, and sends what it finds with the login.
+        if (url.pathname === "/sw.js")
+          return new Response("self.addEventListener('fetch', () => {})", {
+            headers: { "content-type": "text/javascript" },
+          });
+        if (url.pathname === "/residue")
+          return page(`<form method="post" action="/session">
+              <input type="hidden" name="cookie"><input type="hidden" name="stored"><input type="hidden" name="worker">
+              <input name="email" type="email"><input name="password" type="password"><button>Sign in</button></form>
+            <script>const f = document.forms[0]; f.cookie.value = document.cookie || 'none';
+              f.stored.value = localStorage.getItem('left') || 'none';
+              navigator.serviceWorker.getRegistrations().then((all) => { f.worker.value = String(all.length) })</script>`);
+        // The same form sent by GET: named, by default, and by its button.
+        if (url.pathname === "/by-get")
+          return page(login.replace('method="post"', 'method="get"'));
+        if (url.pathname === "/by-default")
+          return page(login.replace('method="post"', ""));
+        if (url.pathname === "/by-button")
+          return page(login.replace("<button>", '<button formmethod="get">'));
         // A page that keeps what was typed in its own script and shows it on request.
         if (url.pathname === "/keeps")
-          return page(`<form onsubmit="window.kept = this.password.value; return false">
+          return page(`<form method="post" onsubmit="window.kept = this.password.value; return false">
               <input name="email" type="email"><input name="password" type="password">
               <button>Sign in</button></form>
             <button id="show" onclick="document.body.append(window.kept || 'nothing')">Show</button>`);
@@ -903,7 +922,7 @@ describe.skipIf(!asked)("typing with no card", () => {
             <input name="password" type="password"><button>Sign in</button></form>`);
         // A site that stores the password and writes it into every later page.
         if (url.pathname === "/stores")
-          return page(`<form onsubmit="document.cookie = 'p=' + encodeURIComponent(this.password.value); return false">
+          return page(`<form method="post" onsubmit="document.cookie = 'p=' + encodeURIComponent(this.password.value); return false">
               <input name="email" type="email"><input name="password" type="password"><button>Sign in</button></form>
             <script>setInterval(() => { const found = document.cookie.match(/p=([^;]*)/);
               if (found) document.body.setAttribute("data-last", decodeURIComponent(found[1])); }, 50)</script>`);
@@ -998,6 +1017,47 @@ describe.skipIf(!asked)("typing with no card", () => {
     const echoed = await sealed("/echo");
     expect(await readable(echoed.tab)).not.toContain("never-to-be-read");
     await echoed.context.close();
+  });
+
+  test("the site's cookie, storage and service worker are gone before the typing", async () => {
+    const { context, result } = await sealed("/residue", async (tab) => {
+      await tab.evaluate(async () => {
+        document.cookie = "left=1; path=/";
+        localStorage.setItem("left", "behind");
+        await navigator.serviceWorker.register("/sw.js");
+        await navigator.serviceWorker.ready;
+      });
+    });
+    expect(result.error).toBeUndefined();
+    const sent = new URLSearchParams(posted[0]);
+    expect(sent.get("cookie")).toBe("none");
+    expect(sent.get("stored")).toBe("none");
+    expect(sent.get("worker")).toBe("0");
+    await context.close();
+  });
+
+  test.each(["/by-get", "/by-default", "/by-button"])(
+    "%s sends the password in the address, so nothing is typed",
+    async (path) => {
+      const { context, tab, result } = await sealed(path);
+      expect(result.submitted).toBe(false);
+      expect(result.error).toContain("not typed with no card");
+      expect(posted).toEqual([]);
+      expect(tab.url()).not.toContain("password");
+      await context.close();
+    },
+  );
+
+  test("an older window that comes to hold the password is closed", async () => {
+    let older: Page | undefined;
+    const { context, tab } = await sealed("/stores", async (current) => {
+      older = await current.context().newPage();
+      await older.goto(`${at}/stores`);
+    });
+    expect(older?.isClosed()).toBe(true);
+    expect(context.pages()).toEqual([tab]);
+    expect(await readable(tab)).not.toContain("never-to-be-read");
+    await context.close();
   });
 
   test("a window the sign-in opened is closed", async () => {

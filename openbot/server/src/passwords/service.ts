@@ -448,7 +448,13 @@ export function createSignInService(deps: SignInServiceDependencies) {
     actor: ActionActor,
     credential: { username?: string; password: string },
     method: "typed" | "saved",
-    extra: { loginId?: string; save?: boolean; noCardKey?: string },
+    extra: {
+      loginId?: string;
+      save?: boolean;
+      noCardKey?: string;
+      /** The site was sent the password and still asks for one. */
+      refused?: () => Promise<void>;
+    },
   ): Promise<SignInRequestRecord> {
     const request = await load(owner, id);
     if (request.status !== "pending")
@@ -526,6 +532,8 @@ export function createSignInService(deps: SignInServiceDependencies) {
       ? scrub(pageAddress(result.url), secrets)
       : undefined;
     if (failure) {
+      if (result?.submitted && result.passwordFieldVisible)
+        await extra.refused?.();
       // Back to pending, so the person can correct a mistyped password. The Bot keeps waiting.
       const reopened = await store.transition(owner, id, ["filling"], {
         status: "pending",
@@ -708,11 +716,15 @@ export function createSignInService(deps: SignInServiceDependencies) {
             ),
           },
           "saved",
-          { loginId: bound.login.id, noCardKey: bound.key },
+          {
+            loginId: bound.login.id,
+            noCardKey: bound.key,
+            refused: async () =>
+              deps.noCard?.noteFailure(owner, request.botId, bound.since),
+          },
         );
       } catch (error) {
         if (!(error instanceof SignInRefusedError)) throw error;
-        await deps.noCard?.noteFailure(owner, request.botId);
       }
     },
 

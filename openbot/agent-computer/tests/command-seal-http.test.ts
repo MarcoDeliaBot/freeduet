@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+import * as dns from "node:dns/promises";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,10 +8,17 @@ import { freePort } from "./free-port";
 
 /**
  * A sealed computer over HTTP, against the real process (D481): no command, no page render, and no typing
- * with no card on a computer that is not sealed. No browser is launched. Asked for by name, like
- * `reset-run.test.ts`, which explains why.
+ * with no card on a computer that is not sealed, and no screenshot during a typing (the one case that launches a
+ * browser). Asked for by name, like `reset-run.test.ts`, which explains why.
  */
 const asked = process.env.OPENBOT_LIVE_SCREEN === "1";
+/** The screenshot case needs the browser too. */
+const browser = process.env.OPENBOT_COMPUTER_BROWSER === "1";
+/** A site name whose lookup waits until the test lets it go, so a typing stays in progress. No network. */
+const HELD = "held.example.test";
+const lookup = dns.lookup;
+let reached: () => void = () => {};
+let release: () => void = () => {};
 const TOKEN = "test-computer-token";
 const KEY = "k".repeat(64);
 const BOT = "seal-bot";
@@ -62,6 +70,17 @@ beforeAll(async () => {
   BASE = `http://127.0.0.1:${process.env.PORT}`;
   process.env.PROFILES_DIR = join(root, "profiles");
   process.env.WORKSPACE_DIR = join(root, "workspace");
+  mock.module("node:dns/promises", () => ({
+    ...dns,
+    lookup: async (host: string, options: never) => {
+      if (host !== HELD) return lookup(host, options);
+      reached();
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return [];
+    },
+  }));
   await import("../src/index?command-seal");
 });
 
@@ -76,6 +95,29 @@ afterAll(async () => {
 });
 
 describe.skipIf(!asked)("a sealed computer", () => {
+  test.skipIf(!browser)(
+    "takes no screenshot while a password is being typed",
+    async () => {
+      expect((await call("/computers/seal", { key: KEY })).status).toBe(200);
+      const held = new Promise<void>((resolve) => {
+        reached = resolve;
+      });
+      const typing = call("/sign-in/fill-sealed", {
+        origin: `https://${HELD}`,
+        username: "a",
+        password: "b",
+        key: KEY,
+      });
+      await held;
+      expect((await call("/screenshot")).status).toBe(503);
+      release();
+      expect((await typing).status).toBe(200);
+      expect((await call("/screenshot")).status).toBe(200);
+      expect((await call("/computers/unseal", { key: KEY })).status).toBe(200);
+    },
+    60_000,
+  );
+
   test("runs no command and renders no page until it is unsealed with its key", async () => {
     expect((await call("/computers/seal")).body).toEqual({
       supported: true,

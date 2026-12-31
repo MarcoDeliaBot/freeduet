@@ -34,6 +34,7 @@ import {
 } from "../src/audit";
 import type { AppVariables } from "../src/auth/guards";
 import { decidingEntry } from "../src/auth/remote-limits";
+import { appOrigins } from "../src/auth/same-origin";
 import {
   ActionRefusedError,
   createComputerGateway,
@@ -54,6 +55,7 @@ import {
 import { createSignInService } from "../src/passwords/service";
 import { createPasswordStore } from "../src/passwords/store";
 import { PUBLIC_EXAMPLE_KEY } from "../src/programs/switch";
+import { createUserPreferencesStore } from "../src/user-preferences";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
@@ -553,6 +555,27 @@ describe("switching it on", () => {
       noCardSiteRefusal(origin, ["https://freeduet.example.net"]),
     ).toBeString();
   });
+
+  test("never for a trusted origin of the installation, a whole domain of them included", () => {
+    const own = [
+      ...appOrigins({
+        auth: {
+          baseUrl: "https://team.example.net",
+          trustedOrigins: [
+            "https://other.example.net",
+            "https://*.trusted.example",
+          ],
+        } as never,
+      }).origins,
+    ];
+    for (const origin of [
+      "https://team.example.net",
+      "https://other.example.net",
+      "https://a.trusted.example",
+    ])
+      expect(noCardSiteRefusal(origin, own)).toBeString();
+    expect(noCardSiteRefusal(SITE, own)).toBeUndefined();
+  });
 });
 
 describe("switching it off", () => {
@@ -800,9 +823,43 @@ describe("typing with no card", () => {
     expect(t.fills).toHaveLength(1);
   });
 
+  test("a typing that never reached the site does not switch the typing off", async () => {
+    const t = await setup();
+    await t.on();
+    t.fail.add("fill");
+    expect((await t.ask()).status).toBe("pending");
+    t.fail.delete("fill");
+    expect((await t.ask()).status).toBe("signed_in");
+    expect(t.fills).toHaveLength(2);
+  });
+
+  test("a refusal noted after the switch was taken off brings nothing back", async () => {
+    const t = await setup();
+    await t.on();
+    const [entry] = await t.noCard.list(owner);
+    await t.off();
+    await t.noCard.noteFailure(owner, t.botId, entry?.since ?? "");
+    expect(await t.noCard.list(owner)).toEqual([]);
+    expect(await t.noCard.commandsOff(t.botId)).toBe(false);
+  });
+
+  test("the preferences answer holds nothing of the switch, so not the computer's key", async () => {
+    const t = await setup();
+    await t.on();
+    const preferences = createUserPreferencesStore(database);
+    for (const answer of [
+      await preferences.read(owner),
+      await preferences.patch(owner, { selfHostBannerDismissed: true }),
+    ])
+      expect(JSON.stringify(answer)).not.toContain("freeduetPasswordNoCard");
+    // Still stored: only the answer leaves it out.
+    expect(await t.noCard.commandsOff(t.botId)).toBe(true);
+  });
+
   test("a sign-in that does not work is not tried again by itself", async () => {
     const t = await setup({ passwordField: true });
     await t.on();
+    expect((await t.noCard.list(owner))[0]?.failed).toBeUndefined();
     expect((await t.ask()).status).toBe("pending");
     expect((await t.ask()).status).toBe("pending");
     expect(t.fills).toHaveLength(1);
