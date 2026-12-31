@@ -51,7 +51,6 @@ let database: ScratchDatabase["database"];
 let root = "";
 const OWNER = "old-notes-owner";
 const OTHER = "old-notes-other";
-const PERSON = { id: OWNER, userId: OWNER };
 
 beforeAll(async () => {
   scratch = await createScratchDatabase();
@@ -290,7 +289,7 @@ describe("which notes are shown", () => {
       texts("the login", `le mot de passe est ${value}`),
       { id: noteId(3) },
     );
-    const invisible = await seed(dir, member, texts(`pass​word ${value}`), {
+    const invisible = await seed(dir, member, texts(`pass\u200bword ${value}`), {
       id: noteId(4),
     });
     await seed(dir, member, texts("a page about gardens"), { id: noteId(5) });
