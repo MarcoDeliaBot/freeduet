@@ -22,6 +22,7 @@ import { isPlainBotId } from "./bot-id";
 import { parseEngine } from "./browser-engine";
 import { browserRuntimeFromEnv } from "./browser-runtime";
 import { raiseChallenge, readChallengeSignal } from "./challenge";
+import { createCommandSeal, SEALED_REFUSAL } from "./command-seal";
 import {
   ControlError,
   ControlRequestError,
@@ -41,7 +42,6 @@ import {
 } from "./navigation";
 import { pageBaseUrl, pageTitle, readablePageText } from "./page-links";
 import { closeProcessToChildren } from "./process-hardening";
-import { createCommandSeal, SEALED_REFUSAL } from "./command-seal";
 import { createProfiles, numberFromEnv, VIEWPORT } from "./profiles";
 import { challengeNotice, parseReadPageLimit } from "./read-page";
 import {

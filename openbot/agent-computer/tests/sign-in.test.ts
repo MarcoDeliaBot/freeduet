@@ -1022,6 +1022,7 @@ describe.skipIf(!asked)("typing with no card", () => {
   test("the site's cookie, storage and service worker are gone before the typing", async () => {
     const { context, result } = await sealed("/residue", async (tab) => {
       await tab.evaluate(async () => {
+        // biome-ignore lint/suspicious/noDocumentCookie: the test plants what a site would leave.
         document.cookie = "left=1; path=/";
         localStorage.setItem("left", "behind");
         await navigator.serviceWorker.register("/sw.js");

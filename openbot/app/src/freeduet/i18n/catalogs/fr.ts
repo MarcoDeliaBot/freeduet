@@ -1316,9 +1316,9 @@ export const fr: Catalog<typeof EN> = {
   "passwords.noCard.open": "Saisir sans carte",
   "passwords.noCard.title": "Saisir cet identifiant sans carte",
   "passwords.noCard.body":
-    "Le membre choisi se connecte à {origin} avec cet identifiant de lui-même, pendant un tour de discussion auquel vous participez. Personne n'appuie sur rien.",
+    "Après un message que vous envoyez dans la discussion, FreeDuet saisit cet identifiant sur {origin} lorsque le membre choisi demande à s'y connecter. Vous n'appuyez sur rien.",
   "passwords.noCard.cost":
-    "Son ordinateur est réinitialisé maintenant, ce qui le déconnecte de tous les sites. Tant que c'est activé, il n'exécute aucune commande et n'affiche aucun aperçu de page, pour tous ceux qui l'utilisent.",
+    "Son ordinateur est réinitialisé maintenant, ce qui le déconnecte de tous les sites. Tant que c'est activé, il n'exécute aucune commande et ne vérifie ni n'affiche aucune page. Cela vaut pour tous ceux qui utilisent le membre, et ils peuvent utiliser les sites où il reste connecté.",
   "passwords.noCard.risk":
     "Le mot de passe est saisi sur l'ordinateur du membre, sur une page que le membre a choisie. N'activez ceci que pour un identifiant que vous acceptez de lui confier.",
   "passwords.noCard.member": "Membre",

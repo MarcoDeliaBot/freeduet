@@ -18,7 +18,6 @@
  * The refs are opaque to the caller precisely so that the server holds the mapping.
  */
 
-import { COMMANDS_OFF_REFUSAL } from "../passwords/types";
 import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
 import { DECLINED_BY_PERSON } from "../approvals/service";
 import {
@@ -34,6 +33,7 @@ import {
   type AuditStore,
   recordAuditEvent,
 } from "../audit";
+import { COMMANDS_OFF_REFUSAL } from "../passwords/types";
 import { withUntrustedNotice } from "../untrusted-content";
 import {
   ComputerOutcomeUncertainError,
@@ -111,8 +111,8 @@ import type {
   SignInCodeInput,
   SignInCodeResult,
   SignInFillInput,
-  SignInSealedInput,
   SignInFillResult,
+  SignInSealedInput,
   SnapshotElement,
   SnapshotResult,
   TypeInput,

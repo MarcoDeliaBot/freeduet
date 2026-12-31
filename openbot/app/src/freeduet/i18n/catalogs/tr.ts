@@ -1228,9 +1228,9 @@ export const tr: Catalog<typeof EN> = {
   "passwords.noCard.open": "Kartsız yaz",
   "passwords.noCard.title": "Bu girişi kartsız yaz",
   "passwords.noCard.body":
-    "Seçtiğiniz üye, sizin de bulunduğunuz bir sohbet turunda bu girişle {origin} sitesine kendisi giriş yapar. Kimse bir şeye basmaz.",
+    "Sohbette gönderdiğiniz bir mesajdan sonra, seçtiğiniz üye {origin} sitesine giriş yapmak istediğinde bu girişi FreeDuet yazar. Siz hiçbir şeye basmazsınız.",
   "passwords.noCard.cost":
-    "Bilgisayarı şimdi sıfırlanır ve tüm sitelerden çıkış yapar. Bu açıkken onu kullanan herkes için komut çalıştırmaz ve sayfa önizlemesi göstermez.",
+    "Bilgisayarı şimdi sıfırlanır ve tüm sitelerden çıkış yapar. Bu açıkken komut çalıştırmaz, sayfa denetlemez ve sayfa oluşturmaz. Bu, üyeyi kullanan herkes için geçerlidir ve onlar da üyenin açık kalan oturumlarını kullanabilir.",
   "passwords.noCard.risk":
     "Parola üyenin bilgisayarında, üyenin seçtiği bir sayfaya yazılır. Bunu yalnızca ona emanet etmeye hazır olduğunuz bir giriş için açın.",
   "passwords.noCard.member": "Üye",

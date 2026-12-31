@@ -1142,9 +1142,9 @@ export const zh: Catalog<typeof EN> = {
   "passwords.noCard.open": "免卡片输入",
   "passwords.noCard.title": "免卡片输入此登录信息",
   "passwords.noCard.body":
-    "你选择的成员会在你参与的对话回合中，自行使用此登录信息登录 {origin}。无需任何人点击。",
+    "在你于对话中发送消息后，当你选择的成员请求登录 {origin} 时，FreeDuet 会输入此登录信息。你无需点击任何按钮。",
   "passwords.noCard.cost":
-    "它的电脑现在会被重置，并从所有网站退出登录。开启期间，对所有使用它的人，它都不运行命令，也不预览页面。",
+    "它的电脑现在会被重置，并从所有网站退出登录。开启期间，它不运行命令，也不检查或渲染页面。这适用于使用该成员的所有人，他们可以使用它保持登录的网站。",
   "passwords.noCard.risk":
     "密码会在成员的电脑上输入到成员所选的页面。只对你愿意托付给它的登录信息开启。",
   "passwords.noCard.member": "成员",

@@ -1340,9 +1340,9 @@ export const pl: Catalog<typeof EN> = {
   "passwords.noCard.open": "Wpisuj bez karty",
   "passwords.noCard.title": "Wpisuj ten login bez karty",
   "passwords.noCard.body":
-    "Wybrany członek sam loguje się do {origin} tym loginem, w turze czatu, w której uczestniczysz. Nikt niczego nie naciska.",
+    "Po wiadomości, którą wysyłasz na czacie, FreeDuet wpisuje ten login na {origin}, gdy wybrany członek prosi o zalogowanie tam. Niczego nie naciskasz.",
   "passwords.noCard.cost":
-    "Jego komputer jest teraz resetowany, co wylogowuje go ze wszystkich stron. Dopóki to jest włączone, nie wykonuje poleceń i nie pokazuje podglądu stron, dla wszystkich, którzy z niego korzystają.",
+    "Jego komputer jest teraz resetowany, co wylogowuje go ze wszystkich stron. Dopóki to jest włączone, nie wykonuje poleceń i nie sprawdza ani nie renderuje stron. Dotyczy to wszystkich, którzy korzystają z członka, i mogą oni korzystać ze stron, na których pozostaje zalogowany.",
   "passwords.noCard.risk":
     "Hasło jest wpisywane na komputerze członka, na stronie, którą członek wybrał. Włącz to tylko dla loginu, który chcesz mu powierzyć.",
   "passwords.noCard.member": "Członek",

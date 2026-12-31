@@ -1303,9 +1303,9 @@ export const pt: Catalog<typeof EN> = {
   "passwords.noCard.open": "Digitar sem cartão",
   "passwords.noCard.title": "Digitar este acesso sem cartão",
   "passwords.noCard.body":
-    "O membro que você escolher entra em {origin} com este acesso sozinho, em um turno de conversa em que você está. Ninguém aperta nada.",
+    "Depois de uma mensagem que você envia na conversa, o FreeDuet digita este acesso em {origin} quando o membro escolhido pede para entrar lá. Você não aperta nada.",
   "passwords.noCard.cost":
-    "O computador dele é redefinido agora, o que o desconecta de todos os sites. Enquanto isto estiver ligado, ele não executa comandos nem mostra prévias de páginas, para todos que o usam.",
+    "O computador dele é redefinido agora, o que o desconecta de todos os sites. Enquanto isto estiver ligado, ele não executa comandos nem verifica ou renderiza páginas. Vale para todos que usam o membro, e eles podem usar os sites em que ele continua conectado.",
   "passwords.noCard.risk":
     "A senha é digitada no computador do membro, em uma página que o membro escolheu. Ligue isto só para um acesso que você aceita confiar a ele.",
   "passwords.noCard.member": "Membro",

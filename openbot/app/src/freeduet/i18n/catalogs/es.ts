@@ -1297,9 +1297,9 @@ export const es: Catalog<typeof EN> = {
   "passwords.noCard.open": "Escribir sin tarjeta",
   "passwords.noCard.title": "Escribir este acceso sin tarjeta",
   "passwords.noCard.body":
-    "El miembro que elijas entra en {origin} con este acceso por sí solo, en un turno de chat en el que estás tú. Nadie pulsa nada.",
+    "Después de un mensaje que envías en el chat, FreeDuet escribe este acceso en {origin} cuando el miembro que elijas pide entrar allí. Tú no pulsas nada.",
   "passwords.noCard.cost":
-    "Su ordenador se restablece ahora, y así se cierra su sesión en todos los sitios. Mientras esté activado no ejecuta comandos ni muestra vistas previas de páginas, para todos los que lo usan.",
+    "Su ordenador se restablece ahora, y así se cierra su sesión en todos los sitios. Mientras esté activado no ejecuta comandos ni comprueba o renderiza páginas. Vale para todos los que usan al miembro, que pueden usar los sitios en los que sigue conectado.",
   "passwords.noCard.risk":
     "La contraseña se escribe en el ordenador del miembro, en una página que el miembro eligió. Actívalo solo para un acceso que estés dispuesto a confiarle.",
   "passwords.noCard.member": "Miembro",

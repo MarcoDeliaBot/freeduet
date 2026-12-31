@@ -1,10 +1,9 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { CopilotKitProvider, useCopilotKit } from "@copilotkit/react-core/v2";
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { observeApprovalAgent } from "@/lib/copilot/approval-context";
 import { SignInTool } from "@/lib/copilot/sign-in-tool";
 import { queryClient } from "@/query-client";
 import { Route as PasswordsRoute } from "@/routes/_authed/settings/passwords";
@@ -12,7 +11,7 @@ import { settleReactWork } from "./settle-react-work";
 
 /**
  * D481: the Passwords page switches "type with no card" on and off behind a warning, and the sign-in tool
- * sends the run that asks, which is how the server tells the person's own live turn.
+ * names its call, which the server looks up in its own record of the person's live turn.
  */
 
 beforeAll(() => GlobalRegistrator.register());
@@ -167,7 +166,7 @@ test("where it is not available, nothing offers it", async () => {
 
 type Handler = (args: unknown, context: unknown) => Promise<unknown>;
 
-test("the sign-in tool sends the run that asks", async () => {
+test("the sign-in tool names its call and sends nothing of the run", async () => {
   const calls: Call[] = [];
   global.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -199,42 +198,14 @@ test("the sign-in tool sends the run that asks", async () => {
   );
   await waitFor(() => expect(kept.handler).toBeDefined());
 
-  const input = {
-    threadId: "thread-1",
-    runId: "run-1",
-    messages: [{ id: "m1", role: "user", content: "Sign in to the portal" }],
-    state: {},
-    tools: [],
-    context: [],
-    forwardedProps: {},
-  };
-  const agent = {
-    threadId: "thread-1",
-    messages: input.messages,
-    subscribe(subscriber: {
-      onRunInitialized: (event: { input: unknown }) => void;
-    }) {
-      subscriber.onRunInitialized({ input });
-      return { unsubscribe() {} };
-    },
-  };
-  observeApprovalAgent(agent as never, "default");
   await kept.handler?.(
     { site: "https://portal.example" },
-    {
-      agent,
-      toolCall: {
-        id: "call-1",
-        function: {
-          name: "computer_request_sign_in",
-          arguments: '{"site":"https://portal.example"}',
-        },
-      },
-    },
+    { toolCall: { id: "call-1" } },
   );
-  const asked = calls.find((call) => call.method === "POST")?.body as {
-    run?: { threadId?: string; messages?: unknown[] };
-  };
-  expect(asked.run?.threadId).toBe("thread-1");
-  expect(asked.run?.messages?.length).toBeGreaterThan(0);
+  // The server decides from its own record of the run; all it needs from here is which call asked.
+  expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+    botId: expect.any(String),
+    site: "https://portal.example",
+    toolCallId: "call-1",
+  });
 });

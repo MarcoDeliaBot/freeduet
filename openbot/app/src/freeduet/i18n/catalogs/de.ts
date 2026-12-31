@@ -1280,9 +1280,9 @@ export const de: Catalog<typeof EN> = {
   "passwords.noCard.open": "Ohne Karte eingeben",
   "passwords.noCard.title": "Diese Anmeldung ohne Karte eingeben",
   "passwords.noCard.body":
-    "Das gewählte Mitglied meldet sich mit diesen Daten selbst bei {origin} an, in einem Chat-Zug, an dem du teilnimmst. Niemand drückt etwas.",
+    "Nach einer Nachricht, die du im Chat sendest, gibt FreeDuet diese Anmeldedaten bei {origin} ein, wenn das gewählte Mitglied dort angemeldet werden will. Du drückst nichts.",
   "passwords.noCard.cost":
-    "Sein Computer wird jetzt zurückgesetzt und dabei von allen Websites abgemeldet. Solange dies an ist, führt er keine Befehle aus und zeigt keine Seitenvorschau, für alle, die ihn nutzen.",
+    "Sein Computer wird jetzt zurückgesetzt und dabei von allen Websites abgemeldet. Solange dies an ist, führt er keine Befehle aus und prüft oder rendert keine Seiten. Das gilt für alle, die das Mitglied nutzen, und sie können die Websites nutzen, auf denen es angemeldet bleibt.",
   "passwords.noCard.risk":
     "Das Passwort wird auf dem Computer des Mitglieds eingegeben, auf einer Seite, die das Mitglied gewählt hat. Schalte dies nur für eine Anmeldung ein, die du ihm anvertrauen willst.",
   "passwords.noCard.member": "Mitglied",

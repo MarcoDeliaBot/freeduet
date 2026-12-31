@@ -1212,9 +1212,9 @@ export const EN = {
   "passwords.noCard.open": "Type with no card",
   "passwords.noCard.title": "Type this login with no card",
   "passwords.noCard.body":
-    "The member you choose signs in to {origin} with this login by itself, in a chat turn you are in. Nobody presses anything.",
+    "After a message you send in the chat, FreeDuet types this login at {origin} when the member you choose asks to sign in there. You press nothing.",
   "passwords.noCard.cost":
-    "Its computer is reset now, which signs it out of every site. While this is on it runs no commands and previews no pages, for everyone who uses it.",
+    "Its computer is reset now, which signs it out of every site. While this is on it runs no commands and does not check or render pages. This holds for everyone who uses the member, and they can use the sites it stays signed in to.",
   "passwords.noCard.risk":
     "The password is typed on the member's computer, on a page the member chose. Turn this on only for a login you are ready to entrust to it.",
   "passwords.noCard.member": "Member",
