@@ -10,6 +10,11 @@ routes every request by its purpose:
 - **titles, routing, tool selection, triage and voice summaries** (the light calls) run on the person's
   subscription first (D385: Claude Code, model ``haiku``, effort ``low``, at most 8 s), then the free assistants,
   then the person's local models (D238), then a paid light assistant last (D287);
+- **skill-check** (D449, ``server/src/freeduet/learned-skills/``), the second model that checks a learned skill's draft
+  against its notes, runs only on the person's Claude plan and on a model served on this computer with no key
+  (:func:`skill_check_allowed`): never a paid engine, never an entry FreeDuet knows to be a cloud service. A program on
+  this computer that passes requests on without saying so cannot be told apart. When none answers, the request fails and
+  the draft stays not checked;
 - anything not recognised is treated as auto-review, the strictest route.
 
 The purpose is read from the fixed text each server caller puts at the very start of its prompt,
@@ -44,6 +49,7 @@ from starlette.concurrency import run_in_threadpool
 from . import engines as engines_mod
 from . import spend_guard
 from . import masking
+from . import mistakes
 from .assistants import AssistantClient, AssistantError
 from .engine_prices import UsageMeter, paid_usage
 from .outside_text import clean, prepare
@@ -64,11 +70,24 @@ class Purpose(enum.StrEnum):
     AUTO_REVIEW = "auto-review"
     TRIAGE = "triage"
     VOICE_SUMMARY = "voice-summary"
+    SKILL_CHECK = "skill-check"
     UNKNOWN = "unknown"
 
 
 #: Purposes that may only run on a tier A engine, never on an assistant.
 STRICT_PURPOSES = frozenset({Purpose.AUTO_REVIEW, Purpose.UNKNOWN})
+
+#: D449: what opens the system text of the skill check, and only of it (``learned-skills/check.ts``).
+SKILL_CHECK_LEAD = "You check the draft of a skill against the notes it was made from."
+#: D449: the longest one engine may take to check a draft: it reads several notes and a draft, so the light calls' 8 s is
+#: too short. The server waits longer than this (``learned-skills/check.ts``).
+SKILL_CHECK_TIMEOUT_S = 120.0
+#: D449: the longest all engines together may take. The server gives up after 290 s: nothing goes on behind it.
+SKILL_CHECK_TOTAL_S = 270.0
+#: With less than this left, the next engine is not asked: no model answers in it.
+SKILL_CHECK_LEAST_S = 5.0
+#: D449: an Ollama model whose tag says "cloud" is answered by a cloud service through the local server.
+_CLOUD_TAG = re.compile(r"(?:^|[:-])cloud$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -83,6 +102,12 @@ class Marker:
 
 
 MARKERS: tuple[Marker, ...] = (
+    Marker(
+        Purpose.SKILL_CHECK,
+        "system",
+        SKILL_CHECK_LEAD,
+        "openbot/server/src/freeduet/learned-skills/check.ts",
+    ),
     Marker(
         Purpose.TITLE,
         "system",
@@ -136,6 +161,11 @@ def _norm(text: str) -> str:
 def classify(system: str, messages: tuple[tuple[str, str], ...]) -> Purpose:
     """Which server caller sent this request. Anything ambiguous or unrecognised is UNKNOWN."""
     texts = [_norm(clean(system)), *(_norm(clean(text)) for _, text in messages)]
+    # D449: before the auto-review rule. The system text is the server's own, and the user text holds notes a model wrote:
+    # a note that quotes the reviewer's words must not move this call to the reviewer's engines, which may be paid ones.
+    # No auto-review request has a system text.
+    if texts[0].startswith(_norm(SKILL_CHECK_LEAD)):
+        return Purpose.SKILL_CHECK
     review_markers = [_norm(marker) for marker in AUTO_REVIEW_ANYWHERE]
     if any(marker in text for text in texts for marker in review_markers):
         return Purpose.AUTO_REVIEW
@@ -172,6 +202,8 @@ class TextRequest:
     system: str
     messages: tuple[tuple[str, str], ...]
     max_tokens: int | None = None
+    #: D449: the server's own longer time limit for one engine; None is each caller's usual one. Never read from the body.
+    timeout_s: float | None = None
 
 
 def _text_of(content: Any, where: str) -> str:
@@ -330,8 +362,34 @@ def get_runtime() -> AuxRuntime:
 # ── Routing ──────────────────────────────────────────────────────────────────────────────────────
 
 
+def skill_check_allowed(engine: Engine) -> bool:
+    """D449: the engines that may read a draft skill and its notes: the person's own sign-in (Claude Code, the one login
+    this module can call) and a model on this computer that takes no key. Everything else is out, whatever the chain
+    says. An entry with a key is out even on this computer or the home network: it can be a gateway to a paid service
+    that nothing in the file marks. (So a model server on another computer of the home network is not used: the engines
+    file accepts it only with https and a key.) :meth:`AssistantClient.served_elsewhere` is asked too, before the text is
+    sent."""
+    if engine.billing == "subscription":
+        return _is_claude_code(engine)
+    return (
+        engines_mod.is_local_model(engine)
+        and engine.no_key
+        and not engine.credential_secret_ref
+        and not _CLOUD_TAG.search(engine.model or "")
+    )
+
+
 def plan(purpose: Purpose, config: EnginesConfig) -> list[Engine]:
     """The engines to try for a purpose, in order."""
+    if purpose is Purpose.SKILL_CHECK:
+        if mistakes.mode() == "off":  # D454: the person's learning switch: no check, however it was asked for
+            return []
+        allowed = [
+            engine
+            for engine in engines_mod.ordered_chain(engines_mod.DEFAULT_CHAIN, config)
+            if skill_check_allowed(engine)
+        ]
+        return sorted(allowed, key=lambda engine: engine.billing != "subscription")  # the sign-in first
     if purpose in STRICT_PURPOSES:
         # Tier A, logins first, and never an engine that serves as an assistant.
         return [
@@ -384,17 +442,25 @@ def _claude_model(engine: Engine, request: TextRequest, light: bool = False) -> 
     return request.model if request.model.startswith("claude-") else None
 
 
-def _takes_effort(run: Any) -> bool:
-    """True when the runner accepts an `effort` keyword (the member runtime does; a plain three-argument runner does not)."""
+def _takes(run: Any, name: str) -> bool:
     try:
         params = inspect.signature(run).parameters
     except (TypeError, ValueError):
         return False
-    return "effort" in params or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
+    return name in params or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
 
 
-async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str | None, effort: str | None = None) -> str:
-    extra = {"effort": effort} if effort and _takes_effort(run) else {}
+async def _call_claude(
+    run: RunClaudeText,
+    system: str,
+    prompt: str,
+    model: str | None,
+    effort: str | None = None,
+    timeout: float | None = None,
+) -> str:
+    extra: dict[str, Any] = {"effort": effort} if effort and _takes(run, "effort") else {}
+    if timeout is not None and _takes(run, "timeout"):
+        extra["timeout"] = timeout
     is_async = inspect.iscoroutinefunction(run) or inspect.iscoroutinefunction(
         getattr(run, "__call__", None)
     )
@@ -410,6 +476,26 @@ async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str 
 
 
 async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest, light: bool = False) -> str:
+    """One engine. A request with its own time limit (D449) is stopped at it, whatever the engine's own limits are."""
+    if request.timeout_s is None:
+        return await _run_masked(runtime, engine, request, light)
+    try:
+        return await asyncio.wait_for(_run_checking(runtime, engine, request), request.timeout_s)
+    except TimeoutError:
+        raise EngineUnavailable(f"no answer within {request.timeout_s:g} s") from None
+
+
+async def _run_checking(runtime: AuxRuntime, engine: Engine, request: TextRequest) -> str:
+    """D449: a local server is asked first whether the model is its own: an Ollama cloud model can be copied under any
+    name, and then only the server knows."""
+    if engines_mod.is_local_model(engine) and await runtime.assistant.served_elsewhere(
+        base_url=engine.base_url or "", model=engine.model or ""
+    ):
+        raise EngineUnavailable("the local server does not say this model runs on this computer")
+    return await _run_masked(runtime, engine, request, light=False)
+
+
+async def _run_masked(runtime: AuxRuntime, engine: Engine, request: TextRequest, light: bool) -> str:
     """D440. Mail and pages ride in these calls, so the engine gets the text without hidden characters; for an engine that is
     masked (D400) it is masked before the cleaning and again after it, and the answer is put back. Claude Code's runner
     (`claude_cli.run_text`) does both itself."""
@@ -439,6 +525,7 @@ async def _run_prepared(runtime: AuxRuntime, engine: Engine, request: TextReques
             render_prompt(request.messages),
             _claude_model(engine, request, light),
             LIGHT_CLAUDE_EFFORT if light else None,
+            request.timeout_s,
         )
         if not light:
             return await call
@@ -473,6 +560,7 @@ async def _run_prepared(runtime: AuxRuntime, engine: Engine, request: TextReques
                 raise EngineUnavailable("its credential is not available to agent-freeduet")
         elif engine.no_key:
             api_key = "ollama"  # the placeholder a local server that takes no key is given, as the member path gives it
+        longer = {} if request.timeout_s is None else {"timeout_s": request.timeout_s}  # D449
         return await runtime.assistant.complete_anthropic(
             base_url=engine.base_url or "",
             model=engine.model or "",
@@ -480,6 +568,7 @@ async def _run_prepared(runtime: AuxRuntime, engine: Engine, request: TextReques
             messages=request.messages,
             api_key=api_key,
             max_tokens=request.max_tokens,
+            **longer,
         )
     raise EngineUnavailable(f"the `{engine.kind}` engine is not available in this version")
 
@@ -590,7 +679,8 @@ async def _try(
     """Run one engine. Its text, or None after writing the reason to `failures` (and holding a free helper that did not answer, D372)."""
     started = time.monotonic()
     try:
-        text = await _run_engine(runtime, engine, request, light=purpose not in STRICT_PURPOSES)
+        light = purpose not in STRICT_PURPOSES and purpose is not Purpose.SKILL_CHECK  # D449: a check is not a light call
+        text = await _run_engine(runtime, engine, request, light=light)
     except Exception as error:  # noqa: BLE001 - every failure moves to the next engine
         if purpose not in STRICT_PURPOSES:
             log.info("server call %s: %s took %.1f s (no answer)", purpose, engine.id, time.monotonic() - started)
@@ -612,6 +702,15 @@ async def answer(
     runtime: AuxRuntime, request: TextRequest, purpose: Purpose, config: EnginesConfig
 ) -> tuple[str, Engine]:
     """Try each planned engine until one answers with text."""
+    deadline = runtime.clock() + SKILL_CHECK_TOTAL_S if purpose is Purpose.SKILL_CHECK else None
+
+    def timed() -> TextRequest | None:
+        """The request for the next engine: for a skill check with the time that is left, or None when too little is."""
+        if deadline is None:
+            return request
+        left = deadline - runtime.clock()
+        return dataclasses.replace(request, timeout_s=min(SKILL_CHECK_TIMEOUT_S, left)) if left >= SKILL_CHECK_LEAST_S else None
+
     failures: list[str] = []
     size = estimate_tokens(request.system + "".join(text for _, text in request.messages))
     skipped: list[Engine] = []  # D372: free helpers in their hold; tried at the end if nothing else answered
@@ -628,12 +727,18 @@ async def answer(
         if _helper_held(runtime, engine):
             skipped.append(engine)
             continue
-        text = await _try(runtime, engine, request, purpose, failures)
+        ready = timed()
+        if ready is None:
+            break
+        text = await _try(runtime, engine, ready, purpose, failures)
         if text:
             return text, engine
     for engine in skipped:
         # D372: a hold never makes a call fail with nothing tried: the held helpers are tried once, after the others.
-        text = await _try(runtime, engine, request, purpose, failures)
+        ready = timed()
+        if ready is None:
+            break
+        text = await _try(runtime, engine, ready, purpose, failures)
         if text:
             return text, engine
     raise NoEngineAnswered(failures)
@@ -695,7 +800,9 @@ async def create_message(request: Request, runtime: AuxRuntime = Depends(get_run
     except NoEngineAnswered as error:
         return _error(503, "api_error", f"No engine could answer this request: {error}")
     log.info("server call %s answered by %s", purpose, engine.id)
-    return JSONResponse(
-        message_response(text, parsed),
-        headers={"x-freeduet-purpose": str(purpose), "x-freeduet-engine": engine.id},
-    )
+    headers = {"x-freeduet-purpose": str(purpose), "x-freeduet-engine": engine.id}
+    if purpose is Purpose.SKILL_CHECK:
+        # D449: the card names the model that checked; empty is the engine's own default. Header text is plain ASCII.
+        model = _claude_model(engine, parsed) if _is_claude_code(engine) else engine.model
+        headers["x-freeduet-model"] = re.sub(r"[^\x21-\x7e]", "", model or "")[:100]
+    return JSONResponse(message_response(text, parsed), headers=headers)

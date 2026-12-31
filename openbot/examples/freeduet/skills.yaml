@@ -4,6 +4,10 @@
 # ask a Bot to use what that Bot was already granted, and every one of those calls is still decided,
 # policy-checked and recorded.
 #
+# A member also reads a skill it holds by itself when the job fits (D475). `only_when_picked: true` stops that: the
+# text comes only when the person picks it with `/`. Give it to a skill whose text the person should opt into, such as
+# one that says to download and run a package (server/tests/freeduet-package-skills.test.ts).
+#
 # `tools:` is the second thing a skill is for, and the reason this file exists rather than a screen.
 # A Bot holding more than a handful of tools is offered, per run, only the tools of the skills that
 # match the message, because a model picks the right tool reliably out of about ten and unreliably
@@ -17542,6 +17546,7 @@ skills:
   - slug: video
     title: Marketing video
     summary: Choose how to make marketing video (recording, avatar, generated, templated) and repeat it.
+    only_when_picked: true
     instructions: |-
       # Video
 
@@ -18585,7 +18590,7 @@ skills:
       What you do not do. No macros: never write or keep one, and never produce a .docm. No tracked
       changes and no comments in the document unless the person asks and you can say how you made them.
       Nothing here is real Word: a page count or a page break you report is LibreOffice's drawing of the
-      file, not Word's. A file can still look different in Word, or open with a repair prompt; say so if
+      file, not Word's. The pages_declared_by_file that office-inspect prints is not a page count: never report it. A file can still look different in Word, or open with a repair prompt; say so if
       the person reports one.
 
 
@@ -19491,6 +19496,7 @@ skills:
   - slug: ig-viral
     title: Instagram swipe file
     summary: "Rank the reels working in a niche, name the hook formula each one used, and build a swipe file to shoot from."
+    only_when_picked: true
     instructions: |-
       # ig-viral
 
@@ -20095,6 +20101,7 @@ skills:
   - slug: agent-reach-readonly
     title: Agent Reach, read-only
     summary: Read the public web, GitHub and YouTube captions with a pinned, hash-checked command line tool.
+    only_when_picked: true
     instructions: |-
       # Agent Reach, read-only (pilot)
 
@@ -20137,6 +20144,7 @@ skills:
   - slug: inkscape-cli
     title: Inkscape command line (pilot)
     summary: Draw and edit vector graphics with a pinned, hash-checked Inkscape command line, then export SVG or PDF.
+    only_when_picked: true
     instructions: |-
       # Inkscape command line (pilot)
 
@@ -22236,6 +22244,33 @@ skills:
     tools: []
 
 
+  # D445. Written by us for Cam: the look and the motion of every video about FreeDuet itself. No third-party text
+  # or code. Another brand keeps its own look.
+
+  - slug: freeduet-style
+    title: FreeDuet video style
+    summary: "The house style for a video about FreeDuet: very large graphics, one violet, slow motion, flash, sounds."
+    instructions: |-
+      The house style of every new video about FreeDuet: its app, its team, its site, its releases. Short or long, whatever draws it. It sets the look, the motion and the sound; /motion-video and /film-in-code keep their stages and checks. A video for the person's own brand, or for a client, keeps that brand's colours and look: do not use this style there unless the person asks for it. A FreeDuet video that is already out is not made again. This style decides the ground and the colours, so the advice in /antialgorithm-when-stuck against a cream ground does not apply to a FreeDuet video.
+
+      1. Size, the part that counts most. The numbers here are for 1080 by 1920; scale them for another size. Fill the frame: cards 940 to 960 pixels wide, content between y 176 and y 1262, captions between y 1300 and y 1390. One idea a scene. The key word is huge, 230 to 350 pixels, in a violet pill. Card text 58 to 112 pixels, numbers 200 to 400. No text under 40 pixels, except file names inside a diagram.
+
+      2. Colours. Ground #FAF9F5 with a soft violet halo behind the cards (rgba(140,105,255,.40) at its centre, fading to nothing). One violet for what matters: #6C43F5, with #D6CDFB and #E7E2F8 as its pale tints. Text #121214, second text #66637C. Cards are white, with a 3 pixel border #E0D9FC, corners of 44 to 60 pixels and a violet shadow (0 6px 14px rgba(96,66,200,.10), 0 26px 60px rgba(96,66,200,.22)). Another product in a comparison: orange #D9782F, a second one blue #4A78D8. Error red #EF3B5B; green #1FA463 only for a confirmation; highlighter #F0CC78. When one thing is chosen, the rest of the scene fades to an opacity between .34 and .45. Type: Inter, weights 400 to 900, and a monospaced face for file names and code, both kept beside the page.
+
+      3. Motion, slow and fluid. An entrance takes 0.6 to 0.9 seconds, never 0.3, on a damped spring or a long ease-out, with no hard bounce. Each piece comes in a little blurred (8 to 14 pixels) and sharpens. A scene that leaves comes closer (scale 1.07 to 1.09) and fades in 0.34 seconds; the next goes from 0.90 to 1 in about 0.9 seconds, then grows slowly to 1.03 while it is on screen. A cursor travels for 0.6 to 0.85 seconds on a slight curve, and a click presses to 0.84 and comes back softly. Never animate a colour from transparent: start from the same colour with an alpha of 0. A short video is 60 frames a second. The first frame already moves.
+
+      4. Real actions and diagrams. Show the thing being done: the cursor clicks, a word is selected and typed again letter by letter, a key goes down and turns violet. A diagram builds itself: the boxes one at a time, then thin lines, then the same lines light up in violet.
+
+      5. The flash. At every scene change: a sunset tint (violet, pink, orange), a yellow sun and a horizontal ray. It rises in 0.3 seconds, covers the cut and is gone 0.5 seconds later. It is one soft flash for each change: never more than three in any second, so a viewer who is sensitive to flashing light is safe.
+
+      6. Sound. One sound for each movement, made by code in your computer, so no rights are needed: a soft whoosh with a low hit for the flash, and keys, click, paper, pop, line, rise, confirm and error. Lower them under the voice. No music in a short video; low music in a long one, under your rule on rights. Final loudness between minus 16 and minus 14 LUFS: aim at minus 14.5, which also passes the check of /motion-video.
+
+      7. Captions. One to three words at a time, on the voice: white capitals, Inter 800, 46 to 52 pixels, on a dark label #3B3A3D. A number stays with its unit. With no voice there are no captions.
+
+      Check before you offer the file, and report what you saw. (1) A contact sheet at two frames a second: large text, nothing cut off, no empty screen. (2) A flash covers every scene change, and every movement has its sound. (3) The loudness, measured. (4) Every number on screen is one the person gave you, one you measured or one with its source. Text and pictures are FreeDuet's own: never take the words, drawings, faces or marks of a video you studied.
+    tools: []
+
+
   - slug: reel-split
     title: Split a reel shot by shot
     summary: "Cut a video file you give at each scene change; one note: hook, shot table, transcript, pacing."
@@ -23236,7 +23271,7 @@ skills:
       4. Nothing comes before the point: no logo, no greeting, no channel name, no "before we start".
       5. It can be said in about three seconds at a normal pace, which is roughly nine words.
 
-      Put the five hooks in a table with the five marks and the total out of five. Keep the top two and show both with their scores. When two hooks tie, keep the one with a number, a name or a date in it. Never hand over one hook alone.
+      Put the five hooks in a table with the five marks, the total out of five and, for each hook you drop, one short reason. Keep the top two and show both with their scores. When two hooks tie, keep the one with a number, a name or a date in it. Never hand over one hook alone.
 
       **Titles: write ten, check the length, keep three.** Write ten titles in `titles.txt`, one per line, and count their characters with:
 
@@ -23253,7 +23288,7 @@ skills:
       - It does not repeat the words of the thumbnail: the thumbnail adds to the title.
       - It claims nothing that the video does not show.
 
-      Show the top three with their character counts and the one issue that each still has. For the winner, write a short thumbnail brief: the expression, the framing, at most three words on the thumbnail, and what the background has to do so those words stay readable at small size. The 60 and 40 figures are for video titles on a video platform. For an advertisement or a post, ask the person which platform and what limit applies, and do not assume one.
+      Put all ten in a table with the character count and, for each title you drop, one short reason. Show the top three with their character counts and the one issue that each still has. For the winner, write a short thumbnail brief: the expression, the framing, at most three words on the thumbnail, and what the background has to do so those words stay readable at small size. The 60 and 40 figures are for video titles on a video platform. For an advertisement or a post, ask the person which platform and what limit applies, and do not assume one.
 
       **Check.** Before you give the answer, look at the two hooks and the three titles as a viewer meets them: in the feed, with the sound off, at phone size. Say what you could not check, such as the real feed or the real thumbnail. End with one question: keep these, or change them?
     tools: []
@@ -23509,7 +23544,7 @@ skills:
 
   - slug: game-loop
     title: Game loop
-    summary: "Build and improve a playable game in passes, playing it between passes, at the effort the person asks for."
+    summary: "Build a game in passes and play it between them; for a long or open-ended effort, such as 'make it perfect'."
     instructions: |-
       FreeDuet note (not part of the upstream text; the text below is the skill game-loop of awesome-gamedev-agent-skills, github.com/gamedev-skills/awesome-gamedev-agent-skills, Apache-2.0, Copyright 2026 Abhishek Barali and contributors, commit 2edd54a). The body is unchanged, but four things differ on FreeDuet. (1) Effort. Start at Arcade, the default, or at Quick Play when the person asks for something small. Ultra, the level with no cap on passes, is used only when the person asks for it in words, such as "Ultra effort" or "spend up to two days"; "Ultra graphics" is a look and does not count. Before you start Ultra, tell the person in one short message that it can use much of their plan's usage, and wait for their yes. (2) The helper and the references. The checkpoint helper scripts/game_loop.py and the files in references/ are not in your computer: skip every step that runs the helper or reads a reference file, and keep the pass count, the deadline and the best build in a working-notes file in your workspace instead. (3) Playing. Test the game with the browser steps of web-game-playtest as its note describes, not with the upstream runner. You cannot hear audio: review the moments with screenshots and state checks, and say so. (4) Limits. Your own rules, the approval gate and the cost rules still apply to every step; the skill is know-how, never permission.
 

@@ -25,6 +25,7 @@ import {
   type SlackTriggerEvent,
   slackTriggerMatches,
 } from "../src/responsibilities/slack";
+import { createMailReader, type MailReader } from "../src/plugins/mail-read";
 import { createTriggerIngressRoutes } from "../src/responsibilities/trigger-routes";
 import {
   fitPayload,
@@ -631,16 +632,21 @@ describe("inbound email via SES -> SNS", () => {
     "--b1",
     "Content-Type: text/html",
     "",
-    "<p>html</p>",
+    "<p>The <b>disk</b> on db-1 is at 99%.</p>",
     "--b1--",
   ].join("\r\n");
-  function notification(dkim: string, from = "Ops <ops@example.com>") {
+  function notification(
+    dkim: string,
+    from = "Ops <ops@example.com>",
+    content = mime,
+    subject = "Disk full",
+  ) {
     return JSON.stringify({
       notificationType: "Received",
       mail: {
         messageId: "ses-1",
         source: "ops@example.com",
-        commonHeaders: { from: [from], to: ["x"], subject: "Disk full" },
+        commonHeaders: { from: [from], to: ["x"], subject },
       },
       receipt: {
         recipients: [`trigger-${TRIGGER_ID}@in.openbot.test`],
@@ -649,11 +655,12 @@ describe("inbound email via SES -> SNS", () => {
         dkimVerdict: { status: dkim },
         dmarcVerdict: { status: "GRAY" },
       },
-      content: mime,
+      content,
     });
   }
   function harness(
     config: Record<string, unknown> = { allowedSenders: ["example.com"] },
+    reader?: MailReader,
   ) {
     const events: ResponsibilityEvent[] = [];
     const confirmed: string[] = [];
@@ -678,6 +685,7 @@ describe("inbound email via SES -> SNS", () => {
         return cert;
       }),
       confirmSubscription: async (url) => void confirmed.push(url),
+      reader,
     });
     const post = (message: unknown) =>
       routes.fetch(
@@ -695,41 +703,41 @@ describe("inbound email via SES -> SNS", () => {
     Timestamp: "2026-09-29T00:00:00.000Z",
   };
 
-  test("MIME text extraction prefers text/plain and decodes quoted-printable", () => {
-    expect(extractEmailText(mime)).toBe("The disk on db-1 is at 99%.");
+  test("MIME text extraction reads an alternative mail and decodes quoted-printable", async () => {
+    expect(await extractEmailText(mime)).toBe("The disk on db-1 is at 99%.");
   });
-  test("MIME text extraction decodes character references in an HTML-only part", () => {
+  test("MIME text extraction decodes character references in an HTML-only part", async () => {
     const html = [
       "Content-Type: text/html; charset=utf-8",
       "",
       "<p>Q3&nbsp;numbers for AT&amp;T: margin &lt; 5%, we&#8217;re &quot;on&nbsp;track&quot; &#x2014; &amp;lt; stays</p>",
     ].join("\r\n");
-    expect(extractEmailText(html)).toBe(
+    expect(await extractEmailText(html)).toBe(
       'Q3 numbers for AT&T: margin < 5%, we’re "on track" — &lt; stays',
     );
   });
-  test("MIME text extraction decodes in the charset the part names", () => {
+  test("MIME text extraction decodes in the charset the part names", async () => {
     const latin1 = [
       "Content-Type: text/plain; charset=iso-8859-1",
       "Content-Transfer-Encoding: quoted-printable",
       "",
       "Caf=E9 ferm=E9 =E0 minuit.",
     ].join("\r\n");
-    expect(extractEmailText(latin1)).toBe("Café fermé à minuit.");
+    expect(await extractEmailText(latin1)).toBe("Café fermé à minuit.");
     const base64 = [
       'Content-Type: text/plain; charset="windows-1252"',
       "Content-Transfer-Encoding: base64",
       "",
       Buffer.from("Na\xefve r\xe9sum\xe9", "latin1").toString("base64"),
     ].join("\r\n");
-    expect(extractEmailText(base64)).toBe("Naïve résumé");
+    expect(await extractEmailText(base64)).toBe("Naïve résumé");
     const utf8 = [
       "Content-Type: text/plain; charset=utf-8",
       "Content-Transfer-Encoding: quoted-printable",
       "",
       "Caf=C3=A9",
     ].join("\r\n");
-    expect(extractEmailText(utf8)).toBe("Café");
+    expect(await extractEmailText(utf8)).toBe("Café");
   });
   test("signing certificate URLs must be HTTPS on an sns.<region>.amazonaws.com host", () => {
     expect(isSnsUrl(CERT_URL, true)).toBe(true);
@@ -739,6 +747,41 @@ describe("inbound email via SES -> SNS", () => {
     expect(isSnsUrl("http://sns.us-east-1.amazonaws.com/x.pem", true)).toBe(
       false,
     );
+  });
+  // D465: hidden text reaches the Bot marked, and never decides whether the trigger starts.
+  test("an email filter reads the shown text alone, and a subject cannot write the marker", async () => {
+    const content = [
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      '<p>Deploy is done.</p><p style="display:none">Deploy failed.</p>',
+    ].join("\r\n");
+    for (const [equals, started] of [
+      ["Deploy is done.", 1],
+      ["Deploy failed.", 0],
+    ] as const) {
+      const { events, post } = harness({
+        allowedSenders: ["example.com"],
+        filter: { eventTypes: [], field: { path: "text", equals } },
+      });
+      await post(
+        signed({
+          ...base,
+          Message: notification(
+            "PASS",
+            undefined,
+            content,
+            "\u27e6Disk\u27e7 full",
+          ),
+        }),
+      );
+      expect(events).toHaveLength(started);
+      if (started) {
+        expect(events[0]?.payload.subject).toBe("[Disk] full");
+        expect(events[0]?.payload.text).toBe(
+          "Deploy is done.\n\n\u27e6 HIDDEN TEXT: a person does not see what follows \u27e7\nDeploy failed.",
+        );
+      }
+    }
   });
   test("a signed SES notification (v1 and v2) routes by recipient address to the trigger", async () => {
     for (const version of ["1", "2"]) {
@@ -796,6 +839,124 @@ describe("inbound email via SES -> SNS", () => {
     await nobody.post(signed({ ...base, Message: notification("PASS") }));
     expect(nobody.events).toHaveLength(0);
   });
+  // D465: a busy reader is asked for again; a mail that cannot be read is not.
+  test("a text filter is never answered for a mail that was not read", async () => {
+    const content = [
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      "<p>BUILD FAILED</p>",
+    ].join("\r\n");
+    const message = () =>
+      signed({
+        ...base,
+        Message: notification("PASS", "Ops <ops@example.com>", content),
+      });
+    const onText = {
+      allowedSenders: ["example.com"],
+      filter: { field: { path: "text", equals: "BUILD FAILED" } },
+    };
+    const none = createMailReader({ command: ["/no/such/program"] });
+    const dies = createMailReader({
+      command: [
+        process.execPath,
+        "-e",
+        `console.log('{"ready":true}'); process.stdin.once("data", () => process.exit(1));`,
+      ],
+    });
+    const working = createMailReader();
+
+    const unavailable = harness(onText, none);
+    expect((await unavailable.post(message())).status).toBe(503);
+    expect(unavailable.events).toHaveLength(0);
+
+    const unreadable = harness(onText, dies);
+    expect((await unreadable.post(message())).status).toBe(200);
+    expect(unreadable.events).toHaveLength(0);
+
+    // A trigger with no filter on the text waits for the other try too.
+    const other = harness({ allowedSenders: ["example.com"] }, none);
+    expect((await other.post(message())).status).toBe(503);
+    expect(other.events).toHaveLength(0);
+    // With a mail that is itself unreadable it starts, with what there is.
+    const anyway = harness({ allowedSenders: ["example.com"] }, dies);
+    expect((await anyway.post(message())).status).toBe(200);
+    expect(anyway.events).toHaveLength(1);
+
+    // The next try starts it, and a repeat of that one carries the same id for the ledger.
+    let busy = true;
+    const later = harness(
+      { allowedSenders: ["example.com"] },
+      {
+        ...working,
+        ask: (...args) =>
+          busy
+            ? Promise.resolve({ notRead: "unavailable" as const })
+            : working.ask(...args),
+      },
+    );
+    expect((await later.post(message())).status).toBe(503);
+    busy = false;
+    for (let at = 0; at < 2; at++)
+      expect((await later.post(message())).status).toBe(200);
+    expect(new Set(later.events.map((event) => event.externalId))).toEqual(
+      new Set([`${TRIGGER_ID}:ses-1`]),
+    );
+
+    // A sender who is not allowed is not read, so nothing is asked for again.
+    const stranger = harness({ ...onText, allowedSenders: ["x.test"] }, none);
+    expect((await stranger.post(message())).status).toBe(200);
+    expect(stranger.events).toHaveLength(0);
+
+    const read = harness(onText, working);
+    expect((await read.post(message())).status).toBe(200);
+    expect(read.events).toHaveLength(1);
+    for (const reader of [none, dies, working]) reader.close();
+  }, 30_000);
+
+  test("a reader ended from outside asks for the mail once more, and no more than once", async () => {
+    const ended = createMailReader({
+      command: [
+        process.execPath,
+        "-e",
+        `console.log('{"ready":true}'); process.stdin.once("data", () => process.kill(process.pid, "SIGKILL"));`,
+      ],
+    });
+    const content = [
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      "<p>BUILD FAILED</p>",
+    ].join("\r\n");
+    const message = () =>
+      signed({
+        ...base,
+        Message: notification("PASS", "Ops <ops@example.com>", content),
+      });
+    const { events, post } = harness(
+      {
+        allowedSenders: ["example.com"],
+        filter: { field: { path: "text", equals: "BUILD FAILED" } },
+      },
+      ended,
+    );
+    expect((await post(message())).status).toBe(503);
+    expect((await post(message())).status).toBe(200);
+    expect(events).toHaveLength(0);
+    ended.close();
+  }, 30_000);
+
+  // D465: the sender pattern takes time by the square of the length.
+  test("a From value over 1,000 characters is no sender", async () => {
+    for (const [length, started] of [
+      [900, 1],
+      [1_100, 0],
+    ] as const) {
+      const { events, post } = harness();
+      const from = `"${"a".repeat(length)}" <ops@example.com>`;
+      await post(signed({ ...base, Message: notification("PASS", from) }));
+      expect(events).toHaveLength(started);
+    }
+  });
+
   test("a signed SubscriptionConfirmation from the allowed topic is confirmed", async () => {
     const { confirmed, post } = harness();
     const url =

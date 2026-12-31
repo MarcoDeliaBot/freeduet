@@ -730,6 +730,8 @@ export function createTaskStore(
           and(
             pendingPersonQuestion(owner),
             sql`${workItems.payload}->>'mode' = 'completed_question'`,
+            // D458: a passed-on question is answered on its own card, so the answer goes back through Iris.
+            sql`${workItems.payload}->>'passedOn' is null`,
             or(
               sql`${workItems.payload}->>'channelId' = ${task.channelId}`,
               task.threadId

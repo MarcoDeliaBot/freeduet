@@ -388,6 +388,19 @@ export const ja: Catalog<typeof EN> = {
   "wide.stateWaiting": "あなたの対応待ち",
   "wide.stateWorking": "作業中",
   "wide.memberLabel": "{name}、{line}",
+  "chat.continue.button": "続ける",
+  "chat.continue.buttonChecked": "確認してから続ける",
+  "chat.continue.warning":
+    "一部の操作はすでに実行されている可能性があります。続ける前に確認してください。",
+  "chat.continue.noResult": "結果なし",
+  "chat.continue.handoff": "同僚に依頼",
+  "chat.continue.otherAction": "その他の操作",
+  "chat.continue.message":
+    "止まったところから続けてください。すでに書いた内容は繰り返さないでください。",
+  "chat.continue.messageChecked":
+    "止まったところから続けてください。まず、すでに何が行われたかを確認してください。実行された可能性がある操作は繰り返さないでください。分からない場合は私に聞いてください。",
+  "chat.continue.notSent":
+    "何も送信されていません。ページを再読み込みして会話を確認してください。",
   "chat.loadingConversation": "この会話を読み込んでいます",
   "chat.readAloud": "読み上げる",
   "chat.stopReading": "読み上げを止める",
@@ -602,6 +615,10 @@ export const ja: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "メモリを確認しました",
   "tool.own.engines_overview.running": "エンジンのページを読んでいます",
   "tool.own.engines_overview.done": "エンジンのページを読みました",
+  "tool.own.sort_notes.running": "メモを整理中",
+  "tool.own.sort_notes.done": "メモを整理しました",
+  "tool.own.propose_skill.running": "スキルを下書き中",
+  "tool.own.propose_skill.done": "スキルを下書きしました",
   "tool.own.remember_personal_fact.running": "メモリに保存しています",
   "tool.own.remember_personal_fact.done": "メモリに保存しました",
   "tool.personal.searchEmail.running": "メールを検索しています",
@@ -1238,7 +1255,7 @@ export const ja: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "実行を表示",
   "responsibilities.hideRuns": "実行を隠す",
   "passwords.description":
-    "ウェブサイトにアシスタントをログインさせたときに保存したログイン情報です。アシスタントには見えず、使うたびにあなたが確認します。",
+    "ウェブサイトにアシスタントをログインさせたときに保存したログイン情報です。使うたびにあなたが確認し、会話には入れられません。パスワードはアシスタントのコンピューターで入力されるため、そのアシスタントに任せてもよいログイン情報だけを保存してください。",
   "passwords.saved": "保存済みのログイン情報",
   "passwords.loadError":
     "パスワードを読み込めませんでした。ページを再読み込みしてください。",
@@ -1432,6 +1449,10 @@ export const ja: Catalog<typeof EN> = {
   },
   "access.req.and": "{a}と{b}",
   "passwords.saveTo": "パスワードに保存",
+  "passwords.httpsOnly":
+    "保存済みのログイン情報はhttpsのアドレスでのみ使われます。httpでは通信の途中でパスワードを読まれる可能性があるためです。",
+  "passwords.exampleKey":
+    "このインストールはまだ公開されているサンプルキーを使っています。データベースのコピーを持つ人は、保存されたパスワードを読める可能性があります。キーを変更するには、FreeDuetを停止し、openbotフォルダーで bun scripts/rekey-vault.ts を実行して手順に従ってください。キーを手で書き換えないでください。保存済みのログイン情報が開けなくなります。",
   "responsibilities.run.waitKind.approval": "あなたの承認",
   "responsibilities.run.waitKind.question": "あなたの回答",
   "responsibilities.run.waitKind.handoff": "あなたの引き継ぎ",
@@ -4022,7 +4043,7 @@ export const ja: Catalog<typeof EN> = {
     "メンバーのブラウザーを開いて、ご自身でログインしてください。その後「ログインしました」を選ぶと、メンバーは続けます。",
   "member.pw.openBrowser": "メンバーのブラウザーを開く",
   "member.pw.goesIn":
-    "これは、メンバーのブラウザーに直接入力されます。メンバーが知るのは、うまくいったかどうかだけです。",
+    "これは会話ではなく、メンバーのブラウザーに送られます。メンバーのコンピューターで入力されるため、任せてもよいログイン情報だけを入力してください。",
   "member.about.team":
     "無料でオープンソースのメンバーのチームです。お持ちのAIプランで動きます。",
   "member.lib.reachComputer":
@@ -4201,7 +4222,7 @@ export const ja: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "メモ帳",
   "notebook.lead":
-    "タスクが終わるたびに、{name}は短いメモを1つ残します。次のタスクの前には、最後の3つを読みます。ここで読んだり、好きなメモを削除したりできます。メモが規則になることはありません。",
+    "タスクが終わるたびに、{name}は短いメモを1つ残します。次のタスクの前に、{name}は最新のメモと、そのタスクに最も合う2つのメモを読みます。FreeDuetはメモのコピーをあなたのサーバーに保管します。ここでメモを読んだり、削除したりできます。メモを削除すると、メモとコピーの両方が消えます。メモが規則になることはありません。Irisがスキルの下書きでメモの言葉を引用した場合、その言葉はその会話に残ります。",
   "notebook.empty":
     "まだメモはありません。{name}はタスクが終わるたびにメモを書きます。",
   "notebook.loading": "メモを読み込んでいます…",
@@ -4407,6 +4428,10 @@ export const ja: Catalog<typeof EN> = {
   "duet.question.answered": "この質問にはすでに回答されています。",
   "duet.question.yourAnswer": "あなたの回答",
   "duet.question.send": "回答を送信",
+  "duet.question.passedOn":
+    "Iris が回答しなかったため、この質問はあなたに届きました。Iris がすでに同じことを尋ねていた場合、同じ質問です。",
+  "duet.question.withheld":
+    "質問は表示されません。パスワード、キー、またはカード番号が含まれているように見えました。",
   "duet.when.today": "今日 {time}",
   "duet.when.yesterday": "昨日 {time}",
   "duet.when.on": "{day}",
@@ -4988,47 +5013,143 @@ export const ja: Catalog<typeof EN> = {
     "プレビューからのメッセージは送信されませんでした。メンバーはまだ対応中です。入力した内容は、プレビューページに残ります。同じ箇所をもう一度指定すると表示されます。",
   // D414-preview-page-end
   // D435-learning-switch
-  "learningSwitch.title": "Learning from mistakes",
-  "learningSwitch.off": "Off",
-  "learningSwitch.propose": "Proposals only",
-  "learningSwitch.apply": "Apply alone",
+  "learningSwitch.title": "ミスから学ぶ",
+  "learningSwitch.off": "オフ",
+  "learningSwitch.propose": "提案のみ",
+  "learningSwitch.apply": "自動で適用",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused.",
+    "メンバーは何も記録せず、レッスンも提案されません。承認済みのレッスンとスキルは引き続き使われ、自動で適用されたものは一時停止します。新しいスキルの提案も確認も行いません。",
   "learningSwitch.proposeHelp":
-    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
+    "同じ種類のミスが別々の3日に起きると、Irisがレッスンを提案します。承認して初めて有効になります。Irisはメモからスキルも提案します。どれもあなたの承認を待ちます。",
   "learningSwitch.applyHelp":
-    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below.",
+    "別々の3日に起きたミスのレッスンは、承認なしで有効になります（1日最大{cap}件）。下の一覧で1件ずつオフにできます。これで学習したスキルが承認されることはありません。どれもあなたの判断を待ちます。",
   "learningSwitch.atTheComputer":
-    "You can change this only at the computer FreeDuet runs on.",
+    "この設定は、FreeDuetが動いているコンピューターでのみ変更できます。",
   "learningSwitch.cannotApply":
-    "Apply alone is not available here: this installation cannot tell you apart from a member's computer.",
-  "learningSwitch.dialogTitle": "Apply lessons alone",
-  "learningSwitch.warningAria": "Warning",
+    "ここでは「自動で適用」を使えません。このインストールでは、あなたとメンバーのコンピューターを区別できません。",
+  "learningSwitch.dialogTitle": "レッスンを自動で適用する",
+  "learningSwitch.warningAria": "警告",
   "learningSwitch.warning":
-    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them.",
+    "ミスの記録も、その分類も、レッスンの文章もモデルが作ります。メンバーが読んだページ、メール、ファイルの影響を受けている可能性があります。",
   "learningSwitch.warningUnread":
-    "Nobody checks a lesson before it takes effect.",
+    "有効になる前にレッスンを確認する人はいません。",
   "learningSwitch.warningAccess":
-    "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
+    "レッスンは権限も承認の仕組みも変えません。ただし、すでに許可されている範囲でのメンバーの行動は左右されることがあります。Full access（確認なしで動く設定）でも同じです。",
   "learningSwitch.warningStays":
-    'They stop being used as soon as you leave "Apply alone", and are used again if you turn it on again.',
+    "「自動で適用」をやめるとすぐに使われなくなり、もう一度オンにするとまた使われます。",
   "learningSwitch.warningWhere":
-    "They are used only while you chat with a member yourself, here or remotely, and in work passed on right then. Not in group chats, relayed answers, work a member carries on alone or after an approval, routines, triggers, check-ins or messaging apps.",
+    "使われるのは、ここでもリモートでも、あなた自身がメンバーとチャットしている間と、その場で引き継がれた作業だけです。グループチャット、中継された返答、メンバーが単独で、または承認の後に続ける作業、ルーティン、トリガー、チェックイン、メッセージアプリでは使われません。",
   "learningSwitch.warningEveryone":
-    "With more than one user, they apply to everyone's conversations.",
+    "ユーザーが複数いる場合は、全員の会話に適用されます。",
   "learningSwitch.understood":
-    "I understand that lessons will take effect before anyone reads them.",
-  "learningSwitch.confirm": "Turn on",
-  "learningSwitch.appliedTitle": "Applied on their own",
-  "learningSwitch.seen":
-    "Mistake seen on {days} different days. Applied on {date}.",
-  "learningSwitch.switchOff": "Switch off",
-  "learningSwitch.switchOffAria": "Switch off lesson {code}",
-  "learningSwitch.loadError": "Could not read this setting.",
-  "learningSwitch.saveError": "Could not save this change.",
+    "誰も読まないうちにレッスンが有効になることを理解しました。",
+  "learningSwitch.confirm": "オンにする",
+  "learningSwitch.appliedTitle": "自動で適用されたレッスン",
+  "learningSwitch.seen": "このミスは別々の{days}日に起きました。適用日：{date}",
+  "learningSwitch.switchOff": "オフにする",
+  "learningSwitch.switchOffAria": "レッスン {code} をオフにする",
+  "learningSwitch.withdrawn":
+    "レッスン {code} をオフにしました。承認待ちだった変更（{change}）も取り下げました。承認するものはもうありません。",
+  "learningSwitch.loadError": "この設定を読み込めませんでした。",
+  "learningSwitch.saveError": "変更を保存できませんでした。",
   "learningSwitch.paused":
-    'Paused: not used while this is not set to "Apply alone". Used again if you turn it on again.',
+    "一時停止中：ここで「自動で適用」を選んでいない間は使われません。もう一度オンにすると、また使われます。",
   "learningSwitch.unreachable":
-    "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
+    "FreeDuetは、この設定を保存するサービスに接続できません。起動スクリプト（scripts/start.sh、Windowsではランチャー）でFreeDuetを再起動してから、このページを再読み込みしてください。",
   // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "身につけたスキル",
+  "learnedSkills.description":
+    "あなたのメモから作られたスキルです。承認するまで何も使われません。",
+  "learnedSkills.empty":
+    "学習したスキルはまだありません。5件のメモが同じ種類の作業に関するものになると、Irisが提案します。",
+  "learnedSkills.loadError":
+    "FreeDuet がスキルを読み込めませんでした。ページを再読み込みしてください。",
+  "learnedSkills.setting": "不合格のスキルも承認できるようにする",
+  "learnedSkills.warningLead": "チェックが不合格でも、あなたは承認できます。",
+  "learnedSkills.warningAria": "注意",
+  "learnedSkills.warningWrong":
+    "不合格のスキルには、メモで裏づけられない手順や、メモと食い違う手順が含まれることがあります。",
+  "learnedSkills.warningRead":
+    "承認する前に、すべての手順と引用を読んでください。",
+  "learnedSkills.warningAccess":
+    "新しいツールや権限は増えません。今あなたに確認される操作は、これからも確認されます。",
+  "learnedSkills.understood": "理解しました",
+  "learnedSkills.turnOn": "オンにする",
+  "learnedSkills.atTheComputer":
+    "変更できるのは、FreeDuet が動いているコンピューターだけです。",
+  "learnedSkills.cannotActivate":
+    "この環境ではあなたとメンバーのコンピューターを区別できないため、ここでは何も有効にできません。",
+  "learnedSkills.needsSetting":
+    "このスキルは不合格です。承認するには、先に「不合格のスキルも承認できるようにする」をオンにしてください。",
+  "learnedSkills.forMember": "担当：{name}",
+  "learnedSkills.forTeam": "チーム全員",
+  "learnedSkills.statusWaiting": "回答待ち",
+  "learnedSkills.statusWaitingRevision": "オン（新しい版が回答待ち）",
+  "learnedSkills.statusOn": "オン",
+  "learnedSkills.statusOff": "オフ",
+  "learnedSkills.statusClosed": "未承認",
+  "learnedSkills.oldText": "承認済みの文章",
+  "learnedSkills.newText": "新しい文章",
+  "learnedSkills.whenToUse": "使う場面：",
+  "learnedSkills.ifFails": "手順が失敗したら：",
+  "learnedSkills.noQuote": "この手順を裏づけるメモの正確な引用はありません。",
+  "learnedSkills.evidenceGone": "根拠のメモはもうありません。",
+  "learnedSkills.labelGrounded": "引用は手順を裏づけています",
+  "learnedSkills.labelHallucinated": "引用は手順を裏づけていません",
+  "learnedSkills.labelContradicted": "メモは逆のことを述べています",
+  "learnedSkills.checkedBy": "チェック担当：{engine}",
+  "learnedSkills.share":
+    "裏づけのある手順：{total} 件中 {grounded} 件（{percent}%）",
+  "learnedSkills.score": "スコア：{score}",
+  "learnedSkills.scores": "スコア：{score}（以前：{previous}）",
+  "learnedSkills.reasonContradicted": "不合格：メモと食い違う手順があります。",
+  "learnedSkills.reasonNotGrounded":
+    "不合格：裏づけのある手順が 80% 未満です。",
+  "learnedSkills.reasonNoHigherScore":
+    "不合格：新しい文章のスコアが前の文章を上回っていません。",
+  "learnedSkills.reasonNoAnswer":
+    "未チェック：どのモデルからも回答がありません。",
+  "learnedSkills.reasonBadAnswer":
+    "未チェック：モデルの回答を読み取れませんでした。",
+  "learnedSkills.reasonBaseChanged":
+    "未チェック：承認済みの文章が変わったため、もう一度チェックが必要です。",
+  "learnedSkills.use":
+    "承認すると、これらのメンバーは、Irisがあなたに代わって任せる作業のうち合うものでこのスキルを自分から使います。メンバーとのチャットで / から選ぶこともできます。新しいツールや権限は与えられません。",
+  "learnedSkills.commandNote": "学習したスキル：{title}",
+  "learnedSkills.checking": "チェック中です。数分かかることがあります。",
+  "learnedSkills.approve": "承認",
+  "learnedSkills.approveAnyway": "それでも承認",
+  "learnedSkills.refuse": "いいえ",
+  "learnedSkills.recheck": "再チェック",
+  "learnedSkills.switchOff": "オフにする",
+  "learnedSkills.switchOn": "オンにする",
+  "learnedSkills.switchOffNote":
+    "オフにすると、新たに使われることはなくなります。/ で選んだ会話では、メンバーは引き続きそのスキルを読んで従うことができます。",
+  "learnedSkills.rollback": "この版に戻す",
+  "learnedSkills.delete": "削除",
+  "learnedSkills.deleteTitle": "このスキルを削除しますか？",
+  "learnedSkills.deleteBody":
+    "「{title}」はすべての版とその引用ごと削除されます。元に戻せません。残るもの：その種類に分類されたメモに付いた作業の種類の名前、Irisとの会話に書かれた下書きと引用、そしてすぐに再提案しないための作業の種類の指紋と日付です。メンバーはこのスキルを使わなくなります。使われた会話には、本文が残ることがあります。/ で選んだ会話では、メンバーは引き続きそのスキルを読んで従うことができます。",
+  "learnedSkills.history": "ほかの版（{count}）",
+  "learnedSkills.version": "第 {number} 版",
+  "learnedSkills.stateProposed": "回答待ち",
+  "learnedSkills.stateActive": "承認済み",
+  "learnedSkills.stateSuperseded": "置き換え済み",
+  "learnedSkills.stateRefused": "あなたが却下",
+  "learnedSkills.stateNotChecked": "未チェック",
+  "learnedSkills.stateDidNotPass": "不合格",
+  "learnedSkills.stateWithdrawn":
+    "取り下げ：使ったメモが削除または変更されました",
+  "learnedSkills.errorGone": "このスキルはもうありません。",
+  "learnedSkills.errorChanged":
+    "このスキルは変わりました。もう一度読んでください。",
+  "learnedSkills.errorStale":
+    "この版のチェック後に、承認済みの文章が変わりました。何も有効にしていません。もう一度チェックが必要です。",
+  "learnedSkills.errorVerdict":
+    "読んだ後に、この版のチェック結果が変わりました。何も有効にしていません。もう一度読んでください。",
+  "learnedSkills.errorTrail":
+    "操作を記録できなかったため、何も変更していません。もう一度お試しください。",
+  "learnedSkills.errorSave": "うまくいきませんでした。もう一度お試しください。",
+  // D451-learned-skills-end
 };

@@ -61,7 +61,7 @@ An administrator can also add a deny rule under **Boundaries** (`/admin/boundari
 }
 ```
 
-Add the deny expression to your existing policy rather than replacing other restrictions. A saved policy takes precedence over `AGENT_COMPUTER_POLICY`; that variable supplies the initial policy when no saved policy exists. This example blocks scheduled research, including both search and fetch. It does not prevent disclosure in a person-started run or a handoff, and it does not restrict other outbound tools such as the browser. Isolation and grants still matter.
+Add the deny expression to your existing policy rather than replacing other restrictions. A saved policy takes precedence over `AGENT_COMPUTER_POLICY`; that variable supplies the initial policy when no saved policy exists. This example blocks scheduled research, including both search and fetch, also when the routine hands the work to a colleague. It does not prevent disclosure in a person-started run or in its handoffs, and it does not restrict other outbound tools such as the browser. Isolation and grants still matter.
 
 ## Adding a provider
 

@@ -8,7 +8,7 @@ _Inventory made in M0 on 2026-11-08. Paths are relative to `openbot/server/src`;
 
 | | |
 |---|---|
-| Direct model calls the server makes itself | **6**, plus **1** availability probe at start-up |
+| Direct model calls the server makes itself | **6**, plus **1** availability probe at start-up, plus A8 (built, nothing calls it yet) |
 | Calls that work today without an API key | **0**. Each one fails quietly or falls back (table below) |
 | Embedding calls | **None**. The old vector column was dropped in `server/drizzle/0010_drop_the_document_index.sql` |
 | Model libraries in the server | None: no Anthropic or OpenAI SDK, no LangChain, no Vercel AI SDK calls. Every direct call is a plain `fetch` |
@@ -27,6 +27,7 @@ All but the titler and the voice summary go through one function, `createModelCo
 | A5 | `channels/titler.ts` `createChannelTitler`, loop every 10 seconds in `index.ts` | Names conversations in the sidebar | Yes | Nothing is named | Router; an assistant is enough |
 | A6 | `voice/summary.ts` `createVoiceSummarizer` | One or two sentences summing up a voice chat | Only when voice is set up (`VOICE_*`) | No summary | Router; an assistant is enough |
 | A7 | `model-availability-check.ts` `reportModelAvailability` | Asks the provider, once at start-up, whether the key can use the model. Generates nothing | Yes, when a key is set | Skipped | Replaced by the router's own engine check |
+| A8 | `freeduet/learned-skills/check.ts` `createSkillCheckCompleter` | A second model checks a draft skill against the person's notes (D449). Called when Iris drafts a skill (D454) and when the person presses "Check again" | No | The draft stays not checked | agent-freeduet only, at the managed agent's address with the server's key, never `ANTHROPIC_BASE_URL`. Purpose `skill-check`: the person's Claude plan first, then a model on this computer that takes no key and that the local server does not report as remote. Never a paid engine or an entry known to be a cloud service. 120 s for each engine, 270 s in all |
 
 ## 2. Chat turns and turns the server starts itself
 

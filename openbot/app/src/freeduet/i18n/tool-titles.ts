@@ -64,6 +64,14 @@ export const OWN_TOOL_TITLE: Readonly<
     running: "tool.own.engines_overview.running",
     done: "tool.own.engines_overview.done",
   },
+  sort_notes: {
+    running: "tool.own.sort_notes.running",
+    done: "tool.own.sort_notes.done",
+  },
+  propose_skill: {
+    running: "tool.own.propose_skill.running",
+    done: "tool.own.propose_skill.done",
+  },
   remember_personal_fact: {
     running: "tool.own.remember_personal_fact.running",
     done: "tool.own.remember_personal_fact.done",

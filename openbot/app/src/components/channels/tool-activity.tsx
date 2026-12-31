@@ -5,10 +5,10 @@ import {
 } from "@openbot/shared/connect-prompt";
 import { researchRoleOfTool } from "@openbot/shared/research";
 import { useCallback, useContext, useMemo, useSyncExternalStore } from "react";
-import { Streamdown } from "streamdown";
 import { PendingApprovals } from "@/components/approvals/inline-approval";
 import { DuetIcon, type DuetIconName } from "@/components/duet/icons";
 import { RoutineCreatedCard } from "@/components/routines/routine-chat-card";
+import { ProposedLearnedSkill } from "@/components/skills/proposed-learned-skill";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
 import {
   englishT,
@@ -36,6 +36,7 @@ import { readTeamBotConsent } from "@/lib/team-bots";
 import { browserStepDetails, isBrowserStep } from "./browser-activity";
 import type { VisibleChatItem } from "./chat-messages";
 import { ToolLine } from "./tool-line";
+import { Markdown } from "@/freeduet/safe-markdown";
 
 type ToolItem = Extract<VisibleChatItem, { kind: "tool" }>;
 
@@ -567,9 +568,9 @@ function StepRow({ step, active }: { step: StepDetails; active: boolean }) {
           ) : null}
           {step.output ? (
             <div className="max-h-60 overflow-auto border-l pl-3 [&_h1]:text-sm [&_h2]:text-xs [&_h3]:text-xs [&_h4]:text-xs [&_h1]:font-medium [&_h2]:font-medium [&_h3]:font-medium">
-              <Streamdown components={markdownComponents}>
+              <Markdown components={markdownComponents}>
                 {forDisplay(step.output)}
-              </Streamdown>
+              </Markdown>
             </div>
           ) : null}
         </div>
@@ -615,6 +616,13 @@ export function ToolActivity({
       />
       {group.steps.map((step) => (
         <RoutineCreatedCard
+          key={step.id}
+          name={step.toolCall.function.name}
+          result={step.result}
+        />
+      ))}
+      {group.steps.map((step) => (
+        <ProposedLearnedSkill
           key={step.id}
           name={step.toolCall.function.name}
           result={step.result}

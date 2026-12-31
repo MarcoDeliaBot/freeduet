@@ -59,6 +59,7 @@ function agent(
     member?: string;
     status?: "pending" | "active" | "removed";
     mode?: string;
+    withdrawn?: unknown;
     lose?: string[];
     ignore?: string[];
     down?: string[];
@@ -148,7 +149,14 @@ function agent(
     } else {
       const may = !ignored && state.status === "active";
       if (may) state.status = "removed";
-      answer = { removed: may ? row() : null };
+      answer = {
+        removed: may
+          ? {
+              ...row(),
+              ...(options.withdrawn ? { withdrawn: options.withdrawn } : {}),
+            }
+          : null,
+      };
     }
     const lost = lose.indexOf(name);
     if (lost !== -1) {
@@ -342,6 +350,28 @@ describe("D435: who may change how members learn", () => {
       expect((await gone.send("DELETE", "/lessons/L-AB23")).status).toBe(404);
       expect(gone.events).toEqual([]);
     }
+  });
+
+  test("a waiting change withdrawn with the lesson is named in the answer and on the trail (D450)", async () => {
+    const fake = agent({
+      status: "active",
+      withdrawn: ["L-CD45", "not a code"],
+    });
+    const { send, events } = app(fake.reach);
+    const answer = await send("DELETE", "/lessons/L-AB23");
+    expect(await answer.json()).toEqual({
+      code: "L-AB23",
+      withdrawn: ["L-CD45"],
+    });
+    expect(events[1]).toMatchObject({
+      targetId: "L-AB23",
+      payload: { change: "lesson_switched_off", withdrawn: "L-CD45" },
+    });
+    const plain = app(agent({ status: "active" }).reach);
+    expect(
+      await (await plain.send("DELETE", "/lessons/L-AB23")).json(),
+    ).toEqual({ code: "L-AB23" });
+    expect(plain.events[1]).not.toHaveProperty("payload.withdrawn");
   });
 
   test("turning it on needs the line first; a dead trail leaves it off", async () => {
@@ -720,7 +750,13 @@ describe("D435: a lesson applied alone", () => {
     );
     expect(
       readers.map((file) => file.slice(file.indexOf("src/") + 4)).sort(),
-    ).toEqual(["app.ts", "freeduet/mistake-lessons.ts", "index.ts"]);
+    ).toEqual([
+      "app.ts",
+      // D454: reads the learning SETTING (its type) for the note about skills, never a lesson.
+      "freeduet/learned-skills/day.ts",
+      "freeduet/mistake-lessons.ts",
+      "index.ts",
+    ]);
   });
 });
 

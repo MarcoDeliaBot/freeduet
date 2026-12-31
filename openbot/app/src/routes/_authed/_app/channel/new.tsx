@@ -120,8 +120,10 @@ function RouteComponent() {
   }));
   const group = startsGroup(recipients);
   // A group's first message goes to all of its Bots, so no one Bot's commands are offered.
+  // D456: the person's learned skills too, as in the chat that sends the message.
   const skillCommands = useSkillCommands(
     group ? "" : (recipients[0]?.id ?? ""),
+    { learned: true },
   );
 
   /*
@@ -288,7 +290,8 @@ function RouteComponent() {
         try {
           // Recorded, then started: a coworker picked here is as much a choice as an `@` on the
           // home screen, and the trail has to say so for both.
-          await startChosen(recipient.id, draft.text, voice);
+          // The `/` skills chosen with the message travel as ids; the chat resolves them on send.
+          await startChosen(recipient.id, draft.text, voice, draft.commandIds);
         } catch (caught) {
           // Preserve the unsent draft when channel creation fails.
           setSent(null);

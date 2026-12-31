@@ -63,6 +63,8 @@ export type Case = Turn & {
   requires: string[];
   /** The case's own turn time limit in whole seconds (CASE_TIMEOUT_S); absent: the global --timeout. */
   timeout?: number;
+  /** D477: the turn is over only when the colleague's answer has come back to this conversation. */
+  awaits?: "handoff";
 };
 
 /** The range of a case's own turn time limit, in whole seconds. */
@@ -272,6 +274,8 @@ export async function loadCases(
         throw new Error(`${id}: previous must be a list of turns`);
       const requires = list(raw.requires, "requires");
       const timeout = caseTimeout(id, raw.timeout);
+      if (raw.awaits !== undefined && raw.awaits !== "handoff")
+        throw new Error(`${id}: awaits can only be handoff`);
       const badApp = requires.find((app) => !APP_NAME.test(app));
       if (badApp)
         throw new Error(
@@ -297,6 +301,7 @@ export async function loadCases(
         ),
         requires,
         ...(timeout === undefined ? {} : { timeout }),
+        ...(raw.awaits === "handoff" ? { awaits: "handoff" as const } : {}),
       };
     }),
   );

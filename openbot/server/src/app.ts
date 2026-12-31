@@ -97,6 +97,8 @@ import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
 import { cleanedAnswer } from "./freeduet/outside-text-served";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
+import { createLearnedSkillRoutes } from "./freeduet/learned-skills/routes";
+import type { LearnedSkills } from "./freeduet/learned-skills/store";
 import { createLearningSettingRoutes } from "./freeduet/mistake-lessons";
 import { createUpdatesRoutes } from "./freeduet/updates-routes";
 import { readTtsSetting } from "./freeduet/tts";
@@ -130,7 +132,7 @@ import { createTeamDashboardRoutes } from "./freeduet/team-dashboard-routes";
 import type { TeamSources } from "./freeduet/team-dashboard";
 import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
 import { createBoardFiles } from "./freeduet/whiteboard-checkpoint";
-import { createNotebook } from "./freeduet/notebook";
+import { createNotebook, type NoteIndex } from "./freeduet/notebook";
 import { createNotebookRoutes } from "./freeduet/notebook-routes";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
@@ -515,6 +517,15 @@ export function createApp(
     handoffAnswers?: Pick<HandoffAnswerStore, "list">;
     /** D262: the person's starred messages, "Salvati". Absent: no route. */
     savedMessages?: Pick<SavedMessageStore, "save" | "list" | "remove">;
+    /**
+     * D446: the server's copy of the notebook notes, for the list and the deletes. Required (`null`: the files only),
+     * so the composition cannot lose it without the type checker.
+     */
+    noteIndex: NoteIndex | null;
+    /**
+     * D451: the person's learned skills, for their own routes (`/api/freeduet/learned-skills`). Absent: no routes.
+     */
+    learnedSkills?: { database: Database; store: LearnedSkills };
     /** D191: the Team dashboard's reads of this person's own rows (hand-offs, approvals). Absent: no route. */
     teamDashboard?: TeamSources;
     /** D227: "Take back control", the signed-in person's own stop of every member's work. Absent: no route. */
@@ -857,6 +868,18 @@ export function createApp(
       singleUserWithoutSecret: config.singleUser && !person.install,
     }),
   );
+  // D451: the person's own routes over their learned skills. The only way one becomes active.
+  if (coworker?.learnedSkills)
+    app.route(
+      "/api/freeduet/learned-skills",
+      createLearnedSkillRoutes({
+        ...coworker.learnedSkills,
+        requireUser,
+        pairing: pairingGate,
+        audit: auditStore ? auditSink(auditStore) : undefined,
+        singleUserWithoutSecret: config.singleUser && !person.install,
+      }),
+    );
   // D383: the Claude plan sign-in flow (start, finish, cancel), before the status route so "claude" is not read as a provider path.
   app.route(
     "/api/freeduet/connections/claude",
@@ -1721,7 +1744,7 @@ export function createApp(
     app.route(
       "/api/freeduet/notebook",
       createNotebookRoutes(
-        createNotebook(computerGateway),
+        createNotebook(computerGateway, coworker?.noteIndex ?? undefined),
         requireUser,
         agentProfileStore ? computerAccessCheck(agentProfileStore) : canUseBot,
       ),
@@ -1957,6 +1980,7 @@ export function createApp(
           hops: coworker.lifecycle.activity.workStatusRows,
           attention: coworker.lifecycle.activity.attention,
           turns: coworker.lifecycle.activity.ownTurns,
+          relays: coworker.lifecycle.activity.relayThreads,
         },
         undefined,
         undefined,

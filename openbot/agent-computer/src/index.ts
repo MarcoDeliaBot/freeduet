@@ -39,7 +39,7 @@ import {
   navigateWebPage,
   type PagePurpose,
 } from "./navigation";
-import { collectPageLinks, composePageText, pageBaseUrl } from "./page-links";
+import { pageBaseUrl, pageTitle, readablePageText } from "./page-links";
 import { closeProcessToChildren } from "./process-hardening";
 import { createProfiles, numberFromEnv, VIEWPORT } from "./profiles";
 import { challengeNotice, parseReadPageLimit } from "./read-page";
@@ -91,6 +91,7 @@ import {
   fillSignInCode,
   parseSignInCode,
   parseSignInFill,
+  withoutTypedAddresses,
 } from "./sign-in";
 import {
   DEFAULT_TURN_WAIT_MS,
@@ -477,34 +478,6 @@ async function restoreHandoffPage(botId: string): Promise<void> {
 }
 
 /**
- * The page as text, the way a reader sees it.
- *
- * Script and style bodies are dropped rather than included: they are the bulk of a modern page and
- * none of it is what anybody asked about, so leaving them in spends the extract on noise and pushes
- * the actual article past the limit.
- *
- * Followed by the address of each link, which the text of a link does not carry (page-links.ts).
- */
-async function readablePageText(
-  target: Page,
-  limit: number = TEXT_EXTRACT_LIMIT,
-): Promise<{ text: string; truncated: boolean }> {
-  const raw = await target.evaluate(() => {
-    const clone = document.body?.cloneNode(true) as HTMLElement | undefined;
-    if (!clone) return "";
-    for (const node of clone.querySelectorAll("script, style, noscript, svg")) {
-      node.remove();
-    }
-    return clone.innerText ?? "";
-  });
-
-  const collapsed = raw.replace(/\n{3,}/g, "\n\n").trim();
-  // The list of addresses shares the limit with the text, so the result never grows past it.
-  const { base, links } = await collectPageLinks(target);
-  return composePageText(collapsed, links, base, limit);
-}
-
-/**
  * Describe everything on the page a Bot can act on.
  *
  * Uses Playwright's AI snapshot rather than stamping attributes into the DOM. `ariaSnapshot` keeps
@@ -529,7 +502,7 @@ async function snapshotPage(
     mode: "ai",
     timeout: SETTLE_BUDGET_MS,
   });
-  const title = await target.title();
+  const title = await pageTitle(target);
   if (
     session.snapshotId === snapshotId &&
     before.holder === "bot" &&
@@ -738,8 +711,17 @@ function pageReadFailure(
   return json({ error: describe(error, fallback) }, 502);
 }
 
-function json(body: unknown, status = 200): Response {
+/** A file's or a command's own words, as they are: nothing in them is rewritten. */
+function verbatim(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function json(body: unknown, status = 200): Response {
+  // The one way an answer leaves: a sign-in's GET address is cut wherever it is written (D474).
+  return new Response(withoutTypedAddresses(JSON.stringify(body) ?? ""), {
     status,
     headers: { "content-type": "application/json" },
   });
@@ -1425,10 +1407,13 @@ serve<StreamData>({
               // A redirect can land on a page this backend may not read; the check made after the
               // load is made again on the page that is actually about to be read.
               assertPageAccess(RUNTIME.backend, target.url());
-              const extract = await readablePageText(target);
+              const extract = await readablePageText(
+                target,
+                TEXT_EXTRACT_LIMIT,
+              );
               return {
                 url: target.url(),
-                title: await target.title(),
+                title: await pageTitle(target),
                 extract,
                 signal: await readChallengeSignal(target, { cfMitigated }),
               };
@@ -1586,7 +1571,7 @@ serve<StreamData>({
                 assertPageAccess(RUNTIME.backend, target.url());
                 return {
                   url: target.url(),
-                  title: await target.title(),
+                  title: await pageTitle(target),
                   extract: await readablePageText(target, asked.limit),
                   signal: await readChallengeSignal(target, { cfMitigated }),
                 };
@@ -1750,7 +1735,7 @@ serve<StreamData>({
           path?: unknown;
         } | null;
         try {
-          return json(await workspace.read(String(body?.path ?? "")));
+          return verbatim(await workspace.read(String(body?.path ?? "")));
         } catch (error) {
           return json(
             { error: describe(error, "The file could not be read.") },
@@ -1845,7 +1830,7 @@ serve<StreamData>({
           return json({ error: timeout.error }, 400);
         }
         try {
-          return json(
+          return verbatim(
             await shell.run({
               command: body.command,
               ...(timeout.timeoutMs !== undefined
@@ -1903,8 +1888,8 @@ serve<StreamData>({
             target,
             async () => ({
               url: target.url(),
-              title: await target.title(),
-              extract: await readablePageText(target),
+              title: await pageTitle(target),
+              extract: await readablePageText(target, TEXT_EXTRACT_LIMIT),
               signal: await readChallengeSignal(target),
             }),
             { signal: request.signal },

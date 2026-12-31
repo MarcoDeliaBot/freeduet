@@ -617,6 +617,34 @@
       "when": 1798056833048,
       "tag": "0087_handoff_file_page_check",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1798446402575,
+      "tag": "0088_note_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798457963495,
+      "tag": "0089_learned_skills",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798466465295,
+      "tag": "0090_learned_skill_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1798493792519,
+      "tag": "0091_passed_question_open",
+      "breakpoints": true
     }
   ]
 }

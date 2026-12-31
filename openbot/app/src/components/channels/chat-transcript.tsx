@@ -20,7 +20,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Streamdown } from "streamdown";
 import {
   HandoffApprovals,
   handoffTarget,
@@ -30,6 +29,7 @@ import { PendingApprovals } from "@/components/approvals/inline-approval";
 import { DuetIcon } from "@/components/duet/icons";
 import { Seen, TypingDots } from "@/components/duet/kit";
 import { RoutineCreatedCard } from "@/components/routines/routine-chat-card";
+import { ProposedLearnedSkill } from "@/components/skills/proposed-learned-skill";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import {
   Dialog,
@@ -132,6 +132,7 @@ import {
 } from "./chat-messages";
 import { splitChatOrigin } from "./chat-origin";
 import type { QueuedMessage } from "./composer";
+import { StoppedContinue, useNoteQueued } from "./continue-turn";
 import {
   FIRST_DAY_PLAN,
   firstDayPlan,
@@ -158,6 +159,7 @@ import {
 import { ToolRenderBoundary } from "./tool-boundary";
 import { ToolLine } from "./tool-line";
 import { VoiceChatCard } from "./voice-chat-card";
+import { Markdown } from "@/freeduet/safe-markdown";
 
 type ChatTranscriptProps = {
   busy?: boolean;
@@ -834,7 +836,7 @@ function FirstDayAnswer({ delay, text }: { delay: number; text: string }) {
           >
             <Bubble align="start" className={AGENT_BUBBLE} variant="secondary">
               <BubbleContent className={cn(BUBBLE_CONTENT, AGENT_PROSE)}>
-                <Streamdown components={markdownComponents}>{part}</Streamdown>
+                <Markdown components={markdownComponents}>{part}</Markdown>
               </BubbleContent>
             </Bubble>
           </Arriving>
@@ -1172,7 +1174,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
                  * backticks until the closing token arrives, so the answer visibly rewrites
                  * itself as it lands. This closes them for the duration.
                  */}
-                <Streamdown components={markdownComponents}>{part}</Streamdown>
+                <Markdown components={markdownComponents}>{part}</Markdown>
               </BubbleContent>
             </Bubble>
           ))}
@@ -1983,6 +1985,8 @@ const TranscriptToolCall = memo(function TranscriptToolCall({
             <PendingApprovals toolCallIds={[toolCallId]} />
             {/* A routine written in chat gets its card under the line, once the call has succeeded. */}
             <RoutineCreatedCard name={name} result={result} />
+            {/* D454: a skill Iris drafted gets its card here, the same one as on the Skills page. */}
+            <ProposedLearnedSkill name={name} result={result} />
           </>
         )}
         {/*
@@ -2086,9 +2090,7 @@ export function ServerToolLine({
       running={running}
     >
       {shown ? (
-        <Streamdown components={markdownComponents}>
-          {forDisplay(shown)}
-        </Streamdown>
+        <Markdown components={markdownComponents}>{forDisplay(shown)}</Markdown>
       ) : null}
     </ToolLine>
   );
@@ -2367,6 +2369,7 @@ export function ChatTranscript({
   contentClassName,
   folded = false,
 }: ChatTranscriptProps) {
+  useNoteQueued(queued.length);
   const isDrawn = useDrawnTool();
   const activeMember = useActiveBotId();
   /*
@@ -2637,6 +2640,7 @@ export function ChatTranscript({
               ) : waitingOnFirstToken ? (
                 <Thinking />
               ) : null}
+              <StoppedContinue folded={folded} queued={queued.length} />
               {(folded ? EMPTY_QUEUE : queued).map((message) => (
                 <Queued
                   attachments={message.attachments}

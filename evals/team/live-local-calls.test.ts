@@ -132,7 +132,8 @@ describe("Iris's local calls in the transcript (D345)", () => {
     expect(user).toContain("Code ABC-123");
   });
 
-  test("another member's case reads nothing", async () => {
+  // D475: note_mistake and read_skill are every member's local tools, so every case's trace is read.
+  test("another member's case gets its local calls too", async () => {
     let read = 0;
     const t = await runCaseLive(irisCase("concierge"), {
       ...FAST,
@@ -145,8 +146,8 @@ describe("Iris's local calls in the transcript (D345)", () => {
         },
       },
     });
-    expect(read).toBe(0);
-    expect(t.events.some((e) => e.type === "tool_call")).toBe(false);
+    expect(read).toBe(1);
+    expect(t.events.some((e) => e.type === "tool_call")).toBe(true);
   });
 
   test("a container that is not the eval stack's is refused and never read; the case is not failed", async () => {
@@ -166,7 +167,7 @@ describe("Iris's local calls in the transcript (D345)", () => {
     expect(t.status).toBe("completed");
     expect(t.notes?.[0]).toContain("not an eval stack container");
     expect(graderPrompt(irisCase(), t).user).toContain(
-      "[note: Iris's own tool calls",
+      "[note: The local tool calls",
     );
   });
 

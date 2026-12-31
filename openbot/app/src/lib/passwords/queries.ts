@@ -35,6 +35,10 @@ export type SignInRequest = {
   resolvedAt: string | null;
   passwordManager: boolean;
   savedLogins: { id: string; username: string }[];
+  /** False on a plain http address: no login is saved there or typed from the saved ones. */
+  secureSite: boolean;
+  /** The installation still uses the published example key. */
+  exampleKey: boolean;
 };
 
 export type SavedLogin = {
@@ -44,6 +48,8 @@ export type SavedLogin = {
   createdAt: string;
   updatedAt: string;
   lastUsedAt: string | null;
+  /** False for one saved on an http address: it can be deleted, and is never typed. */
+  usable: boolean;
 };
 
 export const passwordKeys = {
@@ -92,6 +98,7 @@ export function savedLoginsQueryOptions() {
     queryKey: passwordKeys.logins(),
     queryFn: async (): Promise<{
       passwordManager: boolean;
+      exampleKey: boolean;
       logins: SavedLogin[];
     }> =>
       (

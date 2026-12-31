@@ -545,6 +545,9 @@ export const auditEventTypes = [
    */
   "agent.escalated",
   "agent.escalation_failed",
+  /* D458: a colleague's `ask_iris` question put to the person, and one closed with no answer. Ids only. */
+  "agent.question_passed",
+  "agent.question_closed",
   /*
    * A worker's bearer secret did not check out at `/internal/routines/run`, and every routine this
    * deployment has stopped firing until somebody notices.

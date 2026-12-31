@@ -2,7 +2,6 @@ import { markVoiceMessageId } from "@openbot/shared/voice-message";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import { Streamdown } from "streamdown";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import {
   MessageContent,
@@ -21,6 +20,7 @@ import { newId } from "@/lib/new-id";
 import { ChannelAvatar } from "./avatar";
 import { Composer, toAgentOptions } from "./composer";
 import { TeamBotConsentCard } from "./team-bot-consent";
+import { Markdown } from "@/freeduet/safe-markdown";
 
 /**
  * One conversation with several Bots, read from the server's shared transcript.
@@ -217,9 +217,9 @@ function GroupLine({
             className="w-full"
           >
             <BubbleContent className="w-full">
-              <Streamdown components={markdownComponents}>
+              <Markdown components={markdownComponents}>
                 {message.text}
-              </Streamdown>
+              </Markdown>
             </BubbleContent>
           </Bubble>
         )}

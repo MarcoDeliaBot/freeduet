@@ -7,10 +7,10 @@ import {
   truncate,
   writeFile,
 } from "node:fs/promises";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_WORKSPACE_LIMITS } from "../src/workspace";
+import { freePort } from "./free-port";
 
 const asked = process.env.OPENBOT_FILE_DOWNLOAD_HTTP === "1";
 const TOKEN = "file-download-http-test-token";
@@ -19,21 +19,6 @@ const BOT = "file-download-http";
 let root = "";
 let base = "";
 let child: ReturnType<typeof Bun.spawn> | undefined;
-
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.on("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      if (!address || typeof address === "string") {
-        reject(new Error("The port probe did not return a TCP address."));
-        return;
-      }
-      probe.close(() => resolve(address.port));
-    });
-  });
-}
 
 function api(path: string, authenticated = true) {
   return fetch(`${base}${path}`, {

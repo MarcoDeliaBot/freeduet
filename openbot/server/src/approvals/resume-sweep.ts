@@ -85,6 +85,8 @@ export function createApprovalResumeTick(deps: {
     files?: readonly OfferedFile[];
     /** D426: what the resumed run showed happened, for the record of a hand-off's answer. */
     evidence?: HopEvidence;
+    /** D453: it stopped again on another card. */
+    stoppedOnCard?: boolean;
   }) => Promise<boolean>;
   /** D176: true when the saved call was a forward hop's (`agents/handoff-resume.ts`). */
   forwardHop?: (snapshot: ApprovalContinuation) => Promise<boolean>;
@@ -223,7 +225,7 @@ export function createApprovalResumeTick(deps: {
              * the decision is carried out and the member has run on, and a retry here would do both
              * again.
              */
-            const relayHop = async (answer: string) => {
+            const relayHop = async (answer: string, stoppedOnCard?: true) => {
               await deps
                 .relayHop?.({
                   snapshot,
@@ -232,6 +234,7 @@ export function createApprovalResumeTick(deps: {
                   // A refused or failed decision records no file (D178).
                   ...(result.error ? {} : { files: offered }),
                   evidence: evidence.collected(),
+                  ...(stoppedOnCard ? { stoppedOnCard } : {}),
                 })
                 .catch((failure: unknown) =>
                   console.error(
@@ -290,6 +293,7 @@ export function createApprovalResumeTick(deps: {
               if (!(error instanceof HeadlessToolSuspension)) throw error;
               await relayHop(
                 `It stopped again on another card that only the person can decide (${error.message}). Tell the person to open Tasks, Needs input.`,
+                true,
               );
               // A routine run waiting on this decision now waits on the next one.
               await database

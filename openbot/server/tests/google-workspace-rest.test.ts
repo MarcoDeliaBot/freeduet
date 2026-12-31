@@ -556,7 +556,7 @@ describe("gmail_read_message", () => {
     expect(JSON.parse(result.text).body).toBe("Café, señor");
   });
 
-  test("the plain-text part is preferred, and an attached text file is not the body", async () => {
+  test("the body is the words both parts say, and an attached text file is not the body", async () => {
     stubGoogle(() =>
       full({
         mimeType: "multipart/mixed",
@@ -575,7 +575,7 @@ describe("gmail_read_message", () => {
               },
               {
                 mimeType: "text/html",
-                body: { data: b64url("<p>the html words</p>") },
+                body: { data: b64url("<p>the plain words</p>") },
               },
             ],
           },

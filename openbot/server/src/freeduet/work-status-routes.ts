@@ -36,6 +36,8 @@ export type WorkStatusSources = {
   ) => Promise<
     ReadonlyArray<{ agentId: string; questions: number; approvals: number }>
   >;
+  /** D457: the person's conversations whose relay of a colleague's answer is not finished. */
+  relays?: (ownerUserId: string) => Promise<readonly string[]>;
   /** D233: members whose own turn runs now for this person, from the server's busy claims. Optional: absent, none are shown. */
   turns?: (ownerUserId: string) => Promise<readonly OwnTurn[]>;
 };
@@ -106,11 +108,13 @@ export function createWorkStatusRoutes(
   routes.use("/", requireUser);
   routes.get("/", async (context) => {
     const ownerUserId = context.var.actor.id;
-    const [hops, attention, turns] = await Promise.all([
+    const [hops, attention, turns, relaying] = await Promise.all([
       sources.hops(ownerUserId, DONE_VISIBLE_MS),
       sources.attention(ownerUserId),
       // A turn read that fails leaves the hand-offs as they were; it never hides them.
       sources.turns?.(ownerUserId).catch(() => []) ?? [],
+      // Unread is null, never an empty list: the Continue button reads it as "no".
+      sources.relays?.(ownerUserId).catch(() => null) ?? null,
     ]);
     await hydrate(hops, context.var.actor).catch(() => null);
     const needsYou = new Map(
@@ -131,6 +135,7 @@ export function createWorkStatusRoutes(
           maxAttempts: DEFAULT_MAX_ATTEMPTS,
         }),
         at: new Date(now()).toISOString(),
+        relaying,
       },
     });
   });
