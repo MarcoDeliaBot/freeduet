@@ -20,6 +20,7 @@ import { createDeleteForeverRoutes } from "../src/channels/delete-forever-routes
 import { createChannelStore } from "../src/channels/routes";
 import { createThreadIdentity } from "../src/channels/thread-identity";
 import { createDatabase } from "../src/db/client";
+import { LOCAL_ENTITLEMENTS } from "../src/freeduet/backend";
 import { createForgetFiles } from "../src/freeduet/forget-files";
 import { createHopThreadLink } from "../src/freeduet/hop-threads";
 import { LocalIntelligence } from "../src/freeduet/local-intelligence";
@@ -1497,12 +1498,25 @@ describe("queued work is held still while its conversation is deleted", () => {
   test("the chat's run route answers 503 to a creation that waited too long (D491)", async () => {
     const channel = await bare();
     const threads = store();
+    const runner = createPgAgentRunner({ database, store: threads });
+    // A whole local backend, as the server builds one. The guard reads its store, client and runner.
+    const off = () => {
+      throw new Error("Intelligence is off in this test.");
+    };
     const guard = createThreadGuard({
       backend: {
         mode: "local",
         store: threads,
         client: new LocalIntelligence(threads),
-        runner: createPgAgentRunner({ database, store: threads }),
+        runner,
+        runtimeRunner: runnerForRuntime(runner),
+        memory: undefined,
+        entitlements: {
+          getRuntimeEntitlements: async () => LOCAL_ENTITLEMENTS,
+        },
+        learning: false,
+        learningProbe: { getLearnedSkillsSnapshot: off },
+        intelligence: off,
       },
       identifyUser: async () => ({ id: owner.id, name: "Owner" }),
       basePath: "/api/copilotkit",
