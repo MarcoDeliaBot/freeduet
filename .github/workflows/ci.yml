@@ -1555,13 +1555,15 @@ jobs:
           bash scripts/restore.sh "$backup"
           cmp .env "$RUNNER_TEMP/env.before"
           seeded | diff "$RUNNER_TEMP/rows.before" -
-          engines() { docker compose run --rm --no-deps -T --entrypoint sh agent-freeduet -c 'cat /data/engines.yaml /data/keys/groq'; }
+          # `missing`: a run that builds prints the build on standard output.
+          engines() { IMAGE_PULL_POLICY=missing docker compose run --rm --no-deps -T --entrypoint sh agent-freeduet -c 'cat /data/engines.yaml /data/keys/groq'; }
           engines | diff - <(cat "$backup/engines/engines.yaml" "$backup/engines/keys/groq")
 
           # Over data: the word, a backup of what is there first, then the same comparison.
           q -c "delete from attachments"
           printf 'replace\n' | bash scripts/restore.sh --replace "$backup"
-          ls -d "$HOME"/.freeduet/backups/before-restore-*
+          saved="$(ls -d "$HOME"/.freeduet/backups/before-restore-*)"
+          diff -r "$saved/engines" "$backup/engines"
           seeded | diff "$RUNNER_TEMP/rows.before" -
       - if: failure()
         run: |

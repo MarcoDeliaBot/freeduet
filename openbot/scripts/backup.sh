@@ -393,12 +393,31 @@ in_agent() {
   if [ "$how" = exec ]; then
     compose exec -T agent-freeduet sh -c "$script" sh "$@"
   else
-    COMPOSE_PROGRESS=quiet compose run --rm --no-deps -T --entrypoint sh agent-freeduet -c "$script" sh "$@"
+    # `missing`: docker-compose.yml builds the image at every run by default. It is built when there is none.
+    IMAGE_PULL_POLICY=missing COMPOSE_PROGRESS=quiet compose run --rm --no-deps -T --entrypoint sh agent-freeduet -c "$script" sh "$@"
   fi
 }
 
 # Answers, for each name asked, whether it is a plain file, or something else in its place.
 PROBE='for f in "$@"; do d=${f%/*}; if [ -L "$d" ] || [ -L "$f" ]; then echo "other $f"; elif [ -f "$f" ]; then echo "file $f"; elif [ -e "$f" ]; then echo "other $f"; fi; done; echo end'
+
+# `compose run` can print the image build on standard output before the container starts, so what is read
+# from the file is only what follows this line.
+FROM_HERE="--freeduet-backup-reads-from-here--"
+READ_FILE='printf "%s\n" "$1"; exec cat -- "$2"'
+
+# $1 as for in_agent, $2 the path in the container, $3 the file to write here.
+read_from_agent() {
+  local raw="$3.raw" status=0
+  ( umask 077; in_agent "$1" "$READ_FILE" "$FROM_HERE" "$2" </dev/null > "$raw" 2>/dev/null ) || status=$?
+  if [ "$status" = 0 ] && grep -a -Fx -e "$FROM_HERE" "$raw" >/dev/null; then
+    ( umask 077; sed "0,/^$FROM_HERE\$/d" "$raw" > "$3" ) || status=1
+  else
+    status=1
+  fi
+  rm -f "$raw"
+  return "$status"
+}
 
 holds_plan_token() { grep -E 'sk-ant-o(at|rt)' "$1" >/dev/null 2>&1; }
 
@@ -426,7 +445,7 @@ copy_engines() {
     fi
     printf '%s\n' "$answer" | grep -Fx "file $DATA_DIR/$name" >/dev/null || continue
     ( umask 077; mkdir -p "$into/keys" ) || return 0
-    if ! ( umask 077; in_agent "$how" 'exec cat -- "$1"' "$DATA_DIR/$name" </dev/null > "$into/$name" 2>/dev/null ); then
+    if ! read_from_agent "$how" "$DATA_DIR/$name" "$into/$name"; then
       rm -f "$into/$name"
       red "  engine settings: $name could not be read"
       bad=$((bad + 1))

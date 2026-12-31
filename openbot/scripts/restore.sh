@@ -206,7 +206,14 @@ restore_settings() {
 PUT='umask 077; f=$2; d=${f%/*}; [ ! -L "$d" ] && [ ! -L "$f" ] || exit 45; if [ -e "$f" ]; then [ -f "$f" ] || exit 45; [ "$1" = replace ] || exit 44; fi; mkdir -p "$d" || exit 1; t="$f.restore.$$"; cat > "$t" && mv -f "$t" "$f"'
 
 restore_engines() {
-  local name mode status failed=0
+  local name mode status failed=0 found=false
+  for name in $ENGINE_FILES; do
+    [ -f "$FROM/engines/$name" ] && found=true
+  done
+  [ "$found" = true ] || return 0
+  # Builds the image first where there is none, with nothing on its standard input.
+  info "  putting the engine settings back (on a new computer this builds agent-freeduet first)"
+  in_agent run true </dev/null >/dev/null 2>&1 || true
   for name in $ENGINE_FILES; do
     [ -f "$FROM/engines/$name" ] || continue
     mode=keep

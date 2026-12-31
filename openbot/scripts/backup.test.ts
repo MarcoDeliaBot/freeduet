@@ -149,6 +149,8 @@ case "$1" in
   stop) rm -f "$STATE/postgres-up"; exit 0 ;;
   run)
     if [ -f "$STATE/run-fails" ]; then echo "build failed" >&2; exit 1; fi
+    # A real compose run can print the image build on standard output before the container says anything.
+    echo '#1 [internal] load build definition'
     while [ "$1" != -c ]; do shift; done
     shift
     agent "$@"
@@ -809,6 +811,16 @@ describe("restore.sh", () => {
     expect(
       await readFile(join(machine.backups, saved, "database.dump"), "utf8"),
     ).toContain("tables=9");
+    // Read through `compose run`: nothing the build printed is in the saved files.
+    for (const [file, contents] of [
+      ["engines.yaml", "engines: {later: 1}\n"],
+      ["engine-ledger.json", '{"month":9}\n'],
+      ["keys/groq", `${SECRETS.engineKey}\n`],
+    ] as const) {
+      expect(
+        await readFile(join(machine.backups, saved, "engines", file), "utf8"),
+      ).toBe(contents);
+    }
     const calls = (await machine.calls()).join("\n");
     expect(calls.lastIndexOf("pg_dump")).toBeLessThan(
       calls.indexOf("--exit-on-error"),
