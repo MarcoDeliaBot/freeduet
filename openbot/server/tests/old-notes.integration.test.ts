@@ -898,7 +898,7 @@ describe("no request has to outlast the computers", () => {
         ]),
       ).toEqual([200, 200]);
     } finally {
-      server.stop(true);
+      server.stop();
     }
   }, 40_000);
 });
