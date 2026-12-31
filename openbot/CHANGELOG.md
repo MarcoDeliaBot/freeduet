@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**"Type with no card" ignores more messages that the person did not type (D486).** A user-role message from a resumed
+run of a member, or one the server wrote for a turn of its own, opens no such turn until the server restarts. When the
+record of these is full the card comes back, and the activity log gets one line per person. Not every case is closed.
+
 **"Delete for good" is refused when a hand-off's side work appears while it runs (D484).** It answers that a member is still
 working; ask again. Before, that side work stayed stored and nothing said so. Side work that arrives in the last moment
 of the deletion is still not noticed.
