@@ -309,7 +309,9 @@ describe("a new outside agent", () => {
 
     // One box: looking memory up.
     await tick(agent.id, [...WITHOUT_MEMORY, "recall_personal_memory"]);
-    expect((await call(agent.id, "recall_personal_memory")).isError).toBe(false);
+    expect((await call(agent.id, "recall_personal_memory")).isError).toBe(
+      false,
+    );
     expect(
       (await call(agent.id, "forget_personal_memory", { id: "x" })).text,
     ).toContain("not on the list");
