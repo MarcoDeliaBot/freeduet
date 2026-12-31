@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
 
 /**
@@ -90,6 +91,31 @@ export function pendingSignInRequestsQueryOptions() {
           })
         ).json()) as { requests: SignInRequest[] }
       ).requests,
+  });
+}
+
+/** D481: a member for which one saved login is typed with no card. */
+export type NoCardSwitch = {
+  botId: string;
+  loginId: string;
+  state: "turning_on" | "on" | "turning_off";
+  since: string;
+  /** The last try did not sign in, so the card is shown again. */
+  failed?: boolean;
+};
+
+export function noCardQueryOptions() {
+  return queryOptions({
+    queryKey: ["passwords", "no-card"] as const,
+    queryFn: async (): Promise<{
+      available: boolean;
+      switches: NoCardSwitch[];
+    }> =>
+      (
+        await client("/api/passwords/no-card", {
+          fallback: englishT("passwords.noCard.loadError"),
+        })
+      ).json(),
   });
 }
 

@@ -33,10 +33,7 @@ export function isPersonsLiveTurn(input: {
     )
       return false;
     const forwarded = run.forwardedProps as { openbotRun?: unknown } | null;
-    const signed = readRunAssertion(
-      forwarded?.openbotRun,
-      input.encryptionKey,
-    );
+    const signed = readRunAssertion(forwarded?.openbotRun, input.encryptionKey);
     if (
       !signed?.watched ||
       signed.botId !== input.botId ||
@@ -59,8 +56,7 @@ export function isPersonsLiveTurn(input: {
       (JSON.parse(call.function.arguments) as { site?: unknown }).site !==
         input.site ||
       run.messages.some(
-        (message) =>
-          message.role === "tool" && message.toolCallId === call.id,
+        (message) => message.role === "tool" && message.toolCallId === call.id,
       )
     )
       return false;

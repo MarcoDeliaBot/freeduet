@@ -1,6 +1,7 @@
 import { IconKey, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { NoCardForLogin, NoCardOrphans } from "@/components/passwords/no-card";
 import {
   PageEmpty,
   PageRows,
@@ -30,7 +31,8 @@ export const Route = createFileRoute("/_authed/settings/passwords")({
  * The logins you saved from a private sign-in form.
  *
  * The site and username only: a password is write-only, and this page can delete one but never show
- * it. A saved login is used only when you confirm it in a sign-in form, and only on https (D474).
+ * it. A saved login is used when you confirm it in a sign-in form, or with no card for the one member you
+ * switched that on for (D481), and only on https (D474).
  */
 function PasswordsPage() {
   const { t, date } = useAppLanguage();
@@ -76,7 +78,12 @@ function PasswordsPage() {
                       <ItemDescription className="line-clamp-none">
                         {t("passwords.httpsOnly")}
                       </ItemDescription>
-                    ) : null}
+                    ) : (
+                      <NoCardForLogin
+                        loginId={login.id}
+                        origin={login.origin}
+                      />
+                    )}
                   </ItemContent>
                   <ItemActions>
                     <Button
@@ -96,6 +103,11 @@ function PasswordsPage() {
             ))}
           </PageRows>
         )}
+        {logins.data ? (
+          <NoCardOrphans
+            loginIds={logins.data.logins.map((login) => login.id)}
+          />
+        ) : null}
         {remove.error ? (
           <p className="mt-2 text-destructive text-sm" role="alert">
             {remove.error.message}

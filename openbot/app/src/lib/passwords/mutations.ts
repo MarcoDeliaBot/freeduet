@@ -101,7 +101,14 @@ export function deleteSavedLoginMutationOptions(queryClient: QueryClient) {
  * so a plain function: it fails closed and returns the answer.
  */
 export async function requestSignIn(
-  input: { botId: string; site: string; reason?: string; toolCallId?: string },
+  input: {
+    botId: string;
+    site: string;
+    reason?: string;
+    toolCallId?: string;
+    /** The run that asks (D481): how the server tells the person's own live turn. */
+    run?: unknown;
+  },
   signal?: AbortSignal,
 ): Promise<
   { ok: true; request: SignInRequest } | { ok: false; reason: string }
@@ -132,4 +139,22 @@ export async function readSignIn(id: string, signal?: AbortSignal) {
   ).catch(() => null);
   if (!response?.ok) return null;
   return (await response.json().catch(() => null)) as SignInRequest | null;
+}
+
+/** D481: switch "type with no card" on for a member (after the warning), or off. */
+export function setNoCardMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
+    mutationFn: async (input: { botId: string; loginId: string | null }) => {
+      await client(
+        `/api/passwords/no-card/${encodeURIComponent(input.botId)}`,
+        input.loginId === null
+          ? { method: "DELETE" }
+          : {
+              method: "PUT",
+              body: { loginId: input.loginId, confirm: true },
+            },
+      );
+    },
+    onSettled: () => invalidate(queryClient),
+  });
 }

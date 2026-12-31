@@ -1639,37 +1639,37 @@ export function createComputerGateway(
     ) {
       return unlessCommandsOff(botId, actor, "computer_render_page", () =>
         govern(
-        "computer_download_file",
-        botId,
-        actor,
-        {
-          filePath: input.path,
-          view: "render",
-          ...(signal ? { signal } : {}),
-        },
-        async () => {
-          try {
-            return await post<PageRenderResult>(
-              botId,
-              "/render",
-              input,
-              signal,
-              timeoutMs,
-            );
-          } catch (error) {
-            // A computer from before this route answers its bare "Not found.".
-            if (
-              error instanceof WorkspaceNotFoundError &&
-              error.message === "Not found."
-            ) {
-              throw new ComputerUnavailableError(
-                "This computer is older than page rendering. Rebuild or update it, then try again.",
+          "computer_download_file",
+          botId,
+          actor,
+          {
+            filePath: input.path,
+            view: "render",
+            ...(signal ? { signal } : {}),
+          },
+          async () => {
+            try {
+              return await post<PageRenderResult>(
+                botId,
+                "/render",
+                input,
+                signal,
+                timeoutMs,
               );
+            } catch (error) {
+              // A computer from before this route answers its bare "Not found.".
+              if (
+                error instanceof WorkspaceNotFoundError &&
+                error.message === "Not found."
+              ) {
+                throw new ComputerUnavailableError(
+                  "This computer is older than page rendering. Rebuild or update it, then try again.",
+                );
+              }
+              throw error;
             }
-            throw error;
-          }
-        },
-      ),
+          },
+        ),
       );
     },
 

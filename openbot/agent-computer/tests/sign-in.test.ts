@@ -12,10 +12,13 @@ import {
 import {
   fillSignIn,
   fillSignInCode,
+  fillSignInSealed,
   isPageGone,
   originOfUrl,
   parseSignInCode,
   parseSignInFill,
+  parseSignInSealed,
+  sealedAddressRefusal,
   withoutTypedAddresses,
 } from "../src/sign-in";
 import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
@@ -815,5 +818,272 @@ describe("where a login is about to be sent", () => {
         "return verbatim(",
       );
     });
+  });
+});
+
+/*
+ * Typing with no card (D481). The member chose the page and nobody looks, so what matters is what is left for
+ * it to read afterwards, and which forms are typed into at all. The pages are served on 127.0.0.1, so the
+ * address check is replaced here and tested on its own below.
+ */
+describe.skipIf(!asked)("typing with no card", () => {
+  let site: ReturnType<typeof Bun.serve>;
+  let at = "";
+  const posted: string[] = [];
+  const SECRET = 'pw-"<&>-never-to-be-read';
+  const login = `<form method="post" action="/session">
+    <input name="email" type="email"><input name="password" type="password">
+    <label><input type="checkbox" name="remember"> Remember me</label>
+    <button>Sign in</button></form>`;
+
+  beforeAll(() => {
+    site = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      async fetch(request) {
+        const url = new URL(request.url);
+        const signedIn = request.headers.get("cookie")?.includes("sid=1");
+        if (request.method === "POST") {
+          const body = await request.text();
+          posted.push(body);
+          const typed = new URLSearchParams(body).get("password") ?? "";
+          if (url.pathname === "/echo-session")
+            return page(`<p>You typed ${Bun.escapeHTML(typed)}</p>`);
+          if (url.pathname === "/mfa-session")
+            return page(`<form method="post" action="/verify">
+              <input name="otp" autocomplete="one-time-code"><button>Verify</button></form>`);
+          if (url.pathname === "/refused")
+            return page(
+              login.replace(
+                'type="password">',
+                `type="password" value="${Bun.escapeHTML(typed)}">`,
+              ),
+            );
+          return new Response("<h1>Welcome back</h1>", {
+            headers: {
+              "content-type": "text/html",
+              "set-cookie": "sid=1; Path=/",
+            },
+          });
+        }
+        if (url.pathname === "/login") return page(login);
+        if (url.pathname === "/wrong")
+          return page(login.replace("/session", "/refused"));
+        // A refused login that comes back with the password still in its field.
+        if (url.pathname === "/refused") return page(login);
+        if (url.pathname === "/account")
+          return signedIn
+            ? page(`<p>Delete your account</p><form method="post" action="/delete">
+                <input name="email"><input name="password" type="password"><button>Delete</button></form>`)
+            : page(login);
+        if (url.pathname === "/confirm")
+          return page(`<form method="post" action="/delete">
+            <input name="password" type="password"><button>Delete</button></form>`);
+        if (url.pathname === "/change")
+          return page(`<form method="post" action="/delete"><input name="email" type="email">
+            <input name="password" type="password"><input name="next" type="password"><button>Change</button></form>`);
+        if (url.pathname === "/register")
+          return page(`<form method="post" action="/delete"><input name="email" type="email">
+            <input name="password" type="password" autocomplete="new-password"><button>Create</button></form>`);
+        if (url.pathname === "/transfer")
+          return page(`<form method="post" action="/delete"><input name="email" type="email">
+            <input name="password" type="password"><input name="amount"><button>Send</button></form>`);
+        if (url.pathname === "/no-form")
+          return page(
+            `<input name="email" type="email"><input name="password" type="password">`,
+          );
+        // A page that keeps what was typed in its own script and shows it on request.
+        if (url.pathname === "/keeps")
+          return page(`<form onsubmit="window.kept = this.password.value; return false">
+              <input name="email" type="email"><input name="password" type="password">
+              <button>Sign in</button></form>
+            <button id="show" onclick="document.body.append(window.kept || 'nothing')">Show</button>`);
+        if (url.pathname === "/echo")
+          return page(`<form method="post" action="/echo-session"><input name="email" type="email">
+            <input name="password" type="password"><button>Sign in</button></form>`);
+        // A site that stores the password and writes it into every later page.
+        if (url.pathname === "/stores")
+          return page(`<form onsubmit="document.cookie = 'p=' + encodeURIComponent(this.password.value); return false">
+              <input name="email" type="email"><input name="password" type="password"><button>Sign in</button></form>
+            <script>setInterval(() => { const found = document.cookie.match(/p=([^;]*)/);
+              if (found) document.body.setAttribute("data-last", decodeURIComponent(found[1])); }, 50)</script>`);
+        if (url.pathname === "/popup")
+          return page(`<form method="post" action="/session" onsubmit="window.open('/login')">
+            <input name="email" type="email"><input name="password" type="password"><button>Sign in</button></form>`);
+        if (url.pathname === "/mfa")
+          return page(`<form method="post" action="/mfa-session"><input name="email" type="email">
+            <input name="password" type="password"><button>Sign in</button></form>`);
+        if (url.pathname === "/first")
+          return page(`<form method="get" action="/second">
+            <input name="username" autocomplete="username"><button>Next</button></form>`);
+        if (url.pathname === "/second")
+          return page(`<form method="post" action="/session">
+            <input name="password" type="password"><button>Sign in</button></form>`);
+        return new Response("not found", { status: 404 });
+      },
+    });
+    at = `http://127.0.0.1:${site.port}`;
+  });
+  afterAll(() => site?.stop(true));
+
+  async function sealed(path: string, before?: (tab: Page) => Promise<void>) {
+    const context = await browser.newContext();
+    const tab = await context.newPage();
+    await tab.goto(`${at}${path}`);
+    await before?.(tab);
+    posted.length = 0;
+    const result = await fillSignInSealed(
+      tab,
+      {
+        origin: at,
+        username: "a@example.test",
+        password: SECRET,
+        key: "k",
+      },
+      async () => undefined,
+    );
+    return { context, tab, result };
+  }
+
+  /** Everything a member's reading of the page could show. */
+  async function readable(tab: Page) {
+    const values = await tab
+      .locator("input")
+      .evaluateAll((all) => all.map((i) => (i as HTMLInputElement).value));
+    return `${tab.url()} ${await tab.content()} ${await tab.locator("body").innerText()} ${values.join(" ")}`;
+  }
+
+  test("signs in, and the page left behind is a new one with nothing typed in it", async () => {
+    const { context, tab, result } = await sealed("/login");
+    expect(result).toMatchObject({
+      submitted: true,
+      passwordFieldVisible: false,
+    });
+    expect(result.error).toBeUndefined();
+    expect(new URLSearchParams(posted[0]).get("password")).toBe(SECRET);
+    expect(await readable(tab)).not.toContain("never-to-be-read");
+    await context.close();
+  });
+
+  test("what the member changed on the page before asking is gone", async () => {
+    const { context, result } = await sealed("/login", async (tab) => {
+      await tab.locator("form").evaluate((form) => {
+        form.setAttribute("action", "/refused");
+      });
+    });
+    // It was posted where the site says, not where the member had pointed it.
+    expect(result.url).toBe(`${at}/session`);
+    await context.close();
+  });
+
+  test("a refused login leaves no field holding the password", async () => {
+    const { context, tab, result } = await sealed("/wrong");
+    expect(result.passwordFieldVisible).toBe(true);
+    expect(await readable(tab)).not.toContain("never-to-be-read");
+    await context.close();
+  });
+
+  test("what the page's own script kept cannot be brought back", async () => {
+    const { context, tab } = await sealed("/keeps");
+    await tab.click("#show");
+    expect(await readable(tab)).not.toContain("never-to-be-read");
+    await context.close();
+  });
+
+  test("a page that writes the password back is closed", async () => {
+    const stored = await sealed("/stores");
+    await stored.tab.waitForTimeout(200);
+    expect(await readable(stored.tab)).not.toContain("never-to-be-read");
+    await stored.context.close();
+    const echoed = await sealed("/echo");
+    expect(await readable(echoed.tab)).not.toContain("never-to-be-read");
+    await echoed.context.close();
+  });
+
+  test("a window the sign-in opened is closed", async () => {
+    const { context } = await sealed("/popup");
+    expect(context.pages()).toHaveLength(1);
+    await context.close();
+  });
+
+  test.each(["/confirm", "/change", "/register", "/transfer", "/no-form"])(
+    "%s is not a sign-in form, so nothing is typed",
+    async (path) => {
+      const { context, result } = await sealed(path);
+      expect(result.submitted).toBe(false);
+      expect(result.error).toContain("not typed with no card");
+      expect(posted).toEqual([]);
+      await context.close();
+    },
+  );
+
+  test("the site's session is forgotten first, so a signed-in page that asks again is never answered", async () => {
+    const { context } = await sealed("/account", async (tab) => {
+      await tab.context().addCookies([{ name: "sid", value: "1", url: at }]);
+      await tab.reload();
+      expect(await tab.innerText("body")).toContain("Delete your account");
+      posted.length = 0;
+    });
+    // It reached the sign-in form of the signed-out page, never the delete form.
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).toContain("email=a%40example.test");
+    await context.close();
+  });
+
+  test("follows a two-step login it started itself", async () => {
+    const { context, result } = await sealed("/first");
+    expect(result.error).toBeUndefined();
+    expect(new URLSearchParams(posted[0]).get("password")).toBe(SECRET);
+    await context.close();
+  });
+
+  test("keeps the page that asks for a verification code", async () => {
+    const { context, tab, result } = await sealed("/mfa");
+    expect(result.codeRequested).toBe(true);
+    expect(await tab.locator("input[name=otp]").count()).toBe(1);
+    expect(await readable(tab)).not.toContain("never-to-be-read");
+    await context.close();
+  });
+});
+
+describe("where a password is never typed with no card", () => {
+  const found = (address: string) => async () => [{ address }];
+  test("anything but https, and every private address", async () => {
+    for (const origin of [
+      "http://example.com",
+      "http://127.0.0.1",
+      "https://127.0.0.1",
+      "https://10.0.0.2",
+      "https://[::1]",
+      "https://localhost",
+    ])
+      expect(
+        await sealedAddressRefusal(origin, found("93.184.216.34")),
+      ).toBeString();
+    expect(
+      await sealedAddressRefusal("https://example.com", found("192.168.1.4")),
+    ).toContain("private");
+    expect(
+      await sealedAddressRefusal("https://example.com", async () => {
+        throw new Error("no");
+      }),
+    ).toContain("looked up");
+    expect(
+      await sealedAddressRefusal("https://example.com", found("93.184.216.34")),
+    ).toBeUndefined();
+  });
+
+  test("the server's body needs a user name and the seal's key", () => {
+    const body = { origin: "https://example.com", password: "p" };
+    expect(parseSignInSealed({ ...body, username: "a" })).toBeString();
+    expect(parseSignInSealed({ ...body, key: "k" })).toBeString();
+    expect(
+      parseSignInSealed({
+        ...body,
+        username: "a",
+        key: "k",
+        alsoPostsTo: "https://www.example.com",
+      }),
+    ).toEqual({ ...body, username: "a", key: "k" });
   });
 });

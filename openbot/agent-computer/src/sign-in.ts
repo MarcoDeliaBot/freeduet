@@ -744,7 +744,8 @@ function signInShape(element: Element, attribute: string) {
     if (field.hasAttribute(attribute)) return false;
     if (!/^(INPUT|SELECT|TEXTAREA)$/.test(field.tagName)) return false;
     const type = (field as HTMLInputElement).type;
-    if (/^(hidden|submit|button|checkbox|image|reset)$/.test(type)) return false;
+    if (/^(hidden|submit|button|checkbox|image|reset)$/.test(type))
+      return false;
     return field.getClientRects().length > 0;
   });
   return others.length > 0 ? "other-fields" : "ok";

@@ -451,21 +451,29 @@ describe("a saved login is https only (D474)", () => {
       expect((await service.get("owner", request.id)).secureSite).toBe(false);
     });
 
-  test("the person is told before saving under the published example key", async () => {
+  test("nothing is saved under the published example key, and the person is told how to replace it (D481)", async () => {
     const example = Buffer.alloc(32).toString("base64");
-    const { service, request } = await onSite("https://example.com", {
-      encryptionKey: example,
-    });
+    const { store, computer, service, request } = await onSite(
+      "https://example.com",
+      { encryptionKey: example },
+    );
     expect((await service.get("owner", request.id)).exampleKey).toBe(true);
     expect((await service.logins("owner")).exampleKey).toBe(true);
-    // Warned, not refused.
+    await expect(
+      service.submit("owner", request.id, actor, {
+        username: USERNAME,
+        password: PASSWORD,
+        save: true,
+      }),
+    ).rejects.toThrow(/rekey-vault/);
+    expect(await store.logins("owner")).toHaveLength(0);
+    expect(computer.fills).toHaveLength(0);
+    // Signing in without saving still works.
     const view = await service.submit("owner", request.id, actor, {
       username: USERNAME,
       password: PASSWORD,
-      save: true,
     });
     expect(view.status).toBe("signed_in");
-    expect((await service.logins("owner")).logins).toHaveLength(1);
 
     const own = await onSite("https://example.com");
     expect((await own.service.get("owner", own.request.id)).exampleKey).toBe(

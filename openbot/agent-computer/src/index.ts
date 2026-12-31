@@ -1390,7 +1390,10 @@ serve<StreamData>({
         if (typeof body?.key !== "string" || body.key.length < 32)
           return json({ error: "A key is required." }, 400);
         if (botId !== DEFAULT_BOT_ID)
-          return json({ error: "This computer belongs to another member." }, 400);
+          return json(
+            { error: "This computer belongs to another member." },
+            400,
+          );
         const done =
           url.pathname === "/computers/seal"
             ? await commandSeal.seal(body.key)

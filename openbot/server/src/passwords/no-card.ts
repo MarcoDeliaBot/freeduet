@@ -244,8 +244,7 @@ export function createNoCardSwitch(deps: {
         );
         if (refused) throw new SignInRefusedError(refused, 403);
         const status = await computer.sealStatus(botId).catch(() => null);
-        if (!status?.supported)
-          throw new SignInRefusedError(OLD_COMPUTER, 409);
+        if (!status?.supported) throw new SignInRefusedError(OLD_COMPUTER, 409);
 
         // The entry first, checked and written under one lock: from here on no command starts.
         const entry = await database.transaction(async (tx) => {
@@ -314,8 +313,7 @@ export function createNoCardSwitch(deps: {
     ): Promise<void> {
       await alone(botId, async () => {
         const entry = await entryOf(userId, botId);
-        if (!entry)
-          throw new SignInRefusedError("This switch is not on.", 404);
+        if (!entry) throw new SignInRefusedError("This switch is not on.", 404);
         await write(userId, botId, { ...entry, state: "turning_off" });
         try {
           await computer.resetComputer(botId, actor);
@@ -334,7 +332,7 @@ export function createNoCardSwitch(deps: {
     /** The login to type with no card for this member on this site, or null: then the card is shown. */
     async typingFor(userId: string, botId: string, origin: string) {
       const entry = await entryOf(userId, botId);
-      if (!entry || entry.state !== "on" || entry.failed) return null;
+      if (entry?.state !== "on" || entry.failed) return null;
       const login = await deps.logins.login(userId, entry.loginId);
       // Exactly this origin, and everything asked at the switch asked again.
       if (!login || login.origin !== origin) return null;

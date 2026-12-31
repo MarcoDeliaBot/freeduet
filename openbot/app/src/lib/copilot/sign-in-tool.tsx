@@ -21,6 +21,7 @@ import {
   pendingSignInRequestsQueryOptions,
 } from "@/lib/passwords/queries";
 import { useActiveBotHolder } from "./active-bot";
+import { frontendApprovalSnapshot } from "./approval-context";
 import { useFrontendTool } from "./approval-tools";
 import { useComputerToolsOffered } from "./computer-available";
 
@@ -85,17 +86,24 @@ export function SignInTool() {
     }),
     handler: async (
       input: { site: string; reason?: string },
-      {
-        signal,
-        toolCall,
-      }: { signal?: AbortSignal; toolCall?: { id?: string } } = {},
+      context: Partial<Parameters<typeof frontendApprovalSnapshot>[0]> = {},
     ) => {
+      const { signal, toolCall } = context;
+      let run: ReturnType<typeof frontendApprovalSnapshot> | undefined;
+      try {
+        run = frontendApprovalSnapshot(
+          context as Parameters<typeof frontendApprovalSnapshot>[0],
+        );
+      } catch {
+        // No snapshot of the conversation: the person's form, as always.
+      }
       const asked = await requestSignIn(
         {
           botId: bot.current,
           site: input.site,
           ...(input.reason ? { reason: input.reason } : {}),
           ...(toolCall?.id ? { toolCallId: toolCall.id } : {}),
+          ...(run ? { run } : {}),
         },
         signal,
       );
