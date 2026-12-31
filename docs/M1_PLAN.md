@@ -8382,10 +8382,11 @@ programs". This is switch 3 of "The person decides".
 
 **What it is.** Settings, Passwords: beside a saved https login, "Type with no card" binds it to one member, after a
 warning. From then on, when that member asks to be signed in to that exact origin in the person's own live chat turn,
-the server types the login with nobody pressing anything. In every other case the card is shown, as before. "Switch
-off" resets the computer again and gives commands back. Off by default. It is kept per person and member in
+the server has the computer type the login with nobody pressing anything. In other cases the card is shown, as before.
+"Switch off" resets the computer again and gives commands back. Off by default. It is kept per person and member in
 `users.preferences` (`freeduetPasswordNoCard`, `server/src/passwords/no-card.ts`), with no table and no migration.
-Only the person's own route writes it; a remote session is refused it. No policy or approval code changes.
+The person's own route switches it on and off, and a remote session is refused that route; the server otherwise
+only marks an entry whose typing the site refused. No policy or approval code changes.
 
 **Ways a member's turn can run code on its computer, and how each is closed.** Two locks. The server refuses while
 any switch entry exists for the member, whatever its state or whoever holds it (`commandsOff` in
@@ -8419,11 +8420,35 @@ unseal, entry removed. Unseal deletes the profiles first and the mark last, also
 the volume. A crash or a failure at any step leaves an entry, so commands stay off, and a password is typed only in
 state `on`. The computer accepts an unseal only with the server's key.
 
-**The person's own live turn** (`server/src/passwords/no-card-turn.ts`). The app sends the run with the sign-in
-request. The server wants its own signed, unexpired statement of that run, marked `watched` (D435), for this member,
-person and conversation, with no hand-off, continuation, routine or trigger; and in the conversation, the unanswered
-`computer_request_sign_in` call for this site and a latest user message that is not dictated. This is stricter than
-Full access, which also accepts a hand-off the server traced to a typed message.
+**The person's own live turn** (`server/src/passwords/person-turns.ts`). The server decides from its own record; the
+sign-in request only names its tool call. A first version read the server's signed run statement from that request.
+The browser never holds that statement, so it never typed anything.
+
+- The record is written while the server serves a run. Only the signer of the person's own live chat request
+  (`createRequestAgents`, wrapped by `signing`) opens a turn: not a remote session, a routine, a trigger, a
+  hand-off, a hop, a server continuation or a run resumed after a decision.
+- A turn opens when a run ends in a message of the person's that opened none before, and that is not a hand-off's, a
+  passed-on answer, dictated or the first-day greeting.
+- A later run stays in the turn only if it answers a tool call the turn made and had not seen answered, which is how
+  the app's follow-up runs look. A newer message in the conversation replaces the turn.
+- The calls come from the member's event stream. The sign-in request must name a `computer_request_sign_in` call of
+  this person and member for this exact site. A call is used once, within ten minutes of the message.
+- The record is in memory: after a restart, or on another server, the card is shown.
+
+This is stricter than Full access, which also accepts a hand-off the server traced to a typed message.
+
+**Which runs the app starts through this endpoint without a new message.** The app's follow-up runs after its own
+tools (they stay in the turn, by the rule above) and "Resume" after the person took the browser over
+(`HandoffResumeNotice`). Resume is a press, not a run the app starts by itself; it counts only when it is the first
+answer the server sees to a call of a turn still within its ten minutes, and otherwise gets the card. Reconnecting to
+a conversation records nothing. The first-day greeting and a dictated message open no turn. A press on a reply chip or
+on a button of a card sends a message as the person's own, with words the member chose, and opens a turn, as it does
+for Full access.
+
+**Where the person's message comes from.** From the run request the server served, which the person's browser sent:
+there is no other way their words reach the server, and Full access reads the same messages. The copy of the
+conversation that travels with other requests is not read. A session of the person's that sends an invented message
+is trusted as the person, as everywhere.
 
 **What the computer does on the tab** (`fillSignInSealed` in `agent-computer/src/sign-in.ts`). Before D481 the
 password stayed in the field if the site kept the page. With no card:
@@ -8433,18 +8458,24 @@ password stayed in the field if the site kept the page. With no card:
   member typed or changed on the page is gone;
 - only a plain sign-in form (one user name, one password): not a password alone (unless this call typed the name in a
   first step), not two password fields or a new password, not other fields to fill;
+- the form that takes the password must say it is sent by POST. A GET form would put the password in the address, so
+  it is refused, and so is a form that names no method, even where the page's own script would have handled it;
 - during the typing, the member's other actions wait for their turn and `/screenshot` answers 503;
-- after it, password fields are emptied, windows the sign-in opened are closed, the address is loaded again, and if a
-  page or frame still shows the password, or cannot be asked, it is replaced by an empty one. While a verification code
-  is asked for, the page is kept (fields emptied).
+- after it, password fields are emptied, windows the sign-in opened are closed and the address is loaded again. Then
+  each window left, older ones included, is looked at: one that shows the password, or cannot be asked, is closed,
+  and the current page is replaced by an empty one instead. While a verification code is asked for, the current page
+  is kept (fields emptied).
 
-A try that does not sign in is not repeated by itself: the card returns until the switch is set again. Each use is
-audited as the card's sign-ins are, with `noCard: true`, member, site and outcome, never the user name or password.
-Each switch change and each refused command is audited too.
+A try the site refuses (the password was sent and the site still asks for one) is not repeated by itself: the card
+returns until the switch is set again. A page that was not open, a person holding the browser or an unreachable
+computer is not such a try. Each use is audited as the card's sign-ins are, with `noCard: true`, member, site and
+outcome, without the user name or password. Switch changes and refused commands are audited too.
+
+The preferences answer (`GET` and `PATCH /api/settings/preferences`) leaves the switch's entry out, so the computer's
+key is not in it.
 
 **Also in this change.** A login is no longer saved under the published example key (D474 only warned); the message
-says how to replace the key. The app's sentences say that a use is confirmed unless this switch is on. No sentence in
-the app says a member never sees a password.
+says how to replace the key. The app's sentences say that a use is confirmed unless this switch is on.
 
 **Limits, with the switch on.**
 
@@ -8454,13 +8485,18 @@ the app says a member never sees a password.
 - The check after typing does not look inside closed shadow roots, and cannot see what a site keeps on its own side or
   writes to the page later.
 - The address check is a name lookup made before the browser connects.
-- The conversation is the one the person's browser sends; only the run statement is signed.
+- The person's message is the one their browser sent with the run.
+- A site that answers a wrong password without asking for one again is recorded as signed in, as with the card.
+- If it is unknown whether the password reached the site (the computer stopped answering), a later message may try
+  again.
+- An address the installation is reached by but does not configure is not known to be FreeDuet's own.
 - Everyone who uses a shared member loses its commands, and can use the session the sign-in left.
 - A deleted saved login leaves the switch on (commands off) until it is switched off.
 
-**Built so far.** All of the above, in PR form; the tool description a model reads is unchanged. Verified by tests:
-the server's gate and routes against a real Postgres with the real seal over a folder, the typing in a real Chromium
-against a local site (with the address check replaced), the seal over the computer's HTTP service, and the screen in a
-DOM. **Not verified:** not run live; no real container was reset or sealed; not tried on a real site; `/screenshot`
-during a typing has no test; the HTTP test of the seal is not in CI (`bun run test:live-screen`). It needs an
-independent review.
+**Built so far.** All of the above, in a pull request; the tool description a model reads is unchanged. Verified by
+tests: the server's gate and routes against a real Postgres with the real seal over a folder; the live turn through
+the server's real request agents and middleware, with the member's endpoint stubbed and the browser's run read by the
+app's own snapshot code; the typing in a real Chromium against a local site (with the address check replaced); the
+seal and the screenshot refusal over the computer's HTTP service, now a step of the `computer (real browser)` job; and
+the screen in a DOM. **Not verified:** not run live, so no member's model has made the call through a real engine; no
+real container was reset or sealed; not tried on a real site. It needs an independent review.

@@ -678,7 +678,7 @@ export async function fillSignInCode(
  * Typing a saved password with no card (D481, docs/M1_PLAN.md section 412). Only on a computer that runs no
  * commands (command-seal.ts). The member chose the page and nobody looks, so this is stricter than the form the
  * person answers: the site starts again with no session and a fresh document, only a sign-in form with a user
- * name and one password is typed into, and afterwards the page that received the password is closed.
+ * name and one password is typed into, and afterwards the page that received the password is loaded again.
  */
 
 export type SignInSealedInput = {
