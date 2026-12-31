@@ -8373,7 +8373,6 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 
 **Not verified.** Not run live, and the dialog was not seen in a browser. With CopilotKit Intelligence on, the routes are not mounted (the threads are not in this database), so the menu item answers with its general failure sentence; this was not tried. An independent review is needed (stored data).
 
-
 ## 411. Old notes that may hold a password, shown to the person (D480)
 
 **D480. Why.** Section 379 (D448) fixed the note cleaner, but the stored rows and files keep what was written. The maintainer decided point (a) of its "Left to the maintainer" on 31 December 2026: show those notes to the person, who chooses. No automatic removal.
@@ -8419,3 +8418,22 @@ The native filters and formats the skills use (`ebur128`, `loudnorm`, `sidechain
 The server (`freeduet/old-notes.ts`, `old-notes-routes.ts`, table `old_note_keeps` in migration `0092_old_note_keeps`), the Settings section, words in twelve languages. Tests: `server/tests/old-notes.integration.test.ts` (real PostgreSQL, the computer's workspace code over a real folder; a marker is searched for in every text and JSON column after a delete, and the places it stays are named), `app/tests/old-notes-settings.test.tsx`.
 
 **Not verified.** Not run live: no real member computer, and the screen was not seen in a browser. With a supervisor of one computer per member, the time a check takes to start them was not measured. An independent review is needed (stored data).
+
+## 414. One correction is one mistake note, whatever the run carries (D483)
+
+**D483. The evidence.** A live run of iris-73 on 31 December 2026, on 35a060d9 (which has D476), wrote two rows for one correction: after `message_bot`, Iris called `note_mistake` twice with the same `correction` and two wordings of `what`, and both were answered "Noted as". The counts in the replies show one run and one thread.
+
+**What the server sends.** A member's run input holds the standing role (a system message), then the thread's messages (`server/src/copilot.ts`), each with an `id`: AG-UI's `UserMessageSchema` requires it, and the eval runner gives each message of the person a random UUID (`evals/team/live.ts`, `newUserMessage`). This is the shape the D476 tests used (a user message with an `id`), and with it the D476 check works in a test. So the reading "the live message has no id" is not supported by the code, and **the cause of the two live rows is not established**. It was not reproduced. To settle it, read `turn` in the two rows (`mistakes/freeduet.json` in the data folder of the eval stack's agent-freeduet): no `turn` key means the running image was older than D476; an empty one means the message had no id; two different ones mean two run inputs.
+
+**Now.**
+
+1. The same correction in the same run and thread writes nothing, whatever the key of the turn says (`mistakes.py`, `note`). The D476 rule for the later segments of a turn stays.
+2. When the person's latest message has no id, the key is the count of the person's messages plus a digest of the latest one's text (`iris_tools.py`, `_note_mistake`). A later message of the person is noted again; so is another day.
+3. The first reply no longer counts the notes left. It gives the id, says not to note this mistake again, and says what to tell the person: a note for the team to review, which changes nothing yet, and (only while the learning setting is `propose`) that a lesson waits for their approval.
+4. iris-73 judges the notes written, one, not the number of calls.
+
+**Limits.** Two different mistakes that one run describes with the same words of the person are one note; the tool asks for the words that correct the other one. A run whose history is cut between two segments could change the count in the key; the run rule and the id rule do not depend on it.
+
+**Built so far.** The four above; tests in `agent-freeduet/tests/test_mistakes_d407.py`.
+
+**Not verified.** Not run live: run iris-73.
