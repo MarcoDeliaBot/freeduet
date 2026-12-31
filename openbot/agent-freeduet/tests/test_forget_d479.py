@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import errno
 import json
+import os
+import stat
 
 from freeduet import checkpoints, eval_trace, forget, team_log
 from helpers import MANAGED_TOKEN, SERVER_KEY
@@ -50,7 +53,7 @@ def _seed(root):
 
 def _holding(root):
     return sorted(
-        str(path.relative_to(root))
+        path.relative_to(root).as_posix()
         for path in root.rglob("*")
         if path.is_file() and (MARK in path.read_text(encoding="utf-8", errors="replace"))
     )
@@ -82,6 +85,45 @@ def test_a_store_that_cannot_be_cleared_is_not_reported_as_removed(tmp_path):
 
     assert forget.forget([GONE], root) is False
     assert not (root / "handoff" / "bookkeeper" / GONE).exists()  # the others still went
+
+
+def _like_windows(monkeypatch, held=lambda name: False):
+    """Windows removes no read-only file, and no file another program holds. The same two rules here, so that the
+    cause shows on Linux too."""
+    real = os.unlink
+
+    def unlink(path, *, dir_fd=None):
+        info = os.lstat(path, dir_fd=dir_fd)
+        if stat.S_ISREG(info.st_mode) and (not info.st_mode & stat.S_IWRITE or held(os.path.basename(path))):
+            raise PermissionError(errno.EACCES, "Access is denied", str(path))
+        real(path, dir_fd=dir_fd)
+
+    monkeypatch.setattr(os, "unlink", unlink)
+
+
+def test_a_read_only_checkpoint_history_is_removed_as_windows_would_have_it(tmp_path, monkeypatch):
+    root = tmp_path.resolve()
+    _seed(root)
+    _like_windows(monkeypatch)
+
+    assert forget.forget([GONE], root) is True
+    assert not (root / "handoff" / "bookkeeper" / GONE).exists()
+    kept = list((root / "handoff" / "bookkeeper" / KEPT / "history").iterdir())
+    assert len(kept) == 1 and not kept[0].stat().st_mode & stat.S_IWRITE  # no other file is made writable
+
+
+def test_a_checkpoint_that_is_still_held_is_not_reported_as_removed(tmp_path, monkeypatch):
+    root = tmp_path.resolve()
+    _seed(root)
+    holding = [True]
+    _like_windows(monkeypatch, held=lambda name: holding[0] and name == "HANDOFF.md")
+
+    assert forget.forget([GONE], root) is False
+    assert (root / "handoff" / "bookkeeper" / GONE / "HANDOFF.md").exists()
+
+    holding[0] = False
+    assert forget.forget([GONE], root) is True  # the server asks again
+    assert not (root / "handoff" / "bookkeeper" / GONE).exists()
 
 
 def test_an_id_that_is_a_path_touches_nothing(tmp_path):

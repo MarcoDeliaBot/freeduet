@@ -19,13 +19,24 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
+import stat
 from pathlib import Path
 
 from . import checkpoints, eval_trace, lessons, mistakes, team_log
 from .locking import locked
 
 log = logging.getLogger("freeduet.forget")
+
+
+def _read_only_too(function, path, error) -> None:
+    """``rmtree``'s error handler. A checkpoint's history file is read-only (``publish_once``), and Windows removes
+    no read-only file: make that one file writable and try again. Every other failure, and a second one, is raised."""
+    if not (isinstance(error, PermissionError) and function is os.unlink and stat.S_ISREG(os.lstat(path).st_mode)):
+        raise error
+    os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
+    function(path)
 
 
 def _checkpoints(base: Path, threads: set[str]) -> None:
@@ -40,7 +51,7 @@ def _checkpoints(base: Path, threads: set[str]) -> None:
                 continue
             target = checkpoints.confined(base, "handoff", member.name, thread)
             if target.exists():
-                shutil.rmtree(target)
+                shutil.rmtree(target, onexc=_read_only_too)
 
 
 def _lines(base: Path, names: tuple[str, ...], lock_name: str, threads: set[str]) -> None:
