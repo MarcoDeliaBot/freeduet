@@ -1314,7 +1314,7 @@ export const fr: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Voir les exécutions",
   "responsibilities.hideRuns": "Masquer les exécutions",
   "passwords.description":
-    "Identifiants que tu as enregistrés en connectant un membre à un site web. Tu confirmes chaque utilisation, et ils ne sont pas placés dans les conversations. Le mot de passe est saisi sur l'ordinateur du membre : n'enregistre que des identifiants que tu acceptes de lui confier.",
+    "Identifiants que tu as enregistrés en connectant un membre à un site web. Tu confirmes chaque utilisation, sauf si tu as réglé un identifiant pour être saisi sans carte, et ils ne sont pas placés dans les conversations. Le mot de passe est saisi sur l'ordinateur du membre : n'enregistre que des identifiants que tu acceptes de lui confier.",
   "passwords.saved": "Identifiants enregistrés",
   "passwords.loadError":
     "Impossible de charger tes mots de passe. Recharge la page.",
@@ -1325,6 +1325,30 @@ export const fr: Catalog<typeof EN> = {
   "passwords.lastUsed": "utilisé pour la dernière fois {date}",
   "passwords.neverUsed": "jamais utilisé",
   "passwords.deleteAria": "Supprimer l'identifiant pour {origin}",
+  "passwords.noCard.open": "Saisir sans carte",
+  "passwords.noCard.title": "Saisir cet identifiant sans carte",
+  "passwords.noCard.body":
+    "Après un message que vous envoyez dans la discussion, FreeDuet saisit cet identifiant sur {origin} lorsque le membre choisi demande à s'y connecter. Vous n'appuyez sur rien.",
+  "passwords.noCard.cost":
+    "Son ordinateur est réinitialisé maintenant, ce qui le déconnecte de tous les sites. Tant que c'est activé, il n'exécute aucune commande et ne vérifie ni n'affiche aucune page. Cela vaut pour tous ceux qui utilisent le membre, et ils peuvent utiliser les sites où il reste connecté.",
+  "passwords.noCard.risk":
+    "Le mot de passe est saisi sur l'ordinateur du membre, sur une page que le membre a choisie. N'activez ceci que pour un identifiant que vous acceptez de lui confier.",
+  "passwords.noCard.member": "Membre",
+  "passwords.noCard.confirm": "Réinitialiser et activer",
+  "passwords.noCard.on": "Saisi sans carte pour {member}",
+  "passwords.noCard.unfinished":
+    "Non terminé. {member} n'exécute aucune commande tant que vous n'avez pas réessayé ou désactivé.",
+  "passwords.noCard.failed":
+    "Le dernier essai pour {member} n'a pas permis la connexion, la demande vous est donc de nouveau présentée. Désactivez puis réactivez pour réessayer.",
+  "passwords.noCard.retry": "Réessayer",
+  "passwords.noCard.off": "Désactiver",
+  "passwords.noCard.offBody":
+    "L'ordinateur de {member} est réinitialisé, ce qui le déconnecte de tous les sites. Il peut ensuite exécuter de nouveau des commandes.",
+  "passwords.noCard.offConfirm": "Réinitialiser et désactiver",
+  "passwords.noCard.orphan":
+    "L'identifiant enregistré a été supprimé. {member} n'exécute toujours aucune commande.",
+  "passwords.noCard.loadError":
+    "Impossible de charger les réglages sans carte.",
   "settings.notificationsPage":
     "Où les mises à jour de tes membres t'arrivent quand tu es absent. Règle ce que chaque membre envoie sur sa propre page.",
   "fullaccess.label.noPayments": "Full access sans paiements",
@@ -1522,7 +1546,7 @@ export const fr: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Les identifiants enregistrés ne sont utilisés que sur des adresses https, car avec http d'autres peuvent lire le mot de passe en chemin.",
   "passwords.exampleKey":
-    "Cette installation utilise encore la clé d'exemple publique : quiconque a une copie de sa base de données pourrait lire un mot de passe enregistré. Pour la changer, arrête FreeDuet, lance bun scripts/rekey-vault.ts dans le dossier openbot et suis ses étapes. Ne modifie pas la clé à la main : les identifiants enregistrés ne s'ouvriraient plus.",
+    "Cette installation utilise encore la clé d'exemple publique : aucun nouvel identifiant n'est enregistré, et quiconque a une copie de sa base de données pourrait lire un mot de passe enregistré. Pour la changer, arrête FreeDuet, lance bun scripts/rekey-vault.ts dans le dossier openbot et suis ses étapes. Ne modifie pas la clé à la main : les identifiants enregistrés ne s'ouvriraient plus.",
   "responsibilities.run.waitKind.approval": "ton approbation",
   "responsibilities.run.waitKind.question": "ta réponse",
   "responsibilities.run.waitKind.handoff": "ta prise de relais",

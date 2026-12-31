@@ -1301,7 +1301,7 @@ export const pt: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Ver execuções",
   "responsibilities.hideRuns": "Ocultar execuções",
   "passwords.description":
-    "Logins que você salvou ao conectar um assistente a um site. Você confirma cada uso, e eles não são colocados nas conversas. A senha é digitada no computador do assistente: salve apenas logins que você aceita confiar a ele.",
+    "Logins que você salvou ao conectar um assistente a um site. Você confirma cada uso, a não ser que tenha definido um login para ser digitado sem cartão, e eles não são colocados nas conversas. A senha é digitada no computador do assistente: salve apenas logins que você aceita confiar a ele.",
   "passwords.saved": "Logins salvos",
   "passwords.loadError":
     "Não foi possível carregar suas senhas. Recarregue a página.",
@@ -1312,6 +1312,30 @@ export const pt: Catalog<typeof EN> = {
   "passwords.lastUsed": "último uso {date}",
   "passwords.neverUsed": "nunca usado",
   "passwords.deleteAria": "Excluir o login de {origin}",
+  "passwords.noCard.open": "Digitar sem cartão",
+  "passwords.noCard.title": "Digitar este acesso sem cartão",
+  "passwords.noCard.body":
+    "Depois de uma mensagem que você envia na conversa, o FreeDuet digita este acesso em {origin} quando o membro escolhido pede para entrar lá. Você não aperta nada.",
+  "passwords.noCard.cost":
+    "O computador dele é redefinido agora, o que o desconecta de todos os sites. Enquanto isto estiver ligado, ele não executa comandos nem verifica ou renderiza páginas. Vale para todos que usam o membro, e eles podem usar os sites em que ele continua conectado.",
+  "passwords.noCard.risk":
+    "A senha é digitada no computador do membro, em uma página que o membro escolheu. Ligue isto só para um acesso que você aceita confiar a ele.",
+  "passwords.noCard.member": "Membro",
+  "passwords.noCard.confirm": "Redefinir e ligar",
+  "passwords.noCard.on": "Digitado sem cartão para {member}",
+  "passwords.noCard.unfinished":
+    "Não concluído. {member} não executa comandos até você tentar de novo ou desligar.",
+  "passwords.noCard.failed":
+    "A última tentativa para {member} não entrou, então você é consultado de novo. Desligue e ligue para tentar outra vez.",
+  "passwords.noCard.retry": "Tentar de novo",
+  "passwords.noCard.off": "Desligar",
+  "passwords.noCard.offBody":
+    "O computador de {member} é redefinido, o que o desconecta de todos os sites. Depois ele pode executar comandos de novo.",
+  "passwords.noCard.offConfirm": "Redefinir e desligar",
+  "passwords.noCard.orphan":
+    "O acesso salvo foi excluído. {member} ainda não executa comandos.",
+  "passwords.noCard.loadError":
+    "Não foi possível carregar os interruptores sem cartão.",
   "settings.notificationsPage":
     "Onde as atualizações dos seus assistentes chegam até você quando você está fora. Defina quanto cada assistente envia na própria página.",
   "fullaccess.label.noPayments": "Full access sem pagamentos",
@@ -1509,7 +1533,7 @@ export const pt: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Logins salvos só são usados em endereços https, porque com http outras pessoas podem ler a senha no caminho.",
   "passwords.exampleKey":
-    "Esta instalação ainda usa a chave de exemplo pública: quem tiver uma cópia do banco de dados dela poderia ler uma senha salva. Para trocá-la, pare o FreeDuet, execute bun scripts/rekey-vault.ts na pasta openbot e siga os passos. Não altere a chave à mão: os logins salvos deixariam de abrir.",
+    "Esta instalação ainda usa a chave de exemplo pública: nenhum login novo é salvo, e quem tiver uma cópia do banco de dados dela poderia ler uma senha salva. Para trocá-la, pare o FreeDuet, execute bun scripts/rekey-vault.ts na pasta openbot e siga os passos. Não altere a chave à mão: os logins salvos deixariam de abrir.",
   "responsibilities.run.waitKind.approval": "sua aprovação",
   "responsibilities.run.waitKind.question": "sua resposta",
   "responsibilities.run.waitKind.handoff": "você assumir",

@@ -1340,7 +1340,7 @@ export const pl: Catalog<typeof EN> = {
   "responsibilities.viewRuns": "Pokaż uruchomienia",
   "responsibilities.hideRuns": "Ukryj uruchomienia",
   "passwords.description":
-    "Dane logowania zapisane przy logowaniu asystenta do strony. Potwierdzasz każde użycie i nie trafiają one do rozmów. Hasło jest wpisywane na komputerze asystenta, więc zapisuj tylko te dane, które chcesz mu powierzyć.",
+    "Dane logowania zapisane przy logowaniu asystenta do strony. Potwierdzasz każde użycie, chyba że dla danego loginu włączono wpisywanie bez karty, i nie trafiają one do rozmów. Hasło jest wpisywane na komputerze asystenta, więc zapisuj tylko te dane, które chcesz mu powierzyć.",
   "passwords.saved": "Zapisane dane logowania",
   "passwords.loadError": "Nie udało się wczytać Twoich haseł. Odśwież stronę.",
   "passwords.off":
@@ -1350,6 +1350,30 @@ export const pl: Catalog<typeof EN> = {
   "passwords.lastUsed": "ostatnio użyto {date}",
   "passwords.neverUsed": "nigdy nie użyto",
   "passwords.deleteAria": "Usuń dane logowania dla {origin}",
+  "passwords.noCard.open": "Wpisuj bez karty",
+  "passwords.noCard.title": "Wpisuj ten login bez karty",
+  "passwords.noCard.body":
+    "Po wiadomości, którą wysyłasz na czacie, FreeDuet wpisuje ten login na {origin}, gdy wybrany członek prosi o zalogowanie tam. Niczego nie naciskasz.",
+  "passwords.noCard.cost":
+    "Jego komputer jest teraz resetowany, co wylogowuje go ze wszystkich stron. Dopóki to jest włączone, nie wykonuje poleceń i nie sprawdza ani nie renderuje stron. Dotyczy to wszystkich, którzy korzystają z członka, i mogą oni korzystać ze stron, na których pozostaje zalogowany.",
+  "passwords.noCard.risk":
+    "Hasło jest wpisywane na komputerze członka, na stronie, którą członek wybrał. Włącz to tylko dla loginu, który chcesz mu powierzyć.",
+  "passwords.noCard.member": "Członek",
+  "passwords.noCard.confirm": "Zresetuj i włącz",
+  "passwords.noCard.on": "Wpisywane bez karty dla {member}",
+  "passwords.noCard.unfinished":
+    "Nie zakończono. {member} nie wykonuje poleceń, dopóki nie spróbujesz ponownie lub nie wyłączysz.",
+  "passwords.noCard.failed":
+    "Ostatnia próba dla {member} nie zalogowała, więc znów otrzymujesz pytanie. Wyłącz i włącz, aby spróbować jeszcze raz.",
+  "passwords.noCard.retry": "Spróbuj ponownie",
+  "passwords.noCard.off": "Wyłącz",
+  "passwords.noCard.offBody":
+    "Komputer członka {member} zostanie zresetowany, co wyloguje go ze wszystkich stron. Potem znów może wykonywać polecenia.",
+  "passwords.noCard.offConfirm": "Zresetuj i wyłącz",
+  "passwords.noCard.orphan":
+    "Zapisany login został usunięty. {member} nadal nie wykonuje poleceń.",
+  "passwords.noCard.loadError":
+    "Nie udało się wczytać przełączników bez karty.",
   "settings.notificationsPage":
     "Gdzie docierają do Ciebie aktualizacje Twoich asystentów, gdy Cię nie ma. Ile każdy z nich wysyła, ustawisz na jego własnej stronie.",
   "fullaccess.label.noPayments": "Full access bez płatności",
@@ -1552,7 +1576,7 @@ export const pl: Catalog<typeof EN> = {
   "passwords.httpsOnly":
     "Zapisane dane logowania są używane tylko na adresach https, ponieważ przez http inni po drodze mogą odczytać hasło.",
   "passwords.exampleKey":
-    "Ta instalacja nadal używa publicznego przykładowego klucza: każdy, kto ma kopię jej bazy danych, mógłby odczytać zapisane hasło. Aby go zmienić, zatrzymaj FreeDuet, uruchom bun scripts/rekey-vault.ts w folderze openbot i wykonaj podane kroki. Nie zmieniaj klucza ręcznie: zapisane dane logowania przestałyby się otwierać.",
+    "Ta instalacja nadal używa publicznego przykładowego klucza: nowe dane logowania nie są zapisywane, a każdy, kto ma kopię jej bazy danych, mógłby odczytać zapisane hasło. Aby go zmienić, zatrzymaj FreeDuet, uruchom bun scripts/rekey-vault.ts w folderze openbot i wykonaj podane kroki. Nie zmieniaj klucza ręcznie: zapisane dane logowania przestałyby się otwierać.",
   "responsibilities.run.waitKind.approval": "Twoje zatwierdzenie",
   "responsibilities.run.waitKind.question": "Twoją odpowiedź",
   "responsibilities.run.waitKind.handoff": "Twoje przejęcie sprawy",

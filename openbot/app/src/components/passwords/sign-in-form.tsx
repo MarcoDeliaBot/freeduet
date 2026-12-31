@@ -315,7 +315,7 @@ export function SignInForm({ requestId }: { requestId: string }) {
                 {t("passwords.httpsOnly")}
               </p>
             ) : null
-          ) : data.passwordManager ? (
+          ) : data.passwordManager && !data.exampleKey ? (
             <label
               className="flex items-center gap-2 text-sm"
               htmlFor={`${id}-save`}
