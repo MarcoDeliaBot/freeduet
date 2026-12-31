@@ -1072,21 +1072,23 @@ export async function synchronizeTenantPackage(
         wantedBy.set(slug, [...(wantedBy.get(slug) ?? []), agent.id]);
       }
     }
-    await transaction.delete(pluginGrants).where(
-      and(
-        eq(pluginGrants.kind, "skill"),
-        eq(pluginGrants.grantedBy, PACKAGE_GRANT),
-        // Not the grants of a skill a person edited, which is theirs now (FreeDuet, D506).
-        grantThePackageMayTakeBack(transaction),
-        inArray(
-          pluginGrants.agentId,
-          transaction
-            .select({ id: agentTable.id })
-            .from(agentTable)
-            .where(eq(agentTable.packageId, deploymentPackage.id)),
+    // Not the grants of a skill a person edited, which is theirs now (FreeDuet, D506).
+    await transaction
+      .delete(pluginGrants)
+      .where(
+        and(
+          eq(pluginGrants.kind, "skill"),
+          eq(pluginGrants.grantedBy, PACKAGE_GRANT),
+          grantThePackageMayTakeBack(transaction),
+          inArray(
+            pluginGrants.agentId,
+            transaction
+              .select({ id: agentTable.id })
+              .from(agentTable)
+              .where(eq(agentTable.packageId, deploymentPackage.id)),
+          ),
         ),
-      ),
-    );
+      );
 
     for (const skill of tenantPackage.skills) {
       const [seeded] = await transaction
