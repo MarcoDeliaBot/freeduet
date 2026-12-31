@@ -281,9 +281,7 @@ const REFUSED_WITHOUT_ROW: ReadonlySet<string> = new Set([
   ...OUTSIDE_TOOL_GROUPS.followUps,
 ]);
 
-export type DeploymentToolCaller = (
-  input: DeploymentToolCallInput,
-) => Promise<{
+export type DeploymentToolCaller = (input: DeploymentToolCallInput) => Promise<{
   text: string;
   isError: boolean;
   /** D482: set for a refusal that leaves no audit row of its own, so the callback route writes it. */

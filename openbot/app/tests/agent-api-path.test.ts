@@ -104,6 +104,9 @@ function boundary(id: string, refusal?: "unauthenticated" | "forbidden") {
     async agentForCallbackToken() {
       throw new Error("unexpected callback lookup");
     },
+    async setCallbackTools() {
+      throw new Error("unexpected tool list write");
+    },
   };
   const auth: Parameters<typeof createAgentRoutes>[1] = async (
     context,

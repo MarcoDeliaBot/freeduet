@@ -2,7 +2,14 @@
  * D482. Pause and the list of built-in tools an outside agent may use, through the real callback route, the real
  * resolver that builds a run, and the real stores (profiles, grants, memory, follow-ups, pause, audit).
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "bun:test";
 import { randomUUID } from "node:crypto";
 import type { RunAgentInput } from "@ag-ui/client";
 import { OUTSIDE_TOOL_NAMES } from "@openbot/shared/outside-tools";
@@ -23,7 +30,7 @@ import type { AgentActor } from "../src/agents/profile-types";
 import { createAgentRoutes } from "../src/agents/routes";
 import { createRuntimeAgentLoader } from "../src/agents/runtime-agents";
 import { createWakeUpStore, wakeUpTools } from "../src/agents/wake-up";
-import { createApp } from "../src/app";
+import { createApp, type DeploymentToolCaller } from "../src/app";
 import { createAuditStore, REMOTE_INITIATOR } from "../src/audit";
 import type { AppVariables } from "../src/auth/guards";
 import { remoteMayReach } from "../src/auth/remote-limits";
@@ -38,8 +45,8 @@ import {
   pluginGrants,
   users,
 } from "../src/db/schema";
-import { memoryTools } from "../src/memory/tools";
 import { createMemoryStore } from "../src/memory/store";
+import { memoryTools } from "../src/memory/tools";
 import { createPluginStore } from "../src/plugins/store";
 import { grantedTools } from "../src/plugins/tools";
 import { guardProactiveCallback } from "../src/proactive/restriction";
@@ -115,7 +122,7 @@ const app = createApp(
     undefined,
     plugins,
     ...Array(13).fill(undefined),
-    async (input: Parameters<typeof guardProactiveCallback>[0] & any) => {
+    async (input: Parameters<DeploymentToolCaller>[0]) => {
       const proactive = await guardProactiveCallback(
         input,
         async () => new Set<string>(),
@@ -129,7 +136,10 @@ const app = createApp(
           ownerUserId: input.actorId,
           agentId: input.botId,
         }),
-        ...memoryOf(input.botId, input.initiator?.kind === "remote" ? REMOTE_INITIATOR : undefined),
+        ...memoryOf(
+          input.botId,
+          input.initiator?.kind === "remote" ? REMOTE_INITIATOR : undefined,
+        ),
       ].find((candidate) => candidate.name === input.name);
       if (tool) {
         const text = await tool.execute(input.args);
@@ -196,7 +206,9 @@ async function rows(botId: string) {
   ).filter((row) => row.eventType !== "bot.callback_tools_changed");
 }
 const refusals = async (botId: string) =>
-  (await rows(botId)).map((row) => (row.payload as { refusal?: string }).refusal);
+  (await rows(botId)).map(
+    (row) => (row.payload as { refusal?: string }).refusal,
+  );
 
 const aMemory = () =>
   memory.create(OWNER, {
@@ -333,8 +345,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  if (previousManaged === undefined)
-    delete process.env.MANAGED_AGENT_AG_UI_URL;
+  if (previousManaged === undefined) delete process.env.MANAGED_AGENT_AG_UI_URL;
   else process.env.MANAGED_AGENT_AG_UI_URL = previousManaged;
   server.stop(true);
   resetBotLifecycleForTests();
@@ -372,7 +383,9 @@ describe("the list, at the callback route", () => {
       expect(answer.text).toContain("not on the list");
       expect(await remembered(item.id)).toBe(true);
       const written = await rows(OUTSIDE);
-      expect(written.map((row) => row.eventType)).toEqual(["mcp.call_rejected"]);
+      expect(written.map((row) => row.eventType)).toEqual([
+        "mcp.call_rejected",
+      ]);
       expect(written[0]?.payload).toEqual({
         actor: OWNER,
         bot: OUTSIDE,
@@ -380,12 +393,7 @@ describe("the list, at the callback route", () => {
         refusal: "not_on_agent_list",
       });
       // The tool on the list still answers.
-      const read = await call(
-        OUTSIDE,
-        "recall_personal_memory",
-        {},
-        { token },
-      );
+      const read = await call(OUTSIDE, "recall_personal_memory", {}, { token });
       expect(read.isError).toBe(false);
       expect(read.text).toContain(item.id);
     });
@@ -557,7 +565,7 @@ describe("who may set the list", () => {
       context,
       next,
     ) => {
-      context.set("actor", actor);
+      context.set("actor", actor as AppVariables["actor"]);
       await next();
     };
     const hono = new Hono<{ Variables: AppVariables }>();
@@ -631,9 +639,9 @@ describe("who may set the list", () => {
   });
 
   test("a paired phone or remote session cannot reach the route", () => {
-    expect(
-      remoteMayReach("PUT", `/api/agents/${OUTSIDE}/callback-tools`),
-    ).toBe(false);
+    expect(remoteMayReach("PUT", `/api/agents/${OUTSIDE}/callback-tools`)).toBe(
+      false,
+    );
   });
 });
 

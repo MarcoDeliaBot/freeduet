@@ -3,7 +3,11 @@
  * still answered while the Bot is paused (D227), so that turn needs this: the pause is asked again as each tool
  * is about to run.
  */
-import { type AuditInitiator, type AuditStore, recordAuditEvent } from "../audit";
+import {
+  type AuditInitiator,
+  type AuditStore,
+  recordAuditEvent,
+} from "../audit";
 import { REFUSAL_MARKER } from "../plugins/tools";
 import { isBotPaused } from "./lifecycle";
 
