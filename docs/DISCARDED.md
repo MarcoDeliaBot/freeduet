@@ -23,6 +23,7 @@ Where a row says "not in the repository yet", the entry will be written when its
 | 30 Dec 2026 | MiniMax H3 as Cam's video engine | The maintainer | Dropped; FITQ kept as a note for a video model with an open licence | Its community licence leaves out the European Union, the United Kingdom, South Korea and the United States without a separate licence, and asks a commercial product to show the model's name. | [ROADMAP, What we don't adopt](ROADMAP.md#what-we-dont-adopt) |
 | 30 Dec 2026 | Decepticon (PurpleAILAB, Apache-2.0), an autonomous red-team agent | The maintainer | Dropped; a proposal for defensive checks only stays open | It carries out real attack chains, which no member should do. Checks would cover only the sites and apps the person owns. | [ROADMAP, What we don't adopt](ROADMAP.md#what-we-dont-adopt) |
 | 30 Dec 2026 | raea's code (shinyobjectz, FSL-1.1) | The maintainer | Narrowed: no code; at most an optional skill of our own for Cam and Kai | The licence is source-available, not open source, until two years after each release. | [ROADMAP, What we don't adopt](ROADMAP.md#what-we-dont-adopt) |
+| 31 Dec 2026 | Hindsight (hindsightai, MIT) as the members' memory | The maintainer | Dropped as a component; the idea taken from it on 23 Dec 2026 stays, in FreeDuet's own code (D446, D447) | Every person would have to install and run more programs beside FreeDuet. | [ROADMAP, What we don't adopt](ROADMAP.md#what-we-dont-adopt) |
 
 ## Part B: Decisions in M1_PLAN (November and December 2026)
 
