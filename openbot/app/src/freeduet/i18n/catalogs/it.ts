@@ -857,6 +857,18 @@ export const it: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "URL dell'agente",
   "bot.setup.builtInDescription":
     "Gira dentro {product}. Non c'è niente da collegare.",
+  "bot.tools.title": "Strumenti integrati",
+  "bot.tools.lead":
+    "Queste caselle possono solo togliere strumenti integrati: non danno niente di nuovo a questo Bot, e quello che una conversazione già gli dice resta uguale.",
+  "bot.tools.memoryRead": "Leggere ciò che si ricorda di te",
+  "bot.tools.memoryWrite": "Cambiare ciò che si ricorda di te",
+  "bot.tools.followUps": "Programmare promemoria per sé",
+  "bot.tools.askPerson": "Farti una domanda",
+  "bot.tools.handOff": "Passare lavoro ad altri Bot",
+  "bot.tools.hostFiles":
+    "Usare le tue cartelle ed eseguire comandi su questo computer",
+  "bot.tools.other": "Pagine, attività, suggerimenti e file che ti consegna",
+  "bot.tools.error": "Non sono riuscito a salvare l'elenco. Riprova.",
   "bot.sharing.published": "Pubblicato",
   "bot.sharing.toWholeTeam": "A tutto il team",
   "bot.sharing.toPeople": "A {who}",

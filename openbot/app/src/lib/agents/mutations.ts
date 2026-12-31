@@ -152,6 +152,23 @@ export function issueCallbackTokenMutationOptions(queryClient: QueryClient) {
   });
 }
 
+/** D482: hold an outside agent to these built-in tools; null removes the list. */
+export function setCallbackToolsMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
+    mutationFn: async (variables: {
+      agentId: string;
+      tools: string[] | null;
+    }) => {
+      await client(`${agentApiPath(variables.agentId)}/callback-tools`, {
+        method: "PUT",
+        body: { tools: variables.tools },
+        fallback: FALLBACK,
+      });
+    },
+    onSuccess: () => invalidateAgents(queryClient),
+  });
+}
+
 /** Take the credential away. The coworker may still talk; it may not reach anything outside a chat. */
 export function revokeCallbackTokenMutationOptions(queryClient: QueryClient) {
   return mutationOptions({

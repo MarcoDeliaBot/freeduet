@@ -178,18 +178,20 @@ export async function guardProactiveCallback(
     run?: { initiator?: AuditInitiator | null } | null;
   },
   readOnlyRefs: ReadOnlyRefs,
-): Promise<{ text: string; isError: true } | null> {
+): Promise<{ text: string; isError: true; refusal: string } | null> {
   const initiator = input.initiator ?? input.run?.initiator ?? undefined;
   if (!isProactiveInitiator(initiator)) return null;
+  // D482: the callback route records this.
+  const refusal = "background_read_only";
   let allowed: ReadonlySet<string>;
   try {
     allowed = await allowedForRun(initiator, readOnlyRefs);
   } catch {
-    return { text: refused(input.name), isError: true };
+    return { text: refused(input.name), isError: true, refusal };
   }
   return allowed.has(input.name)
     ? null
-    : { text: refused(input.name), isError: true };
+    : { text: refused(input.name), isError: true, refusal };
 }
 
 /**

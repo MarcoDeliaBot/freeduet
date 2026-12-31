@@ -17,6 +17,14 @@ import {
   type BotLifecycleServices,
   createBotLifecycleRoutes,
 } from "./agents/lifecycle-routes";
+import { isBotPaused } from "./agents/lifecycle";
+import {
+  doorToolName,
+  isAppToolRef,
+  isOutsideEndpoint,
+  outsideToolList,
+} from "./agents/outside-tool-list";
+import { PAUSED_TOOL_REFUSAL, recordToolRefusal } from "./agents/paused-tools";
 import type { BotAccessCheck } from "./agents/profile-policy";
 import type { AgentProfileStore } from "./agents/profile-store";
 import { createAgentRoutes } from "./agents/routes";
@@ -98,6 +106,7 @@ import { createTranscriptionProvider } from "./dictation/provider";
 import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
 import { cleanedAnswer } from "./freeduet/outside-text-served";
+import { OUTSIDE_TOOL_GROUPS } from "@openbot/shared/outside-tools";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
 import { createLearnedSkillRoutes } from "./freeduet/learned-skills/routes";
 import type { LearnedSkills } from "./freeduet/learned-skills/store";
@@ -266,9 +275,19 @@ export type DeploymentToolCallInput = {
   /** Full verified scope. A caller cannot choose a different source thread, depth or lease. */
   run: RunAssertion;
 };
-export type DeploymentToolCaller = (
-  input: DeploymentToolCallInput,
-) => Promise<{ text: string; isError: boolean } | null>;
+/** D482: built-in tools whose refusal writes no audit row where it happens. */
+const REFUSED_WITHOUT_ROW: ReadonlySet<string> = new Set([
+  ...OUTSIDE_TOOL_GROUPS.memoryRead,
+  ...OUTSIDE_TOOL_GROUPS.memoryWrite,
+  ...OUTSIDE_TOOL_GROUPS.followUps,
+]);
+
+export type DeploymentToolCaller = (input: DeploymentToolCallInput) => Promise<{
+  text: string;
+  isError: boolean;
+  /** D482: set for a refusal that leaves no audit row of its own, so the callback route writes it. */
+  refusal?: string;
+} | null>;
 
 async function recordPersonEvent(
   auditStore: AuditStore | undefined,
@@ -2298,6 +2317,47 @@ export function createApp(
       const answer = (body: { text: string; isError: boolean }) =>
         context.json(cleanedAnswer(body, endpoint));
 
+      /*
+       * FreeDuet (D482): what may stop the call before anything is dispatched. Both are asked of the Bot the signed
+       * run names, never of the token or the body.
+       */
+      const ref = parsedCall.value.ref;
+      const recordRefusal = (refusal: string) =>
+        recordToolRefusal(auditStore, {
+          actorId: verdict.actorId,
+          botId: verdict.botId,
+          tool: ref,
+          refusal,
+          initiator: verdict.initiator,
+        });
+      /*
+       * Both hold an outside agent only, and nothing is read here for another Bot: a member answers its person while
+       * paused, tools included (D227). Which it is was read above, and a failed read ended the call before any tool.
+       */
+      const outside = isOutsideEndpoint(endpoint);
+      // A paused outside agent uses no tool, reads included. A pause that cannot be read counts as on.
+      if (outside && (await isBotPaused(verdict.actorId, verdict.botId))) {
+        await recordRefusal("bot_paused");
+        return answer({ text: PAUSED_TOOL_REFUSAL, isError: true });
+      }
+      // An outside agent with a list uses only the built-in tools on it. A read that fails throws, before anything runs.
+      const list = outside
+        ? outsideToolList({
+            endpoint,
+            callbackTools:
+              (await agentProfileStore?.callbackToolsOf?.(verdict.botId)) ??
+              null,
+          })
+        : null;
+      const builtIn = doorToolName(ref);
+      if (list && !isAppToolRef(builtIn) && !list.has(builtIn)) {
+        await recordRefusal("not_on_agent_list");
+        return answer({
+          text: `${REFUSAL_MARKER} That tool is not on the list of tools this Bot may use.`,
+          isError: true,
+        });
+      }
+
       try {
         const deploymentResult = await deploymentToolCaller?.({
           name: parsedCall.value.ref,
@@ -2307,9 +2367,20 @@ export function createApp(
           initiator: verdict.initiator,
           run: verdict.run,
         });
-        if (deploymentResult) return answer(deploymentResult);
+        if (deploymentResult) {
+          const { refusal, ...result } = deploymentResult;
+          // D482: a refused memory or follow-up call leaves no row where it is refused.
+          const unrecorded =
+            refusal ??
+            (result.isError && REFUSED_WITHOUT_ROW.has(ref)
+              ? "tool_refused"
+              : undefined);
+          if (unrecorded) await recordRefusal(unrecorded);
+          return answer(result);
+        }
 
         if (!pluginStore) {
+          await recordRefusal("not_registered");
           return answer({
             text: `${REFUSAL_MARKER} That tool is not registered in this deployment.`,
             isError: true,
@@ -2364,6 +2435,8 @@ export function createApp(
          * outage, or a fault of this deployment's own, as a policy refusing.
          */
         if (error instanceof PluginRefusedError) {
+          // D482: the store records every refusal of a real tool; a name that is none never reached that.
+          if (!isAppToolRef(ref)) await recordRefusal("not_registered");
           return answer({
             text: `${REFUSAL_MARKER} ${withoutStatement(error)}`,
             isError: true,

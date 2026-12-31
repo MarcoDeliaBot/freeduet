@@ -828,6 +828,18 @@ export const tr: Catalog<typeof EN> = {
   "bot.setup.agentUrl": "Ajan URL'si",
   "bot.setup.builtInDescription":
     "{product} içinde çalışır. Bağlanacak bir şey yok.",
+  "bot.tools.title": "Yerleşik araçlar",
+  "bot.tools.lead":
+    "Bu kutular yalnızca yerleşik araçları geri alabilir: bu Bot'a yeni bir şey vermez ve bir konuşmanın ona zaten söylediği şeyler aynı kalır.",
+  "bot.tools.memoryRead": "Senin hakkında hatırlananları okumak",
+  "bot.tools.memoryWrite": "Senin hakkında hatırlananları değiştirmek",
+  "bot.tools.followUps": "Takip planlamak",
+  "bot.tools.askPerson": "Sana soru sormak",
+  "bot.tools.handOff": "İşi başka Bot'lara devretmek",
+  "bot.tools.hostFiles":
+    "Klasörlerini kullanmak ve bu bilgisayarda komut çalıştırmak",
+  "bot.tools.other": "Sana verdiği sayfalar, görevler, öneriler ve dosyalar",
+  "bot.tools.error": "Liste kaydedilemedi. Tekrar dene.",
   "bot.sharing.published": "Yayımlandı",
   "bot.sharing.toWholeTeam": "Tüm ekibe",
   "bot.sharing.toPeople": "Şu kişilere: {who}",

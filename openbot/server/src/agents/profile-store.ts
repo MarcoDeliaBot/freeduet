@@ -95,6 +95,17 @@ export type AgentProfileStore = {
    * leaked token is retired.
    */
   issueCallbackToken(actor: AgentActor, id: string): Promise<string>;
+  /**
+   * FreeDuet (D482): the outside agent's list of built-in tools, or null for none. The same people as for its key
+   * may set it.
+   */
+  setCallbackTools(
+    actor: AgentActor,
+    id: string,
+    tools: readonly string[] | null,
+  ): Promise<void>;
+  /** FreeDuet (D482): the list the callback route holds a Bot to. Not scoped to an actor, as `endpointOfAgent`. */
+  callbackToolsOf?(id: string): Promise<string[] | null>;
   /** Take the credential away. The agent may talk, and may no longer call anything back. */
   revokeCallbackToken(actor: AgentActor, id: string): Promise<void>;
   /**
@@ -157,6 +168,7 @@ const joinedProjection = {
   deletedAt: agentProfiles.deletedAt,
   /* The hash, only so a surface can say whether one exists. It never leaves this module. */
   callbackTokenHash: agentProfiles.callbackTokenHash,
+  callbackTools: agentProfiles.callbackTools,
   configuration: agents.configuration,
 };
 
@@ -205,6 +217,7 @@ function mapProfile(
     ownerUserId: row.ownerUserId,
     systemOwned: row.packageId !== null,
     hasCallbackToken: row.callbackTokenHash !== null,
+    callbackTools: row.callbackTools,
     hidden: row.hiddenAt !== null,
     pinned: row.pinnedAt !== null,
     // Only a well-formed name counts, and only for a team member: the database is not trusted blindly.
@@ -677,6 +690,8 @@ export function createAgentProfileStore(
           roleDescription: source.roleDescription,
           avatarSeed: source.avatarSeed,
           visibility: "private",
+          // D482: a copy is held to the same list. A list only narrows, so carrying it can lift nothing.
+          callbackTools: source.callbackTools,
         });
 
         const duplicate = await findAccessibleProfile(
@@ -820,6 +835,34 @@ export function createAgentProfileStore(
         },
         { isolationLevel: "read committed" },
       );
+    },
+
+    setCallbackTools(actor, id, tools) {
+      return database.transaction(
+        async (transaction) => {
+          await lockProfileMutationRows(transaction, id);
+          const profile = await findAccessibleProfile(transaction, actor, id);
+          if (!profile) throw new AgentNotFoundError(id);
+          requireManageable(actor, profile);
+
+          await transaction
+            .update(agentProfiles)
+            .set({
+              callbackTools: tools === null ? null : [...tools],
+              updatedAt: new Date(),
+            })
+            .where(eq(agentProfiles.agentId, id));
+        },
+        { isolationLevel: "read committed" },
+      );
+    },
+
+    async callbackToolsOf(id) {
+      const [row] = await database
+        .select({ tools: agentProfiles.callbackTools })
+        .from(agentProfiles)
+        .where(eq(agentProfiles.agentId, id));
+      return row?.tools ?? null;
     },
 
     revokeCallbackToken(actor, id) {

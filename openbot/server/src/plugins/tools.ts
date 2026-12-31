@@ -1,3 +1,4 @@
+import { GRANT_COVERED } from "../agents/outside-tool-list";
 import { ApprovalRefusedError } from "../approvals/types";
 import type { AuditInitiator } from "../audit";
 import { type GrantedTool, parametersFor } from "@openbot/toolkit/granted-tool";
@@ -354,6 +355,8 @@ export async function grantedTools(options: {
     initiator,
     description: tool.description,
     parameters: parametersFor(tool.inputSchema),
+    // D482: an outside agent's list of built-in tools does not touch a granted one.
+    [GRANT_COVERED]: true as const,
     execute: async (args: unknown) => {
       try {
         const result = await store.callTool({

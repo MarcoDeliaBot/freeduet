@@ -8,6 +8,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Added
 
+- **A list for an outside agent, and a Pause that holds its tools (D482).** For a Bot at another address, Pause stops its calls to the server's tools, reads included, also for a run that was already authorised; the tools the open app runs itself in the browser are not covered. Your team's members are unchanged: a paused member still answers a message you type. On the Setup page of such a Bot you can also untick built-in tools; the list only takes away, and connected apps and the computer are not part of it. Built and tested, not run live.
 - **A conversation can be deleted for good (D479).** "Delete for good…" in its menu removes its messages, attachments and records after a confirmation that says what stays; Settings does the same for the conversations you had already deleted, whose words were still stored. The activity log, memory, the members' notebooks, pages and files on members' computers are not removed. Built and tested, not run live.
 - **A member gets where a mail's links go (D468).** The address follows the words of each link you see, and a sentence says so when the words are another address than the one the link opens. A linked picture's description is marked as a picture's. A text filter of a trigger sees no addresses, as before. Built and tested, not run live.
 
