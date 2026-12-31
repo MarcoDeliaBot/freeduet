@@ -1344,21 +1344,29 @@ describe("queued work is held still while its conversation is deleted", () => {
 
   test("a creation still open when the deletion reaches its lock is waited for, then removed (D491)", async () => {
     const channel = await bare();
-    // Reads pass, writes wait: the creation stops inside its insert, holding the shared lock.
-    const let_go = await hold(sql`lock table freeduet_threads in share mode`);
+    // The creation stops inside its insert, holding the shared lock, while the deletion's removals stay free.
+    await database.execute(sql`
+      create or replace function stall_d491() returns trigger language plpgsql
+      as $$ begin perform pg_advisory_xact_lock(491); return new; end $$
+    `);
+    await database.execute(sql`
+      create trigger stall_d491 before insert on freeduet_threads
+      for each row execute function stall_d491()
+    `);
+    const letGo = await hold(sql`select pg_advisory_xact_lock(491)`);
     let made: Promise<string>;
     let answer: ReturnType<ReturnType<typeof service>["one"]>;
     try {
       made = creation(channel.threadId);
       await waiting("insert into freeduet_threads");
       answer = service().one(owner.id, channel.id);
-      // It waits for the lock the creation holds, or (before D491) goes on to the removal of the threads.
-      await Promise.race([
-        waiting("pg_advisory_xact_lock("),
-        waiting("delete from freeduet_threads"),
-      ]);
+      // It waits for the lock the creation holds, or (before D491) ends without it.
+      await Promise.race([answer, waiting("pg_advisory_xact_lock(")]);
     } finally {
-      await let_go();
+      await letGo();
+      await database.execute(
+        sql`drop trigger stall_d491 on freeduet_threads`,
+      );
     }
     expect(await made).toBe("made");
     expect((await answer).deleted).toEqual([channel.id]);
@@ -1494,7 +1502,7 @@ describe("queued work is held still while its conversation is deleted", () => {
       basePath: "/api/copilotkit",
       forward: async () => new Response("run"),
     });
-    const let_go = await hold(
+    const letGo = await hold(
       sql`select pg_advisory_xact_lock(hashtextextended('freeduet:delete-forever:links', 0))`,
     );
     try {
@@ -1512,7 +1520,7 @@ describe("queued work is held still while its conversation is deleted", () => {
         message: expect.stringContaining("Try again"),
       });
     } finally {
-      await let_go();
+      await letGo();
     }
     expect(await rowsFor(channel.threadId)).toEqual(NOTHING);
   }, 20_000);
