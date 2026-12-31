@@ -220,6 +220,8 @@ never called, or the searches add more than 20% to the input tokens of long conv
 | 4. Tell the person that a reply did not read the whole conversation | Nothing; or one quiet line in the chat | Nothing in the first version; decide after live use | It changes the look of the chat |
 | 5. If C is built: who pays for the notes | Logins and free engines only; or also a metered engine that the person allowed | Logins and free only; with none available, no note | A background call must never cost money by itself. It still uses part of the plan |
 
+Decision 1 was taken by the maintainer on 31 December 2026 (D504, [M1 plan, section 424](../M1_PLAN.md)): A, then C only on the numbers of section 7. Decisions 2 to 5 are not taken by that answer.
+
 ## 9. Out of scope
 
 - A change to the cap of D325 or to the fit of D121.
