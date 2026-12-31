@@ -495,7 +495,6 @@ describe("delete for good leaves the words nowhere but where section 410 says", 
         },
       }),
     );
-    await runner.close?.();
     expect(await threadsLeft([side])).toBe(1);
     await post(owner, `/${channel.id}`);
     expect(await threadsLeft([side])).toBe(0);

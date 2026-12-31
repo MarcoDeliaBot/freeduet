@@ -329,7 +329,6 @@ async function lockThreads(
 /** Removes the conversation's rows. The caller has checked that it may. */
 async function erase(
   tx: Transaction,
-  userId: string,
   channelId: string,
   threads: Set<string>,
 ) {
@@ -550,7 +549,7 @@ export function createDeleteForever(
           refuse("running");
           continue;
         }
-        const gone = await erase(tx, userId, channelId, threads);
+        const gone = await erase(tx, channelId, threads);
         for (const key of Object.keys(totals) as (keyof typeof totals)[])
           totals[key] += gone[key];
         result.unclear += unclear;
