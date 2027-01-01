@@ -96,7 +96,11 @@ the hands"): plan, brief executors, verify with numbers, merge, report.
 - **Decision numbers.** When several executors work in parallel, the brief assigns each one its D-numbers,
   so no two executors pick the same number. The same goes for sections of `docs/M1_PLAN.md`: parallel pull
   requests that each append a section conflict, so the brief gives each its section number, and the later one
-  merges `origin/main` and keeps the file order (17 November 2026).
+  merges `origin/main` and keeps the file order (17 November 2026). Another session can take the next number at the
+  same moment: before a brief assigns a D-number, a section or a roadmap row, list the open pull requests
+  (`gh api 'repos/MarcoDeliaBot/freeduet/pulls?state=open' --jq '.[] | "\(.number) \(.title)"'`) and count the numbers
+  they use as taken. When two still collide, the pull request opened first keeps the number and the other renumbers.
+  On 1 January 2027 two sessions took D506 and section 426 twelve minutes apart, and the second became D507.
 - **Worktree branches.** Create each executor's worktree on its own branch:
   `git worktree add -b <branch> <dir> origin/main`, then add the fetch refspec (see Git and pull
   requests). Never leave it detached: commits made on a detached HEAD get lost. The brief tells the
